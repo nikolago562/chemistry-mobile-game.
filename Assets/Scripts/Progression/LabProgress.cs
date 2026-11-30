@@ -72,8 +72,23 @@ namespace ChemistryGame
             {
                 Collect("badge:rep" + ReputationLevel);
                 AudioManager.Instance?.Milestone();
-                LabGame.Instance?.HUD?.Notify("ლაბორატორიის რეპუტაცია გაიზარდა! ახალი წოდება: " + ReputationTitle + ". ახალი შესაძლებლობები გაიხსნა.");
+                var opened = new List<string>();
+                for (int level = before + 1; level <= ReputationLevel; level++) opened.AddRange(UnlocksAt(level));
+                LabGame.Instance?.HUD?.Notify("ახალი წოდება: " + ReputationTitle + "!" + (opened.Count > 0 ? " გაიხსნა: " + string.Join(", ", opened) + "." : ""));
             }
+        }
+
+        /// <summary>What a reputation level opens, read from the content's own requirements (projects, lab items, expansions, rooms, the fair).</summary>
+        public static List<string> UnlocksAt(int level)
+        {
+            var list = new List<string>();
+            foreach (var project in ResearchProjects.All.Where(p => p.ReputationLevel == level)) list.Add("კვლევა „" + project.Title + "“");
+            foreach (var item in PersonalLab.Catalog.Where(i => i.ReputationLevel == level && i.Unlock == "" && !i.Decor)) list.Add(item.Name);
+            for (int i = 0; i < PersonalLab.ExpansionReputation.Length; i++)
+                if (PersonalLab.ExpansionReputation[i] == level && level > 0) list.Add("ლაბორატორიის გაფართოება " + (i + 1));
+            foreach (var area in SchoolAreas.Defs.Where(a => a.Reputation == level && level > 0)) list.Add(area.Name);
+            if (level == 1) list.Add("სამეცნიერო ბაზრობა (პირველი კვლევის შემდეგ)");
+            return list;
         }
 
         // ---------- mastery ----------

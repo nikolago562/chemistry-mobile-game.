@@ -1228,6 +1228,10 @@ public static class LabGameChecks
         int coins = save.Data.chemCoins, reputation = save.Data.reputation;
         Ensure(ResearchProjects.Submit(state) != null && save.Data.chemCoins > coins && save.Data.reputation > reputation && state.completed, "Project submission rewards coins and reputation");
         Ensure(LabProgress.Owns("photo:crystals") && save.Data.ownedLabItems.Contains("crystal_lamp") && LabProgress.Owns("badge:first_project"), "Project unlocks photo, decoration and badge");
+        Ensure(save.Data.ownedLabItems.Contains(ResearchProjects.TrophyShelf), "The first finished project brings the trophy shelf");
+        var opens = LabProgress.UnlocksAt(1);
+        Ensure(opens.Contains("კვლევა „" + ResearchProjects.All.First(p => p.ReputationLevel == 1).Title + "“") && opens.Contains(SchoolAreas.Defs.First(a => a.ID == "exhibition").Name),
+            "A rank-up names what it opens (" + string.Join(", ", opens) + ")");
         coins = save.Data.chemCoins;
         Ensure(ResearchProjects.Submit(state) == null && save.Data.chemCoins == coins, "A finished project cannot be handed in twice");
         ResearchProjects.Accept("crystals");

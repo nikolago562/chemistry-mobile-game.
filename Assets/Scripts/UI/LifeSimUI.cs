@@ -510,6 +510,13 @@ namespace ChemistryGame
             var data = LabProgress.Data;
             Ui.Line(content, "ლაბორატორიის რეპუტაცია: " + LabProgress.ReputationTitle + " (" + data.reputation + ")", 20, LabUI.Green, 30, true);
             LabUI.Progress(content, LabProgress.ReputationProgress, LabUI.Mint, 10);
+            int next = LabProgress.ReputationLevel + 1;
+            if (next < LabProgress.ReputationSteps.Length)
+            {
+                var opens = LabProgress.UnlocksAt(next);
+                Ui.Line(content, "შემდეგი წოდება „" + LabProgress.ReputationTitles[next] + "“ (" + LabProgress.ReputationSteps[next] + " რეპუტაცია)" +
+                    (opens.Count > 0 ? " გახსნის: " + string.Join(", ", opens) + "." : "."), 16, LabUI.Ink, 48);
+            }
             Ui.Line(content, "პროექტების ოსტატობა", 18, LabUI.Ink, 28, true);
             foreach (var p in ResearchProjects.All)
                 Ui.Line(content, p.Title + ": " + LabProgress.Stars(LabProgress.MasteryLevel("project:" + p.ID)), 15, LabUI.Ink, 22);

@@ -285,6 +285,7 @@ namespace ChemistryGame
         public static ProjectProgress Submittable => Active.FirstOrDefault(s => Stage(s)?.Kind == StageKind.Submit);
 
         public const float RepeatShare = 0.25f;
+        public const string TrophyShelf = "trophy";
         /// <summary>The weekly fair opens after the first finished project and the second rank.</summary>
         public static bool FairOpen => All.Any(p => State(p.ID)?.timesCompleted > 0) && LabProgress.ReputationLevel >= 1;
         public static string FairLocked => "სამეცნიერო ბაზრობა პირველი კვლევის დასრულების და „" + LabProgress.ReputationTitles[1] + "“ წოდების შემდეგ იხსნება.";
@@ -314,11 +315,14 @@ namespace ChemistryGame
             if (All.All(p => State(p.ID)?.timesCompleted > 0)) LabProgress.Collect("badge:all_projects");
             if (!string.IsNullOrEmpty(project.Unlock) && !Data.ownedLabItems.Contains(project.Unlock)) Data.ownedLabItems.Add(project.Unlock);
             if (project.ID == "crystals" && !Data.unlockedCosmeticIDs.Contains("goggles_crystal")) Data.unlockedCosmeticIDs.Add("goggles_crystal");
+            // Milestone: the first finished project brings a trophy shelf for the medals still to come.
+            bool shelf = !Data.ownedLabItems.Contains(TrophyShelf);
+            if (shelf) { Data.ownedLabItems.Add(TrophyShelf); LabGame.Instance?.Personal?.PlaceAnywhere(TrophyShelf); }
             GameSaveManager.Instance.Commit();
             AudioManager.Instance?.Milestone();
             return "+" + coins + " ქიმქოინი" + (repeat ? " (განმეორებითი კვლევა)" : " • +" + reputation + " რეპუტაცია") +
                 (state.mistakes == 0 ? " • უშეცდომო ბონუსი" : "") + (theme ? " • თვის თემის ბონუსი" : "") +
-                (!string.IsNullOrEmpty(project.Unlock) ? " • ახალი დეკორაცია" : "");
+                (!string.IsNullOrEmpty(project.Unlock) ? " • ახალი დეკორაცია" : "") + (shelf ? " • ჯილდოების თარო შენს ლაბორატორიაში" : "");
         }
 
         private static void Next(ProjectProgress state)
