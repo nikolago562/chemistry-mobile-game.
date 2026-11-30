@@ -208,7 +208,36 @@ public static class LabGameChecks
             && !save.Data.mastery.Exists(m => m.key == "category:Stoichiometry")
             && File.Exists(save.SavePath + ".v1"), "Save v1 migration");
         Ensure(ChemistryQuestionSO.CategoryNames.Length == Enum.GetValues(typeof(ReactionCategory)).Length, "Category labels match enum");
+        CheckTopics();
         Debug.Log("ECONOMY_CHECKS_PASSED");
+    }
+    private static void CheckTopics()
+    {
+        var data = GameSaveManager.Instance.Data;
+        data.topics.Clear();
+        for (int i = 0; i < 3; i++) TopicMastery.Record("atoms", true);
+        Ensure(TopicMastery.Level("atoms") == 1 && TopicMastery.Level("stoich") == 0, "Each topic levels up on its own");
+        for (int i = 0; i < 7; i++) TopicMastery.Record("atoms", true);
+        Ensure(TopicMastery.Level("atoms") == 4, "Ten right answers master a topic");
+        for (int i = 0; i < 3; i++) TopicMastery.Record("atoms", false);
+        Ensure(TopicMastery.Get("atoms").recent.Length == TopicMastery.Window && TopicMastery.Level("atoms") == 2, "Only the last ten answers count");
+        Ensure(TopicMastery.Need("stoich") > TopicMastery.Need("atoms"), "Weaker topics are picked more often");
+        SchoolCalendar.Override = DateTime.Now.AddDays(TopicMastery.ReviewAfterDays + 1);
+        Ensure(TopicMastery.NeedsReview("atoms") && !TopicMastery.NeedsReview("stoich"), "A practised topic left for a week asks for review");
+        SchoolCalendar.Override = null;
+        var ids = TopicMastery.Topics.Select(t => t.ID).ToList();
+        foreach (int tier in new[] { 1, 2, 3, 4 })
+            for (int i = 0; i < 30; i++)
+            {
+                var q = ChemistryChallenges.Tier(tier, game);
+                Ensure(q.Topic != null && ids.Contains(q.Topic), "Advanced question " + q.ID + " has a known topic (" + q.Topic + ")");
+            }
+        foreach (var kit in LabKits.All.Concat(new[] { Kits.Atoms, Kits.Molecules, Kits.Potions, Kits.Solutions }))
+            Ensure(ids.Contains(TopicMastery.ForKit(kit.ID)), "Kit " + kit.ID + " practises a known topic");
+        for (int chapter = 1; chapter <= Curriculum.Chapters.Length; chapter++)
+            Ensure(ids.Contains(TopicMastery.ForChapter(chapter)), "Chapter " + chapter + " teaches a known topic");
+        Ensure(data.difficulty == (int)Difficulty.Standard && TopicMastery.Difficulty == Difficulty.Standard, "New players start on Standard");
+        data.topics.Clear();
     }
     private static void ResetSave()
     {

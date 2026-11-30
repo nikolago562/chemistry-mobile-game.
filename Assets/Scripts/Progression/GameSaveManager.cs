@@ -52,6 +52,9 @@ namespace ChemistryGame
         /// <summary>Questions already answered right on the first try; repeats pay RepeatCoin up to RepeatCoinCap a day.</summary>
         public List<string> answeredQuestions = new List<string>();
         public int dailyRepeatCoins;
+        /// <summary>TopicMastery.Difficulty: 0 Guided, 1 Standard (default, also for older saves), 2 Challenge.</summary>
+        public int difficulty = 1;
+        public List<TopicRecord> topics = new List<TopicRecord>();
         public bool teacherMet;
 
         // ---- Long-term life-sim progress (all optional; older saves load with defaults) ----
@@ -209,6 +212,8 @@ namespace ChemistryGame
             Data.missionsDone ??= new List<string>();
             Data.missionFlags ??= new List<string>();
             Data.answeredQuestions ??= new List<string>();
+            Data.topics ??= new List<TopicRecord>();
+            Data.topics.RemoveAll(t => t == null);
             if (!fresh) Migrate();
             foreach (var project in Data.projects) project.notes ??= new List<string>();
             // Older saves only knew a single one-time expansion.

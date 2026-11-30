@@ -12,6 +12,9 @@ namespace ChemistryGame
         public int Correct, Reward = 10;
         /// <summary>Set only for questions about one authored reaction; drives category mastery.</summary>
         public ReactionCategory? Category;
+        /// <summary>The TopicMastery topic this question practises, or null.</summary>
+        public string Topic;
+        public StudyQuestion Copy() => (StudyQuestion)MemberwiseClone();
     }
 
     public static class ChemistryChallenges
@@ -68,7 +71,7 @@ namespace ChemistryGame
                 if (!variants.Contains(value)) variants.Add(value);
                 if (variants.Count == 4) break;
             }
-            return new StudyQuestion { ID = source.questionID, Prompt = source.equationPrompt, Hint = source.hintText, Category = source.reactionCategory,
+            return new StudyQuestion { ID = source.questionID, Prompt = source.equationPrompt, Hint = source.hintText, Category = source.reactionCategory, Topic = "equations",
                 Explanation = source.hintText + "\n" + source.equationPrompt.Replace("?", source.correctAnswer),
                 Choices = variants.ToArray(), Correct = 0, Reward = source.coinReward,
                 Elements = source.involvedElements ?? Array.Empty<string>(),
@@ -128,7 +131,9 @@ namespace ChemistryGame
         {
             for (int attempt = 0; attempt < 20; attempt++)
             {
-                int level = tier >= 4 ? UnityEngine.Random.Range(1, 4) : tier;
+                // The exam mixes levels; Guided leaves out the hardest, Challenge the easiest.
+                var difficulty = TopicMastery.Difficulty;
+                int level = tier >= 4 ? UnityEngine.Random.Range(difficulty == Difficulty.Challenge ? 2 : 1, difficulty == Difficulty.Guided ? 3 : 4) : tier;
                 var question = Generate(level, game);
                 if (question == null) continue;
                 question.Reward = TierRewards[Math.Max(1, Math.Min(4, tier))];
@@ -138,11 +143,43 @@ namespace ChemistryGame
             return General[0];
         }
 
+        /// <summary>The topic each generated question kind practises (level * 10 + kind). 33 draws from General, each with its own topic.</summary>
+        private static readonly Dictionary<int, string> CaseTopics = new Dictionary<int, string>
+        {
+            { 10, "elements" }, { 11, "bonds" }, { 12, "bonds" }, { 13, "reactions" },
+            { 20, "bonds" }, { 21, "reactions" }, { 22, "equations" }, { 23, "solutions" },
+            { 30, "equations" }, { 31, "stoich" }, { 32, "acids" }, { 33, null },
+        };
+        private static readonly Dictionary<string, string> GeneralTopics = new Dictionary<string, string>
+        {
+            { "charge", "atoms" }, { "number", "atoms" }, { "isotope", "atoms" }, { "ion", "atoms" }, { "bond", "bonds" }, { "acid", "acids" },
+            { "dilution", "solutions" }, { "diffusion", "solutions" }, { "osmosis", "solutions" }, { "catalyst", "reactions" }, { "heat", "reactions" },
+            { "gas", "stoich" }, { "mole", "stoich" }, { "chromatography", "matter" }, { "mixture", "matter" }, { "conservation", "equations" },
+        };
+        public static string TopicOf(StudyQuestion general) => GeneralTopics.TryGetValue(general.ID, out var topic) ? topic : null;
+        private static float Need(string topic) => topic == null ? 2 : TopicMastery.Need(topic);
+        /// <summary>Picks from a list with weights.</summary>
+        private static T Weighted<T>(IList<T> items, Func<T, float> weight)
+        {
+            float roll = UnityEngine.Random.value * items.Sum(weight);
+            foreach (var item in items) { roll -= weight(item); if (roll <= 0) return item; }
+            return items[items.Count - 1];
+        }
+
+        /// <summary>A question for one level, its kind chosen by topic need: weak or stale topics come up more often.</summary>
         private static StudyQuestion Generate(int level, LabGame game)
         {
-            int kind = UnityEngine.Random.Range(0, 4);
+            var kinds = Enumerable.Range(0, 4).Where(k => CaseTopics.ContainsKey(level * 10 + k)).ToList();
+            int code = level * 10 + Weighted(kinds, k => Need(CaseTopics[level * 10 + k]));
+            var question = Build(code, game);
+            if (question != null) question.Topic ??= CaseTopics[code];
+            return question;
+        }
+
+        private static StudyQuestion Build(int code, LabGame game)
+        {
             var equations = game.questions.Where(q => q != null && !q.correctAnswer.Contains("(")).ToList();
-            switch (level * 10 + kind)
+            switch (code)
             {
                 case 10: // element identification
                 {
@@ -233,8 +270,14 @@ namespace ChemistryGame
                         acid ? "[H⁺] = " + c + ", ამიტომ pH = " + x + "." : "pOH = " + x + ", ამიტომ pH = 14 − " + x + " = " + ph + ".", 0,
                         ((14 - ph).ToString(), acid ? "ეს ფუძის pH იქნებოდა." : "ეს pOH-ია და არა pH."), ("7", "7 მხოლოდ ნეიტრალური ხსნარია."), ((ph + 1).ToString(), "ერთით მეტია."), ((ph - 1).ToString(), "ერთით ნაკლებია."));
                 }
+                case 33: // concept questions, weighted toward the topics that need practice
+                {
+                    var general = Weighted(General, g => Need(TopicOf(g))).Copy();
+                    general.Topic = TopicOf(general);
+                    return general;
+                }
             }
-            return Pick(General);
+            return null;
         }
 
         public static string ExplainMismatch(string equation, string choice)

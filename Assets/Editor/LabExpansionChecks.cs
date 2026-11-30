@@ -20,6 +20,8 @@ public static class LabExpansionChecks
     private static readonly List<string> errors=new List<string>();
     private static readonly BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;
     private static int before;
+    /// <summary>Batch-mode entry: opens MainLab, then runs the checks (they never exit; stop Unity after Logs/expansion-checks-result.txt appears).</summary>
+    public static void RunInMainLab() { UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/MainLab.unity"); Run(); }
     public static void Run()
     {
         if(EditorApplication.isPlaying)throw new Exception("Stop Play mode before isolated checks.");

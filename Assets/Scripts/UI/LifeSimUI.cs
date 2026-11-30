@@ -520,10 +520,32 @@ namespace ChemistryGame
             Ui.Line(content, "პროექტების ოსტატობა", 18, LabUI.Ink, 28, true);
             foreach (var p in ResearchProjects.All)
                 Ui.Line(content, p.Title + ": " + LabProgress.Stars(LabProgress.MasteryLevel("project:" + p.ID)), 15, LabUI.Ink, 22);
-            Ui.Line(content, "რეაქციის კატეგორიები", 18, LabUI.Ink, 28, true);
-            string[] categories = ChemistryQuestionSO.CategoryNames;
-            for (int i = 0; i < categories.Length; i++)
-                Ui.Line(content, categories[i] + ": " + LabProgress.Stars(LabProgress.MasteryLevel("category:" + (ReactionCategory)i)), 15, LabUI.Ink, 22);
+            Ui.Line(content, "თემების ოსტატობა", 18, LabUI.Ink, 28, true);
+            Ui.Line(content, "თითო თემა ცალკე იზრდება ბოლო 10 პასუხით: გაკვეთილებით, გამოწვევებით და აღმოჩენებით.", 14, LabUI.Muted, 34);
+            foreach (var (id, name) in TopicMastery.Topics)
+            {
+                var record = TopicMastery.Get(id);
+                string state = record == null ? "ჯერ არ გივარჯიშია" : LabProgress.Stars(TopicMastery.Level(id)) +
+                    (TopicMastery.NeedsReview(id) ? " • გასამეორებელი" : "");
+                Ui.Line(content, name + ": " + state, 15, TopicMastery.NeedsReview(id) ? LabUI.Coral : LabUI.Ink, 22);
+            }
+            Ui.Line(content, "სირთულე: " + TopicMastery.DifficultyNames[(int)TopicMastery.Difficulty], 18, LabUI.Ink, 28, true);
+            Ui.Line(content, TopicMastery.DifficultyNotes[(int)TopicMastery.Difficulty], 14, LabUI.Muted, 22);
+            var levels = LabUI.Row(content, "სირთულის არჩევა", 8);
+            LabUI.Size(levels.gameObject, 48);
+            for (int i = 0; i < TopicMastery.DifficultyNames.Length; i++)
+            {
+                int level = i;
+                var choice = (int)TopicMastery.Difficulty == level
+                    ? LabUI.Button(levels.transform, TopicMastery.DifficultyNames[level], () => { }, 44)
+                    : LabUI.Secondary(levels.transform, TopicMastery.DifficultyNames[level], () =>
+                    {
+                        GameSaveManager.Instance.Data.difficulty = level; GameSaveManager.Instance.Commit();
+                        game.HUD.Notify("სირთულე: " + TopicMastery.DifficultyNames[level] + ". " + TopicMastery.DifficultyNotes[level] + ".");
+                        OpenTab("progress");
+                    }, 44);
+                LabUI.Size(choice.gameObject, 44, -1, 1);
+            }
             Ui.Line(content, "აღჭურვილობის ოსტატობა", 18, LabUI.Ink, 28, true);
             foreach (var kit in LabKits.All)
                 Ui.Line(content, kit.Title + ": " + LabProgress.Stars(LabProgress.MasteryLevel("equipment:" + kit.ID)), 15, LabUI.Ink, 22);

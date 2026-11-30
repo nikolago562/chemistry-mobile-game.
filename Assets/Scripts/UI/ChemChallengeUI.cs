@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -103,12 +104,14 @@ namespace ChemistryGame
             LabUI.Pill(tags.transform, tier == 4 ? "გამოცდა • " + (examIndex + 1) + " / " + ExamLength : "საფეხური " + tier, LabUI.Green);
             rewardLabel = LabUI.Pill(tags.transform, RewardText(), new Color32(170, 112, 34, 255));
             LabUI.Pill(tags.transform, "სწორი პასუხები: " + sessionSolved, LabUI.Green);
-            if (tier >= 3) timerLabel = LabUI.Pill(tags.transform, "", new Color32(151, 62, 45, 255));
+            if (tier >= SpeedTier) timerLabel = LabUI.Pill(tags.transform, "", new Color32(151, 62, 45, 255));
             var panel = LabUI.Panel(window.Body, "შეკითხვა", LabUI.Navy); LabUI.Size(panel.gameObject, 118);
             var prompt = LabUI.Text(panel.transform, Current.Prompt, 26, LabUI.Paper);
             LabUI.Fill(prompt.rectTransform, 16); prompt.alignment = TextAlignmentOptions.Center;
             prompt.enableAutoSizing = true; prompt.fontSizeMin = 16; prompt.fontSizeMax = 28;
             var order = new List<int>(); for (int i = 0; i < Current.Choices.Length; i++) order.Add(i);
+            // Guided play shows three answers: one wrong option is left out.
+            if (TopicMastery.Difficulty == Difficulty.Guided && order.Count > 3) order.Remove(order.First(i => i != Current.Correct));
             for (int i = order.Count - 1; i > 0; i--) { int j = UnityEngine.Random.Range(0, i + 1); (order[i], order[j]) = (order[j], order[i]); }
             for (int r = 0; r < 2; r++)
             {
@@ -168,6 +171,8 @@ namespace ChemistryGame
             hadError ? "ჯილდო: ამჯერად მხოლოდ ცოდნა"
             : GameSaveManager.Instance.Data.answeredQuestions.Contains("study_" + Current.ID) ? "ჯილდო: +" + GameSaveManager.RepeatCoin + " (გამეორება)"
             : "ჯილდო: +" + (usedHint ? Mathf.Max(1, Mathf.RoundToInt(Current.Reward * 0.6f)) : Current.Reward) + " ქიმქოინი";
+        /// <summary>The speed bonus starts at tier 3, or tier 2 on Challenge.</summary>
+        private static int SpeedTier => TopicMastery.Difficulty == Difficulty.Challenge ? 2 : 3;
         public void UseHint()
         {
             if (Current == null || answered) return;
@@ -179,14 +184,17 @@ namespace ChemistryGame
             if (Current == null || answered || index < 0 || index >= Current.Choices.Length) return;
             if (index != Current.Correct)
             {
+                if (!hadError) TopicMastery.Record(Current.Topic, false);
                 hadError = true; GameSaveManager.Instance.RecordWrong(); AudioManager.Instance?.Wrong();
                 feedback.color = new Color32(151, 62, 45, 255);
-                feedback.text = "არასწორია. " + Current.Feedback[index] + "\nაირჩიე სხვა პასუხი ან გამოიყენე მინიშნება.";
+                feedback.text = "არასწორია. " + Current.Feedback[index] + (TopicMastery.Difficulty == Difficulty.Guided
+                    ? "\nმინიშნება: " + Current.Hint : "\nაირჩიე სხვა პასუხი ან გამოიყენე მინიშნება.");
                 rewardLabel.text = RewardText();
                 return;
             }
             answered = true;
-            bool fast = Tier >= 3 && Time.unscaledTime <= deadline && !usedHint && !hadError;
+            if (!hadError) TopicMastery.Record(Current.Topic, true);
+            bool fast = Tier >= SpeedTier && Time.unscaledTime <= deadline && !usedHint && !hadError;
             payout.questionID = "study_" + Current.ID;
             payout.coinReward = usedHint || hadError ? Mathf.Max(1, Mathf.RoundToInt(Current.Reward * 0.6f)) : fast ? Mathf.RoundToInt(Current.Reward * 1.5f) : Current.Reward;
             payout.involvedElements = Current.Elements;

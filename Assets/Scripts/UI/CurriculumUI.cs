@@ -349,6 +349,7 @@ namespace ChemistryGame
         private void Settle(bool right, string text)
         {
             Solved = true; Correct = right;
+            if (Lesson != null) TopicMastery.Record(TopicMastery.ForChapter(Lesson.Chapter), right);
             if (right) { answers++; streak++; AudioManager.Instance?.Correct(); }
             else
             {

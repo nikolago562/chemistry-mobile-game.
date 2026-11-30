@@ -85,7 +85,7 @@ namespace ChemistryGame
             result.GetComponent<VerticalLayoutGroup>().spacing = 2;
             headline = LabUI.Text(result.transform, "შეეხე ნაწილებს მარცხნივ, მერე — „" + kit.Action + "“", 26, LabUI.Green); headline.fontStyle = FontStyles.Bold;
             headline.enableAutoSizing = true; headline.fontSizeMin = 18; headline.fontSizeMax = 26; LabUI.Size(headline.gameObject, 32);
-            detail = LabUI.Text(result.transform, kit.Hint, 19, LabUI.Ink); detail.enableAutoSizing = true; detail.fontSizeMin = 14; detail.fontSizeMax = 19; LabUI.Size(detail.gameObject, 38);
+            detail = LabUI.Text(result.transform, kit.Hint + (kit.Model != "" ? "\n<i>მოდელი: " + kit.Model + "</i>" : ""), 19, LabUI.Ink); detail.enableAutoSizing = true; detail.fontSizeMin = 14; detail.fontSizeMax = 19; LabUI.Size(detail.gameObject, kit.Model != "" ? 58 : 38);
             Refresh();
         }
 
@@ -111,6 +111,7 @@ namespace ChemistryGame
             if (window == null) return;
             var result = kit.Judge(counts);
             bool fresh = result.Find != null && LabProgress.Collect(kit.Key(result.Find));
+            if (fresh) TopicMastery.Record(TopicMastery.ForKit(kit.ID), true);
             if (fresh)
             {
                 GameSaveManager.Instance.Data.chemCoins += Pay;
