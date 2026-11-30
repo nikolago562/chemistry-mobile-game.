@@ -16,7 +16,7 @@ namespace ChemistryGame
         // Classroom-local positions, in open floor so nothing blocks walking.
         public static readonly Vector2 CartPoint = SchoolLayout.P(44.6f, 5.0f), SpillPoint = SchoolLayout.P(44.6f, -3f),
             BottlePoint = new Vector2(SchoolLayout.RightWall - 3.2f, SchoolLayout.P(0, 3f).y), KettlePoint = SchoolLayout.SinkBench + new Vector2(1.3f, 1.35f);
-        public static Mission FirstMix, Safety, States, Steam;
+        public static Mission FirstMix, Safety, States, Steam, MyLab, SchoolLife;
 
         private LabGame game;
         private Transform room;
@@ -89,7 +89,33 @@ namespace ChemistryGame
                     new MissionStep { Text = () => "აანთე სანთურა და ნახე, რა მოხდება.", Done = () => F("wheel_spun"), Target = () => World(CartPoint) },
                 },
             };
-            Missions.All = new[] { FirstMix, Safety, States, Steam };
+            // After the first day: lead the player into their own lab, then out into the school.
+            bool ownsEquipment() => Data.ownedLabItems.Any(id => PersonalLab.Catalog.Any(c => c.ID == id && !c.Decor));
+            MyLab = new Mission
+            {
+                ID = "my_lab", Title = "ჩემი ლაბორატორია", Coins = 15,
+                Steps = new[]
+                {
+                    new MissionStep { Text = () => "შედი შენს ლაბორატორიაში: კარი კლასის უკანა კედელშია.", Done = () => F("lab_visited"),
+                        Target = () => World(SchoolLayout.LabDoor + new Vector2(0, -1f)) },
+                    new MissionStep { Text = () => "გეგმის დაფასთან იყიდე და დადგი პირველი ხელსაწყო.", Done = ownsEquipment,
+                        Target = () => game.Personal.Inside ? game.Personal.PlanStand : World(SchoolLayout.LabDoor + new Vector2(0, -1f)) },
+                    new MissionStep { Text = () => "შენი ხელსაწყოთი ცდა ჩაატარე.", Done = () => F("lab_bench_used"),
+                        Target = () => game.Personal.Inside ? game.Personal.EquipmentPoint() ?? game.Personal.PlanStand : World(SchoolLayout.LabDoor + new Vector2(0, -1f)) },
+                },
+            };
+            SchoolLife = new Mission
+            {
+                ID = "school_life", Title = "სკოლის ცხოვრება", Coins = 15,
+                Steps = new[]
+                {
+                    new MissionStep { Text = () => "გადი დერეფანში: ფეხსაწმენდი კლასის ქვედა ნაწილშია.", Done = () => F("hall_visited"),
+                        Target = () => World(SchoolAreas.ClassroomDoor + new Vector2(0, 1f)) },
+                    new MissionStep { Text = () => "გაესაუბრე რომელიმე კლასელს.", Done = () => F("met_classmate") },
+                    new MissionStep { Text = () => "მენიუში (≡) გახსენი „კვლევები“ და დაიწყე პირველი კვლევა.", Done = () => Data.projects.Count > 0 },
+                },
+            };
+            Missions.All = new[] { FirstMix, Safety, States, Steam, MyLab, SchoolLife };
         }
 
         // ---------------------------------------------------------------- props

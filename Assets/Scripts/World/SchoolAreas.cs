@@ -164,6 +164,7 @@ namespace ChemistryGame
             body.position = arrival;
             game.player.SetMovement(to == "classroom" ? Vector2.up : Vector2.down);
             Current = to;
+            if (to == "hallway") Missions.Set("hall_visited");
             ShowCurrentRoom();
             Physics2D.SyncTransforms();
             travelAfter = Time.unscaledTime + 1f;

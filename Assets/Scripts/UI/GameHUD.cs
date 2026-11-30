@@ -103,6 +103,9 @@ namespace ChemistryGame
             panels["stats"] = Compact((RectTransform)stats.transform);
             panels["tracker"] = Compact(tracker.rectTransform);
             panels["menu"] = Compact(MenuRail());
+#if UNITY_EDITOR || CHEMLAB_DEV
+            DevRestart();
+#endif
             toastCard.rectTransform.localScale = Vector3.one * 0.85f;
             GameSaveManager.Instance.Changed += Refresh;
             game.Tutorial.Changed += Refresh;
@@ -143,6 +146,36 @@ namespace ChemistryGame
             }
             return rail;
         }
+
+#if UNITY_EDITOR || CHEMLAB_DEV
+        /// <summary>Developer-only: a small top-centre button that starts a new player with 10k coins (tap twice within 3 s).</summary>
+        private void DevRestart()
+        {
+            TMP_Text label = null;
+            float armedUntil = 0;
+            var button = LabUI.Button(LabUI.Root, "", () =>
+            {
+                if (Time.unscaledTime > armedUntil) { armedUntil = Time.unscaledTime + 3; label.text = "კიდევ ერთხელ!"; return; }
+                GameSaveManager.Instance.StartOver();
+            }, 40);
+            var rect = button.GetComponent<RectTransform>();
+            rect.name = "dev-restart";
+            button.GetComponent<Image>().color = LabUI.Coral;
+            Anchor(rect, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(150, 40));
+            rect.gameObject.AddComponent<SafeInset>();
+            label = button.GetComponentInChildren<TMP_Text>();
+            label.text = "DEV: თავიდან";
+            StartCoroutine(Disarm());
+            System.Collections.IEnumerator Disarm()
+            {
+                while (rect != null)
+                {
+                    if (Time.unscaledTime > armedUntil && label.text != "DEV: თავიდან") label.text = "DEV: თავიდან";
+                    yield return new WaitForSecondsRealtime(0.5f);
+                }
+            }
+        }
+#endif
 
         private TMP_Text Stat(Transform parent, LabIcon kind, Color accent, string label)
         {

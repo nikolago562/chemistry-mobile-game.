@@ -238,6 +238,7 @@ namespace ChemistryGame
             var dialogue = game.Dialogue;
             string today = LabProgress.Today;
             string name = string.IsNullOrWhiteSpace(Data.playerName) ? "მეგობარო" : Data.playerName;
+            Missions.Set("met_classmate");
             bool firstToday = state.lastTalkDay != today;
             if (firstToday) { state.lastTalkDay = today; AddFriendship(state, 2); GameSaveManager.Instance.Commit(); }
             string greeting = SchoolCalendar.Part == DayPart.Morning ? "დილა მშვიდობისა" : SchoolCalendar.Part == DayPart.Afternoon ? "გამარჯობა" : "საღამო მშვიდობისა";

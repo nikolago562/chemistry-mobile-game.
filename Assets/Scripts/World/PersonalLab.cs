@@ -80,6 +80,8 @@ namespace ChemistryGame
         public int UsableSlots => Columns * Rows - 2;
         public bool IsEntranceCell(int column, int row) => row == Rows - 1 && (column == 1 || column == 2);
         public Transform Room { get; private set; }
+        /// <summary>The shop and room-plan stand, in world space (a mission target).</summary>
+        public Vector3 PlanStand { get; private set; }
         public LabWorkshopUI Workshop { get; private set; }
         private LabGame game;
         private Vector2 returnPoint;
@@ -139,6 +141,7 @@ namespace ChemistryGame
             { game.HUD.Notify("ჯერ მასწავლებელთან პირველი ცდა დაასრულე. შემდეგ საკუთარი ლაბორატორია გელოდება!"); return false; }
             if (!exit) returnPoint = game.classroom.TransformPoint(SchoolLayout.LabDoor + new Vector2(0, -1.8f));
             Inside = !exit;
+            if (Inside) Missions.Set("lab_visited");
             // The lab room (~480 sprites) is only active while the player is in it.
             Room.gameObject.SetActive(Inside);
             travelAfter = Time.unscaledTime + 1.0f;
@@ -192,6 +195,12 @@ namespace ChemistryGame
             save.Data.labPlacements.Add(new LabPlacement { itemID = id, column = column, row = row });
             save.Commit(); BuildEquipment(); return true;
         }
+        /// <summary>The first placed piece of equipment (not decor), in world space, or null.</summary>
+        public Vector3? EquipmentPoint()
+        {
+            var placed = GameSaveManager.Instance.Data.labPlacements.FirstOrDefault(p => Catalog.Any(c => c.ID == p.itemID && !c.Decor));
+            return placed == null || equipmentRoot == null ? (Vector3?)null : equipmentRoot.TransformPoint(Cell(placed.column, placed.row));
+        }
         /// <summary>Puts an earned item in the first free cell, so the reward is already standing in the lab.</summary>
         public bool PlaceAnywhere(string id)
         {
@@ -239,6 +248,7 @@ namespace ChemistryGame
             // Optional support is furniture: the notebook on a lectern, the shop and room plan on a clipboard stand.
             Furniture(new Vector2(-8, BackWallY - 1.7f), DecorArt.Lectern(), "[E] რვეული", () => game.Notebook.Open(), Glow.Optional);
             Furniture(new Vector2(right - 0.2f, BackWallY - 1.7f), DecorArt.PlanStand(), "[E] აღჭურვილობა და მოწყობა", () => Workshop.Open(), Glow.Reward);
+            PlanStand = Room.TransformPoint(new Vector2(right - 0.2f, BackWallY - 1.7f));
             BuildEquipment();
             Room.gameObject.SetActive(Inside);
         }
@@ -446,6 +456,7 @@ namespace ChemistryGame
             var game = lab.Game;
             if (item.Decor) { PersonalDecor.Use(game, item.ID); return; }
             var waiting = Waiting();
+            Missions.Set("lab_bench_used");
             LabProgress.CountStat("activity:any"); LabProgress.CountStat("activity:" + item.ID);
             // Every lab table is a build-and-discover bench; a waiting research project rides along.
             game.Lessons.Tables.Open(LabKits.For(waiting != null ? ResearchProjects.Stage(waiting).Target : item.ID), waiting?.id);

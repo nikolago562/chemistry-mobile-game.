@@ -483,7 +483,7 @@ public static class LabGameChecks
     private static void MissionDone()
     {
         var data = GameSaveManager.Instance.Data;
-        Ensure(Missions.IsDone("steam") && Missions.Current == null && !Missions.Steering, "The steam machine finishes act one");
+        Ensure(Missions.IsDone("steam") && Missions.Current == ActOne.MyLab && Missions.Steering, "After the steam machine the next mission leads to your own lab");
         Ensure(data.ownedLabItems.Contains("steam_wheel") && data.labPlacements.Any(p => p.itemID == "steam_wheel"), "The steam wheel trophy is standing in the lab");
         Snapshot("63-mission-steam");
         // Activity music: opening a lesson should duck the world and fade in the cheerful tune.
@@ -1371,6 +1371,26 @@ public static class LabGameChecks
         Ensure(failures.Count == 0, "Runtime errors: " + string.Join("\n", failures));
         GameSaveManager.Instance.Load();
         Ensure(GameSaveManager.Instance.Data.tutorialCompleted, "Tutorial remains completed after reload");
+        Ensure(Missions.Flag("lab_visited") && Missions.Flag("hall_visited") && Missions.Flag("met_classmate"),
+            "Entering the lab and the hallway and talking to a classmate tick the first-week missions");
+        // The developer restart button: two taps start a brand-new player at character creation with 10k coins.
+        var restart = LabUI.Root.Find("dev-restart")?.GetComponent<Button>();
+        Ensure(restart != null, "The Editor shows the developer restart button");
+        restart.onClick.Invoke();
+        Ensure(GameSaveManager.Instance.Data.tutorialCompleted, "One tap only arms the restart");
+        restart.onClick.Invoke();
+        Schedule(AfterRestart, 2.5);
+    }
+    private static void AfterRestart()
+    {
+        var fresh = UnityEngine.Object.FindFirstObjectByType<LabGame>();
+        var data = GameSaveManager.Instance.Data;
+        Ensure(fresh != null && fresh != game && !data.profileCompleted && !data.tutorialCompleted && data.chemCoins == GameSaveManager.PlaytestCoins && data.missionFlags.Count == 0,
+            "The restart reloads the game as a new player with " + GameSaveManager.PlaytestCoins + " coins");
+        Ensure(fresh.Profile.IsOpen, "The restart opens character creation");
+        Ensure(failures.Count == 0, "Runtime errors after the restart: " + string.Join("; ", failures));
+        game = fresh;
+        Snapshot("70-dev-restart");
         File.WriteAllText("Logs/lab-checks-result.txt", "PASS\nCharacter creation, tutorial, economy, persistence, UTC rollover, backup recovery, table walking and sliding, stations, UI, discovery, cosmetics, diagonal movement, personal lab door travel, purchases, placement, moving and storage, one-time expansion, lab persistence, four interactive chemistry models.");
         Debug.Log("LAB_PLAYMODE_CHECKS_PASSED");
         Exit(0);

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace ChemistryGame
 {
@@ -150,14 +151,14 @@ namespace ChemistryGame
 
         /// <summary>
         /// Playtest mode (Editor only): every Play starts like a brand-new player (character creation, coat,
-        /// teacher) but with 9999 coins, and the F1–F9 playtest keys work. Player builds always keep the save.
+        /// teacher) but with PlaytestCoins (10,000), and the F1–F9 playtest keys work. Player builds always keep the save.
         /// </summary>
 #if UNITY_EDITOR
         public static bool FreshStartEachLaunch = true;
 #else
         public static bool FreshStartEachLaunch = false;
 #endif
-        public const int PlaytestCoins = 9999;
+        public const int PlaytestCoins = 10000;
 
         private void Awake()
         {
@@ -170,6 +171,18 @@ namespace ChemistryGame
             Load(FreshStartEachLaunch && !testing);
             RefreshCalendar(Today);
             Commit();
+        }
+
+        /// <summary>
+        /// Developer restart (the HUD button in the Editor and CHEMLAB_DEV builds): erases the save, starts a
+        /// brand-new player with PlaytestCoins and reloads the scene, so it begins at character creation.
+        /// </summary>
+        public void StartOver()
+        {
+            Data = new GameSaveData { chemCoins = PlaytestCoins };
+            Combo = 0;
+            Commit();
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         public void Load(bool fresh = false)
