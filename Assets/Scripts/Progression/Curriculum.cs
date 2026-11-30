@@ -146,7 +146,7 @@ namespace ChemistryGame
             {
                 case StationType.QuizDesk:
                 case StationType.LeaderboardBoard: return Complete;
-                case StationType.ScienceFairDesk: return TierOpen(4);
+                case StationType.ScienceFairDesk: return ResearchProjects.FairOpen;
                 // Lessons are optional: every bench is a toy from the first minute.
                 default: return true;
             }
@@ -278,8 +278,9 @@ namespace ChemistryGame
                 else Data.lessonMistakes.Remove(key);
             }
             var rewards = new List<string>();
-            int coins = first ? lesson.Coins + score * 2 : 3;
-            rewards.Add("+" + coins + " ქიმქოინი" + (first ? "" : " (გამეორება)"));
+            // Replays are practice: no coins, but mistakes, XP and mastery still count.
+            int coins = first ? lesson.Coins + score * 2 : 0;
+            rewards.Add(first ? "+" + coins + " ქიმქოინი" : "გამეორება: ცოდნა განმტკიცდა");
             if (lesson.Note != "" && !Data.notebookPages.Contains(lesson.ID)) { Data.notebookPages.Add(lesson.ID); rewards.Add("ახალი გვერდი რვეულში: „" + lesson.Title + "“"); }
             var found = lesson.Elements.Where(e => !Data.unlockedElements.Contains(e)).ToList();
             Data.unlockedElements.AddRange(found);
@@ -347,7 +348,7 @@ namespace ChemistryGame
             ID = "c" + chapter + "_review", Chapter = chapter, Kind = PracticeKind.Review, Coins = 15,
             Title = "შემაჯამებელი ტესტი: " + PathNames[chapter - 1],
             Why = "გამეორება ცოდნას ამაგრებს. შემდეგი თავი ამ თავზე დაშენდება.",
-            Teach = new[] { "ხუთი კითხვაა მთელი თავიდან. შეცდომა არაუშავს: ყოველ ჯერზე აგიხსნი და თავიდან სცდი." },
+            Teach = new[] { "ოთხი კითხვაა მთელი თავიდან. შეცდომა არაუშავს: ყოველ ჯერზე აგიხსნი და თავიდან სცდი." },
         };
 
         private static Lesson[] Build()
@@ -684,7 +685,7 @@ namespace ChemistryGame
                         "ელემენტი ნივთიერებაა, რომლის ყველა ატომს პროტონების ერთნაირი რაოდენობა აქვს.",
                         "ყველა ელემენტს სიმბოლო აქვს: ერთი დიდი ასო, ან დიდი და პატარა ასო. H — წყალბადი, O — ჟანგბადი, Ca — კალციუმი.",
                         "ზოგი სიმბოლო ლათინური სახელიდან მოდის: Na — Natrium (ნატრიუმი), Fe — Ferrum (რკინა), Au — Aurum (ოქრო).",
-                        "ამ გაკვეთილის შემდეგ პერიოდულ ცხრილში [Tab] ელემენტების აღმოჩენას შეძლებ.",
+                        "ამ გაკვეთილის შემდეგ პერიოდულ ცხრილში ელემენტების აღმოჩენას შეძლებ.",
                     },
                     Bins = new[] { "ჟანგბადი", "ნატრიუმი", "რკინა" }, Hint = "სიმბოლოს პირველი ასო დიდია, მეორე — პატარა.",
                     Items = new[]

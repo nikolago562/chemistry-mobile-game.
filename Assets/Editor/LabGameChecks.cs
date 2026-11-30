@@ -160,14 +160,20 @@ public static class LabGameChecks
         var save = GameSaveManager.Instance;
         ResetSave();
         var q = game.questions[0];
-        var today = DateTime.UtcNow.Date;
-        int[] expected = { 10, 10, 15, 15, 20, 20, 20, 20, 20, 30 };
-        for (int i = 0; i < expected.Length; i++)
-            Ensure(save.RecordCorrect(q, today) == expected[i], "Combo tier " + (i + 1));
-        Ensure(save.Data.currentDailyStreak == 1 && save.Data.totalQuizzesSolved == 10, "Same-day counters");
-        Ensure(save.Data.unlockedElements.Count == 2, "Distinct element unlocks");
+        var today = GameSaveManager.Today;
+        Ensure(save.RecordCorrect(q, today) == q.coinReward, "The first right answer pays the reward");
+        Ensure(save.RecordCorrect(q, today) == GameSaveManager.RepeatCoin, "A repeated question pays one coin");
+        var third = game.questions[1];
+        Ensure(save.RecordCorrect(third, today) == Mathf.RoundToInt(third.coinReward * 1.5f), "Three in a row gives the x1.5 bonus");
+        var missed = game.questions[2];
+        Ensure(save.RecordCorrect(missed, today, false) == 0 && !save.Data.answeredQuestions.Contains(missed.questionID), "A right answer after a mistake pays nothing and keeps the reward for later");
+        for (int i = 0; i < 40; i++) save.RecordCorrect(q, today);
+        Ensure(save.ComboMultiplier == 1.5f && save.Data.dailyRepeatCoins == GameSaveManager.RepeatCoinCap, "Repeat coins stop at the daily cap; the combo bonus never grows past x1.5");
+        Ensure(save.Data.currentDailyStreak == 1 && save.Data.totalQuizzesSolved == 44, "Same-day counters");
+        Ensure(q.involvedElements.All(save.Data.unlockedElements.Contains) && save.Data.unlockedElements.Distinct().Count() == save.Data.unlockedElements.Count, "Distinct element unlocks");
         save.RecordWrong();
-        Ensure(save.Combo == 0 && save.RecordCorrect(q, today) == 10, "Mistake resets combo");
+        var fresh = game.questions[3];
+        Ensure(save.Combo == 0 && save.RecordCorrect(fresh, today) == fresh.coinReward, "Mistake resets combo");
         save.RecordCorrect(q, today.AddDays(1));
         Ensure(save.Data.currentDailyStreak == 2, "Consecutive UTC date");
         save.RecordCorrect(q, today.AddDays(4));
@@ -192,6 +198,16 @@ public static class LabGameChecks
         File.WriteAllText(save.SavePath, "{broken");
         save.Load();
         Ensure(save.Data.unlockedCosmeticIDs.Contains("weekly_crown"), "Backup recovery");
+        var old = new GameSaveData { version = 1, chemCoins = 77 };
+        old.mastery.Add(new KeyValue { key = "category:Stoichiometry", value = 4 });
+        File.WriteAllText(save.SavePath, JsonUtility.ToJson(old));
+        File.Delete(save.SavePath + ".v1");
+        save.Load();
+        Ensure(save.Data.version == GameSaveData.Current && save.Data.chemCoins == 77
+            && save.Data.mastery.Exists(m => m.key == "category:Displacement" && m.value == 4)
+            && !save.Data.mastery.Exists(m => m.key == "category:Stoichiometry")
+            && File.Exists(save.SavePath + ".v1"), "Save v1 migration");
+        Ensure(ChemistryQuestionSO.CategoryNames.Length == Enum.GetValues(typeof(ReactionCategory)).Length, "Category labels match enum");
         Debug.Log("ECONOMY_CHECKS_PASSED");
     }
     private static void ResetSave()
@@ -201,7 +217,7 @@ public static class LabGameChecks
         typeof(GameSaveManager).GetProperty("Combo").SetValue(save, 0);
         save.Data.profileCompleted = true;
         save.Data.playerName = "თამარ";
-        save.RefreshCalendar(DateTime.UtcNow.Date);
+        save.RefreshCalendar(GameSaveManager.Today);
         save.Commit();
     }
 
@@ -399,6 +415,19 @@ public static class LabGameChecks
         Ensure(!LabUI.AnyOpen && TeacherGuide.Next != null && TeacherGuide.Next.ID == "tour", "A skipped lesson stays available at the teacher");
         CheckSafetyMission();
         CheckCurriculum();
+        // Tap-to-walk straight through a table: the walk must sidestep and still arrive.
+        Vector2 bench = game.classroom.TransformPoint(SchoolLayout.MixBench);
+        var body = game.player.GetComponent<Rigidbody2D>();
+        body.position = bench + new Vector2(0.3f, -2.6f);
+        tapGoal = bench + new Vector2(0.3f, 2.6f);
+        typeof(PlayerController).GetField("walkTo", Hidden).SetValue(game.player, (Vector2?)tapGoal);
+        Schedule(TapDetour, 4.5);
+    }
+    private static Vector2 tapGoal;
+    private static void TapDetour()
+    {
+        float left = Vector2.Distance(game.player.GetComponent<Rigidbody2D>().position, tapGoal);
+        Ensure(left < 0.5f, "Tap-to-walk sidesteps a table and arrives (" + left.ToString("0.00") + " units left)");
         Schedule(MissionStates, 0.6);
     }
     private static WorldInteractable Prop(string prompt) =>
@@ -756,8 +785,7 @@ public static class LabGameChecks
         Snapshot("02-notebook");
         LabUI.CloseTop();
         Ensure(LabUI.AnyOpen, "Closing notebook preserves quiz movement lock");
-        game.Quiz.Answer.text = "bad";
-        game.Quiz.Submit();
+        game.Quiz.Submit("bad");
         var hint = (TMP_Text)typeof(ChemMinigameUI).GetField("hint", Hidden).GetValue(game.Quiz);
         hint.gameObject.SetActive(true);
         Schedule(QuizSnapshot, 0.4);
@@ -776,8 +804,7 @@ public static class LabGameChecks
         LabUI.CloseTop();
         var question = game.elements.elements.Single(e => e.symbol == "He").discoveryQuestion;
         game.Quiz.Open(selected: question);
-        game.Quiz.Answer.text = "he";
-        game.Quiz.Submit();
+        game.Quiz.Submit("he");
         Ensure(GameSaveManager.Instance.Data.unlockedElements.Contains("He"), "Element discovery unlock");
         game.Quiz.Close();
         GameSaveManager.Instance.Data.chemCoins = 200;
@@ -884,20 +911,21 @@ public static class LabGameChecks
         var quest = TeacherQuests.Pool.First(q => q.Kind == TeacherQuestKind.SolveReactions && q.Target == 3);
         TeacherQuests.Accept(quest);
         Ensure(TeacherQuests.Active == quest && TeacherQuests.Progress(quest) == 0, "Accepted quest starts at zero");
-        for (int i = 0; i < 3; i++) save.RecordCorrect(game.questions[i % game.questions.Length], DateTime.UtcNow.Date);
+        for (int i = 0; i < 3; i++) save.RecordCorrect(game.questions[i % game.questions.Length], GameSaveManager.Today);
         Ensure(TeacherQuests.Done(quest), "Solving reactions completes the teacher's quest");
         int coins = save.Data.chemCoins;
         Ensure(TeacherQuests.TurnIn() == quest.Reward && save.Data.chemCoins == coins + quest.Reward && TeacherQuests.Active == null,
             "Quest reward is paid once");
         Ensure(TeacherQuests.TurnIn() == 0, "Quest cannot be turned in twice");
+        Ensure(TeacherQuests.DoneToday, "One teacher quest is paid per day");
         var combo = TeacherQuests.Pool.First(q => q.Kind == TeacherQuestKind.ReachCombo && q.Target == 3);
         TeacherQuests.Accept(combo);
-        save.RecordCorrect(game.questions[0], DateTime.UtcNow.Date);
+        save.RecordCorrect(game.questions[0], GameSaveManager.Today);
         save.RecordWrong();
-        save.RecordCorrect(game.questions[0], DateTime.UtcNow.Date);
-        save.RecordCorrect(game.questions[0], DateTime.UtcNow.Date);
+        save.RecordCorrect(game.questions[0], GameSaveManager.Today);
+        save.RecordCorrect(game.questions[0], GameSaveManager.Today);
         Ensure(!TeacherQuests.Done(combo), "A wrong answer breaks the streak quest");
-        save.RecordCorrect(game.questions[0], DateTime.UtcNow.Date);
+        save.RecordCorrect(game.questions[0], GameSaveManager.Today);
         Ensure(TeacherQuests.Done(combo), "Three in a row completes the streak quest");
         TeacherQuests.Abandon();
         typeof(TeacherDialogueUI).GetMethod("ExplainMenu", Hidden).Invoke(game.Dialogue, new object[] { "რა აგიხსნა? აირჩიე თემა:" });
@@ -937,8 +965,9 @@ public static class LabGameChecks
         Ensure(lab.Place("molecule", 0, 1) && save.Data.labPlacements.Count == 4, "Moving equipment does not duplicate it");
         lab.Store("atom"); Ensure(save.Data.labPlacements.Count == 3 && save.Data.ownedLabItems.Contains("atom"), "Storage preserves ownership");
         Ensure(lab.Place("atom", 3, 1), "Stored equipment can be placed again");
-        Ensure(lab.Expand() && lab.Columns == 6 && lab.Rows == 4 && save.Data.chemCoins == 495, "One-time laboratory expansion");
-        Ensure(!lab.Expand() && save.Data.chemCoins == 495, "Expansion cannot charge twice");
+        int afterExpansion = save.Data.chemCoins - PersonalLab.ExpansionPrices[0];
+        Ensure(lab.Expand() && lab.Columns == 6 && lab.Rows == 4 && save.Data.chemCoins == afterExpansion, "One-time laboratory expansion");
+        Ensure(!lab.Expand() && save.Data.chemCoins == afterExpansion, "Expansion cannot charge twice");
         save.Load();
         Ensure(save.Data.labExpanded && save.Data.ownedLabItems.Count == 4 && save.Data.labPlacements.Count == 4, "Personal lab save reload");
         Ensure(Math.Abs(ChemistrySandbox.PH(50, 50, 100) - 7) < 0.0001 && ChemistrySandbox.PH(50, 0, 100) < 2 &&
@@ -1199,6 +1228,14 @@ public static class LabGameChecks
         int coins = save.Data.chemCoins, reputation = save.Data.reputation;
         Ensure(ResearchProjects.Submit(state) != null && save.Data.chemCoins > coins && save.Data.reputation > reputation && state.completed, "Project submission rewards coins and reputation");
         Ensure(LabProgress.Owns("photo:crystals") && save.Data.ownedLabItems.Contains("crystal_lamp") && LabProgress.Owns("badge:first_project"), "Project unlocks photo, decoration and badge");
+        coins = save.Data.chemCoins;
+        Ensure(ResearchProjects.Submit(state) == null && save.Data.chemCoins == coins, "A finished project cannot be handed in twice");
+        ResearchProjects.Accept("crystals");
+        state.stage = Array.FindIndex(ResearchProjects.Get("crystals").Stages, s => s.Kind == StageKind.Submit);
+        coins = save.Data.chemCoins; reputation = save.Data.reputation;
+        Ensure(ResearchProjects.Submit(state) != null && save.Data.chemCoins - coins == Mathf.RoundToInt((ResearchProjects.Get("crystals").Coins + 15) * ResearchProjects.RepeatShare)
+            && save.Data.reputation == reputation, "A repeat run pays a quarter and no reputation (" + (save.Data.chemCoins - coins) + ")");
+        Ensure(ResearchProjects.FairOpen == (LabProgress.ReputationLevel >= 1), "The fair opens with the first project and the second rank");
         var entry = ResearchProjects.EnterFair("crystals");
         Ensure(entry != null && ResearchProjects.EnterFair("crystals") == null, "One science-fair entry per week");
         SchoolCalendar.Override = Day(8, 9);
@@ -1428,7 +1465,9 @@ public static class LabGameChecks
         Application.logMessageReceived -= Observe;
         EditorApplication.update -= Tick;
         EditorSettings.enterPlayModeOptions = previousOptions;
-        EditorApplication.Exit(code);
+        // An open Editor (run through the Pipeline) only leaves Play mode; batchmode exits with the code.
+        if (Application.isBatchMode) EditorApplication.Exit(code);
+        else EditorApplication.isPlaying = false;
     }
 }
 

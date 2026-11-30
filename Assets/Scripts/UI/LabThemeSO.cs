@@ -8,8 +8,6 @@ namespace ChemistryGame
         public Sprite panel;
         public Sprite button;
         public Sprite characterPortrait;
-        public Sprite teacherPortrait;
-        public Material teacherPortraitMaterial;
         public Sprite storageCupboard;
     }
 }

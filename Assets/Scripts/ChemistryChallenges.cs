@@ -10,6 +10,8 @@ namespace ChemistryGame
         public string ID, Prompt, Hint, Explanation;
         public string[] Choices, Feedback, Elements = Array.Empty<string>();
         public int Correct, Reward = 10;
+        /// <summary>Set only for questions about one authored reaction; drives category mastery.</summary>
+        public ReactionCategory? Category;
     }
 
     public static class ChemistryChallenges
@@ -66,7 +68,7 @@ namespace ChemistryGame
                 if (!variants.Contains(value)) variants.Add(value);
                 if (variants.Count == 4) break;
             }
-            return new StudyQuestion { ID = source.questionID, Prompt = source.equationPrompt, Hint = source.hintText,
+            return new StudyQuestion { ID = source.questionID, Prompt = source.equationPrompt, Hint = source.hintText, Category = source.reactionCategory,
                 Explanation = source.hintText + "\n" + source.equationPrompt.Replace("?", source.correctAnswer),
                 Choices = variants.ToArray(), Correct = 0, Reward = source.coinReward,
                 Elements = source.involvedElements ?? Array.Empty<string>(),

@@ -277,7 +277,7 @@
       "equationPrompt": "CaO + H2O -> ?",
       "correctAnswer": "Ca(OH)2",
       "hintText": "კირი წყალთან რეაგირებს და წარმოქმნის კალციუმის ჰიდროქსიდს.",
-      "reactionCategory": 4,
+      "reactionCategory": 0,
       "difficultyTier": 3,
       "coinReward": 20,
       "involvedElements": [
@@ -292,7 +292,7 @@
       "equationPrompt": "AgNO3 + NaCl -> AgCl + ?",
       "correctAnswer": "NaNO3",
       "hintText": "ეს ორმაგი ჩანაცვლების რეაქციაა - იონები უბრალოდ ცვლიან პარტნიორებს.",
-      "reactionCategory": 2,
+      "reactionCategory": 6,
       "difficultyTier": 3,
       "coinReward": 20,
       "involvedElements": [
@@ -309,7 +309,7 @@
       "equationPrompt": "BaCl2 + Na2SO4 -> BaSO4 + ?",
       "correctAnswer": "2NaCl",
       "hintText": "ნატრიუმის 2 ატომი 2 ქლორთან წარმოქმნის ნატრიუმის ქლორიდს.",
-      "reactionCategory": 2,
+      "reactionCategory": 6,
       "difficultyTier": 3,
       "coinReward": 20,
       "involvedElements": [
@@ -373,7 +373,7 @@
       "equationPrompt": "Pb(NO3)2 + 2KI -> PbI2 + ?",
       "correctAnswer": "2KNO3",
       "hintText": "კალიუმი და ნიტრატის ჯგუფი ერთად რჩება პროდუქტში.",
-      "reactionCategory": 2,
+      "reactionCategory": 6,
       "difficultyTier": 3,
       "coinReward": 20,
       "involvedElements": [

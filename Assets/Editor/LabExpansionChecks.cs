@@ -85,11 +85,11 @@ public static class LabExpansionChecks
     private static void Home()
     {
         Ensure(LabUI.AnyOpen && !game.player.canMove,"Challenge movement lock");Snapshot("20-challenge-menu");
-        game.Challenges.StartTier(1);before=GameSaveManager.Instance.Data.chemCoins;int partial=Mathf.Max(1,Mathf.RoundToInt(game.Challenges.Current.Reward*0.6f));
+        game.Challenges.StartTier(1);before=GameSaveManager.Instance.Data.chemCoins;
         game.Challenges.Choose(1);Ensure(GameSaveManager.Instance.Data.chemCoins==before,"Wrong answers cannot pay");
         Ensure(((TMP_Text)Field(game.Challenges,"feedback")).text.Contains(game.Challenges.Current.Feedback[1]),"Wrong-choice explanation");
-        game.Challenges.UseHint();game.Challenges.Choose(0);Ensure(GameSaveManager.Instance.Data.chemCoins==before+partial,"Hint/retry reward");
-        game.Challenges.Choose(0);Ensure(GameSaveManager.Instance.Data.chemCoins==before+partial,"No duplicate solve reward");Schedule(Quiz,0.4);
+        game.Challenges.UseHint();game.Challenges.Choose(0);Ensure(GameSaveManager.Instance.Data.chemCoins==before,"A right answer after a mistake pays nothing");
+        game.Challenges.Choose(0);Ensure(GameSaveManager.Instance.Data.chemCoins==before,"No duplicate solve reward");Schedule(Quiz,0.4);
     }
     private static void Quiz(){Snapshot("21-general-quiz");LabProgress.Add(GameSaveManager.Instance.Data.stats,"tier:1",Curriculum.TierGoal);game.Challenges.StartTier(2);game.Challenges.Choose(1);Schedule(Equation,0.4);}
     private static void Equation()

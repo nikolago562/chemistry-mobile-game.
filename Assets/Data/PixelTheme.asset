@@ -455,6 +455,4 @@ MonoBehaviour:
   panel: {fileID: 0}
   button: {fileID: 21300000, guid: 87c98d35de7585f4bb59c7e1fe7e5dca, type: 3}
   characterPortrait: {fileID: -1027084735290997659}
-  teacherPortrait: {fileID: -1027084735290997659}
-  teacherPortraitMaterial: {fileID: 2100000, guid: 3b0ced9c0fedfc748ad07e8e91eabd81, type: 2}
   storageCupboard: {fileID: -8381107680417411049}

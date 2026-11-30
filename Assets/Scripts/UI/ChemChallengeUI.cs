@@ -68,7 +68,7 @@ namespace ChemistryGame
             Copy(window.Body, "ზედიზედ სწორი პასუხები კომბოს ზრდის (×1.5, ×2, ×3). მინიშნების ან შეცდომის შემდეგ საბაზო ჯილდოს 60%-ს მიიღებ. სწორი პასუხები კვირის რეიტინგში ითვლება.", 46, 16, LabUI.Muted);
             var note = LabUI.Row(window.Body, "გამეორება", 10);
             LabUI.Size(LabUI.Text(note.transform, "რამე დაგავიწყდა? საფუძვლები ყოველთვის შეგიძლია გაიმეორო.", 16, LabUI.Ink).gameObject, 40, -1, 1);
-            LabUI.Size(LabUI.Secondary(note.transform, "სასწავლო რუკა [M]", () => { window.Close(); game.Lessons.OpenMap(); }, 40).gameObject, 40, 220, 0);
+            LabUI.Size(LabUI.Secondary(note.transform, "სასწავლო რუკა", () => { window.Close(); game.Lessons.OpenMap(); }, 40).gameObject, 40, 220, 0);
         }
         private void TierCard(Transform parent, int tier, string title, string description, Color accent)
         {
@@ -101,7 +101,7 @@ namespace ChemistryGame
             var tags = LabUI.Row(window.Body, "სასწავლო ბარათი", 10);
             LabUI.Size(tags.gameObject, 32);
             LabUI.Pill(tags.transform, tier == 4 ? "გამოცდა • " + (examIndex + 1) + " / " + ExamLength : "საფეხური " + tier, LabUI.Green);
-            rewardLabel = LabUI.Pill(tags.transform, "ჯილდო: +" + Current.Reward + " ქიმქოინი", new Color32(170, 112, 34, 255));
+            rewardLabel = LabUI.Pill(tags.transform, RewardText(), new Color32(170, 112, 34, 255));
             LabUI.Pill(tags.transform, "სწორი პასუხები: " + sessionSolved, LabUI.Green);
             if (tier >= 3) timerLabel = LabUI.Pill(tags.transform, "", new Color32(151, 62, 45, 255));
             var panel = LabUI.Panel(window.Body, "შეკითხვა", LabUI.Navy); LabUI.Size(panel.gameObject, 118);
@@ -151,20 +151,28 @@ namespace ChemistryGame
             bool passed = examScore >= 8;
             var data = GameSaveManager.Instance.Data;
             LabProgress.Add(data.stats, "exam_best", Math.Max(0, examScore - LabProgress.Stat("exam_best")));
-            if (passed) { data.chemCoins += 60; LabProgress.Collect("award:exam"); }
+            // The first pass pays 60; later passes 15, once a day.
+            string today = GameSaveManager.Iso(GameSaveManager.Today);
+            int prize = !passed || data.examRewardDay == today ? 0 : data.collection.Contains("award:exam") ? 15 : 60;
+            if (passed) { data.chemCoins += prize; LabProgress.Collect("award:exam"); if (prize > 0) data.examRewardDay = today; }
             GameSaveManager.Instance.Commit();
             var title = Copy(window.Body, "გამოცდის შედეგი: " + examScore + " / " + ExamLength, 56, 34, passed ? LabUI.Green : LabUI.Coral); title.fontStyle = FontStyles.Bold;
-            Copy(window.Body, passed ? "ბრწყინვალეა! ექსპერტის თასი და +60 ქიმქოინი შენია. სამეცნიერო ბაზრობაზე გამოფენის დარბაზში შეგიძლია მონაწილეობა."
+            Copy(window.Body, passed ? "ბრწყინვალეა! ექსპერტის თასი შენია" + (prize > 0 ? " და +" + prize + " ქიმქოინი." : ". დღევანდელი გამოცდის ჯილდო უკვე აღებულია.")
                 : "კარგი ცდაა! 8 ქულისთვის გაიმეორე სუსტი თემები სასწავლო რუკაზე და სცადე თავიდან. შეცდომა პროგრესს არ აკარგვინებს.", 90, 20, LabUI.Ink);
             var footer = LabUI.Row(window.Body, "ქმედებები", 12);
             LabUI.Button(footer.transform, "ახალი გამოცდა", () => StartTier(4), 48);
             LabUI.Secondary(footer.transform, "← საფეხურები", Home, 48);
         }
+        /// <summary>What a right answer pays now (mirrors GameSaveManager.RecordCorrect, before the combo bonus).</summary>
+        private string RewardText() =>
+            hadError ? "ჯილდო: ამჯერად მხოლოდ ცოდნა"
+            : GameSaveManager.Instance.Data.answeredQuestions.Contains("study_" + Current.ID) ? "ჯილდო: +" + GameSaveManager.RepeatCoin + " (გამეორება)"
+            : "ჯილდო: +" + (usedHint ? Mathf.Max(1, Mathf.RoundToInt(Current.Reward * 0.6f)) : Current.Reward) + " ქიმქოინი";
         public void UseHint()
         {
             if (Current == null || answered) return;
             usedHint = true; feedback.text = "მინიშნება: " + Current.Hint;
-            rewardLabel.text = "ჯილდო: +" + Mathf.Max(1, Mathf.RoundToInt(Current.Reward * 0.6f)) + " ქიმქოინი";
+            rewardLabel.text = RewardText();
         }
         public void Choose(int index)
         {
@@ -174,7 +182,7 @@ namespace ChemistryGame
                 hadError = true; GameSaveManager.Instance.RecordWrong(); AudioManager.Instance?.Wrong();
                 feedback.color = new Color32(151, 62, 45, 255);
                 feedback.text = "არასწორია. " + Current.Feedback[index] + "\nაირჩიე სხვა პასუხი ან გამოიყენე მინიშნება.";
-                rewardLabel.text = "ჯილდო: +" + Mathf.Max(1, Mathf.RoundToInt(Current.Reward * 0.6f)) + " ქიმქოინი";
+                rewardLabel.text = RewardText();
                 return;
             }
             answered = true;
@@ -182,7 +190,9 @@ namespace ChemistryGame
             payout.questionID = "study_" + Current.ID;
             payout.coinReward = usedHint || hadError ? Mathf.Max(1, Mathf.RoundToInt(Current.Reward * 0.6f)) : fast ? Mathf.RoundToInt(Current.Reward * 1.5f) : Current.Reward;
             payout.involvedElements = Current.Elements;
-            int coins = GameSaveManager.Instance.RecordCorrect(payout, DateTime.UtcNow.Date);
+            payout.noCategory = Current.Category == null;
+            if (Current.Category != null) payout.reactionCategory = Current.Category.Value;
+            int coins = GameSaveManager.Instance.RecordCorrect(payout, GameSaveManager.Today, !hadError);
             if (Tier == 4 && !hadError && !usedHint) examScore++;
             string unlocked = Curriculum.CountTier(Tier);
             GameSaveManager.Instance.Commit();

@@ -41,10 +41,10 @@ namespace ChemistryGame
             new LabEquipment("particles", "ნაწილაკების დამჭერი", "დაიჭირე ელექტრონები და ნახე, როგორ მუშაობს ბატარეა.", 75, LabUI.Mint, false, 1),
             new LabEquipment("compare", "რეაქციების შედარების მაგიდა", "იწინასწარმეტყველე, რომელი რეაქციაა სწრაფი, მერე დააკვირდი ბუშტუკებს.", 70, LabUI.Coral, false, 1),
             // Decorations.
-            new LabEquipment("research", "კვლევების დაფა", "აჩვენებს დაუსრულებელ პროექტებს. [E] ხსნის კვლევების დაფას.", 0, LabUI.Green, true),
+            new LabEquipment("research", "კვლევების დაფა", "აჩვენებს დაუსრულებელ პროექტებს და ხსნის კვლევების დაფას.", 0, LabUI.Green, true),
             new LabEquipment("plant", "ოთახის მცენარე", "ყოველდღე მორწყე. მცენარეები ოთახს ამშვიდებს.", 0, LabUI.Green, true),
             new LabEquipment("ficus", "ფიკუსი", "დიდი მწვანე ფოთლები და მეტი სიმშვიდე.", 25, LabUI.Green, true),
-            new LabEquipment("radio", "რადიო", "სამი სადგური: ლოფაი, ფორტეპიანო და ჩიპტიუნი. [E] ცვლის მუსიკას.", 45, LabUI.Coral, true),
+            new LabEquipment("radio", "რადიო", "სამი სადგური: ლოფაი, ფორტეპიანო და ჩიპტიუნი. გამოყენება მუსიკას ცვლის.", 45, LabUI.Coral, true),
             new LabEquipment("photos", "ცდების ფოტოდაფა", "დასრულებული ცდების ფოტოები ავტომატურად ჩნდება.", 30, LabUI.Gold, true),
             new LabEquipment("storage", "მასალების საწყობი", "მასალების მარაგს აჩვენებს.", 40, LabUI.Paper, true),
             new LabEquipment("samples", "ნიმუშების თარო", "ყოველი შეგროვებული ნიმუში და მინერალი თაროზე ჩნდება.", 45, LabUI.Mint, true),
@@ -64,7 +64,7 @@ namespace ChemistryGame
             new LabEquipment("fair_trophy", "ბაზრობის თასი", "სამეცნიერო ბაზრობის პირველი ადგილი.", 0, LabUI.Gold, true, 0, "სამეცნიერო ბაზრობის გამარჯვება"),
             new LabEquipment("steam_wheel", "ორთქლის ბორბალი", "შენი პირველი ორთქლის მანქანა.", 0, LabUI.Mint, true, 0, "მისია: ორთქლის მანქანა"),
         };
-        public static readonly int[] ExpansionPrices = { 250, 400, 600 };
+        public static readonly int[] ExpansionPrices = { 200, 450, 800 };
         public static readonly int[] ExpansionReputation = { 0, 2, 3 };
         public static readonly int[] LevelColumns = { 4, 6, 8, 8 }, LevelRows = { 3, 4, 4, 5 };
         public int Level => Mathf.Clamp(GameSaveManager.Instance.Data.labExpansionLevel, 0, 3);

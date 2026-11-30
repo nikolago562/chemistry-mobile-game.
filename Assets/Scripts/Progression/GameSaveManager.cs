@@ -9,7 +9,9 @@ namespace ChemistryGame
     [Serializable]
     public sealed class GameSaveData
     {
-        public int version = 1;
+        /// <summary>Bump with a step in GameSaveManager.Migrate. Saves always serialize this field, so the default only applies to new saves.</summary>
+        public const int Current = 2;
+        public int version = Current;
         public bool profileCompleted;
         public string playerName = "";
         public int skinTone;
@@ -44,6 +46,11 @@ namespace ChemistryGame
         public int teacherQuestStart;
         public int teacherQuestBest;
         public int teacherQuestsCompleted;
+        public string teacherQuestDay = "";
+        public string examRewardDay = "";
+        /// <summary>Questions already answered right on the first try; repeats pay RepeatCoin up to RepeatCoinCap a day.</summary>
+        public List<string> answeredQuestions = new List<string>();
+        public int dailyRepeatCoins;
         public bool teacherMet;
 
         // ---- Long-term life-sim progress (all optional; older saves load with defaults) ----
@@ -126,7 +133,9 @@ namespace ChemistryGame
         public static GameSaveManager Instance { get; private set; }
         public GameSaveData Data { get; private set; }
         public int Combo { get; private set; }
-        public float ComboMultiplier => Combo >= 10 ? 3f : Combo >= 5 ? 2f : Combo >= 3 ? 1.5f : 1f;
+        // A small bonus, not a ladder: a long streak used to triple every payout.
+        public float ComboMultiplier => Combo >= 3 ? 1.5f : 1f;
+        public const int RepeatCoin = 1, RepeatCoinCap = 30;
         public event Action Changed;
 #if UNITY_EDITOR
         public static string TestDirectory;
@@ -140,11 +149,14 @@ namespace ChemistryGame
         private DateTime lastCheckedDate;
 
         /// <summary>
-        /// Playtest mode: every launch starts like a brand-new player (character creation, coat,
-        /// teacher) but with 9999 coins.
-        /// shortcut: discards the save on every launch; set to false before release.
+        /// Playtest mode (Editor only): every Play starts like a brand-new player (character creation, coat,
+        /// teacher) but with 9999 coins, and the F1–F9 playtest keys work. Player builds always keep the save.
         /// </summary>
+#if UNITY_EDITOR
         public static bool FreshStartEachLaunch = true;
+#else
+        public static bool FreshStartEachLaunch = false;
+#endif
         public const int PlaytestCoins = 9999;
 
         private void Awake()
@@ -156,7 +168,7 @@ namespace ChemistryGame
             const bool testing = false;
 #endif
             Load(FreshStartEachLaunch && !testing);
-            RefreshCalendar(DateTime.UtcNow.Date);
+            RefreshCalendar(Today);
             Commit();
         }
 
@@ -183,6 +195,8 @@ namespace ChemistryGame
             Data.notebookPages ??= new List<string>();
             Data.missionsDone ??= new List<string>();
             Data.missionFlags ??= new List<string>();
+            Data.answeredQuestions ??= new List<string>();
+            if (!fresh) Migrate();
             foreach (var project in Data.projects) project.notes ??= new List<string>();
             // Older saves only knew a single one-time expansion.
             if (Data.labExpanded && Data.labExpansionLevel < 1) Data.labExpansionLevel = 1;
@@ -193,6 +207,25 @@ namespace ChemistryGame
             Data.totalQuizzesSolved = Mathf.Max(0, Data.totalQuizzesSolved);
             Data.currentDailyStreak = Mathf.Max(0, Data.currentDailyStreak);
             if (Array.IndexOf(XpGoals, Data.xpGoal) < 0) Data.xpGoal = 20;
+        }
+
+        /// <summary>Upgrades an older save in place, after copying the file to chem-lab.json.v{old} once.</summary>
+        private void Migrate()
+        {
+            if (Data.version >= GameSaveData.Current) return;
+            try
+            {
+                string backup = SavePath + ".v" + Data.version;
+                if (File.Exists(SavePath) && !File.Exists(backup)) File.Copy(SavePath, backup);
+            }
+            catch (Exception error) { Debug.LogWarning("Save backup before migration failed: " + error.Message); }
+            if (Data.version < 2)
+            {
+                // Reaction category 2 was labelled "Stoichiometry" but holds displacement reactions.
+                foreach (var entry in Data.mastery)
+                    if (entry.key == "category:Stoichiometry") entry.key = "category:Displacement";
+            }
+            Data.version = GameSaveData.Current;
         }
 
         private static GameSaveData Read(string path)
@@ -214,7 +247,7 @@ namespace ChemistryGame
         private void Update()
         {
             // Compare dates, not strings: formatting the day every frame made garbage.
-            var today = DateTime.UtcNow.Date;
+            var today = Today;
             if (today == lastCheckedDate) return;
             lastCheckedDate = today;
             if (lastCheckedDay == Iso(today)) return;
@@ -222,6 +255,8 @@ namespace ChemistryGame
             Commit();
         }
 
+        /// <summary>The game's day: local time, the same clock as SchoolCalendar (and its test override).</summary>
+        public static DateTime Today => SchoolCalendar.Now.Date;
         public static string Iso(DateTime day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         private static bool Parse(string text, out DateTime day) =>
             DateTime.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day);
@@ -235,6 +270,7 @@ namespace ChemistryGame
                 Data.dailyCounterDate = lastCheckedDay;
                 Data.dailyQuizzesSolved = 0;
                 Data.dailyXP = 0;
+                Data.dailyRepeatCoins = 0;
                 Data.claimedDailyQuests.Clear();
             }
 
@@ -257,12 +293,25 @@ namespace ChemistryGame
             }
         }
 
-        public int RecordCorrect(ChemistryQuestionSO question, DateTime today)
+        /// <summary>
+        /// Pays a correct answer. The first right answer to a question pays its reward (with the combo bonus);
+        /// repeats pay RepeatCoin, at most RepeatCoinCap a day. A right answer after a mistake (<paramref name="firstTry"/> false)
+        /// pays nothing and keeps the full reward for a later first-try answer; it still counts for goals, streak and mastery.
+        /// </summary>
+        public int RecordCorrect(ChemistryQuestionSO question, DateTime today, bool firstTry = true)
         {
             RefreshCalendar(today.Date);
             Combo++;
             Data.bestCombo = Mathf.Max(Data.bestCombo, Combo);
-            int reward = Mathf.RoundToInt(question.coinReward * ComboMultiplier);
+            string id = question.questionID;
+            int reward = 0;
+            if (!firstTry) reward = 0;
+            else if (string.IsNullOrEmpty(id) || !Data.answeredQuestions.Contains(id))
+            {
+                reward = Mathf.RoundToInt(question.coinReward * ComboMultiplier);
+                if (!string.IsNullOrEmpty(id)) Data.answeredQuestions.Add(id);
+            }
+            else if (Data.dailyRepeatCoins < RepeatCoinCap) { reward = RepeatCoin; Data.dailyRepeatCoins += reward; }
             Data.chemCoins += reward;
             Data.totalQuizzesSolved++;
             Data.dailyQuizzesSolved++;
@@ -279,7 +328,7 @@ namespace ChemistryGame
         /// <summary>Beginner lessons pay small rewards and count toward the daily goal and streak, but not toward combos or rankings.</summary>
         public void RecordLesson(int coins, int xp = 0)
         {
-            var today = DateTime.UtcNow.Date;
+            var today = Today;
             RefreshCalendar(today);
             Data.chemCoins += Mathf.Max(0, coins);
             Data.dailyXP += xp; Data.totalXP += xp;
@@ -293,7 +342,7 @@ namespace ChemistryGame
         /// <summary>XP from anything outside lessons and quizzes (practice, discoveries); also keeps the streak.</summary>
         public void AddXP(int xp)
         {
-            var today = DateTime.UtcNow.Date;
+            var today = Today;
             RefreshCalendar(today);
             Data.dailyXP += xp; Data.totalXP += xp;
             TouchStreak(today);
@@ -341,7 +390,7 @@ namespace ChemistryGame
 
         public bool ClaimQuest(int goal, int reward)
         {
-            RefreshCalendar(DateTime.UtcNow.Date);
+            RefreshCalendar(Today);
             string id = goal.ToString(CultureInfo.InvariantCulture);
             if (Data.dailyQuizzesSolved < goal || Data.claimedDailyQuests.Contains(id)) return false;
             Data.claimedDailyQuests.Add(id);
@@ -356,15 +405,16 @@ namespace ChemistryGame
             {
                 Directory.CreateDirectory(StorageDirectory);
                 string temporary = SavePath + ".tmp";
-                File.WriteAllText(temporary, JsonUtility.ToJson(Data, true));
+                File.WriteAllText(temporary, JsonUtility.ToJson(Data));
                 if (File.Exists(SavePath))
                     File.Replace(temporary, SavePath, SavePath + ".bak");
                 else File.Move(temporary, SavePath);
             }
-            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            catch (Exception error)
             {
+                // Any failure keeps the previous file and its .bak; a save error must never break a reward.
                 Status = "შენახვა ვერ მოხერხდა. შეამოწმე დისკზე თავისუფალი ადგილი.";
-                Debug.LogWarning(Status);
+                Debug.LogWarning(Status + " " + error.Message);
             }
             Changed?.Invoke();
         }

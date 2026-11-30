@@ -284,16 +284,25 @@ namespace ChemistryGame
 
         public static ProjectProgress Submittable => Active.FirstOrDefault(s => Stage(s)?.Kind == StageKind.Submit);
 
+        public const float RepeatShare = 0.25f;
+        /// <summary>The weekly fair opens after the first finished project and the second rank.</summary>
+        public static bool FairOpen => All.Any(p => State(p.ID)?.timesCompleted > 0) && LabProgress.ReputationLevel >= 1;
+        public static string FairLocked => "სამეცნიერო ბაზრობა პირველი კვლევის დასრულების და „" + LabProgress.ReputationTitles[1] + "“ წოდების შემდეგ იხსნება.";
+
         /// <summary>Hands in a finished project. Returns a reward summary, or null.</summary>
         public static string Submit(ProjectProgress state)
         {
             var project = state == null ? null : Get(state.id);
-            if (project == null || Stage(state)?.Kind != StageKind.Submit) return null;
+            if (project == null || state.completed || Stage(state)?.Kind != StageKind.Submit) return null;
             bool theme = SchoolCalendar.ThemeProject == project.ID;
+            // A repeat run pays a quarter and no reputation: the discovery was already made.
+            bool repeat = state.timesCompleted > 0;
             int coins = project.Coins + (state.mistakes == 0 ? 15 : 0);
+            if (repeat) coins = Mathf.RoundToInt(coins * RepeatShare);
+            int reputation = repeat ? 0 : project.Reputation + (theme ? 15 : 0);
             state.completed = true; state.submitted = true; state.timesCompleted++;
             Data.chemCoins += coins;
-            LabProgress.AddReputation(project.Reputation + (theme ? 15 : 0));
+            LabProgress.AddReputation(reputation);
             LabProgress.AddMastery("project:" + project.ID, theme ? 4 : 2);
             LabProgress.CountStat("projects");
             LabProgress.Collect("photo:" + project.ID);
@@ -307,7 +316,7 @@ namespace ChemistryGame
             if (project.ID == "crystals" && !Data.unlockedCosmeticIDs.Contains("goggles_crystal")) Data.unlockedCosmeticIDs.Add("goggles_crystal");
             GameSaveManager.Instance.Commit();
             AudioManager.Instance?.Milestone();
-            return "+" + coins + " ქიმქოინი • +" + (project.Reputation + (theme ? 15 : 0)) + " რეპუტაცია" +
+            return "+" + coins + " ქიმქოინი" + (repeat ? " (განმეორებითი კვლევა)" : " • +" + reputation + " რეპუტაცია") +
                 (state.mistakes == 0 ? " • უშეცდომო ბონუსი" : "") + (theme ? " • თვის თემის ბონუსი" : "") +
                 (!string.IsNullOrEmpty(project.Unlock) ? " • ახალი დეკორაცია" : "");
         }

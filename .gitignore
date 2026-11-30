@@ -11,3 +11,8 @@
 *.pidb
 *.booproj
 *.suo
+
+# Android Gradle/native build output and local agent scripts
+.utmp/
+[Bb]uild/
+AgentScripts/

@@ -50,6 +50,8 @@ namespace ChemistryGame
         private void Awake()
         {
             Instance = this;
+            // Phones default to 30 FPS; walking and the juice animations are tuned for 60.
+            if (Application.isMobilePlatform) Application.targetFrameRate = 60;
             // The scene still stores the old spot on the teacher's own desk; the lesson table lives here now.
             teacherDeskPosition = LessonTable;
             lockerPosition = SchoolLayout.Locker; // the scene still stores the old, larger room's spot

@@ -50,7 +50,12 @@ namespace ChemistryGame
         // Tap-to-walk: a tap on the world walks there; a tap on (or near) something usable walks to it and uses it.
         private Vector2? walkTo;
         private Focus walkFocus;
-        private float stuck;
+        private float stuck, detourUntil;
+        private int detours;
+        private Vector2 detour;
+        private readonly RaycastHit2D[] hits = new RaycastHit2D[4];
+        // Interaction zones are triggers; only solid furniture and walls block a step.
+        private static readonly ContactFilter2D Solid = new ContactFilter2D { useTriggers = false };
         private Vector2 Steer()
         {
             var manual = ReadMovement();
@@ -60,15 +65,32 @@ namespace ChemistryGame
                 walkFocus = Focus.At(point);
                 walkTo = walkFocus != null ? walkFocus.Spot : point;
                 Focus.Tapped = walkFocus;
-                stuck = 0;
+                stuck = 0; detours = 0; detourUntil = 0;
             }
             if (manual != Vector2.zero || walkTo == null) { if (manual != Vector2.zero) StopWalk(); return manual; }
             if (walkFocus != null && walkFocus.IsFocused) { TouchControls.Press(); StopWalk(); return Vector2.zero; }
             var offset = walkTo.Value - body.position;
-            // shortcut: walks in a straight line and gives up when blocked; add pathfinding if rooms get maze-like.
+            if (offset.magnitude < 0.2f) { StopWalk(); return Vector2.zero; }
+            var ahead = offset.normalized;
+            // shortcut: when blocked, sidestep along the obstacle until the way ahead is clear (up to 4 times) instead of pathfinding; add a lane graph if rooms get maze-like.
+            if (detourUntil > 0)
+            {
+                // Keep sidestepping for at least 0.2 s, then until nothing solid is straight ahead (1.5 s at most).
+                if (Time.time < detourUntil && (Time.time < detourUntil - 1.3f || body.Cast(ahead, Solid, hits, 0.6f) > 0)) return detour;
+                detourUntil = 0; stuck = 0;
+            }
             stuck = body.linearVelocity.sqrMagnitude < 0.5f ? stuck + Time.deltaTime : 0;
-            if (offset.magnitude < 0.2f || stuck > 0.45f) { StopWalk(); return Vector2.zero; }
-            return offset.normalized;
+            if (stuck > 0.3f)
+            {
+                if (detours >= 4) { StopWalk(); return Vector2.zero; }
+                var side = new Vector2(-ahead.y, ahead.x);
+                // Take the side that is open; with both open, alternate so repeated blocks try the other way.
+                bool open = body.Cast(side, Solid, hits, 1.2f) == 0, otherOpen = body.Cast(-side, Solid, hits, 1.2f) == 0;
+                if (!open && otherOpen || open && otherOpen && detours % 2 == 1) side = -side;
+                detour = side; detourUntil = Time.time + 1.5f; detours++; stuck = 0;
+                return detour;
+            }
+            return ahead;
         }
         private void StopWalk() { walkTo = null; walkFocus = null; Focus.Tapped = null; }
 

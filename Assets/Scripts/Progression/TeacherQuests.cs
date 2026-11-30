@@ -67,6 +67,8 @@ namespace ChemistryGame
         }
 
         public static bool Done(TeacherQuest quest) => quest != null && Progress(quest) >= quest.Target;
+        /// <summary>One quest is paid per day, so the quest board can't be farmed.</summary>
+        public static bool DoneToday => Data.teacherQuestDay == GameSaveManager.Iso(GameSaveManager.Today);
 
         /// <summary>Two or three quests to choose from; the selection changes daily and after each turn-in.</summary>
         public static List<TeacherQuest> Offers(LabGame game)
@@ -75,7 +77,7 @@ namespace ChemistryGame
                 ? game.elements.elements.Length : 118;
             int remaining = totalElements - Data.unlockedElements.Count;
             var candidates = Pool.Where(q => q.Kind != TeacherQuestKind.DiscoverElements || remaining >= q.Target).ToList();
-            int seed = GameSaveManager.Iso(DateTime.UtcNow.Date).GetHashCode() ^ (Data.teacherQuestsCompleted * 7919);
+            int seed = GameSaveManager.Iso(GameSaveManager.Today).GetHashCode() ^ (Data.teacherQuestsCompleted * 7919);
             var random = new System.Random(seed);
             var shuffled = candidates.OrderBy(_ => random.Next()).ToList();
             int count = Mathf.Min(shuffled.Count, Data.teacherQuestsCompleted == 0 ? 2 : 3);
@@ -118,6 +120,7 @@ namespace ChemistryGame
             Data.chemCoins += quest.Reward;
             Data.teacherQuestsCompleted++;
             Data.teacherQuestID = "";
+            Data.teacherQuestDay = GameSaveManager.Iso(GameSaveManager.Today);
             GameSaveManager.Instance.Commit();
             AudioManager.Instance?.Coin();
             return quest.Reward;

@@ -232,7 +232,7 @@ namespace ChemistryGame
         public static void OnReactionSolved(ChemistryQuestionSO question)
         {
             if (question == null) return;
-            AddMastery("category:" + question.reactionCategory);
+            if (!question.noCategory) AddMastery("category:" + question.reactionCategory);
             if (!string.IsNullOrEmpty(question.questionID)) Collect("reaction:" + question.questionID);
         }
 

@@ -455,7 +455,6 @@ MonoBehaviour:
   panel: {fileID: 0}
   button: {fileID: 21300000, guid: 87c98d35de7585f4bb59c7e1fe7e5dca, type: 3}
   characterPortrait: {fileID: -7689522515725564610}
-  teacherPortrait: {fileID: 5965941407673484790}
 --- !u!213 &5965941407673484790
 Sprite:
   serializedVersion: 2

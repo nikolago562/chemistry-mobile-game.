@@ -244,11 +244,13 @@ namespace ChemistryGame
             group.childAlignment = TextAnchor.MiddleLeft;
             return group;
         }
-        public static Button Button(Transform parent, string text, Action pressed, float height = 46)
+        public static Button Button(Transform parent, string text, Action pressed, float height = 52)
         {
             var image = Panel(parent, text, Green);
             image.sprite = Chunky();
             image.raycastTarget = true;
+            // Thumb margin: the hit area reaches 6 units past the drawn button (the later sibling wins an overlap).
+            image.raycastPadding = new Vector4(-6, -6, -6, -6);
             var button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             var colors = button.colors;
@@ -271,7 +273,7 @@ namespace ChemistryGame
             button.onClick.AddListener(() => { AudioManager.Instance?.Click(); Juice.Sparkle(image.transform, 5); pressed(); });
             return button;
         }
-        public static Button Secondary(Transform parent, string text, Action pressed, float height = 42)
+        public static Button Secondary(Transform parent, string text, Action pressed, float height = 48)
         {
             var button = Button(parent, text, pressed, height);
             button.GetComponent<Image>().color = Soft;
@@ -479,7 +481,11 @@ namespace ChemistryGame
                 return;
             }
             var parent = (RectTransform)transform;
-            Vector2 size = parent.rect.size - new Vector2(34, 34);
+            // The card is centred, so keep it clear of the widest notch/rounded-corner inset on each axis.
+            var safe = Screen.safeArea;
+            float toCanvas = parent.rect.width / Mathf.Max(1, Screen.width);
+            var cut = 2 * toCanvas * new Vector2(Mathf.Max(safe.xMin, Screen.width - safe.xMax), Mathf.Max(safe.yMin, Screen.height - safe.yMax));
+            Vector2 size = parent.rect.size - new Vector2(34, 34) - cut;
             float fit = Mathf.Min(1, size.x / Card.sizeDelta.x, size.y / Card.sizeDelta.y);
             float t = Mathf.Clamp01((Time.unscaledTime - opened) / 0.28f);
             float spring = 1f + 2.70158f * Mathf.Pow(t - 1, 3) + 1.70158f * Mathf.Pow(t - 1, 2);

@@ -6,7 +6,7 @@ The existing pixel notebook palette, Georgian typeface, player controller, tutor
 
 - The teacher/main and classroom quiz tables open a choice between **16 general chemistry questions** and **26 equation challenges**. Equation choices reuse the existing reaction assets.
 - Every round has four shuffled choices, free hints, and an explanation. Incorrect equations report the actual mismatched element and the atom counts on each side, including formulas with parentheses.
-- A correct answer uses the existing coin reward, streak, daily quest, collection, combo, and weekly score systems. A hint or retry lowers the base reward to 60%, rounded to at least one coin. Incorrect answers cost no coins and reset the combo. Each displayed round pays once; the next round is explicit, so the player can read the explanation.
+- A correct answer uses the existing coin reward, streak, daily quest, collection, combo (x1.5 from three in a row), and weekly score systems. A question pays its reward the first time it is answered right on the first try; a hint lowers it to 60%, rounded to at least one coin. Repeats pay 1 coin, up to 30 a day, and a right answer after a mistake pays nothing (the reward waits for a later first-try answer). Incorrect answers cost no coins and reset the combo. Each displayed round pays once; the next round is explicit, so the player can read the explanation.
 - Research milestones award **20 coins each, once per UTC day**: membrane diffusion, active pumping, a correct chromatography prediction, and gas compression. Total research rewards: 80 coins/day. Normal exploration and resets are free. Claims persist across closing windows, restarting, and save reloads.
 
 ## New equipment

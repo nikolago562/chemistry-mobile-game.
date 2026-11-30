@@ -296,6 +296,7 @@ namespace ChemistryGame
 
         private void Offers()
         {
+            if (TeacherQuests.DoneToday) { Say(MainMenu, "დღევანდელი დავალება უკვე შეასრულე, ყოჩაღ! ხვალ ახალს მოგიმზადებ."); return; }
             var offers = TeacherQuests.Offers(game);
             var list = offers.Select(q => new Choice(q.Title + "  ·  +" + q.Reward, () => Pitch(q))).ToList();
             list.Add(new Choice("ჯერ არა", MainMenu));
@@ -372,7 +373,7 @@ namespace ChemistryGame
             {
                 LabProgress.AddReputation(3);
                 GameSaveManager.Instance.Commit();
-                Say(MainMenu, "ინსპექციის დროა! " + (tidy ? "სუფთაა, მაგრამ აღჭურვილობა ცოტაა. დადგი მინიმუმ ორი ნივთი." : "სადღაც დაღვრილი სითხე დაგრჩა. ავარიები [E]-ით დაასუფთავე."),
+                Say(MainMenu, "ინსპექციის დროა! " + (tidy ? "სუფთაა, მაგრამ აღჭურვილობა ცოტაა. დადგი მინიმუმ ორი ნივთი." : "სადღაც დაღვრილი სითხე დაგრჩა. ავარიები დაასუფთავე."),
                     "არაუშავს, შემდეგ კვირას უკეთ გამოგივა. +3 რეპუტაცია მცდელობისთვის.");
             }
         }
@@ -555,7 +556,7 @@ namespace ChemistryGame
             acceptInputAfter = Mathf.Max(acceptInputAfter, Time.unscaledTime + 0.12f);
             bool last = page >= pages.Length - 1;
             if (last && choices != null) { ShowChoices(choices); hint.text = ""; }
-            else hint.text = "[E] / Space — შემდეგი";
+            else hint.text = Application.isMobilePlatform ? "შეეხე — შემდეგი" : "შეეხე / Space — შემდეგი";
         }
 
         private void Speak()

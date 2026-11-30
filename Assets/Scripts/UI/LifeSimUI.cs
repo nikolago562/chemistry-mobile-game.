@@ -514,7 +514,7 @@ namespace ChemistryGame
             foreach (var p in ResearchProjects.All)
                 Ui.Line(content, p.Title + ": " + LabProgress.Stars(LabProgress.MasteryLevel("project:" + p.ID)), 15, LabUI.Ink, 22);
             Ui.Line(content, "რეაქციის კატეგორიები", 18, LabUI.Ink, 28, true);
-            string[] categories = { "შეერთება", "დაშლა", "სტექიომეტრია", "წვა", "მჟავა და ფუძე", "ელემენტის აღმოჩენა" };
+            string[] categories = ChemistryQuestionSO.CategoryNames;
             for (int i = 0; i < categories.Length; i++)
                 Ui.Line(content, categories[i] + ": " + LabProgress.Stars(LabProgress.MasteryLevel("category:" + (ReactionCategory)i)), 15, LabUI.Ink, 22);
             Ui.Line(content, "აღჭურვილობის ოსტატობა", 18, LabUI.Ink, 28, true);
@@ -664,7 +664,7 @@ namespace ChemistryGame
 
         public void OpenFair()
         {
-            if (!Curriculum.TierOpen(4)) { game.HUD.Notify(Curriculum.LockedText + " სამეცნიერო ბაზრობა რთული გამოწვევების მე-4 საფეხურზე იხსნება."); return; }
+            if (!ResearchProjects.FairOpen) { game.HUD.Notify(Curriculum.LockedText + " " + ResearchProjects.FairLocked); return; }
             if (window != null) window.Close();
             window = LabUI.Window("სამეცნიერო ბაზრობა • კვირა " + SchoolCalendar.Week, 980, 620);
             window.Closed = () => window = null;

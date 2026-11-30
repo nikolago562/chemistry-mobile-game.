@@ -229,9 +229,7 @@ namespace ChemistryGame
             var frame = LabUI.Panel(row.transform, "პორტრეტი", LabUI.Green);
             LabUI.Size(frame.gameObject, 100, 100, 0);
             var art = LabUI.Object(frame.transform, "სახე", typeof(Image)).GetComponent<Image>();
-            var theme = LabUI.Theme;
-            art.sprite = theme != null && theme.teacherPortrait != null ? theme.teacherPortrait : LabIcons.Get(LabIcon.Atom);
-            if (theme != null && theme.teacherPortrait != null && theme.teacherPortraitMaterial != null) art.material = theme.teacherPortraitMaterial;
+            art.sprite = Portraits.Get("teacher", Portraits.Guess(text), false);
             art.preserveAspect = true; art.raycastTarget = false;
             LabUI.Fill(art.rectTransform, 6);
             var cloud = LabUI.Panel(row.transform, "ბუშტი", Color.white);
@@ -1111,9 +1109,10 @@ namespace ChemistryGame
             var keys = AskedKeys;
             var save = GameSaveManager.Instance;
             int coinsBefore = save.Data.chemCoins;
+            bool first = !Curriculum.Done(Lesson.ID);
             Rewards = Curriculum.Finish(Lesson, keys, wrong, lessonMistakes == 0);
             int coins = save.Data.chemCoins - coinsBefore, xp = save.Data.totalXP - xpAtStart;
-            Chest = Roll(UnityEngine.Random.value); ChestOpen = false;
+            Chest = first ? Roll(UnityEngine.Random.value) : null; ChestOpen = false; // the chest is for a first finish only
             AudioManager.Instance?.Milestone();
             int seconds = Mathf.RoundToInt(Time.unscaledTime - startedAt), score = keys.Count(k => !wrong.Contains(k));
             int accuracy = answers * 100 / Mathf.Max(1, answers + lessonMistakes);
@@ -1128,6 +1127,7 @@ namespace ChemistryGame
             Prize(tiles.transform, LabIcon.Check, lessonMistakes == 0 ? "უშეცდომოდ!" : "სიზუსტე", "", accuracy, "%", LabUI.Green, 0.75f);
 
             // The mystery chest: tap to open; it rocks until opened.
+            if (Chest == null) return;
             var chest = LabUI.Button(window.Body, "", OpenChest, 120);
             chest.GetComponent<Image>().color = new Color32(255, 236, 190, 255);
             chestCard = (RectTransform)chest.transform;
@@ -1228,7 +1228,7 @@ namespace ChemistryGame
             Fit(LabUI.Text(now.transform, next != null ? next.Why : "რთული გამოწვევები, კვირის რეიტინგი და სამეცნიერო ბაზრობა შენ გელოდება.", 18, LabUI.Paper), 80);
             Fit(LabUI.Text(now.transform, next != null ? "სად: " + Curriculum.ChapterOf(next).StationName : "რთული გამოწვევების მაგიდა კლასის ქვედა მარცხენა კუთხეშია.", 15, LabUI.Mint), 26);
             if (next != null) LabUI.Button(now.transform, "გაკვეთილის დაწყება →", () => Begin(next), 46);
-            LabUI.Secondary(now.transform, "რვეული [N]", () => game.Notebook.Open(1), 40);
+            LabUI.Secondary(now.transform, "რვეული", () => game.Notebook.Open(1), 40);
             var mistakes = Curriculum.Mistakes.Take(3).ToList();
             if (mistakes.Count > 0)
             {

@@ -111,7 +111,7 @@ namespace ChemistryGame
             new MixResult("water", "soda", MixSign.Dissolves, new Color32(190, 222, 238, 255), "", "სოდა წყალში იხსნება ბუშტუკების გარეშე. ბუშტუკებს მჟავა სჭირდება."),
             // Second-generation mixes: jars the bench made react again.
             new MixResult("brine", "cabbage", MixSign.Nothing, new Color32(120, 70, 160, 255), "", "ინდიკატორი იისფერი რჩება: მარილიანი წყალი ნეიტრალურია. მჟავა და ფუძე მართლა გააბათილეს ერთმანეთი!"),
-            new MixResult("syrup", "yeast", MixSign.Gas, new Color32(226, 206, 160, 255), "C6H12O6 → 2C2H5OH + 2CO2↑", "დუღილი: საფუარი შაქარს ჭამს და ნახშირორჟანგს გამოყოფს. ასე ფუვდება ცომი!"),
+            new MixResult("syrup", "yeast", MixSign.Gas, new Color32(226, 206, 160, 255), "C12H22O11 + H2O → 4C2H5OH + 4CO2↑", "დუღილი: საფუარი შაქარს ჭამს და ნახშირორჟანგს გამოყოფს. ასე ფუვდება ცომი!"),
             new MixResult("cuoh2", "hcl", MixSign.Dissolves, new Color32(90, 190, 170, 255), "Cu(OH)2 + 2HCl → CuCl2 + 2H2O", "მყარი ნალექი მჟავაში გაქრა და მწვანე-ცისფერი ხსნარი დარჩა: ნალექი ფუძეა, მჟავა მას ხსნის."),
             new MixResult("cuoh2", "vinegar", MixSign.Dissolves, new Color32(100, 170, 210, 255), "Cu(OH)2 + 2CH3COOH → Cu(CH3COO)2 + 2H2O", "სუსტი მჟავაც ხსნის ცისფერ ნალექს, ოღონდ ნელა — ხსნარი ლურჯდება."),
             new MixResult("zncl2", "naoh", MixSign.Solid, new Color32(236, 236, 236, 255), "ZnCl2 + 2NaOH → Zn(OH)2↓ + 2NaCl", "თეთრი ნალექი! ორი გამჭვირვალე სითხიდან მყარი თუთიის ჰიდროქსიდი წარმოიქმნა."),

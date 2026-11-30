@@ -226,14 +226,13 @@ public static class PixelLabSetup
             var portrait = Sprite.Create(texture, new Rect(8, texture.height - 24, 16, 16), Vector2.one * 0.5f, 8);
             portrait.name = "PixelPortrait";
             AssetDatabase.AddObjectToAsset(portrait, theme);
-            theme.characterPortrait = theme.teacherPortrait = portrait;
+            theme.characterPortrait = portrait;
             var cupboard = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/tilesets/book_cupboard.png");
             theme.storageCupboard = Sprite.Create(cupboard, new Rect(0, 0, cupboard.width, cupboard.height),
                 new Vector2(0.5f, 0), 16);
             theme.storageCupboard.name = "StorageCupboard";
             AssetDatabase.AddObjectToAsset(theme.storageCupboard, theme);
         }
-        theme.teacherPortraitMaterial = teacherMaterial;
         theme.button = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/Kenney/grey_button03.png");
         EditorUtility.SetDirty(theme);
         return theme;

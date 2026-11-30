@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -15,16 +16,15 @@ namespace ChemistryGame
         public UnityEvent onVisualError = new UnityEvent();
         public bool IsOpen => window != null;
         public ChemistryQuestionSO Current { get; private set; }
-        public TMP_InputField Answer { get; private set; }
         public TMP_Text Result { get; private set; }
         private readonly Queue<ChemistryQuestionSO> queue = new Queue<ChemistryQuestionSO>();
         private ChemistryQuestionSO last;
         private LabWindow window;
         private LabGame game;
-        private Button submit;
+        private readonly List<Button> tiles = new List<Button>();
         private Button hintButton;
         private TMP_Text hint;
-        private bool solved;
+        private bool solved, missed;
         private bool tutorial;
         private bool visualDesk;
         private Coroutine closing;
@@ -37,7 +37,7 @@ namespace ChemistryGame
             if (IsOpen) return;
             tutorial = guided;
             visualDesk = visual;
-            solved = false;
+            solved = false; missed = false;
             Current = selected != null ? selected : guided ? game.questions[0] : Next();
             window = LabUI.Window(guided ? "პირველი ცდა — წყლის მიღება" : visual ? "ვიზუალური ექსპერიმენტი" : "რეაქციის გამოწვევა", 940, 630);
             window.Closed = OnClosed;
@@ -65,12 +65,16 @@ namespace ChemistryGame
             prompt.fontSizeMin = 25;
             prompt.fontSizeMax = 34;
 
-            var row = LabUI.Row(area, "პასუხის შეყვანა");
-            Answer = LabUI.Input(row.transform, "ჩაწერე გამოტოვებული ნაწილი…");
-            submit = LabUI.Button(row.transform, "შემოწმება", Submit, 60);
-            LabUI.Size(submit.gameObject, 60, 190, 0);
-            Answer.onSubmit.AddListener(_ => Submit());
-            Result = LabUI.Text(area, "Enter — პასუხის შემოწმება", 19, LabUI.Muted);
+            // Answer tiles instead of typing: phones have no keyboard on screen until a field is focused.
+            var row = LabUI.Row(area, "პასუხის არჩევა", 14);
+            tiles.Clear();
+            foreach (string choice in Choices())
+            {
+                var tile = LabUI.Secondary(row.transform, choice, () => Submit(choice), 64);
+                LabUI.Size(tile.gameObject, 64, -1, 1);
+                tiles.Add(tile);
+            }
+            Result = LabUI.Text(area, "აირჩიე გამოტოვებული ნაწილი", 19, LabUI.Muted);
             LabUI.Size(Result.gameObject, 32);
             var hintRow = LabUI.Row(area, "მინიშნება", 14);
             LabUI.FlexibleHeight(hintRow.gameObject);
@@ -86,10 +90,22 @@ namespace ChemistryGame
             hint.gameObject.SetActive(guided);
             hintButton.gameObject.SetActive(guided);
             var footer = LabUI.Row(area, "ცნობარი");
-            LabUI.Secondary(footer.transform, "[N] ფორმულების რვეული", () => game.Notebook.Open(), 40);
-            if (!guided) LabUI.Secondary(footer.transform, "[Tab] ელემენტების კოლექცია", () => game.Periodic.Open(), 40);
-            Answer.Select();
-            Answer.ActivateInputField();
+            LabUI.Secondary(footer.transform, "ფორმულების რვეული", () => game.Notebook.Open(), 40);
+            if (!guided) LabUI.Secondary(footer.transform, "ელემენტების კოლექცია", () => game.Periodic.Open(), 40);
+        }
+        /// <summary>The right answer plus three look-alikes: element symbols sharing its first letter, or coefficient variants of an equation.</summary>
+        private List<string> Choices()
+        {
+            var options = new List<string> { Current.correctAnswer };
+            IEnumerable<string> pool = Current.reactionCategory == ReactionCategory.ElementDiscovery && game.elements != null
+                ? game.elements.elements.Select(e => e.symbol).OrderBy(symbol => symbol[0] == Current.correctAnswer[0] ? 0 : 1).ThenBy(_ => UnityEngine.Random.value)
+                : ChemistryChallenges.Equation(Current).Choices;
+            foreach (string option in pool)
+            {
+                if (options.Count == 4) break;
+                if (!options.Any(o => Normalize(o) == Normalize(option))) options.Add(option);
+            }
+            return options.OrderBy(_ => UnityEngine.Random.value).ToList();
         }
         private ChemistryQuestionSO Next()
         {
@@ -109,38 +125,38 @@ namespace ChemistryGame
         }
         public static string Normalize(string input) => input.Trim().Replace(" ", "").ToUpperInvariant();
 
-        public void Submit()
+        public void Submit(string answer)
         {
-            if (!IsOpen || solved || string.IsNullOrWhiteSpace(Answer.text)) return;
-            bool correct = Normalize(Answer.text) == Normalize(Current.correctAnswer);
+            if (!IsOpen || solved || string.IsNullOrWhiteSpace(answer)) return;
+            bool correct = Normalize(answer) == Normalize(Current.correctAnswer);
             bool visual = visualDesk || Current.isVisualExperiment ||
                 (GameSaveManager.Instance.Data.totalQuizzesSolved + 1) % 5 == 0;
             if (!correct)
             {
                 Result.text = "არასწორია! სცადე თავიდან.";
                 Result.color = new Color32(185, 57, 57, 255);
+                missed = true;
                 GameSaveManager.Instance.RecordWrong();
                 AudioManager.Instance?.Wrong();
                 onError.Invoke();
                 hintButton.gameObject.SetActive(true);
                 if (visual) { game.Visuals.React(false); onVisualError.Invoke(); }
                 shakeUntil = Time.unscaledTime + 0.25f;
-                Answer.ActivateInputField();
-                Answer.Select();
+                foreach (var tile in tiles)
+                    if (Normalize(tile.GetComponentInChildren<TMP_Text>().text) == Normalize(answer)) tile.interactable = false;
                 return;
             }
 
             solved = true;
             int oldStreak = GameSaveManager.Instance.Data.currentDailyStreak;
-            int reward = GameSaveManager.Instance.RecordCorrect(Current, DateTime.UtcNow.Date);
+            int reward = GameSaveManager.Instance.RecordCorrect(Current, GameSaveManager.Today, !missed);
             if (GameSaveManager.Instance.Data.currentDailyStreak > oldStreak && oldStreak > 0)
                 AudioManager.Instance?.Milestone();
             if (tutorial) game.Tutorial.CompleteIntro();
             game.Rankings.SubmitScore();
-            Result.text = "სწორია!  +" + reward + " ქიმქოინი";
+            Result.text = reward > 0 ? "სწორია!  +" + reward + " ქიმქოინი" : "სწორია! ჯილდოს პირველივე ცდით სწორი პასუხი იღებს.";
             Result.color = new Color32(20, 151, 113, 255);
-            submit.interactable = false;
-            Answer.interactable = false;
+            foreach (var tile in tiles) tile.interactable = false;
             AudioManager.Instance?.Correct();
             AudioManager.Instance?.Coin();
             onSuccess.Invoke();

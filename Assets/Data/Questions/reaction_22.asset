@@ -16,7 +16,7 @@ MonoBehaviour:
   equationPrompt: BaCl2 + Na2SO4 -> BaSO4 + ?
   correctAnswer: 2NaCl
   hintText: "\u10DC\u10D0\u10E2\u10E0\u10D8\u10E3\u10DB\u10D8\u10E1 2 \u10D0\u10E2\u10DD\u10DB\u10D8 2 \u10E5\u10DA\u10DD\u10E0\u10D7\u10D0\u10DC \u10EC\u10D0\u10E0\u10DB\u10DD\u10E5\u10DB\u10DC\u10D8\u10E1 \u10DC\u10D0\u10E2\u10E0\u10D8\u10E3\u10DB\u10D8\u10E1 \u10E5\u10DA\u10DD\u10E0\u10D8\u10D3\u10E1."
-  reactionCategory: 2
+  reactionCategory: 6
   difficultyTier: 3
   coinReward: 20
   involvedElements:

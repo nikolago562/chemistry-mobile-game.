@@ -15,7 +15,7 @@ namespace ChemistryGame
             if (rankings != null) { LabUI.BringToFront(rankings); return; }
             rankings = LabUI.Window("კვირის ლაბორატორიული ლიგა", 950, 640);
             rankings.Closed = () => rankings = null;
-            string end = GameSaveManager.Iso(GameSaveManager.WeekStart(DateTime.UtcNow.Date).AddDays(7));
+            string end = GameSaveManager.Iso(GameSaveManager.WeekStart(GameSaveManager.Today).AddDays(7));
             var banner = LabUI.Panel(rankings.Body, "კვირის ჯილდო", LabUI.Navy);
             LabUI.Size(banner.gameObject, 96);
             var trophy = LabUI.Icon(banner.transform, LabIcon.Trophy, LabUI.Gold);
