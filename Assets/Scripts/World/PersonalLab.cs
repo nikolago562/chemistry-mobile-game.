@@ -56,6 +56,9 @@ namespace ChemistryGame
             new LabEquipment("display", "ცდების ვიტრინა", "დასრულებული პროექტების შედეგებს აჩვენებს.", 60, LabUI.Mint, true, 1),
             new LabEquipment("trophy", "ჯილდოების თარო", "მედლები და ნიშნები თაროზე.", 50, LabUI.Gold, true, 1),
             new LabEquipment("plasma", "პლაზმური სფერო", "ცოცხალი იისფერი ელვები.", 70, LabUI.Coral, true, 1),
+            new LabEquipment("lava_lamp", "ლავის ნათურა", "ფერადი ცვილის ბურთულები ნელა ადის და ეშვება: სითბო სიმკვრივეს ცვლის.", 65, LabUI.Coral, true),
+            new LabEquipment("cradle", "ნიუტონის ქანქარა", "ბურთულები ერთმანეთს იმპულსს გადასცემს. ჩხაკ-ჩხაკ.", 55, LabUI.Paper, true),
+            new LabEquipment("terrarium", "ტერარიუმი", "დახურული პატარა ბაღი: წყალი ორთქლდება, მინაზე კონდენსირდება და ისევ წვიმს.", 75, LabUI.Green, true, 1),
             new LabEquipment("aquarium", "აკვარიუმი", "სამი პატარა თევზი და ბუშტუკები. დიდი სიმშვიდე.", 90, LabUI.Mint, true, 2),
             new LabEquipment("season", "სეზონური მორთულობა", "იცვლება სეზონის მიხედვით.", 0, LabUI.Paper, true, 0, "სეზონური სუვენირი განცხადებების დაფიდან"),
             new LabEquipment("crystal_lamp", "კრისტალის ნათურა", "შენ მიერ გაზრდილი კრისტალი.", 0, LabUI.Mint, true, 0, "პროექტი: კრისტალების გაზრდა"),
@@ -165,6 +168,23 @@ namespace ChemistryGame
             if (item == null || save.Data.ownedLabItems.Contains(id) || save.Data.chemCoins < item.Price) return false;
             save.Data.chemCoins -= item.Price; save.Data.ownedLabItems.Add(id); save.Commit();
             AudioManager.Instance?.Coin();
+            return true;
+        }
+        /// <summary>Buys (once) and puts on a floor or wall style, then rebuilds the room. False when coins are short.</summary>
+        public bool Restyle(bool floor, CozyLabArt.RoomStyle style)
+        {
+            var save = GameSaveManager.Instance;
+            string key = (floor ? "floor:" : "wall:") + style.ID;
+            bool owned = style.Price == 0 || save.Data.labStyles.Contains(key);
+            if (!owned)
+            {
+                if (save.Data.chemCoins < style.Price) return false;
+                save.Data.chemCoins -= style.Price; save.Data.labStyles.Add(key);
+                AudioManager.Instance?.Coin();
+            }
+            if (floor) save.Data.labFloor = style.ID; else save.Data.labWall = style.ID;
+            save.Commit();
+            BuildRoom();
             return true;
         }
         public bool Expand()

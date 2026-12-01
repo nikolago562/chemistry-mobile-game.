@@ -72,6 +72,9 @@ namespace ChemistryGame
         public bool radioOn = true;
         public bool lampOn = true;
         public string labPlantsWateredDay = "";
+        /// <summary>Bought lab room styles ("floor:mint", "wall:sage") and the ones in use ("" = the original cream floor / navy wall).</summary>
+        public List<string> labStyles = new List<string>();
+        public string labFloor = "", labWall = "";
         public string greenhouseWateredDay = "";
         public string greenhouseHarvestDay = "";
         public string storagePickupDay = "";
@@ -218,6 +221,7 @@ namespace ChemistryGame
             Data.labExpansionLevel = Mathf.Clamp(Data.labExpansionLevel, 0, 3);
             Data.reputation = Mathf.Max(0, Data.reputation);
             Data.researchClaims ??= new List<string>();
+            Data.labStyles ??= new List<string>();
             Data.chemCoins = Mathf.Max(0, Data.chemCoins);
             Data.totalQuizzesSolved = Mathf.Max(0, Data.totalQuizzesSolved);
             Data.currentDailyStreak = Mathf.Max(0, Data.currentDailyStreak);

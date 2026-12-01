@@ -20,7 +20,7 @@ namespace ChemistryGame
                 int score = 0;
                 foreach (var p in data.labPlacements)
                     score += p.itemID == "plant" || p.itemID == "ficus" ? (data.labPlantsWateredDay == LabProgress.Today ? 2 : 1)
-                        : p.itemID == "aquarium" ? 3 : p.itemID == "sofa" || p.itemID == "rug" || p.itemID == "lamp" || p.itemID == "season" || p.itemID == "crystal_lamp" ? 1
+                        : p.itemID == "aquarium" || p.itemID == "terrarium" ? 3 : p.itemID == "lava_lamp" || p.itemID == "cradle" ? 1 : p.itemID == "sofa" || p.itemID == "rug" || p.itemID == "lamp" || p.itemID == "season" || p.itemID == "crystal_lamp" ? 1
                         : p.itemID == "radio" && data.radioOn ? 1 : 0;
                 return score;
             }
@@ -44,7 +44,15 @@ namespace ChemistryGame
                     var f = LaboratoryArt.Draw(transform, "თევზი", new Vector2(0, 1.4f + i * 0.3f), DecorArt.Fish(i), 1);
                     fish.Add(f.transform);
                 }
-            Color? light = id == "lamp" ? new Color(1f, 0.8f, 0.45f) : id == "plasma" ? new Color(0.75f, 0.45f, 1f) : id == "crystal_lamp" ? new Color(0.7f, 0.85f, 1f)
+            if (id == "cradle")
+                foreach (float x in new[] { -0.31f, 0.31f })
+                    pieces.Add(LaboratoryArt.Draw(transform, "ბურთულა", new Vector2(x, 1.125f), DecorArt.Decor("cradle_ball"), art.sortingOrder + 1));
+            if (id == "terrarium")
+            {
+                var firefly = LaboratoryArt.Draw(transform, "ციცინათელა", new Vector2(0, 1.2f), DecorArt.Square(), art.sortingOrder + 1);
+                firefly.transform.localScale = Vector3.one * 2; firefly.color = new Color(1f, 0.9f, 0.4f, 0); pieces.Add(firefly);
+            }
+            Color? light = id == "lava_lamp" ? new Color(1f, 0.55f, 0.4f) : id == "lamp" ? new Color(1f, 0.8f, 0.45f) : id == "plasma" ? new Color(0.75f, 0.45f, 1f) : id == "crystal_lamp" ? new Color(0.7f, 0.85f, 1f)
                 : id == "glow_jar" ? new Color(0.45f, 0.95f, 1f) : id == "aquarium" ? new Color(0.45f, 0.8f, 1f) : (Color?)null;
             if (light.HasValue && LabAtmosphere.Instance != null)
                 glow = LabAtmosphere.Instance.AddGlowRenderer(transform, new Vector2(0, id == "lamp" ? 1.7f : 1.2f), light.Value, id == "lamp" ? 3.4f : 2.2f, id != "plasma");
@@ -64,6 +72,23 @@ namespace ChemistryGame
                         fish[i].localScale = new Vector3(Mathf.Cos(t * (0.4f + i * 0.17f) + i * 2) >= 0 ? 1 : -1, 1, 1);
                     }
                     if (t > nextPuff) { nextPuff = t + Random.Range(0.6f, 1.5f); LabAtmosphere.Instance?.Puff(transform, new Vector2(Random.Range(-0.8f, 0.8f), 1.1f), new Color(0.9f, 1, 1, 0.8f), new Vector2(0, 0.35f), 1.6f, 2); }
+                    break;
+                case "lava_lamp":
+                    // The wax drifts from orange to pink as it warms, and a blob rises now and then.
+                    art.color = Color.Lerp(Color.white, new Color(1f, 0.78f, 0.95f), 0.5f + 0.5f * Mathf.Sin(t * 0.6f));
+                    if (t > nextPuff) { nextPuff = t + Random.Range(1.4f, 2.6f); LabAtmosphere.Instance?.Puff(transform, new Vector2(0, 0.6f), LabUI.Coral, new Vector2(0, 0.3f), 2.4f, art.sortingOrder + 1, DecorArt.Disc(), 0.12f); }
+                    break;
+                case "cradle":
+                    // Click-clack: one end ball swings out while the other rests, then they swap.
+                    float swing = Mathf.Sin(t * 4.2f);
+                    pieces[0].transform.localRotation = Quaternion.Euler(0, 0, -Mathf.Max(0, swing) * 32);
+                    pieces[1].transform.localRotation = Quaternion.Euler(0, 0, Mathf.Max(0, -swing) * 32);
+                    break;
+                case "terrarium":
+                    // A firefly drifts inside the glass, brightest in the evening.
+                    var fly = pieces[0];
+                    fly.transform.localPosition = new Vector2(Mathf.Sin(t * 0.7f) * 0.6f, 1.15f + Mathf.Sin(t * 1.3f) * 0.2f);
+                    fly.color = new Color(1f, 0.9f, 0.4f, (LabAtmosphere.Night || LabAtmosphere.Evening > 0 ? 0.9f : 0.45f) * (0.6f + 0.4f * Mathf.Sin(t * 5)));
                     break;
                 case "plasma":
                     art.color = Color.Lerp(Color.white, new Color(1f, 0.8f, 1f), 0.5f + 0.5f * Mathf.Sin(t * 7));

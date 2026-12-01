@@ -1383,6 +1383,33 @@ public static class LabGameChecks
             "A friend visits the personal lab (" + visitor?.ID + ")");
         Ensure(Classmates.LabComment(visitor, "თამარ").Contains("„"), "The visitor names something placed in the lab");
         SnapshotRoom("52-personal-lab-morning-overview", game.Personal.RoomOrigin + new Vector2(4, 4.5f), 12, 1440, 1000);
+        // Lab pride: room styles are bought once and rebuild the room; three animated decor pieces can be placed.
+        var data = GameSaveManager.Instance.Data;
+        data.chemCoins = 1000;
+        Ensure(game.Personal.Restyle(true, CozyLabArt.Floors[1]) && game.Personal.Restyle(false, CozyLabArt.Walls[2]) && data.chemCoins == 1000 - CozyLabArt.Floors[1].Price - CozyLabArt.Walls[2].Price
+            && CozyLabArt.FloorStyle == CozyLabArt.Floors[1] && CozyLabArt.WallStyle == CozyLabArt.Walls[2], "Floor and wall styles are bought and applied");
+        Ensure(game.Personal.Restyle(true, CozyLabArt.Floors[0]) && game.Personal.Restyle(true, CozyLabArt.Floors[1]) && data.chemCoins == 1000 - CozyLabArt.Floors[1].Price - CozyLabArt.Walls[2].Price,
+            "A bought style can be switched back and forth for free");
+        data.chemCoins = 0;
+        Ensure(!game.Personal.Restyle(true, CozyLabArt.Floors[3]), "A style can't be bought without coins");
+        data.chemCoins = 1000;
+        foreach (var id in new[] { "lava_lamp", "cradle", "terrarium" })
+        {
+            Ensure(DecorArt.Decor(id) != null && (data.ownedLabItems.Contains(id) || game.Personal.Buy(id)), "Buy decor " + id);
+            bool placed = false;
+            for (int r = 0; r < game.Personal.Rows && !placed; r++)
+                for (int c = 0; c < game.Personal.Columns && !placed; c++)
+                    if (!game.Personal.IsEntranceCell(c, r) && !data.labPlacements.Any(p => p.column == c && p.row == r)) placed = game.Personal.Place(id, c, r);
+            Ensure(placed, "Place decor " + id);
+        }
+        Schedule(StyledLab, 1.2);
+    }
+    private static void StyledLab()
+    {
+        SnapshotRoom("53b-personal-lab-styled", game.Personal.RoomOrigin + new Vector2(4, 4.5f), 12, 1440, 1000);
+        var data = GameSaveManager.Instance.Data;
+        data.labFloor = data.labWall = "";
+        game.Personal.Restyle(true, CozyLabArt.Floors[0]);
         MoveTo(game.Personal.ExitPosition);
         Schedule(LifeSimPersistence, 0.6);
     }

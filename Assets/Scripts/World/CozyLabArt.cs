@@ -16,37 +16,62 @@ namespace ChemistryGame
             Copper = new Color32(212, 118, 58, 255), CopperLight = new Color32(246, 178, 108, 255), CopperDark = new Color32(150, 72, 38, 255),
             Tile = new Color32(236, 214, 178, 255), TileShade = new Color32(222, 196, 158, 255), Grout = new Color32(200, 168, 130, 255), Speck = new Color32(206, 176, 136, 255);
 
+        /// <summary>A floor or wall colour set for the personal lab: base, shade, line, detail, highlight.</summary>
+        public sealed class RoomStyle
+        {
+            public string ID, Name; public int Price; public Color32 Base, Shade, Line, Detail, Light;
+            public RoomStyle(string id, string name, int price, Color32 a, Color32 b, Color32 c, Color32 d, Color32 e)
+            { ID = id; Name = name; Price = price; Base = a; Shade = b; Line = c; Detail = d; Light = e; }
+        }
+        private static Color32 C(byte r, byte g, byte b) => new Color32(r, g, b, 255);
+        public static readonly RoomStyle[] Floors =
+        {
+            new RoomStyle("cream", "კრემისფერი ფილა", 0, Tile, TileShade, Grout, Speck, Tile),
+            new RoomStyle("mint", "პიტნისფერი ფილა", 80, C(204, 232, 214), C(186, 216, 198), C(150, 190, 170), C(170, 206, 188), C(220, 244, 228)),
+            new RoomStyle("slate", "ნაცრისფერი ქვა", 100, C(178, 182, 192), C(162, 166, 178), C(126, 130, 144), C(142, 148, 160), C(196, 200, 208)),
+            new RoomStyle("rose", "ვარდისფერი ფილა", 120, C(242, 208, 204), C(230, 190, 188), C(204, 156, 158), C(220, 176, 176), C(250, 224, 220)),
+        };
+        public static readonly RoomStyle[] Walls =
+        {
+            new RoomStyle("navy", "ღამისფერი კედელი", 0, Wall, WallDeep, Peg, Trim, TrimLight),
+            new RoomStyle("sage", "სალბისფერი კედელი", 80, C(70, 104, 84), C(52, 80, 64), C(92, 130, 106), C(156, 196, 120), C(204, 230, 160)),
+            new RoomStyle("plum", "ქლიავისფერი კედელი", 100, C(84, 50, 96), C(62, 36, 72), C(108, 70, 124), C(214, 128, 170), C(246, 184, 214)),
+            new RoomStyle("clay", "თიხისფერი კედელი", 120, C(150, 76, 56), C(118, 56, 42), C(176, 98, 74), C(240, 184, 110), C(255, 224, 160)),
+        };
+        public static RoomStyle FloorStyle => System.Array.Find(Floors, s => s.ID == GameSaveManager.Instance.Data.labFloor) ?? Floors[0];
+        public static RoomStyle WallStyle => System.Array.Find(Walls, s => s.ID == GameSaveManager.Instance.Data.labWall) ?? Walls[0];
+
         private static Sprite Paint(string key, int w, int h, System.Action<Px> draw, Vector2? pivot = null) =>
             DecorArt.Paint("cozy:" + key, w, h, draw, 16, pivot);
 
         /// <summary>One cream floor tile with soft grout and a few speckles (1 unit).</summary>
-        public static Sprite Floor => Paint("floor", 16, 16, p =>
+        public static Sprite Floor { get { var f = FloorStyle; return Paint("floor-" + f.ID, 16, 16, p =>
         {
-            p.Fill(0, 0, 15, 15, Tile);
-            p.Fill(0, 0, 15, 0, Grout); p.Fill(0, 0, 0, 15, Grout);
-            p.Fill(1, 1, 15, 1, TileShade); p.Fill(15, 1, 15, 15, TileShade);
-            foreach (var (x, y) in new[] { (4, 6), (11, 11), (8, 3), (13, 5), (5, 12) }) p.Dot(x, y, Speck);
-        }, new Vector2(0.5f, 0));
+            p.Fill(0, 0, 15, 15, f.Base);
+            p.Fill(0, 0, 15, 0, f.Line); p.Fill(0, 0, 0, 15, f.Line);
+            p.Fill(1, 1, 15, 1, f.Shade); p.Fill(15, 1, 15, 15, f.Shade);
+            foreach (var (x, y) in new[] { (4, 6), (11, 11), (8, 3), (13, 5), (5, 12) }) p.Dot(x, y, f.Detail);
+        }, new Vector2(0.5f, 0)); } }
 
         /// <summary>A 1x1 piece of the navy pegboard wall.</summary>
-        public static Sprite WallPanel => Paint("wall", 16, 16, p =>
+        public static Sprite WallPanel { get { var w = WallStyle; return Paint("wall-" + w.ID, 16, 16, p =>
         {
-            p.Fill(0, 0, 15, 15, Wall);
-            for (int y = 2; y < 16; y += 4) for (int x = 2; x < 16; x += 4) p.Dot(x, y, Peg);
-        }, new Vector2(0.5f, 0));
+            p.Fill(0, 0, 15, 15, w.Base);
+            for (int y = 2; y < 16; y += 4) for (int x = 2; x < 16; x += 4) p.Dot(x, y, w.Line);
+        }, new Vector2(0.5f, 0)); } }
         /// <summary>The lower wall band behind the furniture, a shade darker.</summary>
-        public static Sprite WallLow => Paint("wall-low", 16, 16, p =>
+        public static Sprite WallLow { get { var w = WallStyle; return Paint("wall-low-" + w.ID, 16, 16, p =>
         {
-            p.Fill(0, 0, 15, 15, WallDeep);
-            p.Fill(0, 15, 15, 15, Trim); p.Fill(0, 14, 15, 14, WallDeep);
-        }, new Vector2(0.5f, 0));
+            p.Fill(0, 0, 15, 15, w.Shade);
+            p.Fill(0, 15, 15, 15, w.Detail); p.Fill(0, 14, 15, 14, w.Shade);
+        }, new Vector2(0.5f, 0)); } }
         /// <summary>The bright blue trim along the top of the wall.</summary>
-        public static Sprite WallTop => Paint("wall-top", 16, 4, p =>
+        public static Sprite WallTop { get { var w = WallStyle; return Paint("wall-top-" + w.ID, 16, 4, p =>
         {
-            p.Fill(0, 0, 15, 3, Trim); p.Fill(0, 2, 15, 2, TrimLight); p.Fill(0, 0, 15, 0, WallDeep);
-        }, new Vector2(0.5f, 0));
+            p.Fill(0, 0, 15, 3, w.Detail); p.Fill(0, 2, 15, 2, w.Light); p.Fill(0, 0, 15, 0, w.Shade);
+        }, new Vector2(0.5f, 0)); } }
         /// <summary>The cut-away side and front walls: deep navy with a thin lit edge.</summary>
-        public static Sprite SideWall => Paint("side", 16, 4, p => { p.Fill(0, 0, 15, 3, WallDeep); p.Fill(0, 3, 15, 3, Peg); }, new Vector2(0.5f, 0));
+        public static Sprite SideWall { get { var w = WallStyle; return Paint("side-" + w.ID, 16, 4, p => { p.Fill(0, 0, 15, 3, w.Shade); p.Fill(0, 3, 15, 3, w.Line); }, new Vector2(0.5f, 0)); } }
         public static Sprite Skirting => Paint("skirting", 16, 4, p => { p.Fill(0, 0, 15, 3, WoodDeep); p.Fill(0, 3, 15, 3, Wood); }, new Vector2(0.5f, 0));
 
         /// <summary>A 2-unit stretch of the long back counter: honey top, drawers with brass knobs.</summary>
