@@ -14,6 +14,8 @@ namespace ChemistryGame
         public ReactionCategory? Category;
         /// <summary>The TopicMastery topic this question practises, or null.</summary>
         public string Topic;
+        /// <summary>A full equation ChemFx can replay as a worked example on Guided, or null.</summary>
+        public string Demo;
         public StudyQuestion Copy() => (StudyQuestion)MemberwiseClone();
     }
 
@@ -72,6 +74,7 @@ namespace ChemistryGame
                 if (variants.Count == 4) break;
             }
             return new StudyQuestion { ID = source.questionID, Prompt = source.equationPrompt, Hint = source.hintText, Category = source.reactionCategory, Topic = "equations",
+                Demo = FullEquation(source),
                 Explanation = source.hintText + "\n" + source.equationPrompt.Replace("?", source.correctAnswer),
                 Choices = variants.ToArray(), Correct = 0, Reward = source.coinReward,
                 Elements = source.involvedElements ?? Array.Empty<string>(),
@@ -141,6 +144,45 @@ namespace ChemistryGame
                 return question;
             }
             return General[0];
+        }
+
+        public const int ReviewPrize = 15;
+        /// <summary>
+        /// The teacher's daily three: an old lesson mistake, a topic due for review and one question a step
+        /// above the player's level. Gaps fill with easy questions. The questions themselves pay no coins.
+        /// </summary>
+        public static List<StudyQuestion> DailyReview(LabGame game)
+        {
+            var list = new List<StudyQuestion>();
+            var (lesson, missed) = Curriculum.Mistakes.FirstOrDefault();
+            if (lesson != null)
+                list.Add(new StudyQuestion { ID = "lesson_" + Curriculum.Key(lesson, Array.IndexOf(lesson.Questions, missed)), Prompt = missed.Prompt, Hint = missed.Hint,
+                    Explanation = missed.Why[0], Choices = missed.Choices, Feedback = missed.Why, Correct = 0, Topic = TopicMastery.ForChapter(lesson.Chapter) });
+            var difficulty = TopicMastery.Difficulty;
+            int cap = !Curriculum.Complete || difficulty == Difficulty.Guided ? 1 : difficulty == Difficulty.Standard ? 2 : 3;
+            var practised = TopicMastery.Topics.Select(t => t.ID).Where(t => TopicMastery.Get(t) != null).ToList();
+            string due = practised.OrderBy(t => TopicMastery.NeedsReview(t) ? 0 : 1).ThenBy(TopicMastery.Level).FirstOrDefault();
+            if (due != null) list.Add(ForTopic(due, cap, game));
+            int level = practised.Count == 0 ? 1 : 1 + (int)Math.Ceiling(practised.Average(TopicMastery.Level) / 2);
+            list.Add(Generate(Math.Max(1, Math.Min(cap, level)), game));
+            for (int i = 0; i < 10 && list.Count(q => q != null) < 3; i++) list.Add(Generate(1, game));
+            var review = list.Where(q => q != null).GroupBy(q => q.ID).Select(g => g.First()).Take(3).ToList();
+            foreach (var q in review) q.Reward = 0;
+            return review;
+        }
+        /// <summary>A question on one topic no harder than <paramref name="cap"/>; concept questions are the fallback.</summary>
+        private static StudyQuestion ForTopic(string topic, int cap, LabGame game)
+        {
+            var codes = CaseTopics.Where(p => p.Value == topic && p.Key / 10 <= cap).Select(p => p.Key).ToList();
+            for (int i = 0; i < 10 && codes.Count > 0; i++)
+            {
+                var question = Build(Pick(codes), game);
+                if (question != null) { question.Topic ??= topic; return question; }
+            }
+            var general = General.Where(g => TopicOf(g) == topic).ToList();
+            if (general.Count == 0) return null;
+            var copy = Pick(general).Copy(); copy.Topic = topic;
+            return copy;
         }
 
         /// <summary>The topic each generated question kind practises (level * 10 + kind). 33 draws from General, each with its own topic.</summary>

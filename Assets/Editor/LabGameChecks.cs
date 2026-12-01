@@ -237,6 +237,22 @@ public static class LabGameChecks
         for (int chapter = 1; chapter <= Curriculum.Chapters.Length; chapter++)
             Ensure(ids.Contains(TopicMastery.ForChapter(chapter)), "Chapter " + chapter + " teaches a known topic");
         Ensure(data.difficulty == (int)Difficulty.Standard && TopicMastery.Difficulty == Difficulty.Standard, "New players start on Standard");
+
+        // The teacher's daily three: an old mistake, a due topic, one step up; pays once a day.
+        var lesson = Curriculum.Get("c1_matter");
+        string mistake = Curriculum.Key(lesson, 0);
+        data.lessonMistakes.Clear(); data.lessonMistakes.Add(mistake); data.reviewDay = "";
+        var three = ChemistryChallenges.DailyReview(game);
+        Ensure(three.Count == 3 && three[0].ID == "lesson_" + mistake && three.All(q => q.Reward == 0), "The daily three starts with an old lesson mistake and has three unpaid questions");
+        Ensure(three.Any(q => q.Topic == "atoms"), "The daily three includes the practised topic");
+        int coinsBefore = data.chemCoins, answeredBefore = data.answeredQuestions.Count(a => a.StartsWith("study_"));
+        game.Challenges.StartReview();
+        var nextQuestion = typeof(ChemChallengeUI).GetMethod("NextQuestion", Hidden);
+        for (int i = 0; i < 3; i++) { game.Challenges.Choose(game.Challenges.Current.Correct); nextQuestion.Invoke(game.Challenges, null); }
+        Ensure(ChemChallengeUI.ReviewDoneToday && data.chemCoins == coinsBefore + ChemistryChallenges.ReviewPrize, "Finishing the daily three pays " + ChemistryChallenges.ReviewPrize + " once (" + (data.chemCoins - coinsBefore) + ")");
+        Ensure(!data.lessonMistakes.Contains(mistake), "A mistake answered right in the daily three leaves the mistake list");
+        Ensure(data.answeredQuestions.Count(a => a.StartsWith("study_")) == answeredBefore, "Review answers don't use up a question's first-time pay");
+        game.Challenges.Close();
         data.topics.Clear();
     }
     private static void ResetSave()

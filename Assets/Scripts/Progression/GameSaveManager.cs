@@ -49,6 +49,8 @@ namespace ChemistryGame
         public int teacherQuestsCompleted;
         public string teacherQuestDay = "";
         public string examRewardDay = "";
+        /// <summary>Day the teacher's daily three was last finished (it pays once a day).</summary>
+        public string reviewDay = "";
         /// <summary>Questions already answered right on the first try; repeats pay RepeatCoin up to RepeatCoinCap a day.</summary>
         public List<string> answeredQuestions = new List<string>();
         public int dailyRepeatCoins;
