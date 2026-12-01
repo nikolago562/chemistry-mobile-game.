@@ -235,6 +235,7 @@ namespace ChemistryGame
             if (string.IsNullOrEmpty(id) || Data.collection.Contains(id)) return false;
             Data.collection.Add(id);
             var item = Catalog.FirstOrDefault(c => c.ID == id);
+            if (item != null && LabGame.Instance != null) Emotes.Discovery();
             if (item != null && item.Kind != CollectionKind.Reaction && LabGame.Instance != null && LabGame.Instance.HUD != null)
             {
                 LabGame.Instance.HUD.Notify("კოლექციაში დაემატა: " + item.Name);

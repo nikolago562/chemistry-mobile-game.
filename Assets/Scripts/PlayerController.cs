@@ -14,7 +14,7 @@ namespace ChemistryGame
         private static readonly int MoveY = Animator.StringToHash("MoveY");
         private static readonly int IsMoving = Animator.StringToHash("IsMoving");
         private Vector2 previousFeet;
-        private float strideDistance;
+        private float strideDistance, idle;
         public Vector2 Facing { get; private set; } = Vector2.down;
         public Vector2 Movement { get; private set; }
         private Rigidbody2D body;
@@ -36,8 +36,17 @@ namespace ChemistryGame
             previousFeet = body.position;
             if (distance < speed * 0.1f) strideDistance += distance; // Ignore room teleports.
             bool walking = canMove && body.linearVelocity.sqrMagnitude > 0.04f;
-            animator.SetFloat(MoveX, Facing.x);
-            animator.SetFloat(MoveY, Facing.y);
+            // Left alone for a while, the player glances around now and then, then turns back.
+            idle = walking || !canMove ? 0 : idle + Time.deltaTime;
+            var look = Facing;
+            float glance = (idle - 8) % 10;
+            if (idle > 8 && glance < 2.4f)
+            {
+                bool sideways = Mathf.Abs(Facing.x) > 0.5f;
+                look = glance < 1.2f ? (sideways ? Vector2.down : Vector2.left) : (sideways ? Facing : Vector2.right);
+            }
+            animator.SetFloat(MoveX, look.x);
+            animator.SetFloat(MoveY, look.y);
             animator.SetBool(IsMoving, walking);
             animator.speed = walking ? Mathf.Clamp(body.linearVelocity.magnitude / speed, 0.4f, 1.25f) : 1;
             if (walking && strideDistance >= 1.05f)

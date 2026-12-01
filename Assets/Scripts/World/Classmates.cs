@@ -390,7 +390,9 @@ namespace ChemistryGame
         private GameObject nameTag;
         private Vector2 anchor, target;
         private string area = "";
-        private float wait, hop, stride, nextThink;
+        private float wait, hop, stride, nextThink, nextGreet;
+        /// <summary>In a room right now (classmates are away outside their schedule slots).</summary>
+        public bool Present => area != "";
         private string goalArea;
         private Vector2 goalTarget, goal;
         private static readonly int MoveX = Animator.StringToHash("MoveX"), MoveY = Animator.StringToHash("MoveY"), IsMoving = Animator.StringToHash("IsMoving");
@@ -523,9 +525,25 @@ namespace ChemistryGame
                 return;
             }
             animator.SetBool(IsMoving, false);
+            // Standing still: turn to the player when they come close, and now and then greet them with a bubble.
+            var toYou = (Vector2)game.player.transform.position - world;
+            if (toYou.sqrMagnitude < 2.6f * 2.6f)
+            {
+                animator.SetFloat(MoveX, toYou.normalized.x); animator.SetFloat(MoveY, toYou.normalized.y);
+                if (Time.unscaledTime >= nextGreet && marker.text == "")
+                    Emotes.Show(transform, Classmates.Level(Classmates.State(Def.ID)) >= 2 ? EmoteKind.Heart : EmoteKind.Note);
+                nextGreet = Time.unscaledTime + 30;
+            }
             wait -= Time.deltaTime;
             if (wait > 0) return;
             wait = UnityEngine.Random.Range(3f, 7f);
+            // Sometimes just look around instead of wandering.
+            if (UnityEngine.Random.value < 0.35f)
+            {
+                var look = UnityEngine.Random.insideUnitCircle.normalized;
+                animator.SetFloat(MoveX, look.x); animator.SetFloat(MoveY, look.y);
+                return;
+            }
             var candidate = anchor + UnityEngine.Random.insideUnitCircle * 1.6f;
             var candidateWorld = game.Areas.World(area, candidate);
             bool blocked = Physics2D.OverlapBoxAll(candidateWorld + new Vector2(0, 0.1f), new Vector2(0.8f, 0.5f), 0).Any(c => !c.isTrigger);

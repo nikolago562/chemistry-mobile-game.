@@ -1148,8 +1148,17 @@ public static class LabGameChecks
         var levani = game.Classmates.Single(n => n.Def.ID == "levani");
         Ensure(levani.transform.GetChild(0).gameObject.activeSelf, "Travelling researcher appears on Thursdays");
         SnapshotRoom("37-exhibition", SchoolAreas.Def("exhibition").Origin + new Vector2(0, 1.5f), 8, 1400, 800);
+        Emotes.Show(levani.transform, EmoteKind.Heart);
+        Emotes.Player(EmoteKind.Idea);
+        Ensure(levani.GetComponentInChildren<EmoteBubble>() != null && game.player.GetComponentInChildren<EmoteBubble>() != null, "Emote bubbles appear over characters");
+        Schedule(EmoteView, 0.4);
+    }
+    private static void EmoteView()
+    {
+        var levani = game.Classmates.Single(n => n.Def.ID == "levani");
+        SnapshotRoom("37b-emotes", (Vector2)levani.transform.position + new Vector2(0, 2f), 3.5f, 1000, 700);
         SchoolCalendar.Override = Day(0, 9);
-        Schedule(BackToClass, 1.1);
+        Schedule(BackToClass, 2.2);
     }
     private static void BackToClass()
     {

@@ -378,6 +378,7 @@ namespace ChemistryGame
         public void RecordWrong()
         {
             Combo = 0;
+            Emotes.Player(EmoteKind.Sweat);
             Changed?.Invoke();
         }
 
