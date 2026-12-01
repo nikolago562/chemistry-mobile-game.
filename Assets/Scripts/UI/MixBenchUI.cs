@@ -157,8 +157,6 @@ namespace ChemistryGame
             var made = result?.Makes != null ? Mixing.Get(result.Makes) : null;
             bool newJar = made != null && made.Product && !Mixing.Known(made); // before the result is collected
             bool right = guess == sign, fresh = result != null && LabProgress.Collect(result.ID);
-            // A first discovery after a guess is a prediction: right or wrong, it practises reactions.
-            if (fresh) TopicMastery.Record("reactions", right);
             LabProgress.CountStat("mix");
             int paid = 0;
             if (fresh)

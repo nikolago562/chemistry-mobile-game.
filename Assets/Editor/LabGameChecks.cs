@@ -208,52 +208,7 @@ public static class LabGameChecks
             && !save.Data.mastery.Exists(m => m.key == "category:Stoichiometry")
             && File.Exists(save.SavePath + ".v1"), "Save v1 migration");
         Ensure(ChemistryQuestionSO.CategoryNames.Length == Enum.GetValues(typeof(ReactionCategory)).Length, "Category labels match enum");
-        CheckTopics();
         Debug.Log("ECONOMY_CHECKS_PASSED");
-    }
-    private static void CheckTopics()
-    {
-        var data = GameSaveManager.Instance.Data;
-        data.topics.Clear();
-        for (int i = 0; i < 3; i++) TopicMastery.Record("atoms", true);
-        Ensure(TopicMastery.Level("atoms") == 1 && TopicMastery.Level("stoich") == 0, "Each topic levels up on its own");
-        for (int i = 0; i < 7; i++) TopicMastery.Record("atoms", true);
-        Ensure(TopicMastery.Level("atoms") == 4, "Ten right answers master a topic");
-        for (int i = 0; i < 3; i++) TopicMastery.Record("atoms", false);
-        Ensure(TopicMastery.Get("atoms").recent.Length == TopicMastery.Window && TopicMastery.Level("atoms") == 2, "Only the last ten answers count");
-        Ensure(TopicMastery.Need("stoich") > TopicMastery.Need("atoms"), "Weaker topics are picked more often");
-        SchoolCalendar.Override = DateTime.Now.AddDays(TopicMastery.ReviewAfterDays + 1);
-        Ensure(TopicMastery.NeedsReview("atoms") && !TopicMastery.NeedsReview("stoich"), "A practised topic left for a week asks for review");
-        SchoolCalendar.Override = null;
-        var ids = TopicMastery.Topics.Select(t => t.ID).ToList();
-        foreach (int tier in new[] { 1, 2, 3, 4 })
-            for (int i = 0; i < 30; i++)
-            {
-                var q = ChemistryChallenges.Tier(tier, game);
-                Ensure(q.Topic != null && ids.Contains(q.Topic), "Advanced question " + q.ID + " has a known topic (" + q.Topic + ")");
-            }
-        foreach (var kit in LabKits.All.Concat(new[] { Kits.Atoms, Kits.Molecules, Kits.Potions, Kits.Solutions }))
-            Ensure(ids.Contains(TopicMastery.ForKit(kit.ID)), "Kit " + kit.ID + " practises a known topic");
-        for (int chapter = 1; chapter <= Curriculum.Chapters.Length; chapter++)
-            Ensure(ids.Contains(TopicMastery.ForChapter(chapter)), "Chapter " + chapter + " teaches a known topic");
-        Ensure(data.difficulty == (int)Difficulty.Standard && TopicMastery.Difficulty == Difficulty.Standard, "New players start on Standard");
-
-        // The teacher's daily three: an old mistake, a due topic, one step up; pays once a day.
-        var lesson = Curriculum.Get("c1_matter");
-        string mistake = Curriculum.Key(lesson, 0);
-        data.lessonMistakes.Clear(); data.lessonMistakes.Add(mistake); data.reviewDay = "";
-        var three = ChemistryChallenges.DailyReview(game);
-        Ensure(three.Count == 3 && three[0].ID == "lesson_" + mistake && three.All(q => q.Reward == 0), "The daily three starts with an old lesson mistake and has three unpaid questions");
-        Ensure(three.Any(q => q.Topic == "atoms"), "The daily three includes the practised topic");
-        int coinsBefore = data.chemCoins, answeredBefore = data.answeredQuestions.Count(a => a.StartsWith("study_"));
-        game.Challenges.StartReview();
-        var nextQuestion = typeof(ChemChallengeUI).GetMethod("NextQuestion", Hidden);
-        for (int i = 0; i < 3; i++) { game.Challenges.Choose(game.Challenges.Current.Correct); nextQuestion.Invoke(game.Challenges, null); }
-        Ensure(ChemChallengeUI.ReviewDoneToday && data.chemCoins == coinsBefore + ChemistryChallenges.ReviewPrize, "Finishing the daily three pays " + ChemistryChallenges.ReviewPrize + " once (" + (data.chemCoins - coinsBefore) + ")");
-        Ensure(!data.lessonMistakes.Contains(mistake), "A mistake answered right in the daily three leaves the mistake list");
-        Ensure(data.answeredQuestions.Count(a => a.StartsWith("study_")) == answeredBefore, "Review answers don't use up a question's first-time pay");
-        game.Challenges.Close();
-        data.topics.Clear();
     }
     private static void ResetSave()
     {

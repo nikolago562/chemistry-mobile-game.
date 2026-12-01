@@ -36,8 +36,6 @@ namespace ChemistryGame
         public bool Lab;
         public KitPart[] Parts;
         public KitFind[] Finds;
-        /// <summary>Where the table's model simplifies real chemistry, said once under the hint; "" for none.</summary>
-        public string Model = "";
         public Func<int[], KitResult> Judge;
         public string Key(KitFind find) => "kit:" + ID + ":" + find.ID;
         /// <summary>An exact-recipe match, or null.</summary>
@@ -61,7 +59,6 @@ namespace ChemistryGame
 
         public static readonly Kit Atoms = new Kit
         {
-            Model = "ბირთვის მდგრადობა აქ არ ითვლება: ზოგი ნამდვილი იზოტოპი რადიოაქტიურია.",
             ID = "atom", Title = "ატომის სამჭედლო", Station = StationType.AtomTable, Ask = "ააწყვე ატომი", Action = "შექმნა!",
             Hint = "ნეიტრალურ ატომს პროტონებისა და ელექტრონების ტოლი რაოდენობა აქვს. ზედმეტი ნეიტრონი ბირთვს შლის!",
             Parts = new[] { P("p", "პროტონი", "p+", Proton, 12), P("n", "ნეიტრონი", "n", Neutron, 14), P("e", "ელექტრონი", "e-", Electron, 12) },
@@ -148,7 +145,6 @@ namespace ChemistryGame
 
         public static readonly Kit Potions = new Kit
         {
-            Model = "ყველა მჟავა და ფუძე აქ ძლიერივით იქცევა. სუსტი მჟავები, მაგალითად ლიმონი, წყალში მხოლოდ ნაწილობრივ იშლება.",
             ID = "ph", Title = "pH ნაყენები", Station = StationType.AcidBaseStation, Ask = "დაამატე წვეთები", Action = "მორევა!",
             Hint = "კომბოსტოს წვენი ფერით გეუბნება pH-ს: მჟავაში წითლდება, ფუძეში მწვანდება.",
             Parts = new[] { P("acid", "მჟავის წვეთი", "H+", new Color32(240, 120, 110, 255), 8), P("base", "ფუძის წვეთი", "OH-", new Color32(110, 160, 240, 255), 8), P("cabbage", "კომბოსტოს წვენი", "ინ", new Color32(130, 70, 170, 255), 3) },

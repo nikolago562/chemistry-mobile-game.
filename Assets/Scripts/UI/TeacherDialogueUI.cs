@@ -250,8 +250,6 @@ namespace ChemistryGame
             if (GameSaveManager.Instance.Data.tutorialCompleted) list.Add(new Choice("სასწავლო რუკა", () => { End(); game.Lessons.OpenMap(); }));
             var lesson = TeacherGuide.Next;
             if (lesson != null) list.Add(new Choice("გაკვეთილი: " + lesson.Title, () => TeacherGuide.Play(game, lesson, MainMenu)));
-            if (GameSaveManager.Instance.Data.tutorialCompleted && !ChemChallengeUI.ReviewDoneToday)
-                list.Add(new Choice("მასწავლებლის სამეული  ·  +" + ChemistryChallenges.ReviewPrize, () => { End(); game.Challenges.StartReview(); }));
             var research = ResearchProjects.Submittable;
             if (research != null) list.Add(new Choice("კვლევის ჩაბარება", () => SubmitResearch(research)));
             if (SchoolCalendar.IsInspectionDay && !LabProgress.Data.claimedEvents.Contains("inspection:" + SchoolCalendar.Week))

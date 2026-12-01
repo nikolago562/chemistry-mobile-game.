@@ -10,8 +10,6 @@ namespace ChemistryGame
     {
         public TMP_InputField NameInput { get; private set; }
         public int Skin { get; private set; }
-        /// <summary>Chosen difficulty (TopicMastery.Difficulty); Standard unless the player picks another.</summary>
-        public int Level { get; private set; } = (int)Difficulty.Standard;
         public int Hair { get; private set; }
         public int Shirt { get; private set; }
         public bool IsOpen => window != null;
@@ -91,19 +89,6 @@ namespace ChemistryGame
             Choices(settings.transform, "კანის ტონი", PlayerAppearance.Skin, () => Skin, value => Skin = value);
             Choices(settings.transform, "თმის ფერი", PlayerAppearance.Hair, () => Hair, value => Hair = value);
             Choices(settings.transform, "მაისურის ფერი", PlayerAppearance.Shirt, () => Shirt, value => Shirt = value);
-            // How much help: one tap, changeable later on the progress page.
-            var levels = LabUI.Row(settings.transform, "სირთულე", 8);
-            LabUI.Size(levels.gameObject, 52);
-            var levelName = LabUI.Text(levels.transform, "სირთულე", 19, LabUI.Ink); levelName.fontStyle = FontStyles.Bold; levelName.alignment = TextAlignmentOptions.MidlineLeft;
-            LabUI.Size(levelName.gameObject, 48, 110, 0);
-            for (int i = 0; i < TopicMastery.DifficultyNames.Length; i++)
-            {
-                int level = i;
-                var button = LabUI.Secondary(levels.transform, TopicMastery.DifficultyNames[level], () => { Level = level; RefreshPreview(); }, 48);
-                LabUI.Size(button.gameObject, 48, -1, 1);
-                var image = button.GetComponent<Image>();
-                refreshChoices.Add(() => image.color = Level == level ? LabUI.Mint : LabUI.Soft);
-            }
             error = LabUI.Text(window.Body, "სახელი და გარეგნობა შენს პროგრესთან ერთად შეინახება.", 16, LabUI.Muted);
             LabUI.Size(error.gameObject, 30);
             var footer = LabUI.Row(window.Body, "დაწყება");
@@ -167,7 +152,6 @@ namespace ChemistryGame
             var save = GameSaveManager.Instance;
             save.Data.playerName = name;
             save.Data.skinTone = Skin; save.Data.hairColor = Hair; save.Data.shirtColor = Shirt;
-            save.Data.difficulty = Level;
             save.Data.profileCompleted = true;
             save.Commit();
             window.CanClose = true;

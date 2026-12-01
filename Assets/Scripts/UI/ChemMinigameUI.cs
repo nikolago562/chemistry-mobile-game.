@@ -100,10 +100,9 @@ namespace ChemistryGame
             IEnumerable<string> pool = Current.reactionCategory == ReactionCategory.ElementDiscovery && game.elements != null
                 ? game.elements.elements.Select(e => e.symbol).OrderBy(symbol => symbol[0] == Current.correctAnswer[0] ? 0 : 1).ThenBy(_ => UnityEngine.Random.value)
                 : ChemistryChallenges.Equation(Current).Choices;
-            int count = TopicMastery.Difficulty == Difficulty.Guided ? 3 : 4;
             foreach (string option in pool)
             {
-                if (options.Count == count) break;
+                if (options.Count == 4) break;
                 if (!options.Any(o => Normalize(o) == Normalize(option))) options.Add(option);
             }
             return options.OrderBy(_ => UnityEngine.Random.value).ToList();
@@ -150,7 +149,6 @@ namespace ChemistryGame
 
             solved = true;
             int oldStreak = GameSaveManager.Instance.Data.currentDailyStreak;
-            TopicMastery.Record(Current.reactionCategory == ReactionCategory.ElementDiscovery ? "elements" : "equations", !missed);
             int reward = GameSaveManager.Instance.RecordCorrect(Current, GameSaveManager.Today, !missed);
             if (GameSaveManager.Instance.Data.currentDailyStreak > oldStreak && oldStreak > 0)
                 AudioManager.Instance?.Milestone();
