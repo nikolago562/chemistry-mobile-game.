@@ -475,9 +475,10 @@ namespace ChemistryGame
             return art;
         }
 
-        public static void ContactShadow(Transform parent, Vector2 local, float width)
+        /// <summary>A soft shadow on the floor under a piece of furniture; <paramref name="order"/> must sit just above the floor.</summary>
+        public static void ContactShadow(Transform parent, Vector2 local, float width, int order = 2)
         {
-            var shade = Draw(parent, "ჩრდილი", local + new Vector2(0, 0.02f), Shadow, 2);
+            var shade = Draw(parent, "ჩრდილი", local + new Vector2(0, 0.02f), Shadow, order);
             shade.transform.localScale = new Vector3(width / 2f, 1.1f, 1);
         }
     }

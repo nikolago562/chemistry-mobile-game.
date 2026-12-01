@@ -217,6 +217,8 @@ namespace ChemistryGame
         }
         public static Vector2 Cell(int col, int row) => new Vector2(-6 + col * 4, -3 + row * 4);
         private Transform equipmentRoot;
+        /// <summary>Sorting order for things lying on the floor: above the tiles (-300) and rugs (-299), under all furniture.</summary>
+        private const int FloorShade = -298;
         private void BuildRoom()
         {
             if (Room != null) { Room.gameObject.SetActive(false); Destroy(Room.gameObject); }
@@ -242,6 +244,11 @@ namespace ChemistryGame
             DoorSign(Room, "კლასი", new Vector2(0, BackWallY + 3.3f), -287, 2.2f);
             // A window to the sky outside, so time of day reaches the lab too.
             LabAtmosphere.Instance?.AddWindow(Room, new Vector2(-2.7f, BackWallY + 2.2f), new Vector2(1.4f, 1.4f));
+            var sun = Room.gameObject.AddComponent<AcademyAmbience>();
+            sun.Beams.Add((LaboratoryArt.Draw(Room, "მზის სხივი", new Vector2(-3.65f, BackWallY + 1.35f), AcademyArt.Beam, -289), 0.22f));
+            var patch = LaboratoryArt.Draw(Room, "მზის ლაქა", new Vector2(-0.9f, BackWallY - 3.4f), AcademyArt.Patch, FloorShade);
+            patch.transform.localScale = new Vector3(1, 1.25f, 1);
+            sun.Beams.Add((patch, 0.45f));
             BuildCozyWall(right);
             LabAtmosphere.Instance?.AddGlow(Room, new Vector2(-2, BackWallY - 3), new Color(1f, 0.72f, 0.4f), 9, true);
             LabAtmosphere.Instance?.AddDust(Room, new Vector2(-5, BackWallY - 3), new Vector2(6, 5));
@@ -269,6 +276,7 @@ namespace ChemistryGame
 
             // Left: the boiler with a glowing bulb and steam.
             Prop("ორთქლის ქვაბი", new Vector2(-5.4f, wall - 1.3f), CozyLabArt.Boiler, Floor(wall - 1.3f));
+            AcademyArt.ContactShadow(Room, new Vector2(-5.4f, wall - 1.3f), 3.8f, FloorShade);
             Solid(new Vector2(-5.4f, wall - 0.8f), new Vector2(3.2f, 1f));
             CozyLabArt.Steam(Room, new Vector2(-3.8f, wall + 1.4f), -286);
             LabAtmosphere.Instance?.AddGlow(Room, new Vector2(-4.0f, wall + 1.2f), new Color(0.45f, 0.75f, 1f), 2.4f, false);
@@ -280,6 +288,7 @@ namespace ChemistryGame
             for (float x = from + 1; x < to; x += 2)
                 Prop("დახლი", new Vector2(x, wall - 1.4f), CozyLabArt.Counter, Floor(wall - 1.4f));
             Solid(new Vector2((from + to) / 2, wall - 0.9f), new Vector2(to - from, 1f));
+            AcademyArt.ContactShadow(Room, new Vector2((from + to) / 2, wall - 1.4f), to - from + 0.4f, FloorShade);
             int top = Floor(wall - 1.4f) + 1;
             Prop("საათი", new Vector2(2.9f, wall + 3.0f), CozyLabArt.Clock, -286);
             Prop("ეკრანი", new Vector2(2.9f, wall + 1.5f), CozyLabArt.Screen, -286);
@@ -303,6 +312,7 @@ namespace ChemistryGame
         private void Furniture(Vector2 local, Sprite sprite, string prompt, System.Action use, Glow glow)
         {
             var art = LaboratoryArt.Draw(Room, prompt, local, sprite, -50 - Mathf.RoundToInt(local.y * 10));
+            AcademyArt.ContactShadow(Room, local, sprite.bounds.size.x + 0.3f, FloorShade);
             var shape = art.gameObject.AddComponent<BoxCollider2D>(); shape.size = new Vector2(1f, 0.4f); shape.offset = new Vector2(0, 0.2f);
             WorldInteractable.Create(Room, local + new Vector2(0, -0.5f), new Vector2(1.8f, 1.4f), 2.6f, () => prompt, use, () => Inside, glow);
         }
@@ -338,6 +348,7 @@ namespace ChemistryGame
                 var item = Catalog.First(c => c.ID == placement.itemID);
                 if (item.Decor) { BuildDecor(item, placement); continue; }
                 var art = LaboratoryArt.Draw(equipmentRoot, item.Name, Cell(placement.column, placement.row), CozyLabArt.Table, 4);
+                AcademyArt.ContactShadow(equipmentRoot, Cell(placement.column, placement.row), 3.3f, FloorShade);
                 art.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = -50 - Mathf.RoundToInt((Cell(placement.column, placement.row).y + 0.65f) * 10);
                 // Cover the full footprint up to the countertop's back edge (sprite is 1.5 units tall).
                 var shape = art.gameObject.AddComponent<BoxCollider2D>(); shape.size = new Vector2(2.6f, 1.3f);
@@ -348,6 +359,9 @@ namespace ChemistryGame
                     item.ID == "chromatography" ? PixelArt.Poster() : item.ID == "molecule" ? PixelArt.Globe() : Glassware.Get(Glassware.ShapeFor(item.ID), item.Color, 0.5f, 24), 6);
                 if (tool.sprite.name.StartsWith("glass:")) tool.transform.localPosition = new Vector2(0, 1.3f);
                 else tool.color = Color.Lerp(Color.white, item.Color, 0.35f);
+                // Each station idles like the classroom tables: orbiting electrons, a bobbing molecule, shifting pH colour, twinkles, bubbles.
+                tool.gameObject.AddComponent<StationIdle>().Kind = item.ID == "atom" ? 0 : item.ID == "molecule" ? 3 : item.ID == "ph" ? 5
+                    : item.ID == "chromatography" || item.ID == "membrane" || item.ID == "gas" ? 1 : 2;
                 LabAtmosphere.Instance?.AddGlow(art.transform, new Vector2(0, 1.6f), Color.Lerp(item.Color, Color.white, 0.4f), 1.4f, true);
                 var zone = new GameObject("ცდის დაწყება", typeof(BoxCollider2D), typeof(PersonalEquipment));
                 zone.transform.SetParent(art.transform, false); zone.transform.localPosition = new Vector2(0, -0.5f);
@@ -365,6 +379,7 @@ namespace ChemistryGame
             var art = LaboratoryArt.Draw(equipmentRoot, item.Name, point + new Vector2(0, flat ? 0.5f : 0), sprite, flat ? -299 : 0);
             if (!flat)
             {
+                AcademyArt.ContactShadow(equipmentRoot, point, Mathf.Min(2.4f, sprite.bounds.size.x) + 0.2f, FloorShade);
                 art.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = -50 - Mathf.RoundToInt((point.y + 0.4f) * 10);
                 var shape = art.gameObject.AddComponent<BoxCollider2D>();
                 float width = Mathf.Min(2.2f, sprite.bounds.size.x * 0.9f);

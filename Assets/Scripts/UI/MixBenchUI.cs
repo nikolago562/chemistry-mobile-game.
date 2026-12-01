@@ -350,12 +350,17 @@ namespace ChemistryGame
             var sign = result?.Sign ?? MixSign.Nothing;
             var end = result?.Color ?? start;
             var bits = new List<(Image image, Vector2 from, float delay)>();
-            if (sign == MixSign.Gas || sign == MixSign.Solid || sign == MixSign.Dissolves)
+            // Every sign has its own motion: gas bubbles rise and pop, solids settle, crystals dissolve,
+            // a new colour swirls in from the middle, and heat shimmers up out of the beaker.
+            if (sign != MixSign.Nothing)
                 for (int i = 0; i < 18; i++)
                 {
-                    var from = sign == MixSign.Gas ? new Vector2(Random.Range(-84f, 84f), -165) : new Vector2(Random.Range(-84f, 84f), sign == MixSign.Solid ? -40 : -70);
-                    var color = sign == MixSign.Gas ? new Color(1, 1, 1, 0.85f) : sign == MixSign.Solid ? Color.Lerp(end, Color.white, 0.3f) : Color.white;
-                    bits.Add((Shape("ნაწილაკი", from, Vector2.one * (sign == MixSign.Gas ? Random.Range(9f, 18f) : 11f), color, true), from, Random.Range(0f, 1.2f)));
+                    var from = sign == MixSign.Gas ? new Vector2(Random.Range(-84f, 84f), -165) : sign == MixSign.Colour ? new Vector2(0, -100)
+                        : sign == MixSign.Heat ? new Vector2(Random.Range(-60f, 60f), -60) : new Vector2(Random.Range(-84f, 84f), sign == MixSign.Solid ? -40 : -70);
+                    var color = sign == MixSign.Gas ? new Color(1, 1, 1, 0.85f) : sign == MixSign.Solid ? Color.Lerp(end, Color.white, 0.3f)
+                        : sign == MixSign.Colour ? Color.Lerp(end, Color.white, 0.15f) : sign == MixSign.Heat ? new Color(1, 0.62f, 0.3f, 0.8f) : Color.white;
+                    float size = sign == MixSign.Gas ? Random.Range(9f, 18f) : sign == MixSign.Heat ? 8f : 11f;
+                    bits.Add((Shape("ნაწილაკი", from, Vector2.one * size, color, true), from, Random.Range(0f, 1.2f)));
                 }
             for (float t = 0; t < 2.4f; t += Time.unscaledDeltaTime)
             {
@@ -367,9 +372,29 @@ namespace ChemistryGame
                 foreach (var (image, from, delay) in bits)
                 {
                     float s = Mathf.Clamp01((t - delay) / 1.1f);
-                    if (sign == MixSign.Gas) image.rectTransform.anchoredPosition = from + new Vector2(Mathf.Sin(t * 6 + delay * 9) * 6, s * 150);
+                    var tint = image.color;
+                    if (sign == MixSign.Gas)
+                    {
+                        image.rectTransform.anchoredPosition = from + new Vector2(Mathf.Sin(t * 6 + delay * 9) * 6, s * 150);
+                        // At the surface each bubble pops: a quick swell and fade.
+                        float pop = Mathf.Clamp01((s - 0.85f) / 0.15f);
+                        image.rectTransform.localScale = Vector3.one * (1 + pop * 0.8f);
+                        tint.a = 0.85f * (1 - pop);
+                    }
                     else if (sign == MixSign.Solid) image.rectTransform.anchoredPosition = from + new Vector2(0, -s * 120);
+                    else if (sign == MixSign.Colour)
+                    {
+                        float angle = delay * 20 + t * 5, radius = 70 * (1 - s);
+                        image.rectTransform.anchoredPosition = from + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * 0.5f) * radius;
+                        tint.a = 1 - s * s;
+                    }
+                    else if (sign == MixSign.Heat)
+                    {
+                        image.rectTransform.anchoredPosition = from + new Vector2(Mathf.Sin(t * 5 + delay * 7) * 8, s * 140);
+                        tint.a = 0.8f * (1 - s);
+                    }
                     else image.rectTransform.localScale = Vector3.one * (1 - s);
+                    image.color = tint;
                 }
                 yield return null;
             }
