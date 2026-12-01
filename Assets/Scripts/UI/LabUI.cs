@@ -91,7 +91,7 @@ namespace ChemistryGame
                 texture.SetPixel(x, y, v < 0 ? Color.clear : new Color(v, v, v, 1));
             }
             texture.Apply();
-            return Sprite.Create(texture, new Rect(0, 0, w, h), Vector2.one * 0.5f, 100, 0, SpriteMeshType.FullRect, border);
+            return PixelArt.Keep(texture, new Rect(0, 0, w, h), Vector2.one * 0.5f, 100, 0, SpriteMeshType.FullRect, border);
         }
 
         /// <summary>Panels and cards: a 1px dark outline with notched corners and a darker bottom edge.</summary>
@@ -126,7 +126,7 @@ namespace ChemistryGame
                 texture.SetPixel(x, y, corner ? Color.clear : new Color(shade, shade, shade, 1));
             }
             texture.Apply();
-            rounded = Sprite.Create(texture, new Rect(0, 0, size, size), Vector2.one * 0.5f, 100, 0,
+            rounded = PixelArt.Keep(texture, new Rect(0, 0, size, size), Vector2.one * 0.5f, 100, 0,
                 SpriteMeshType.FullRect, Vector4.one * 3);
             return rounded;
         }

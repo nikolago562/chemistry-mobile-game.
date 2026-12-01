@@ -59,7 +59,7 @@ namespace ChemistryGame
             portrait.material = previewMaterial;
             var texture = source.sprite.texture;
             for (int row = 0; row < 8; row++)
-                previewFrames.Add(Sprite.Create(texture, new Rect(8, texture.height - row * 32 - 24, 16, 16), Vector2.one * 0.5f, 8));
+                previewFrames.Add(PixelArt.Keep(texture, new Rect(8, texture.height - row * 32 - 24, 16, 16), Vector2.one * 0.5f, 8));
             var turnLeft = LabUI.Secondary(photo.transform, "←", () => Turn(-1)); Corner(turnLeft, 0);
             var turnRight = LabUI.Secondary(photo.transform, "→", () => Turn(1)); Corner(turnRight, 1);
             previewName = LabUI.Text(card.transform, "შენი ქიმიკოსი", 26, LabUI.Ink);

@@ -24,7 +24,7 @@ namespace ChemistryGame
             var texture = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = tiled ? TextureWrapMode.Repeat : TextureWrapMode.Clamp };
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) texture.SetPixel(x, y, draw(x, y));
             texture.Apply();
-            return Sprite.Create(texture, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
+            return PixelArt.Keep(texture, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
         }
 
         /// <summary>A notebook page: ruled lines, a coral margin line and binding holes down the left.</summary>

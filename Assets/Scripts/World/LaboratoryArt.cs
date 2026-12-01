@@ -13,7 +13,7 @@ namespace ChemistryGame
             if (cache.TryGetValue(key, out var result) && result != null) return result;
             var texture = Resources.Load<Texture2D>("Laboratory/" + sheet);
             texture.filterMode = FilterMode.Point;
-            result = Sprite.Create(texture, new Rect(x, texture.height - y - height, width, height), new Vector2(0.5f, 0), ppu);
+            result = PixelArt.Keep(texture, new Rect(x, texture.height - y - height, width, height), new Vector2(0.5f, 0), ppu);
             result.name = "ACTG_" + key;
             cache[key] = result;
             return result;

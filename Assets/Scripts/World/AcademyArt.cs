@@ -346,7 +346,7 @@ namespace ChemistryGame
                 texture.SetPixel(x, y, v < 0 ? Color.clear : new Color(v, v, v, 1));
             }
             texture.Apply();
-            return rugs[0] = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16, 0, SpriteMeshType.FullRect, Vector4.one * 6);
+            return rugs[0] = PixelArt.Keep(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16, 0, SpriteMeshType.FullRect, Vector4.one * 6);
         }
 
         // ---------- dressing the classroom ----------

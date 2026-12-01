@@ -22,7 +22,7 @@ namespace ChemistryGame
             };
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
-            sprite = Sprite.Create(texture, new Rect(0, 0, size, size), Vector2.one * 0.5f, 16, 0, SpriteMeshType.FullRect);
+            sprite = PixelArt.Keep(texture, new Rect(0, 0, size, size), Vector2.one * 0.5f, 16, 0, SpriteMeshType.FullRect);
             sprite.name = "LabIcon_" + kind;
             icons[kind] = sprite;
             return sprite;

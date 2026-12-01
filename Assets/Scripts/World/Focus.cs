@@ -187,7 +187,7 @@ namespace ChemistryGame
                 texture.SetPixel(x, y, corner ? Color.clear : edge < 2 ? Color.white : edge < 3 ? new Color(1, 1, 1, 0.45f) : new Color(1, 1, 1, 0.1f));
             }
             texture.Apply();
-            return ringSprite = Sprite.Create(texture, new Rect(0, 0, n, n), Vector2.one * 0.5f, 16, 0, SpriteMeshType.FullRect, new Vector4(5, 5, 5, 5));
+            return ringSprite = PixelArt.Keep(texture, new Rect(0, 0, n, n), Vector2.one * 0.5f, 16, 0, SpriteMeshType.FullRect, new Vector4(5, 5, 5, 5));
         }
 
         private static Sprite Spark() => sparkSprite ??= PixelArt.Make(3, 3, (x, y) => x == 1 || y == 1 ? Color.white : Color.clear);

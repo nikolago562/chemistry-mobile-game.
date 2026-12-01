@@ -20,7 +20,7 @@ namespace ChemistryGame
         {
             var texture = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             texture.SetPixels32(buffer); texture.Apply();
-            var sprite = Sprite.Create(texture, new Rect(0, 0, W, H), pivot, ppu, 0, mesh);
+            var sprite = PixelArt.Keep(texture, new Rect(0, 0, W, H), pivot, ppu, 0, mesh);
             sprite.name = name;
             return sprite;
         }

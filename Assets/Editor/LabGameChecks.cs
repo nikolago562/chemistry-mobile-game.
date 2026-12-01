@@ -1421,6 +1421,8 @@ public static class LabGameChecks
         Ensure(fresh != null && fresh != game && !data.profileCompleted && !data.tutorialCompleted && data.chemCoins == GameSaveManager.PlaytestCoins && data.missionFlags.Count == 0,
             "The restart reloads the game as a new player with " + GameSaveManager.PlaytestCoins + " coins");
         Ensure(fresh.Profile.IsOpen, "The restart opens character creation");
+        // Generated sprites are cached in statics; a scene reload must not unload them (flat, art-less UI).
+        Ensure(LabUI.Chunky() != null && LabUI.Chunky().texture != null && PixelArt.Flask() != null && LabIcons.Get(LabIcon.Coin) != null, "Cached UI sprites survive the restart");
         Ensure(failures.Count == 0, "Runtime errors after the restart: " + string.Join("; ", failures));
         game = fresh;
         Snapshot("70-dev-restart");

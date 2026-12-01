@@ -54,13 +54,28 @@ namespace ChemistryGame
         });
         public static Sprite Poster() => poster ??= Make(25, 19, (x, y) =>
             x % 4 < 3 && y % 4 < 3 ? Color.Lerp(new Color(0.2f, 0.55f, 0.46f), new Color(0.9f, 0.7f, 0.3f), x / 25f) : Color.clear);
+        /// <summary>
+        /// Sprite.Create for generated art that lives in static caches for the whole run: Unity must not unload it on a
+        /// scene reload (the dev restart) or when Editor Play ends (this project skips the domain reload), or the UI draws flat boxes.
+        /// </summary>
+        public static Sprite Keep(Texture2D texture, Rect rect, Vector2 pivot, float pixelsPerUnit = 100, uint extrude = 0,
+            SpriteMeshType mesh = SpriteMeshType.Tight, Vector4 border = default)
+        {
+            var sprite = Sprite.Create(texture, rect, pivot, pixelsPerUnit, extrude, mesh, border);
+            sprite.hideFlags = HideFlags.HideAndDontSave;
+#if UNITY_EDITOR
+            if (!UnityEditor.EditorUtility.IsPersistent(texture))
+#endif
+                texture.hideFlags = HideFlags.HideAndDontSave;
+            return sprite;
+        }
         public static Sprite Make(int width, int height, System.Func<int, int, Color> draw, Vector2? pivot = null, float pixelsPerUnit = 16)
         {
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
             for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++) texture.SetPixel(x, y, draw(x, y));
             texture.Apply();
-            return Sprite.Create(texture, new Rect(0, 0, width, height), pivot ?? Vector2.one * 0.5f, pixelsPerUnit);
+            return PixelArt.Keep(texture, new Rect(0, 0, width, height), pivot ?? Vector2.one * 0.5f, pixelsPerUnit);
         }
     }
 }
