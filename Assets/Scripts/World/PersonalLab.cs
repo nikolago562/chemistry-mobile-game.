@@ -72,6 +72,8 @@ namespace ChemistryGame
         public int Columns => LevelColumns[Level];
         public int Rows => LevelRows[Level];
         public Vector2 RoomOrigin => new Vector2(120, 0);
+        /// <summary>Area id for a classmate visiting the player's lab (see Classmates.LabVisitor).</summary>
+        public const string Area = "lab";
         public float BackWallY => Rows <= 3 ? 8.5f : Rows * 4 - 4.5f;
         public Vector2 ExitPosition => RoomOrigin + new Vector2(0, BackWallY - 0.8f);
         public Vector2 SpawnPosition => RoomOrigin + new Vector2(0, BackWallY - 2.5f);

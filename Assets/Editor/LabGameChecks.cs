@@ -1372,10 +1372,16 @@ public static class LabGameChecks
         SchoolCalendar.Override = Day(0, 9);
         GameSaveManager.Instance.Data.weather = "clear";
         game.Atmosphere.Apply(true);
-        Schedule(MorningLab, 0.5);
+        Classmates.State("nika").friendship = Mathf.Max(Classmates.State("nika").friendship, 30);
+        Schedule(MorningLab, 1.4);
     }
     private static void MorningLab()
     {
+        var visitor = Classmates.LabVisitor();
+        var guest = visitor == null ? null : game.Classmates.Single(n => n.Def == visitor);
+        Ensure(guest != null && guest.Visiting && Vector2.Distance(guest.transform.position, game.Personal.RoomOrigin + new Vector2(0, -1)) < 2.5f,
+            "A friend visits the personal lab (" + visitor?.ID + ")");
+        Ensure(Classmates.LabComment(visitor, "თამარ").Contains("„"), "The visitor names something placed in the lab");
         SnapshotRoom("52-personal-lab-morning-overview", game.Personal.RoomOrigin + new Vector2(4, 4.5f), 12, 1440, 1000);
         MoveTo(game.Personal.ExitPosition);
         Schedule(LifeSimPersistence, 0.6);

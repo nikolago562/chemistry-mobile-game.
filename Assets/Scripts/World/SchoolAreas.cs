@@ -104,7 +104,7 @@ namespace ChemistryGame
         public static bool Unlocked(string id) => (Def(id)?.Reputation ?? 0) <= LabProgress.ReputationLevel;
 
         public Vector2 World(string area, Vector2 local) =>
-            area == "classroom" ? (Vector2)game.classroom.TransformPoint(local) : Def(area).Origin + local;
+            area == "classroom" ? (Vector2)game.classroom.TransformPoint(local) : area == PersonalLab.Area ? game.Personal.RoomOrigin + local : Def(area).Origin + local;
 
         public void Initialize(LabGame lab)
         {

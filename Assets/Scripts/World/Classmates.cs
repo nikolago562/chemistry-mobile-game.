@@ -208,6 +208,21 @@ namespace ChemistryGame
         public static readonly int[] FriendshipSteps = { 0, 10, 30, 60, 90 };
         public static int Level(NpcProgress state) { int level = 0; for (int i = 0; i < FriendshipSteps.Length; i++) if (state.friendship >= FriendshipSteps[i]) level = i; return level; }
 
+        /// <summary>Today's visitor to the player's lab while they are inside it: one friend (level 2+), picked by the day; null without friends.</summary>
+        public static ClassmateDef LabVisitor()
+        {
+            var friends = All.Where(d => !d.Visitor && d.ID != "ketevan" && Level(State(d.ID)) >= 2).ToList();
+            return friends.Count == 0 ? null : friends[LabProgress.Today.Sum(c => c) % friends.Count];
+        }
+        /// <summary>What a visiting friend says about the lab: one placed piece, named.</summary>
+        public static string LabComment(ClassmateDef def, string name)
+        {
+            var placed = Data.labPlacements.Select(p => Array.Find(PersonalLab.Catalog, c => c.ID == p.itemID)).Where(c => c != null).ToList();
+            if (placed.Count == 0) return "სტუმრად მოვედი, " + name + "! შენი ლაბორატორია ძალიან მყუდროა.";
+            var item = placed[(LabProgress.Today.Sum(c => c) + def.ID.Length) % placed.Count];
+            return "სტუმრად მოვედი, " + name + "! შენი „" + item.Name + "“ ძალიან მომწონს.";
+        }
+
         public static bool StoryReady(ClassmateDef def, NpcProgress state) =>
             state.story < def.Story.Length && state.lastStoryDay != LabProgress.Today && state.friendship >= def.Story[state.story].Friendship;
 
@@ -243,7 +258,8 @@ namespace ChemistryGame
             if (firstToday) { state.lastTalkDay = today; AddFriendship(state, 2); GameSaveManager.Instance.Commit(); }
             string greeting = SchoolCalendar.Part == DayPart.Morning ? "დილა მშვიდობისა" : SchoolCalendar.Part == DayPart.Afternoon ? "გამარჯობა" : "საღამო მშვიდობისა";
             dialogue.Converse(npc, def.Name + " • " + FriendshipNames[Level(state)], () =>
-                dialogue.Line(() => Menu(game, npc), Level(state) >= 2 ? greeting + ", " + name + "! რა კარგია, რომ მოხვედი." : greeting + "! " + Activity(def) + "."));
+                dialogue.Line(() => Menu(game, npc), npc.Visiting ? LabComment(def, name)
+                    : Level(state) >= 2 ? greeting + ", " + name + "! რა კარგია, რომ მოხვედი." : greeting + "! " + Activity(def) + "."));
         }
 
         private static string Activity(ClassmateDef def) => "ახლა " + def.Activities[(SchoolCalendar.Now.Hour + DateTime.Now.Minute / 20) % def.Activities.Length];
@@ -280,7 +296,7 @@ namespace ChemistryGame
                 GameSaveManager.Instance.Commit();
                 var lines = beat.Lines.ToList();
                 if (state.story < def.Story.Length) lines.Add("(" + def.Genitive + " ამბავი სხვა დღეს გაგრძელდება.)");
-                dialogue.Line(() => Menu(game, npc), lines.ToArray());
+                dialogue.Line(() => Reply(game, npc), lines.ToArray());
                 if (gift.Length > 0) game.HUD.Notify(gift);
                 return;
             }
@@ -289,6 +305,21 @@ namespace ChemistryGame
             if (state.story < def.Story.Length && state.lastStoryDay == LabProgress.Today) later = "ხვალ მოდი, კიდევ რაღაცას მოგიყვები.";
             else if (state.story < def.Story.Length) later = "როცა უკეთ გავიცნობთ ერთმანეთს, მეტს მოგიყვები.";
             dialogue.Line(() => Menu(game, npc), later.Length > 0 ? new[] { line, later } : new[] { line });
+        }
+
+        /// <summary>After a story beat the player answers: ask for more (a small-talk line) or say they are glad to hear it.</summary>
+        private static void Reply(LabGame game, SchoolNPC npc)
+        {
+            var def = npc.Def; var state = State(def.ID); var dialogue = game.Dialogue;
+            void Answer(Action then) { AddFriendship(state, 1); GameSaveManager.Instance.Commit(); then(); }
+            dialogue.Offer("რას ეტყვი?",
+                ("ძალიან საინტერესოა! კიდევ მომიყევი.", () => Answer(() =>
+                    dialogue.Line(() => Menu(game, npc), def.SmallTalk[UnityEngine.Random.Range(0, def.SmallTalk.Length)]))),
+                ("მიხარია, რომ ამას მიყვები.", () => Answer(() =>
+                {
+                    Emotes.Show(npc.transform, EmoteKind.Heart);
+                    dialogue.Line(() => Menu(game, npc), "მადლობა, რომ მისმენ! ეს ბევრს ნიშნავს ჩემთვის.");
+                })));
         }
 
         private static void Requests(LabGame game, SchoolNPC npc)
@@ -393,6 +424,15 @@ namespace ChemistryGame
         private float wait, hop, stride, nextThink, nextGreet;
         /// <summary>In a room right now (classmates are away outside their schedule slots).</summary>
         public bool Present => area != "";
+        /// <summary>Visiting the player's personal lab right now.</summary>
+        public bool Visiting => area == PersonalLab.Area;
+        private static readonly EmoteKind[] Chatter = { EmoteKind.Note, EmoteKind.Idea, EmoteKind.Question, EmoteKind.Heart, EmoteKind.Wow };
+        /// <summary>Turns to someone and stays put for a moment (a partner in a chat).</summary>
+        public void Face(Vector2 direction)
+        {
+            animator.SetFloat(MoveX, direction.x); animator.SetFloat(MoveY, direction.y);
+            wait = Mathf.Max(wait, 6f);
+        }
         private string goalArea;
         private Vector2 goalTarget, goal;
         private static readonly int MoveX = Animator.StringToHash("MoveX"), MoveY = Animator.StringToHash("MoveY"), IsMoving = Animator.StringToHash("IsMoving");
@@ -458,6 +498,7 @@ namespace ChemistryGame
 
         private (string area, Vector2 point) Slot()
         {
+            if (game.Personal != null && game.Personal.Inside && Classmates.LabVisitor() == Def) return (PersonalLab.Area, new Vector2(0, -1));
             if (Def.Visitor && !SchoolCalendar.ResearcherVisiting) return ("", Vector2.zero);
             return Def.Schedule[(int)SchoolCalendar.Part];
         }
@@ -468,12 +509,13 @@ namespace ChemistryGame
             if (!force && slot.area == area && (anchor - slot.point).sqrMagnitude < 0.01f) return;
             bool sameArea = slot.area == area && !force;
             area = slot.area;
-            bool present = area != "" && (area == "classroom" || SchoolAreas.Def(area) != null);
+            bool present = area != "" && (area == "classroom" || area == PersonalLab.Area || SchoolAreas.Def(area) != null);
             foreach (Transform child in transform) child.gameObject.SetActive(present);
             if (!present) return;
             anchor = slot.point;
             target = anchor;
             if (!sameArea) transform.position = game.Areas.World(area, anchor);
+            if (!sameArea && Visiting) Emotes.Show(transform, EmoteKind.Heart, 0.8f);
         }
 
         private void Update()
@@ -537,6 +579,24 @@ namespace ChemistryGame
             wait -= Time.deltaTime;
             if (wait > 0) return;
             wait = UnityEngine.Random.Range(3f, 7f);
+            // A classmate close by: turn to each other and chat in bubbles.
+            var partner = game.Classmates.FirstOrDefault(o => o != this && o.Present && !o.Talking && Vector2.Distance(o.transform.position, world) < 3.5f);
+            if (partner != null && UnityEngine.Random.value < 0.35f)
+            {
+                var to = ((Vector2)partner.transform.position - world).normalized;
+                Face(to); partner.Face(-to);
+                wait = UnityEngine.Random.Range(6f, 10f);
+                Emotes.Show(transform, Chatter[UnityEngine.Random.Range(0, Chatter.Length)]);
+                Emotes.Show(partner.transform, Chatter[UnityEngine.Random.Range(0, Chatter.Length)], 1.0f);
+                return;
+            }
+            // At a work spot (greenhouse beds, storage shelves, the reading shelves) they get on with the work.
+            if ((area == "greenhouse" || area == "storage" || area == "reading") && UnityEngine.Random.value < 0.4f)
+            {
+                Face(Vector2.up);
+                if (UnityEngine.Random.value < 0.3f) Emotes.Show(transform, EmoteKind.Idea);
+                return;
+            }
             // Sometimes just look around instead of wandering.
             if (UnityEngine.Random.value < 0.35f)
             {
