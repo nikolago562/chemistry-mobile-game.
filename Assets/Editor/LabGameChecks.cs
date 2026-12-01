@@ -1386,13 +1386,18 @@ public static class LabGameChecks
         // Lab pride: room styles are bought once and rebuild the room; three animated decor pieces can be placed.
         var data = GameSaveManager.Instance.Data;
         data.chemCoins = 1000;
-        Ensure(game.Personal.Restyle(true, CozyLabArt.Floors[1]) && game.Personal.Restyle(false, CozyLabArt.Walls[2]) && data.chemCoins == 1000 - CozyLabArt.Floors[1].Price - CozyLabArt.Walls[2].Price
+        Ensure(game.Personal.Restyle("floor", CozyLabArt.Floors[1]) && game.Personal.Restyle("wall", CozyLabArt.Walls[2]) && data.chemCoins == 1000 - CozyLabArt.Floors[1].Price - CozyLabArt.Walls[2].Price
             && CozyLabArt.FloorStyle == CozyLabArt.Floors[1] && CozyLabArt.WallStyle == CozyLabArt.Walls[2], "Floor and wall styles are bought and applied");
-        Ensure(game.Personal.Restyle(true, CozyLabArt.Floors[0]) && game.Personal.Restyle(true, CozyLabArt.Floors[1]) && data.chemCoins == 1000 - CozyLabArt.Floors[1].Price - CozyLabArt.Walls[2].Price,
+        Ensure(game.Personal.Restyle("floor", CozyLabArt.Floors[0]) && game.Personal.Restyle("floor", CozyLabArt.Floors[1]) && data.chemCoins == 1000 - CozyLabArt.Floors[1].Price - CozyLabArt.Walls[2].Price,
             "A bought style can be switched back and forth for free");
         data.chemCoins = 0;
-        Ensure(!game.Personal.Restyle(true, CozyLabArt.Floors[3]), "A style can't be bought without coins");
+        Ensure(!game.Personal.Restyle("floor", CozyLabArt.Floors[3]), "A style can't be bought without coins");
         data.chemCoins = 1000;
+        Ensure(game.Personal.Restyle("table", CozyLabArt.Tables[2]) && CozyLabArt.TableStyle == CozyLabArt.Tables[2] && CozyLabArt.Table.name.Contains("white"), "Station tables take a finish");
+        var spectro = LabKits.For("spectroscope");
+        Ensure(spectro != null && spectro.Judge(new[] { 1, 0, 0, 0, 0, 1 }).Find?.ID == "h" && spectro.Judge(new[] { 1, 1, 0, 0, 0, 1 }).Find == null
+            && spectro.Judge(new[] { 0, 0, 0, 0, 1, 0 }).Find == null && spectro.Finds.All(f => LabKits.SpectrumLines.ContainsKey(f.ID)), "The spectroscope reads one lit tube at a time");
+        Ensure(Array.Find(PersonalLab.Catalog, c => c.ID == "spectroscope").ReputationLevel == 4, "The spectroscope opens at rank 5");
         foreach (var id in new[] { "lava_lamp", "cradle", "terrarium" })
         {
             Ensure(DecorArt.Decor(id) != null && (data.ownedLabItems.Contains(id) || game.Personal.Buy(id)), "Buy decor " + id);
@@ -1408,8 +1413,26 @@ public static class LabGameChecks
     {
         SnapshotRoom("53b-personal-lab-styled", game.Personal.RoomOrigin + new Vector2(4, 4.5f), 12, 1440, 1000);
         var data = GameSaveManager.Instance.Data;
-        data.labFloor = data.labWall = "";
-        game.Personal.Restyle(true, CozyLabArt.Floors[0]);
+        // Set bonus: the three science toys (aquarium is already in the lab from earlier checks) pay once.
+        if (!data.labPlacements.Any(p => p.itemID == "aquarium")) { data.ownedLabItems.Add("aquarium"); game.Personal.PlaceAnywhere("aquarium"); }
+        data.collection.Remove("set:toys"); // placing the toys above may already have completed it
+        int before = data.chemCoins;
+        LabProgress.CheckFurnitureSets();
+        Ensure(LabProgress.Owns("set:toys") && data.chemCoins == before + 50, "A finished furniture set pays its bonus once (" + (data.chemCoins - before) + ")");
+        LabProgress.CheckFurnitureSets();
+        Ensure(data.chemCoins == before + 50, "A set pays only once");
+        game.Personal.PhotoMode();
+        Ensure(game.Personal.InPhotoMode && LabUI.Root.GetComponent<CanvasGroup>().alpha == 0, "Photo mode hides the interface");
+        Schedule(PhotoView, 1.5);
+    }
+    private static void PhotoView()
+    {
+        Snapshot("53c-lab-photo");
+        game.Personal.LeavePhotoMode();
+        Ensure(!game.Personal.InPhotoMode && LabUI.Root.GetComponent<CanvasGroup>().alpha == 1, "Leaving photo mode brings the interface back");
+        var data = GameSaveManager.Instance.Data;
+        data.labFloor = data.labWall = data.labTable = "";
+        game.Personal.Restyle("floor", CozyLabArt.Floors[0]);
         MoveTo(game.Personal.ExitPosition);
         Schedule(LifeSimPersistence, 0.6);
     }

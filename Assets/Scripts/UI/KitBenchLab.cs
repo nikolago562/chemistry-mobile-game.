@@ -28,6 +28,7 @@ namespace ChemistryGame
                 case "membrane": DrawMembrane(); break;
                 case "chromatography": DrawPaper(); break;
                 case "gas": DrawGas(); break;
+                case "spectroscope": DrawSpectrum(); break;
             }
         }
 
@@ -236,6 +237,39 @@ namespace ChemistryGame
                 inner.rectTransform.sizeDelta = new Vector2(50 + Mathf.Sin(t * 11) * 5, 100 + Mathf.Sin(t * 8) * 10);
                 core.rectTransform.sizeDelta = new Vector2(24, 46 + Mathf.Sin(t * 15) * 5);
                 if (sparks && t > next) { next = t + 0.18f; UIFx.Burst(stage, new Vector2(UnityEngine.Random.Range(-25, 25), 60), colour, 2); }
+                return true;
+            });
+        }
+
+        // ------------------------------------------------------------ spectroscope
+
+        private static Color Wavelength(int nm)
+        {
+            var stops = new (int nm, Color c)[] { (400, new Color(0.55f, 0.25f, 0.9f)), (450, new Color(0.25f, 0.35f, 1f)), (490, new Color(0.25f, 0.85f, 0.95f)),
+                (520, new Color(0.3f, 0.9f, 0.35f)), (570, new Color(0.98f, 0.9f, 0.25f)), (600, new Color(1f, 0.6f, 0.15f)), (650, new Color(0.95f, 0.15f, 0.15f)), (700, new Color(0.7f, 0.05f, 0.05f)) };
+            for (int i = 1; i < stops.Length; i++)
+                if (nm <= stops[i].nm) return Color.Lerp(stops[i - 1].c, stops[i].c, (nm - stops[i - 1].nm) / (float)(stops[i].nm - stops[i - 1].nm));
+            return stops[stops.Length - 1].c;
+        }
+
+        /// <summary>A glowing gas tube and, above it, the screen with its emission lines between 400 and 700 nm.</summary>
+        private void DrawSpectrum()
+        {
+            var tubes = Enumerable.Range(0, 5).Where(i => counts[i] > 0).ToList();
+            bool power = counts[5] > 0, lit = power && tubes.Count > 0;
+            Block(new Vector2(0, -172), new Vector2(150, 26), Steel);
+            Color glow = tubes.Count == 1 ? kit.Parts[tubes[0]].Color : new Color(0.75f, 0.7f, 0.8f);
+            var tube = Block(new Vector2(0, -112), new Vector2(150, 34), lit ? glow : Dark, true);
+            Block(new Vector2(0, 40), new Vector2(256, 64), Dark);
+            if (!power) Words("ძაბვა გამორთულია", new Vector2(0, 40), 18, new Color(1, 1, 1, 0.6f), 240);
+            else if (tubes.Count == 0) Words("მილში აირი არ არის", new Vector2(0, 40), 18, new Color(1, 1, 1, 0.6f), 240);
+            else foreach (int i in tubes) foreach (int nm in LabKits.SpectrumLines[kit.Parts[i].ID]) Block(new Vector2(-120 + (nm - 400) * 0.8f, 40), new Vector2(3, 56), Wavelength(nm));
+            Words("400 ნმ", new Vector2(-100, 0), 13, new Color(1, 1, 1, 0.55f), 70);
+            Words("700 ნმ", new Vector2(100, 0), 13, new Color(1, 1, 1, 0.55f), 70);
+            Loop(t =>
+            {
+                if (!lit || tube == null) return false;
+                tube.color = Color.Lerp(glow, Color.white, 0.25f + 0.2f * Mathf.Sin(t * 9));
                 return true;
             });
         }

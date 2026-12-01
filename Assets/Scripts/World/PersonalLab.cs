@@ -40,6 +40,7 @@ namespace ChemistryGame
             new LabEquipment("valve", "დოზირების სარქველი", "მართე სარქველი და მანომეტრი, ფერი ან წნევა მიზნამდე მიიყვანე.", 55, LabUI.Green),
             new LabEquipment("particles", "ნაწილაკების დამჭერი", "დაიჭირე ელექტრონები და ნახე, როგორ მუშაობს ბატარეა.", 75, LabUI.Mint, false, 1),
             new LabEquipment("compare", "რეაქციების შედარების მაგიდა", "იწინასწარმეტყველე, რომელი რეაქციაა სწრაფი, მერე დააკვირდი ბუშტუკებს.", 70, LabUI.Coral, false, 1),
+            new LabEquipment("spectroscope", "სპექტროსკოპი", "ელემენტის სინათლე ფერად ხაზებად დაშალე და ამოიცანი მისი თითის ანაბეჭდით.", 160, LabUI.Gold, false, 4),
             // Decorations.
             new LabEquipment("research", "კვლევების დაფა", "აჩვენებს დაუსრულებელ პროექტებს და ხსნის კვლევების დაფას.", 0, LabUI.Green, true),
             new LabEquipment("plant", "ოთახის მცენარე", "ყოველდღე მორწყე. მცენარეები ოთახს ამშვიდებს.", 0, LabUI.Green, true),
@@ -170,11 +171,11 @@ namespace ChemistryGame
             AudioManager.Instance?.Coin();
             return true;
         }
-        /// <summary>Buys (once) and puts on a floor or wall style, then rebuilds the room. False when coins are short.</summary>
-        public bool Restyle(bool floor, CozyLabArt.RoomStyle style)
+        /// <summary>Buys (once) and puts on a floor, wall or table style ("floor", "wall", "table"), then rebuilds the room. False when coins are short.</summary>
+        public bool Restyle(string kind, CozyLabArt.RoomStyle style)
         {
             var save = GameSaveManager.Instance;
-            string key = (floor ? "floor:" : "wall:") + style.ID;
+            string key = kind + ":" + style.ID;
             bool owned = style.Price == 0 || save.Data.labStyles.Contains(key);
             if (!owned)
             {
@@ -182,10 +183,62 @@ namespace ChemistryGame
                 save.Data.chemCoins -= style.Price; save.Data.labStyles.Add(key);
                 AudioManager.Instance?.Coin();
             }
-            if (floor) save.Data.labFloor = style.ID; else save.Data.labWall = style.ID;
+            if (kind == "floor") save.Data.labFloor = style.ID; else if (kind == "wall") save.Data.labWall = style.ID; else save.Data.labTable = style.ID;
             save.Commit();
             BuildRoom();
             return true;
+        }
+
+        // ---------- photo mode ----------
+        private GameObject photo;
+        private Transform photoCentre;
+        public bool InPhotoMode => photo != null;
+        /// <summary>Hides the interface and frames the whole lab with a caption, for a phone screenshot. A tap anywhere leaves.</summary>
+        public void PhotoMode()
+        {
+            if (photo != null || !Inside) return;
+            if (!LabUI.Root.TryGetComponent(out CanvasGroup group)) group = LabUI.Root.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = 0; group.blocksRaycasts = false;
+            var view = Camera.main;
+            photoCentre = new GameObject("ფოტოს ცენტრი").transform; photoCentre.SetParent(Room, false);
+            photoCentre.position = (RoomMinimum + RoomMaximum) / 2;
+            // Zoom so the whole room fits (the camera's own formula, solved for this half-height).
+            float need = Mathf.Max((RoomMaximum.y - RoomMinimum.y) / 2, (RoomMaximum.x - RoomMinimum.x) / 2 / view.aspect) + 0.3f;
+            view.GetComponent<ClassroomCamera>().Focus(photoCentre, Vector2.zero, Mathf.Max(648f, 1152f / view.aspect) / (32f * need));
+            photo = new GameObject("ფოტო რეჟიმი", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler), typeof(UnityEngine.UI.GraphicRaycaster));
+            var canvas = photo.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 500;
+            var scaler = photo.GetComponent<UnityEngine.UI.CanvasScaler>();
+            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1280, 720);
+            scaler.screenMatchMode = UnityEngine.UI.CanvasScaler.ScreenMatchMode.Expand;
+            var catcher = LabUI.Panel(photo.transform, "ფოტო", new Color(0, 0, 0, 0)); LabUI.Fill(catcher.rectTransform); catcher.raycastTarget = true;
+            catcher.gameObject.AddComponent<UnityEngine.UI.Button>().onClick.AddListener(LeavePhotoMode);
+            var card = UIArt.Paper(photo.transform, "წარწერა", false);
+            var rect = card.rectTransform; rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0); rect.pivot = new Vector2(0.5f, 0);
+            rect.anchoredPosition = new Vector2(0, 24); rect.sizeDelta = new Vector2(640, 84); card.raycastTarget = false;
+            var data = GameSaveManager.Instance.Data;
+            var caption = LabUI.Text(card.transform, "<b>" + (string.IsNullOrWhiteSpace(data.playerName) ? "ჩემი" : data.playerName) + "</b> • პირადი ლაბორატორია\n<size=16>სიმშვიდე: "
+                + PersonalDecor.CalmName + " • " + data.labPlacements.Count + " ნივთი • " + LabProgress.ReputationTitles[LabProgress.ReputationLevel] + "</size>", 24, LabUI.Ink);
+            caption.alignment = TMPro.TextAlignmentOptions.Center; LabUI.Fill(caption.rectTransform, 8); caption.raycastTarget = false;
+            var hint = LabUI.Text(photo.transform, "გადაიღე ეკრანის სურათი • შეეხე ეკრანს დასაბრუნებლად", 16, Color.white);
+            hint.alignment = TMPro.TextAlignmentOptions.Center; hint.raycastTarget = false;
+            var hintRect = hint.rectTransform; hintRect.anchorMin = hintRect.anchorMax = new Vector2(0.5f, 1); hintRect.pivot = new Vector2(0.5f, 1);
+            hintRect.anchoredPosition = new Vector2(0, -16); hintRect.sizeDelta = new Vector2(900, 30);
+            StartCoroutine(FadeHint(hint));
+            AudioManager.Instance?.Click();
+        }
+        private System.Collections.IEnumerator FadeHint(TMPro.TMP_Text hint)
+        {
+            yield return new WaitForSecondsRealtime(2.5f);
+            for (float t = 0; t < 1 && hint != null; t += Time.unscaledDeltaTime) { hint.alpha = 1 - t; yield return null; }
+        }
+        public void LeavePhotoMode()
+        {
+            if (photo == null) return;
+            Destroy(photo); photo = null;
+            var group = LabUI.Root.GetComponent<CanvasGroup>();
+            if (group != null) { group.alpha = 1; group.blocksRaycasts = true; }
+            Camera.main.GetComponent<ClassroomCamera>().Release();
+            if (photoCentre != null) Destroy(photoCentre.gameObject);
         }
         public bool Expand()
         {
@@ -377,13 +430,13 @@ namespace ChemistryGame
                 shape.offset = new Vector2(0, 0.73f); shape.edgeRadius = 0.08f;
                 shape.sharedMaterial = game.player.GetComponent<BoxCollider2D>().sharedMaterial;
                 var tool = LaboratoryArt.Draw(art.transform, item.Name, new Vector2(0, 1.1f),
-                    item.ID == "atom" || item.ID == "membrane" || item.ID == "gas" ? LaboratoryArt.Device :
+                    item.ID == "atom" || item.ID == "membrane" || item.ID == "gas" || item.ID == "spectroscope" ? LaboratoryArt.Device :
                     item.ID == "chromatography" ? PixelArt.Poster() : item.ID == "molecule" ? PixelArt.Globe() : Glassware.Get(Glassware.ShapeFor(item.ID), item.Color, 0.5f, 24), 6);
                 if (tool.sprite.name.StartsWith("glass:")) tool.transform.localPosition = new Vector2(0, 1.3f);
                 else tool.color = Color.Lerp(Color.white, item.Color, 0.35f);
                 // Each station idles like the classroom tables: orbiting electrons, a bobbing molecule, shifting pH colour, twinkles, bubbles.
                 tool.gameObject.AddComponent<StationIdle>().Kind = item.ID == "atom" ? 0 : item.ID == "molecule" ? 3 : item.ID == "ph" ? 5
-                    : item.ID == "chromatography" || item.ID == "membrane" || item.ID == "gas" ? 1 : 2;
+                    : item.ID == "chromatography" || item.ID == "membrane" || item.ID == "gas" || item.ID == "spectroscope" ? 1 : 2;
                 LabAtmosphere.Instance?.AddGlow(art.transform, new Vector2(0, 1.6f), Color.Lerp(item.Color, Color.white, 0.4f), 1.4f, true);
                 var zone = new GameObject("ცდის დაწყება", typeof(BoxCollider2D), typeof(PersonalEquipment));
                 zone.transform.SetParent(art.transform, false); zone.transform.localPosition = new Vector2(0, -0.5f);

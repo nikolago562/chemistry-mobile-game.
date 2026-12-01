@@ -22,7 +22,7 @@ namespace ChemistryGame
                     score += p.itemID == "plant" || p.itemID == "ficus" ? (data.labPlantsWateredDay == LabProgress.Today ? 2 : 1)
                         : p.itemID == "aquarium" || p.itemID == "terrarium" ? 3 : p.itemID == "lava_lamp" || p.itemID == "cradle" ? 1 : p.itemID == "sofa" || p.itemID == "rug" || p.itemID == "lamp" || p.itemID == "season" || p.itemID == "crystal_lamp" ? 1
                         : p.itemID == "radio" && data.radioOn ? 1 : 0;
-                return score;
+                return score + LabProgress.FurnitureSets.Count(s => LabProgress.Owns("set:" + s.id));
             }
         }
         public static string CalmName => Calm >= 9 ? "ძალიან მყუდრო" : Calm >= 5 ? "მყუდრო" : Calm >= 2 ? "სასიამოვნო" : "ცარიელი";

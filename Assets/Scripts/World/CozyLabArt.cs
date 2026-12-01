@@ -38,6 +38,18 @@ namespace ChemistryGame
             new RoomStyle("plum", "ქლიავისფერი კედელი", 100, C(84, 50, 96), C(62, 36, 72), C(108, 70, 124), C(214, 128, 170), C(246, 184, 214)),
             new RoomStyle("clay", "თიხისფერი კედელი", 120, C(150, 76, 56), C(118, 56, 42), C(176, 98, 74), C(240, 184, 110), C(255, 224, 160)),
         };
+        /// <summary>Station table finishes: top, body, legs, plank lines, edge highlight.</summary>
+        public static readonly RoomStyle[] Tables =
+        {
+            new RoomStyle("honey", "თაფლისფერი ხე", 0, WoodTop, Wood, WoodDeep, C(204, 148, 86), C(240, 196, 136)),
+            new RoomStyle("walnut", "კაკლის ხე", 90, C(150, 100, 64), C(118, 76, 46), C(70, 44, 28), C(132, 88, 56), C(176, 124, 84)),
+            new RoomStyle("white", "თეთრი ლაბორატორიული", 110, C(232, 236, 240), C(196, 204, 212), C(120, 128, 140), C(214, 220, 226), C(250, 251, 252)),
+            new RoomStyle("mint", "პიტნისფერი", 130, C(150, 214, 186), C(110, 176, 150), C(52, 96, 80), C(130, 196, 168), C(190, 236, 214)),
+        };
+        public static RoomStyle TableStyle => System.Array.Find(Tables, s => s.ID == GameSaveManager.Instance.Data.labTable) ?? Tables[0];
+        /// <summary>The styles of one kind ("floor", "wall", "table") and the one in use.</summary>
+        public static RoomStyle[] Styles(string kind) => kind == "floor" ? Floors : kind == "wall" ? Walls : Tables;
+        public static RoomStyle Current(string kind) => kind == "floor" ? FloorStyle : kind == "wall" ? WallStyle : TableStyle;
         public static RoomStyle FloorStyle => System.Array.Find(Floors, s => s.ID == GameSaveManager.Instance.Data.labFloor) ?? Floors[0];
         public static RoomStyle WallStyle => System.Array.Find(Walls, s => s.ID == GameSaveManager.Instance.Data.labWall) ?? Walls[0];
 
@@ -91,17 +103,17 @@ namespace ChemistryGame
         }, new Vector2(0.5f, 0));
 
         /// <summary>A wooden work table for lab equipment (3 units wide).</summary>
-        public static Sprite Table => Paint("table", 48, 24, p =>
+        public static Sprite Table { get { var s = TableStyle; return Paint("table-" + s.ID, 48, 24, p =>
         {
-            p.Fill(2, 0, 4, 10, WoodDeep); p.Fill(43, 0, 45, 10, WoodDeep);
+            p.Fill(2, 0, 4, 10, s.Line); p.Fill(43, 0, 45, 10, s.Line);
             p.Fill(0, 10, 47, 23, Ink);
-            p.Fill(1, 11, 46, 16, Wood);
-            p.Fill(1, 17, 46, 22, WoodTop);
-            for (int x = 8; x < 46; x += 10) p.Fill(x, 18, x, 21, new Color32(204, 148, 86, 255));
-            p.Fill(1, 22, 46, 22, new Color32(240, 196, 136, 255));
-            p.Fill(1, 16, 46, 16, WoodDeep);
-            p.Box(14, 11, 33, 15, WoodShade, WoodDeep); p.Fill(22, 13, 25, 13, DecorArt.Gold);
-        }, new Vector2(0.5f, 0));
+            p.Fill(1, 11, 46, 16, s.Shade);
+            p.Fill(1, 17, 46, 22, s.Base);
+            for (int x = 8; x < 46; x += 10) p.Fill(x, 18, x, 21, s.Detail);
+            p.Fill(1, 22, 46, 22, s.Light);
+            p.Fill(1, 16, 46, 16, s.Line);
+            p.Box(14, 11, 33, 15, Color32.Lerp(s.Shade, s.Line, 0.5f), s.Line); p.Fill(22, 13, 25, 13, DecorArt.Gold);
+        }, new Vector2(0.5f, 0)); } }
 
         /// <summary>A copper boiler with a gauge panel, legs and a pipe up to a glass bulb.</summary>
         public static Sprite Boiler => Paint("boiler", 56, 48, p =>

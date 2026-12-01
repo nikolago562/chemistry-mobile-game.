@@ -223,6 +223,8 @@ namespace ChemistryGame
             Q("study", "მკვლევრის კაბინეტი", "დადგი კვლევების დაფა, ნიმუშების თარო და ფოტოდაფა.");
             Q("cozy", "მყუდრო საღამო", "დადგი სავარძელი, ლამპა და რადიო.");
             Q("museum", "პატარა მუზეუმი", "დადგი ვიტრინა, ჯილდოების თარო და მინერალების ყუთი.");
+            Q("glow", "ნათების კუთხე", "დადგი ლავის ნათურა, პლაზმური სფერო და კრისტალის ნათურა.");
+            Q("toys", "მეცნიერების სათამაშოები", "დადგი ნიუტონის ქანქარა, ტერარიუმი და აკვარიუმი.");
             foreach (var mix in Mixing.Results) list.Add(new CollectionItem(CollectionKind.Reaction, mix.ID, mix.Title, mix.Note, mix.Color));
             foreach (var project in ResearchProjects.All)
                 list.Add(new CollectionItem(CollectionKind.Photo, "photo:" + project.ID, project.Title, "ფოტო ცდის დასრულების მომენტიდან.", project.Color));
@@ -253,13 +255,23 @@ namespace ChemistryGame
         }
 
         /// <summary>Checks furniture sets against the placed decorations.</summary>
+        /// <summary>Furniture sets: placing all three pieces collects the set once and pays its coins; each set also adds calm.</summary>
+        public static readonly (string id, string[] items, int coins)[] FurnitureSets =
+        {
+            ("nature", new[] { "plant", "ficus", "aquarium" }, 40), ("study", new[] { "research", "samples", "photos" }, 40),
+            ("cozy", new[] { "sofa", "lamp", "radio" }, 40), ("museum", new[] { "display", "trophy", "mineral_case" }, 60),
+            ("glow", new[] { "lava_lamp", "plasma", "crystal_lamp" }, 50), ("toys", new[] { "cradle", "terrarium", "aquarium" }, 50),
+        };
         public static void CheckFurnitureSets()
         {
             var placed = new HashSet<string>(Data.labPlacements.Select(p => p.itemID));
-            if (placed.Contains("plant") && placed.Contains("ficus") && placed.Contains("aquarium")) Collect("set:nature");
-            if (placed.Contains("research") && placed.Contains("samples") && placed.Contains("photos")) Collect("set:study");
-            if (placed.Contains("sofa") && placed.Contains("lamp") && placed.Contains("radio")) Collect("set:cozy");
-            if (placed.Contains("display") && placed.Contains("trophy") && placed.Contains("mineral_case")) Collect("set:museum");
+            foreach (var (id, items, coins) in FurnitureSets)
+                if (items.All(placed.Contains) && Collect("set:" + id))
+                {
+                    Data.chemCoins += coins;
+                    GameSaveManager.Instance.Commit();
+                    LabGame.Instance?.HUD?.Notify("ნაკრები შეიკრიბა! +" + coins + " ქიმქოინი • ოთახი უფრო მყუდროა.");
+                }
         }
     }
 

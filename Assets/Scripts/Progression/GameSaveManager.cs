@@ -74,7 +74,7 @@ namespace ChemistryGame
         public string labPlantsWateredDay = "";
         /// <summary>Bought lab room styles ("floor:mint", "wall:sage") and the ones in use ("" = the original cream floor / navy wall).</summary>
         public List<string> labStyles = new List<string>();
-        public string labFloor = "", labWall = "";
+        public string labFloor = "", labWall = "", labTable = "";
         public string greenhouseWateredDay = "";
         public string greenhouseHarvestDay = "";
         public string storagePickupDay = "";

@@ -23,7 +23,7 @@ namespace ChemistryGame
             "water" => Analysis, "distill" => Thermo,
             _ => All.FirstOrDefault(k => k.ID == id),
         };
-        public static Kit[] All => new[] { Balance, Thermo, Analysis, Valve, Battery, Speed, Membrane, Paper, Gas };
+        public static Kit[] All => new[] { Balance, Thermo, Analysis, Valve, Battery, Speed, Membrane, Paper, Gas, Spectro };
 
         // ------------------------------------------------------------ reaction scale: balance equations by picking ratios
 
@@ -154,6 +154,41 @@ namespace ChemistryGame
             if (salts.Count > 1) return salts.Contains(0) ? Say("ყვითელმა ყველაფერი დაფარა!", "ნატრიუმი ისე კაშკაშებს, რომ სხვა ფერებს მალავს — ამიტომ ტესტს ერთ ნიმუშზე ვატარებთ.")
                 : Say("ფერები აირია.", "ორი ლითონი ერთად ფერს ურევს. ერთი ნიმუში სცადე.");
             return Got(Analysis, Analysis.Parts[salts[0]].ID);
+        }
+
+        // ------------------------------------------------------------ spectroscope: every element's own colour lines
+
+        public static readonly Kit Spectro = new Kit
+        {
+            ID = "spectroscope", Lab = true, Title = "სპექტროსკოპი", Ask = "აირჩიე აირის მილი", Action = "ჩართვა!",
+            Hint = "ყოველი ელემენტი მხოლოდ თავის ფერებს ასხივებს: ხაზების ნიმუში მისი თითის ანაბეჭდია. ერთ ჯერზე ერთი მილი!",
+            Parts = new[] { P("h", "წყალბადის მილი", "H", new Color32(255, 120, 160, 255), 1), P("he", "ჰელიუმის მილი", "He", new Color32(250, 214, 120, 255), 1),
+                P("ne", "ნეონის მილი", "Ne", new Color32(255, 96, 56, 255), 1), P("hg", "ვერცხლისწყლის მილი", "Hg", new Color32(150, 160, 255, 255), 1),
+                P("na", "ნატრიუმის ნათურა", "Na", new Color32(255, 210, 60, 255), 1), P("power", "ძაბვა", "V", new Color32(120, 200, 240, 255), 1) },
+            Finds = new[]
+            {
+                F("h", "წყალბადის სპექტრი", "H: 4 ხაზი", new Color32(255, 120, 160, 255), "წყალბადი ოთხ ფერად ხაზს ასხივებს. ასტრონომები შორეულ ვარსკვლავებში წყალბადს სწორედ ამ ხაზებით პოულობენ."),
+                F("he", "ჰელიუმის სპექტრი", "He", new Color32(250, 214, 120, 255), "ჰელიუმი ჯერ მზის სპექტრში აღმოაჩინეს, 1868 წელს, და მხოლოდ მერე დედამიწაზე. სახელიც მზისგან აქვს: ჰელიოსი."),
+                F("ne", "ნეონის სპექტრი", "Ne", new Color32(255, 96, 56, 255), "ნეონს ბევრი წითელი და ნარინჯისფერი ხაზი აქვს, ამიტომ ნეონის აბრები წითლად ანათებს."),
+                F("hg", "ვერცხლისწყლის სპექტრი", "Hg", new Color32(150, 160, 255, 255), "ვერცხლისწყლის ორთქლი ლურჯ და მწვანე ხაზებს ასხივებს. ორთქლი შხამიანია, ამიტომ მილი ჰერმეტულად დახურულია."),
+                F("na", "ნატრიუმის სპექტრი", "Na: 589 ნმ", new Color32(255, 210, 60, 255), "ნატრიუმის ორი ყვითელი ხაზი ერთმანეთთან ძალიან ახლოსაა. ეს იგივე ყვითელია, ალის ტესტში რომ ნახე."),
+            },
+            Judge = JudgeSpectrum,
+        };
+        /// <summary>Visible emission lines (nm) of each tube, drawn on the spectroscope screen.</summary>
+        public static readonly Dictionary<string, int[]> SpectrumLines = new Dictionary<string, int[]>
+        {
+            { "h", new[] { 410, 434, 486, 656 } }, { "he", new[] { 447, 501, 587, 668 } }, { "ne", new[] { 540, 585, 614, 640, 650, 693 } },
+            { "hg", new[] { 405, 436, 546, 577, 579 } }, { "na", new[] { 589, 590 } },
+        };
+
+        private static KitResult JudgeSpectrum(int[] v)
+        {
+            var tubes = Enumerable.Range(0, 5).Where(i => v[i] > 0).ToList();
+            if (v[5] == 0) return Say("ჯერ ძაბვა ჩართე.", "აირი მხოლოდ მაშინ ანათებს, როცა მასში დენი გადის.");
+            if (tubes.Count == 0) return Say("ცარიელი მილი.", "ჩადე ერთი აირის მილი და დააკვირდი ეკრანს.");
+            if (tubes.Count > 1) return Say("ხაზები აირია.", "ორი მილის ხაზები ერთ ეკრანზე ერთმანეთს ფარავს. ერთი მილი სცადე.");
+            return Got(Spectro, Spectro.Parts[tubes[0]].ID);
         }
 
         // ------------------------------------------------------------ balloon valve: light and heavy gases

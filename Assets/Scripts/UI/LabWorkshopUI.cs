@@ -31,6 +31,7 @@ namespace ChemistryGame
             Tab(tabs.transform, "ოთახის მოწყობა", "layout");
             Tab(tabs.transform, "გაფართოება", "upgrade");
             var coins = LabUI.Pill(tabs.transform, save.Data.chemCoins + " ქიმქოინი", LabUI.Mint, 180);
+            if (lab.Inside) LabUI.Size(LabUI.Secondary(tabs.transform, "ფოტო", () => { window.Close(); lab.PhotoMode(); }).gameObject, 46, 110, 0);
             status = LabUI.Text(window.Body, "", 16, LabUI.Muted); LabUI.Size(status.gameObject, 34);
             if (tab == "shop") Shop(); else if (tab == "layout") Layout(); else Upgrade();
         }
@@ -42,13 +43,20 @@ namespace ChemistryGame
         }
         private void Shop()
         {
-            status.text = styleShop ? "იატაკი და კედლები: იყიდე ერთხელ და შეცვალე, როცა გინდა." : decorShop ? "დეკორაციები ცვლის ოთახის განწყობას • სიმშვიდე: " + PersonalDecor.CalmName : "იყიდე ერთხელ • ჩაატარე ცდები უფასოდ • შეცვალე განლაგება ნებისმიერ დროს";
+            status.text = styleShop ? "იატაკი, კედლები და მაგიდები: იყიდე ერთხელ და შეცვალე, როცა გინდა." : decorShop ? "დეკორაციები ცვლის ოთახის განწყობას • სიმშვიდე: " + PersonalDecor.CalmName : "იყიდე ერთხელ • ჩაატარე ცდები უფასოდ • შეცვალე განლაგება ნებისმიერ დროს";
             var kinds = LabUI.Row(window.Body, "კატეგორია", 10); LabUI.Size(kinds.gameObject, 40);
             void Shelf(string name, bool on, System.Action pick) =>
                 LabUI.Size((on ? LabUI.Button(kinds.transform, name, () => { }, 38) : LabUI.Secondary(kinds.transform, name, () => { pick(); Render(); }, 38)).gameObject, 38, -1, 1);
             Shelf("აღჭურვილობა", !decorShop && !styleShop, () => { decorShop = false; styleShop = false; });
             Shelf("დეკორაციები", decorShop && !styleShop, () => { decorShop = true; styleShop = false; });
             Shelf("ოთახის სტილი", styleShop, () => styleShop = true);
+            if (decorShop && !styleShop)
+            {
+                var sets = string.Join(" • ", LabProgress.FurnitureSets.Select(s => LabProgress.Catalog.First(c => c.ID == "set:" + s.id).Name + " " +
+                    (LabProgress.Owns("set:" + s.id) ? "✓" : s.items.Count(i => GameSaveManager.Instance.Data.labPlacements.Any(p => p.itemID == i)) + "/3")));
+                var line = LabUI.Text(window.Body, "ნაკრებები (სამივე დადგი: ქიმქოინები და სიმშვიდე): " + sets, 14, LabUI.Muted);
+                line.enableAutoSizing = true; line.fontSizeMin = 11; line.fontSizeMax = 14; LabUI.Size(line.gameObject, 40);
+            }
             var content = LabUI.Scroll(window.Body);
             if (styleShop) { Styles(content); return; }
             foreach (var item in PersonalLab.Catalog.Where(c => c.Decor == decorShop))
@@ -81,10 +89,11 @@ namespace ChemistryGame
         private void Styles(Transform content)
         {
             var data = GameSaveManager.Instance.Data;
-            void Row(bool floor, CozyLabArt.RoomStyle style)
+            void Row(string kind, CozyLabArt.RoomStyle style)
             {
-                bool owned = style.Price == 0 || data.labStyles.Contains((floor ? "floor:" : "wall:") + style.ID);
-                bool worn = (floor ? CozyLabArt.FloorStyle : CozyLabArt.WallStyle) == style;
+                bool floor = kind == "floor";
+                bool owned = style.Price == 0 || data.labStyles.Contains(kind + ":" + style.ID);
+                bool worn = CozyLabArt.Current(kind) == style;
                 var card = LabUI.Card(content, style.Name, LabUI.Soft, 14);
                 var row = LabUI.Row(card.transform, style.Name, 16);
                 var swatch = LabUI.Panel(row.transform, "ნიმუში", style.Base); LabUI.Size(swatch.gameObject, 58, 58, 0);
@@ -92,19 +101,19 @@ namespace ChemistryGame
                 var stripeRect = stripe.rectTransform; stripeRect.anchorMin = new Vector2(0, 0); stripeRect.anchorMax = new Vector2(1, 0.25f); stripeRect.offsetMin = stripeRect.offsetMax = Vector2.zero;
                 var copy = LabUI.Column(row.transform, "აღწერა", 4); LabUI.Size(copy.gameObject, 60, -1, 1);
                 var title = LabUI.Text(copy.transform, style.Name, 21, LabUI.Ink); title.fontStyle = FontStyles.Bold; LabUI.Size(title.gameObject, 28);
-                LabUI.Size(LabUI.Text(copy.transform, floor ? "იატაკი" : "კედლები", 16, LabUI.Muted).gameObject, 24);
+                LabUI.Size(LabUI.Text(copy.transform, floor ? "იატაკი" : kind == "wall" ? "კედლები" : "ცდების მაგიდები", 16, LabUI.Muted).gameObject, 24);
                 string label = worn ? "ახლა ეს გაქვს" : owned ? "არჩევა" : style.Price + " ქიმქოინი • ყიდვა";
                 var pick = LabUI.Button(row.transform, label, () =>
                 {
                     if (worn) return;
-                    if (!lab.Restyle(floor, style)) { status.text = "ქიმქოინები არ გყოფნის. შეასრულე დავალებები და დაბრუნდი."; return; }
+                    if (!lab.Restyle(kind, style)) { status.text = "ქიმქოინები არ გყოფნის. შეასრულე დავალებები და დაბრუნდი."; return; }
                     Render();
                 });
                 if (worn) pick.GetComponent<UnityEngine.UI.Image>().color = LabUI.Muted;
                 LabUI.Size(pick.gameObject, 48, 240, 0);
             }
-            foreach (var style in CozyLabArt.Floors) Row(true, style);
-            foreach (var style in CozyLabArt.Walls) Row(false, style);
+            foreach (string kind in new[] { "floor", "wall", "table" })
+                foreach (var style in CozyLabArt.Styles(kind)) Row(kind, style);
         }
         private void Layout()
         {
