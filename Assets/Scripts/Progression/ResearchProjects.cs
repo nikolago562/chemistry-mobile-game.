@@ -5,7 +5,8 @@ using UnityEngine;
 
 namespace ChemistryGame
 {
-    public enum StageKind { Gather, Equipment, Experiment, Observe, Wait, Submit }
+    /// <summary>Append only: saved progress stores stage indices, not kinds, but keep the values stable anyway.</summary>
+    public enum StageKind { Gather, Equipment, Experiment, Observe, Wait, Submit, Predict, Vary }
 
     public sealed class ProjectStage
     {
@@ -13,8 +14,9 @@ namespace ChemistryGame
         public string Title, Text;
         public string Target;           // material, equipment or activity ID
         public int Count = 1;           // materials needed or days to wait
-        public string[] Options;        // observation answers
-        public int Correct;
+        public string[] Options;        // observation answers, hypotheses or variables
+        public string[] Results;        // Vary: what changing each variable did
+        public int Correct;             // Predict: the hypothesis the run will bear out
         public string Lesson;           // explanation shown after an observation
     }
 
@@ -41,8 +43,12 @@ namespace ChemistryGame
             new ProjectStage { Kind = StageKind.Experiment, Title = "ცდის ჩატარება", Target = activity, Text = text };
         private static ProjectStage Wait(int days, string text) =>
             new ProjectStage { Kind = StageKind.Wait, Title = "მოთმინება", Count = days, Text = text };
+        private static ProjectStage Predict(string question, int correct, params string[] options) =>
+            new ProjectStage { Kind = StageKind.Predict, Title = "ჰიპოთეზა", Text = question, Options = options, Correct = correct };
+        private static ProjectStage Vary(string question, params (string change, string result)[] tries) =>
+            new ProjectStage { Kind = StageKind.Vary, Title = "ერთი ცვლადის შეცვლა", Text = question, Options = tries.Select(t => t.change).ToArray(), Results = tries.Select(t => t.result).ToArray() };
         private static ProjectStage Observe(string question, int correct, string lesson, params string[] options) =>
-            new ProjectStage { Kind = StageKind.Observe, Title = "დაკვირვების ჩაწერა", Text = question, Options = options, Correct = correct, Lesson = lesson };
+            new ProjectStage { Kind = StageKind.Observe, Title = "დასკვნა", Text = question, Options = options, Correct = correct, Lesson = lesson };
         private static ProjectStage Submit() =>
             new ProjectStage { Kind = StageKind.Submit, Title = "შედეგის ჩაბარება", Text = "წაიღე შედეგი მასწავლებელთან ან გამოფენის დარბაზის სტენდთან." };
 
@@ -58,7 +64,13 @@ namespace ChemistryGame
                     Gather("alum", 2, "სათავსოდან აიღე ორი პაკეტი შაბი."),
                     Gather("tapwater", 1, "ხსნარისთვის ონკანის წყალიც დაგჭირდება."),
                     Equip("thermo", "პირად ლაბორატორიაში დადგი თერმოსტატი."),
+                    Predict("რას ფიქრობ, რა გაიზრდება, თუ ხსნარს ნელა გააციებ?", 0,
+                        "ერთი დიდი კრისტალი", "ბევრი პაწაწინა კრისტალი", "კრისტალი საერთოდ არ გაიზრდება"),
                     Run("thermo", "გააცხელე ხსნარი და ნელა გააციე. ტემპერატურა მწვანე ზოლში შეინარჩუნე."),
+                    Vary("ცდა გაიმეორე და მხოლოდ ერთი რამ შეცვალე. რას შეცვლი?",
+                        ("ხსნარს სწრაფად გავაციებ", "ბევრი პაწაწინა კრისტალი გაჩნდა: სწრაფი გაციება ბევრ ჩანასახს ქმნის."),
+                        ("სხვა ფერის ძაფს ავიღებ", "კრისტალი ისეთივე გაიზარდა: ძაფის ფერი შედეგზე არ მოქმედებს."),
+                        ("ჭიქაში ნახევარ ხსნარს ჩავასხამ", "კრისტალი უფრო პატარა გამოვიდა: ნაკლებ ხსნარში ნაკლები შაბია.")),
                     Wait(1, "კრისტალები ღამით იზრდება. ხვალ შეამოწმე!"),
                     Observe("რატომ გაიზარდა ერთი დიდი კრისტალი და არა ბევრი პაწაწინა?", 1,
                         "ნელი გაციებისას ნაკლები ჩანასახი წარმოიქმნება და შაბის ნაწილაკები უკვე არსებულ კრისტალზე ლაგდება.",
@@ -76,7 +88,13 @@ namespace ChemistryGame
                     Gather("cabbage", 1, "სათბურიდან მოიტანე წითელი კომბოსტო."),
                     Gather("soda", 1, "სათავსოდან აიღე საჭმლის სოდა."),
                     Equip("valve", "დადგი დოზირების სარქველი, რომ ფუძე ზუსტად დაამატო."),
+                    Predict("რას ფიქრობ, რა მოუვა მეწამულ კომბოსტოს წვენს, თუ სოდას დაამატებ?", 1,
+                        "გაწითლდება", "გამწვანდება", "ფერი არ შეეცვლება"),
                     Run("valve", "ნელა გახსენი სარქველი და ხსნარი მიზნის ფერამდე მიიყვანე. ძალიან სწრაფად არ დაასხა!"),
+                    Vary("სოდის ნაცვლად სხვა რამ დაამატე. დანარჩენი იგივე რჩება. რას დაამატებ?",
+                        ("ლიმონის წვენს", "წვენი გაწითლდა: ლიმონი მჟავეა."),
+                        ("სუფთა წყალს", "ფერი თითქმის არ შეიცვალა: წყალი ნეიტრალურია."),
+                        ("ორჯერ მეტ სოდას", "წვენი მწვანე-ყვითელი გახდა: მეტი ფუძე pH-ს კიდევ ზრდის.")),
                     Observe("სოდის დამატებისას ხსნარი მეწამულიდან მწვანე გახდა. რას ნიშნავს ეს?", 0,
                         "ანთოციანი ფერს pH-ის მიხედვით იცვლის: მჟავაში წითელია, ნეიტრალურში მეწამული, ფუძეში მწვანე-ყვითელი.",
                         "ხსნარი ფუძე გახდა და pH გაიზარდა", "ხსნარი უფრო მჟავე გახდა", "კომბოსტო დაიწვა"),
@@ -93,7 +111,13 @@ namespace ChemistryGame
                     Gather("sample", 1, "უცნობი ნიმუში ლაბორანტ ქეთევანს სთხოვე, ან სათავსოში იყიდე."),
                     Gather("vinegar", 1, "ძმრის ტესტისთვის სათავსოდან ძმარი აიღე."),
                     Equip("analysis", "დადგი ანალიზის სადგური."),
+                    Predict("ფხვნილი ძმარზე შიშინებს. რას ფიქრობ, რა შეიძლება იყოს?", 0,
+                        "სოდა ან ცარცი", "შაქარი", "სუფრის მარილი"),
                     Run("analysis", "ჩაატარე ტესტები და ამოიცანი ნიმუში. ყოველი ტესტი ახალ მინიშნებას იძლევა."),
+                    Vary("კიდევ ერთი ტესტი ჩაატარე. რომელს აირჩევ?",
+                        ("წყალში გახსნას", "თუ ფხვნილი გაიხსნა, სოდაა. ცარცი წყალში არ იხსნება და ფსკერზე ილექება."),
+                        ("ალის ფერს", "ყვითელი ალი ნატრიუმს ნიშნავს. სოდაც და მარილიც ნატრიუმს შეიცავს."),
+                        ("ძმრის კიდევ ერთ წვეთს", "ისევ შიშინებს, მაგრამ ახალს არაფერს გვეუბნება: სოდაც და ცარციც შიშინებს.")),
                     Observe("რომელი ტესტი განასხვავებს სოდასა და ცარცს ყველაზე კარგად?", 2,
                         "ორივე ძმარზე შიშინებს, მაგრამ სოდა წყალში იხსნება, ცარცი კი ფსკერზე ილექება.",
                         "ალის ფერი", "ძმრის წვეთი", "წყალში ხსნადობა"),
@@ -110,7 +134,13 @@ namespace ChemistryGame
                     Gather("tonic", 2, "სათავსოდან ორი ბოთლი ტონიკი აიღე."),
                     Gather("lemon", 1, "სათბურიდან ლიმონი მოიტანე, ხსნარი რომ შეამჟავო."),
                     Equip("compare", "დადგი რეაქციების შედარების მაგიდა."),
+                    Predict("რას ფიქრობ, სად ანათებს ქინინი უფრო კაშკაშა?", 2,
+                        "ნეიტრალურ ხსნარში", "ორივეში ერთნაირად", "მჟავე ხსნარში, ლიმონით"),
                     Run("compare", "შეადარე ჭიქები ულტრაიისფერ შუქზე და აირჩიე სწორი ახსნა."),
+                    Vary("ერთი რამ შეცვალე და ისევ შეხედე. რას შეცვლი?",
+                        ("ულტრაიისფერ ნათურას გამოვრთავ", "ნათება გაქრა: ქინინს უხილავი ულტრაიისფერი შუქი სჭირდება."),
+                        ("სხვა ფორმის ჭიქას ავიღებ", "ნათება არ შეცვლილა: ჭიქის ფორმა შედეგზე არ მოქმედებს."),
+                        ("ტონიკს წყლით გავაზავებ", "ნათება შესუსტდა: ნაკლებ ქინინს ნაკლები შუქი გამოაქვს.")),
                     Observe("რატომ ანათებს ქინინი ულტრაიისფერ შუქზე?", 1,
                         "ქინინი შთანთქავს უხილავ ულტრაიისფერ სხივებს და მცირე ენერგიის ხილულ ცისფერ შუქს გამოასხივებს. ეს ფლუორესცენციაა.",
                         "ის თავად ენერგიას აწარმოებს", "ის უხილავ შუქს შთანთქავს და ხილულ ცისფერ შუქს ასხივებს", "მასში ფოსფორია ჩამალული"),
@@ -127,7 +157,13 @@ namespace ChemistryGame
                     Gather("rainwater", 1, "წვიმიან დღეს სათბურის კასრიდან წვიმის წყალი აიღე."),
                     Gather("tapwater", 1, "სათავსოდან ონკანის წყალი აიღე."),
                     Equip("analysis", "დადგი ანალიზის სადგური."),
+                    Predict("რას ფიქრობ, რომელი წყალი იქნება უფრო მჟავე?", 0,
+                        "წვიმის წყალი", "ონკანის წყალი", "ორივე ერთნაირი"),
                     Run("water", "ჩაატარე წყლის ტესტები და ამოიცანი, რომელი ნიმუშია."),
+                    Vary("მესამე ნიმუში შეამოწმე. რომელს აიღებ?",
+                        ("ადუღებულ ონკანის წყალს", "სიხისტე შემცირდა: დუღილისას კალციუმის ნაწილი ნადებად ილექება."),
+                        ("გამოხდილ წყალს", "ელგამტარობა თითქმის ნულია: გამოხდილ წყალში იონები თითქმის არ არის."),
+                        ("ონკანის წყალს მარილით", "ელგამტარობა გაიზარდა: მარილი წყალში იონებად იშლება.")),
                     Wait(1, "ნიმუშებმა ერთი ღამე უნდა დაწყნარდეს, რომ ნალექი დაილექოს."),
                     Observe("რატომ არის წვიმის წყალი ოდნავ მჟავე?", 0,
                         "ჰაერის ნახშირორჟანგი წვიმის წვეთებში იხსნება და სუსტ ნახშირმჟავას ქმნის, ამიტომ pH დაახლოებით 5,6-ია.",
@@ -147,8 +183,14 @@ namespace ChemistryGame
                     Gather("copper", 1, "სათავსოდან სპილენძის ფირფიტა აიღე."),
                     Gather("wire", 1, "და ბოლოს სადენი."),
                     Equip("particles", "დადგი ნაწილაკების დამჭერი, რომ ელექტრონების დინებას დააკვირდე."),
+                    Predict("რას ფიქრობ, რამდენ ვოლტს მისცემს ერთი ლიმონი?", 1,
+                        "დაახლოებით ათ ვოლტს", "ერთ ვოლტზე ცოტა ნაკლებს", "არაფერს: ლიმონი ბატარეა არ არის"),
                     Run("particles", "დაიჭირე თუთიიდან გამოსული ელექტრონები და სპილენძისკენ მიმართე."),
                     Run("balance", "დააბალანსე ბატარეის რეაქცია."),
+                    Vary("ერთი რამ შეცვალე და ძაბვა გაზომე. რას შეცვლი?",
+                        ("მეორე ლიმონს მიმდევრობით შევაერთებ", "≈1,8 ვოლტი: მიმდევრობით შეერთებული ელემენტების ძაბვა იკრიბება."),
+                        ("ორივე ფირფიტას სპილენძისას ავიღებ", "ძაბვა ნულამდე დაეცა: საჭიროა ორი სხვადასხვა ლითონი."),
+                        ("ლიმონის ნაცვლად კარტოფილს ავიღებ", "ძაბვა თითქმის იგივეა: მას ლითონები განსაზღვრავს, წვენი კი მხოლოდ იონებს ატარებს.")),
                     Observe("ერთი ლიმონი დაახლოებით 0,9 ვოლტს იძლევა. როგორ მივიღოთ მეტი ძაბვა?", 2,
                         "მიმდევრობით შეერთებული ელემენტების ძაბვა იკრიბება: ორი ლიმონი ≈ 1,8 ვოლტი.",
                         "უფრო დიდი ლიმონი ავიღოთ", "ფირფიტები ერთმანეთს შევახოთ", "რამდენიმე ლიმონი მიმდევრობით შევაერთოთ"),
@@ -165,7 +207,13 @@ namespace ChemistryGame
                     Gather("citrus", 2, "სათბურიდან ციტრუსის ქერქი მოიტანე."),
                     Gather("flowers", 2, "და ყვავილის ფურცლები."),
                     Equip("thermo", "დადგი თერმოსტატი, რომ ორთქლით გამოხდის ტემპერატურა მართო."),
+                    Predict("რას ფიქრობ, სად აღმოჩნდება ზეთი გამოხდის შემდეგ?", 2,
+                        "წყლის ფსკერზე", "წყალში სრულად გაიხსნება", "წყლის თავზე, ცალკე ფენად"),
                     Run("distill", "შეინარჩუნე ორთქლის ტემპერატურა მწვანე ზოლში."),
+                    Vary("გამოხდის ნაცვლად სხვა გზა სცადე. რას შეცვლი?",
+                        ("ქერქს წყალში ჩავალბობ", "სუნი სუსტია: ჩალბობისას ზეთის მხოლოდ მცირე ნაწილი გამოდის."),
+                        ("ძალიან მაღალ ტემპერატურას ავიღებ", "სუნი დამწვარს მოგაგონებს: სიცხეში ზოგი არომატი იშლება."),
+                        ("ორჯერ მეტ ქერქს ავიღებ", "ზეთის ფენა უფრო სქელია: მეტი ქერქი, მეტი ზეთი.")),
                     Wait(1, "არომატი ერთ ღამეს უნდა დაყოვნდეს."),
                     Observe("გამოხდილ სითხეში ზეთის თხელი ფენა წყლის თავზე ჩანს. რატომ?", 0,
                         "ეთერზეთები წყალზე მსუბუქია და მასში ცუდად იხსნება, ამიტომ ზემოთ ცალკე ფენად რჩება.",
@@ -193,7 +241,7 @@ namespace ChemistryGame
             var state = State(id);
             if (state != null && !state.completed) return false;
             if (state == null) { state = new ProjectProgress { id = id }; Data.projects.Add(state); }
-            state.completed = false; state.submitted = false; state.stage = 0; state.mistakes = 0; state.readyDay = "";
+            state.completed = false; state.submitted = false; state.stage = 0; state.mistakes = 0; state.readyDay = ""; state.prediction = 0;
             state.startedDay = LabProgress.Today; state.notes.Clear();
             GameSaveManager.Instance.Commit();
             return true;
@@ -276,10 +324,45 @@ namespace ChemistryGame
             var stage = Stage(state);
             if (stage == null || stage.Kind != StageKind.Observe) return false;
             if (option != stage.Correct) { state.mistakes++; GameSaveManager.Instance.Commit(); return false; }
-            state.notes.Add(stage.Options[stage.Correct]);
+            state.notes.Add("დასკვნა: " + stage.Options[stage.Correct]);
             LabProgress.Collect("fact:" + (state.id == "indicator" ? "glow" : state.id == "battery" ? "battery" : state.id == "perfume" ? "smell" : state.id == "colour" ? "ph" : state.id == "crystals" ? "salt" : "water"));
             Next(state);
             return true;
+        }
+
+        /// <summary>Records a hypothesis or a changed variable. Every choice is accepted: predicting wrong is part of science.</summary>
+        public static bool Choose(ProjectProgress state, int option)
+        {
+            var stage = Stage(state);
+            if (stage == null || (stage.Kind != StageKind.Predict && stage.Kind != StageKind.Vary) || option < 0 || option >= stage.Options.Length) return false;
+            if (stage.Kind == StageKind.Predict) { state.prediction = option + 1; state.notes.Add("ჰიპოთეზა: " + stage.Options[option]); }
+            else state.notes.Add("შევცვალე: " + stage.Options[option] + " → " + stage.Results[option]);
+            Next(state);
+            return true;
+        }
+
+        /// <summary>How the saved hypothesis compares with what the run showed; "" before a prediction.</summary>
+        public static string PredictionLine(ProjectProgress state)
+        {
+            var predict = Get(state.id)?.Stages.FirstOrDefault(s => s.Kind == StageKind.Predict);
+            if (predict == null || state.prediction <= 0 || state.prediction > predict.Options.Length) return "";
+            return "შენი ჰიპოთეზა: „" + predict.Options[state.prediction - 1] + "“ — " + (state.prediction - 1 == predict.Correct
+                ? "გამართლდა!" : "შედეგმა გაგაკვირვა! მეცნიერები ყველაზე მეტს სწორედ მოულოდნელობებიდან სწავლობენ.");
+        }
+
+        /// <summary>
+        /// Save v3 added Predict and Vary stages. Maps a project saved halfway onto the new stage list: the same
+        /// stage, or the new stage just before it (a run starts with its hypothesis), so nothing gathered is lost.
+        /// </summary>
+        public static void UpgradeLayout(ProjectProgress state)
+        {
+            var project = Get(state.id);
+            if (project == null || state.completed) return;
+            bool Added(int i) => project.Stages[i].Kind == StageKind.Predict || project.Stages[i].Kind == StageKind.Vary;
+            var original = Enumerable.Range(0, project.Stages.Length).Where(i => !Added(i)).ToList();
+            int at = original[Mathf.Clamp(state.stage, 0, original.Count - 1)];
+            while (at > 0 && Added(at - 1)) at--;
+            state.stage = at;
         }
 
         public static ProjectProgress Submittable => Active.FirstOrDefault(s => Stage(s)?.Kind == StageKind.Submit);

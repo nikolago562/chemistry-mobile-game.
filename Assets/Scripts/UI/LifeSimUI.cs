@@ -135,6 +135,12 @@ namespace ChemistryGame
             var stages = LabUI.Scroll(page.transform);
             for (int i = 0; i < p.Stages.Length; i++)
                 StageLine(stages, p.Stages[i], i, s != null && (s.completed || i < s.stage), s != null && !s.completed && i == s.stage);
+            // The lab journal: hypothesis, what changed, conclusion.
+            if (s != null && s.notes.Count > 0)
+            {
+                Ui.Line(stages, "ჩანაწერები", 16, Color.Lerp(p.Color, LabUI.Ink, 0.6f), 26, true);
+                foreach (string note in s.notes) Ui.Line(stages, "• " + note, 14, Ink, 34);
+            }
             status = Ui.Line(detail.transform, "", 16, LabUI.Green, 40);
             var actions = LabUI.Row(detail.transform, "მოქმედებები", 8); LabUI.Size(actions.gameObject, 48);
             if (!ResearchProjects.Unlocked(p))
@@ -180,7 +186,27 @@ namespace ChemistryGame
                         window.Close(); game.Lessons.Tables.Open(LabKits.For(current.Target), p.ID);
                     });
                     break;
+                case StageKind.Predict:
+                case StageKind.Vary:
+                    Ui.Line(detail.transform, current.Text, 16, LabUI.Ink, 30, true);
+                    for (int i = 0; i < current.Options.Length; i++)
+                    {
+                        int option = i;
+                        var pick = LabUI.Secondary(detail.transform, current.Options[i], () =>
+                        {
+                            ResearchProjects.Choose(s, option);
+                            Render();
+                            status.text = current.Kind == StageKind.Predict ? "ჰიპოთეზა ჩაწერილია! ახლა ცდით შეამოწმე."
+                                : current.Results[option] + "\nმხოლოდ ერთი რამ შეიცვალა, ამიტომ ვიცით, რამ გამოიწვია განსხვავება.";
+                            status.color = LabUI.Green;
+                            AudioManager.Instance?.Correct();
+                        }, 38);
+                        LabUI.Size(pick.gameObject, 38);
+                    }
+                    break;
                 case StageKind.Observe:
+                    string hypothesis = ResearchProjects.PredictionLine(s);
+                    if (hypothesis != "") Ui.Line(detail.transform, hypothesis, 15, LabUI.Muted, 30);
                     Ui.Line(detail.transform, current.Text, 16, LabUI.Ink, 30, true);
                     for (int i = 0; i < current.Options.Length; i++)
                     {

@@ -1258,22 +1258,40 @@ public static class LabGameChecks
         Ensure(ResearchProjects.TryAdvance(state, out _) && ResearchProjects.TryAdvance(state, out _) && state.stage == 2, "Gathering consumes materials");
         Ensure(!ResearchProjects.TryAdvance(state, out _), "Equipment stage needs the thermostat placed");
         Ensure(game.Personal.Buy("thermo") && game.Personal.Place("thermo", 4, 1), "Buy and place thermostat");
-        Ensure(ResearchProjects.TryAdvance(state, out _) && ResearchProjects.Stage(state).Kind == StageKind.Experiment, "Equipment stage completes");
+        Ensure(ResearchProjects.TryAdvance(state, out _) && ResearchProjects.Stage(state).Kind == StageKind.Predict, "Equipment stage completes; a hypothesis comes before the run");
+        Ensure(!ResearchProjects.TryAdvance(state, out _) && ResearchProjects.Choose(state, 1) && state.prediction == 2 && ResearchProjects.Stage(state).Kind == StageKind.Experiment,
+            "Any hypothesis is accepted and saved");
         ResearchProjects.ExperimentResult("crystals", false);
-        Ensure(state.mistakes == 1 && state.stage == 3, "A failed experiment is counted but keeps progress");
+        Ensure(state.mistakes == 1 && state.stage == 4, "A failed experiment is counted but keeps progress");
         ResearchProjects.ExperimentResult("crystals", true);
+        Ensure(ResearchProjects.Stage(state).Kind == StageKind.Vary && !ResearchProjects.Choose(state, 9) && ResearchProjects.Choose(state, 0)
+            && state.notes.Last().Contains(ResearchProjects.Get("crystals").Stages[5].Results[0]), "Changing one variable shows and records its result");
         Ensure(!ResearchProjects.TryAdvance(state, out _) && state.readyDay != "", "Crystals must grow overnight");
         save.Load();
         state = ResearchProjects.State("crystals");
-        Ensure(state != null && state.stage == 4 && state.readyDay != "", "Research stage survives save reload");
+        Ensure(state != null && state.stage == 6 && state.readyDay != "" && state.prediction == 2, "Research stage and hypothesis survive save reload");
         SchoolCalendar.Override = Day(1, 9);
         Ensure(ResearchProjects.TryAdvance(state, out _), "Next day the overnight stage completes");
+        Ensure(ResearchProjects.PredictionLine(state).Contains("გაგაკვირვა"), "A wrong hypothesis is met as a surprise, not a failure");
         Ensure(!ResearchProjects.Answer(state, 0) && state.mistakes == 2, "Wrong observation teaches but does not regress");
         Ensure(ResearchProjects.Answer(state, 1) && ResearchProjects.Stage(state).Kind == StageKind.Submit, "Correct observation recorded");
         int coins = save.Data.chemCoins, reputation = save.Data.reputation;
         Ensure(ResearchProjects.Submit(state) != null && save.Data.chemCoins > coins && save.Data.reputation > reputation && state.completed, "Project submission rewards coins and reputation");
         Ensure(LabProgress.Owns("photo:crystals") && save.Data.ownedLabItems.Contains("crystal_lamp") && LabProgress.Owns("badge:first_project"), "Project unlocks photo, decoration and badge");
         Ensure(save.Data.ownedLabItems.Contains(ResearchProjects.TrophyShelf), "The first finished project brings the trophy shelf");
+        // Saves from before v3 had no Predict/Vary stages: crystals was Gather, Gather, Equip, Run, Wait, Observe, Submit.
+        foreach (var (old, kind) in new[] { (2, StageKind.Equipment), (3, StageKind.Predict), (4, StageKind.Vary), (5, StageKind.Observe), (6, StageKind.Submit) })
+        {
+            var halfway = new ProjectProgress { id = "crystals", stage = old };
+            ResearchProjects.UpgradeLayout(halfway);
+            Ensure(ResearchProjects.Stage(halfway).Kind == kind, "An old save at stage " + old + " continues at " + kind + " (" + ResearchProjects.Stage(halfway).Kind + ")");
+        }
+        foreach (var project in ResearchProjects.All)
+            Ensure(project.Stages.Count(st => st.Kind == StageKind.Predict) == 1 && project.Stages.Count(st => st.Kind == StageKind.Vary) == 1
+                && project.Stages.All(st => st.Kind != StageKind.Vary || st.Results.Length == st.Options.Length)
+                && Array.FindIndex(project.Stages, st => st.Kind == StageKind.Predict) < Array.FindIndex(project.Stages, st => st.Kind == StageKind.Experiment)
+                && Array.FindLastIndex(project.Stages, st => st.Kind == StageKind.Experiment) < Array.FindIndex(project.Stages, st => st.Kind == StageKind.Vary),
+                "Project " + project.ID + " predicts before its run and varies one thing after it");
         var opens = LabProgress.UnlocksAt(1);
         Ensure(opens.Contains("კვლევა „" + ResearchProjects.All.First(p => p.ReputationLevel == 1).Title + "“") && opens.Contains(SchoolAreas.Defs.First(a => a.ID == "exhibition").Name),
             "A rank-up names what it opens (" + string.Join(", ", opens) + ")");

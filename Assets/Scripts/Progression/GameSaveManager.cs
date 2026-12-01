@@ -11,7 +11,7 @@ namespace ChemistryGame
     public sealed class GameSaveData
     {
         /// <summary>Bump with a step in GameSaveManager.Migrate. Saves always serialize this field, so the default only applies to new saves.</summary>
-        public const int Current = 2;
+        public const int Current = 3;
         public int version = Current;
         public bool profileCompleted;
         public string playerName = "";
@@ -108,6 +108,8 @@ namespace ChemistryGame
         public int timesCompleted;
         public string startedDay = "";
         public List<string> notes = new List<string>();
+        /// <summary>The chosen hypothesis, 1-based; 0 = none yet.</summary>
+        public int prediction;
     }
 
     [Serializable]
@@ -245,6 +247,8 @@ namespace ChemistryGame
                 foreach (var entry in Data.mastery)
                     if (entry.key == "category:Stoichiometry") entry.key = "category:Displacement";
             }
+            if (Data.version < 3)
+                foreach (var project in Data.projects) ResearchProjects.UpgradeLayout(project);
             Data.version = GameSaveData.Current;
         }
 
