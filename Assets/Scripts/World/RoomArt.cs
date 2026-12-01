@@ -380,6 +380,8 @@ namespace ChemistryGame
                     Thing("კასრი", new Vector2(7.2f, 4.1f), Barrel, 0.9f);
                     Thing("კასრი", new Vector2(7.2f, -3.6f), Barrel, 0.9f);
                     Thing("ტომრები", new Vector2(-7.0f, -0.6f), Sacks, 1.4f);
+                    Thing("ტომრები", new Vector2(3.2f, -3.7f), Sacks, 1.4f);
+                    Loose("დავიწყებული ჩანაწერები", new Vector2(4.9f, -3.9f), BookStack);
                     atmosphere?.AddGlow(room, new Vector2(0, 2), new Color(1f, 0.85f, 0.55f), 5, false);
                     // The supply room sits in a little shade of its own.
                     var dim = LaboratoryArt.Draw(room, "ჩრდილი ოთახში", new Vector2(0, 1.5f), DecorArt.Square(), 9);
@@ -408,6 +410,8 @@ namespace ChemistryGame
                         ambience.Sway(Thing("ქოთნის მცენარე", new Vector2(x, -4.3f), x < 0 ? AcademyArt.BigPlant : DecorArt.Plant(x > 6 ? 1 : 0), 0.9f).transform);
                     Thing("ქოთნები", new Vector2(-7.8f, 4.0f), PotStack, 1.4f);
                     Loose("სარწყავი", new Vector2(6.0f, 3.9f), WateringCan);
+                    Thing("ბაღის სკამი", new Vector2(0, -4.3f), DecorArt.Bench(), 1.6f);
+                    Loose("სარწყავი", new Vector2(1.9f, -3.0f), WateringCan);
                     break;
                 case "exhibition":
                     Runner(new Vector2(0, -0.6f), new Vector2(2.4f, 10.6f), new Color(0.7f, 0.26f, 0.3f));
@@ -423,6 +427,10 @@ namespace ChemistryGame
                     Wall("სურათი", new Vector2(7.6f, backWall + 2.6f), AcademyArt.Picture(1));
                     foreach (float x in new[] { -9.6f, -1.4f, 1.4f, 9.6f }) Lamp(new Vector2(x, backWall + 3.0f), 1);
                     Thing("დიდი მცენარე", new Vector2(-10.3f, -4.2f), AcademyArt.BigPlant, 0.9f);
+                    Thing("სტუმრების სკამი", new Vector2(-6.2f, -4.1f), DecorArt.Bench(), 1.6f);
+                    Thing("სტუმრების სკამი", new Vector2(6.2f, -4.1f), DecorArt.Bench(), 1.6f);
+                    ambience.Sway(Thing("ქოთნის მცენარე", new Vector2(-3.0f, -4.2f), DecorArt.Plant(0), 0.7f).transform);
+                    ambience.Sway(Thing("ქოთნის მცენარე", new Vector2(3.0f, -4.2f), DecorArt.Plant(1), 0.7f).transform);
                     Thing("დიდი მცენარე", new Vector2(10.3f, -4.2f), AcademyArt.BigPlant, 0.9f);
                     break;
             }
