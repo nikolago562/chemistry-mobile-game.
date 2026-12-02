@@ -350,21 +350,6 @@ namespace ChemistryGame
                 ? "გამართლდა!" : "შედეგმა გაგაკვირვა! მეცნიერები ყველაზე მეტს სწორედ მოულოდნელობებიდან სწავლობენ.");
         }
 
-        /// <summary>
-        /// Save v3 added Predict and Vary stages. Maps a project saved halfway onto the new stage list: the same
-        /// stage, or the new stage just before it (a run starts with its hypothesis), so nothing gathered is lost.
-        /// </summary>
-        public static void UpgradeLayout(ProjectProgress state)
-        {
-            var project = Get(state.id);
-            if (project == null || state.completed) return;
-            bool Added(int i) => project.Stages[i].Kind == StageKind.Predict || project.Stages[i].Kind == StageKind.Vary;
-            var original = Enumerable.Range(0, project.Stages.Length).Where(i => !Added(i)).ToList();
-            int at = original[Mathf.Clamp(state.stage, 0, original.Count - 1)];
-            while (at > 0 && Added(at - 1)) at--;
-            state.stage = at;
-        }
-
         public static ProjectProgress Submittable => Active.FirstOrDefault(s => Stage(s)?.Kind == StageKind.Submit);
 
         public const float RepeatShare = 0.25f;

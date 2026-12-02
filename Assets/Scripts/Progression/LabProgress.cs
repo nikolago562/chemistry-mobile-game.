@@ -48,11 +48,20 @@ namespace ChemistryGame
 
         // ---------- reputation ----------
         public static readonly int[] ReputationSteps = { 0, 30, 80, 160, 280, 450 };
-        public static readonly string[] ReputationTitles =
+        private static readonly string[] OldTitles =
             { "დამწყები ლაბორანტი", "ცნობისმოყვარე მკვლევარი", "სანდო ქიმიკოსი", "ლაბორატორიის ვარსკვლავი", "ახალგაზრდა მეცნიერი", "სკოლის ლეგენდა" };
+        /// <summary>Ranks come only from exhibitions (chapter 1–4 exhibitions, then the Grand Fair).</summary>
+        public static readonly string[] RankTitles =
+            { "ახალი მოსწავლე", "ლაბორანტი", "ახალგაზრდა მკვლევარი", "გამოცდილი ქიმიკოსი", "ახალგაზრდა მეცნიერი", "სკოლის ლეგენდა" };
+        public static string[] ReputationTitles => Opening.Enabled ? RankTitles : OldTitles;
+        /// <summary>The redesign hides reputation: the level is the rank won at exhibitions.</summary>
         public static int ReputationLevel
         {
-            get { int level = 0; for (int i = 0; i < ReputationSteps.Length; i++) if (Data.reputation >= ReputationSteps[i]) level = i; return level; }
+            get
+            {
+                if (Opening.Enabled) return Mathf.Clamp(Data.rank, 0, RankTitles.Length - 1);
+                int level = 0; for (int i = 0; i < ReputationSteps.Length; i++) if (Data.reputation >= ReputationSteps[i]) level = i; return level;
+            }
         }
         public static string ReputationTitle => ReputationTitles[ReputationLevel];
         public static float ReputationProgress
@@ -283,7 +292,17 @@ namespace ChemistryGame
     {
         /// <summary>Tests (and the atmosphere preview) can pin the clock.</summary>
         public static DateTime? Override;
-        public static DateTime Now => Override ?? DateTime.Now;
+        public static DateTime Now => Override ?? (Opening.Enabled && GameSaveManager.Instance?.Data != null ? PlayClock(GameSaveManager.Instance.Data.playSeconds) : DateTime.Now);
+
+        /// <summary>One school day per DaySeconds of play, 08:00 to 20:00, so nothing waits on a daily login.</summary>
+        public const float DaySeconds = 540;
+        private static readonly DateTime FirstDay = new DateTime(2026, 9, 1);
+        public static DateTime PlayClock(float seconds)
+        {
+            int day = (int)(seconds / DaySeconds);
+            float part = seconds % DaySeconds / DaySeconds;
+            return FirstDay.AddDays(day).AddHours(8 + 12 * part);
+        }
         private static DateTime keyDate;
         private static string key;
         /// <summary>Today as "yyyy-MM-dd", formatted once per day instead of on every call (it is read many times a frame).</summary>

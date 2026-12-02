@@ -42,9 +42,11 @@ namespace ChemistryGame
         public static Mission Current => All.FirstOrDefault(m => !IsDone(m.ID));
         public static MissionStep Step => Current?.Steps.FirstOrDefault(s => !s.Done());
         public static bool Active(Mission mission, int step) => Current == mission && Step == mission.Steps[step];
+        /// <summary>The redesign's goal layer (Opening + Chapters) owns the one target when set.</summary>
+        public static Func<Vector3?> Guide;
         /// <summary>True while a mission step is guiding the player (its target owns the objective glow).</summary>
-        public static bool Steering => Data.profileCompleted && Step != null;
-        public static Vector3? Target => Steering ? Step.Target() : null;
+        public static bool Steering => Guide != null ? Guide() != null : Data.profileCompleted && Step != null;
+        public static Vector3? Target => Guide != null ? Guide() : Steering ? Step.Target() : null;
         public static bool IsTarget(Vector3 point) => Target is Vector3 t && Vector2.Distance(t, point) < 1.6f;
         public static int StepIndex => Current == null ? 0 : Array.IndexOf(Current.Steps, Step);
 

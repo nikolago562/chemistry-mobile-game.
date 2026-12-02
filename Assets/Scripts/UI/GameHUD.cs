@@ -107,6 +107,19 @@ namespace ChemistryGame
             DevRestart();
 #endif
             toastCard.rectTransform.localScale = Vector3.one * 0.85f;
+            if (Opening.Enabled)
+            {
+                // Redesign HUD (05 §5.1): coins top-right, the goal banner top-centre, one toast line under it.
+                xp.transform.parent.gameObject.SetActive(false);
+                tracker.gameObject.SetActive(false);
+                Anchor(toastCard.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -128), new Vector2(520, 64));
+                toastCard.rectTransform.localScale = Vector3.one;
+                toastCard.gameObject.AddComponent<SafeInset>();
+                toast.fontSizeMin = UiTokens.Minimum; toast.fontSizeMax = UiTokens.Label;
+                toast.textWrappingMode = TextWrappingModes.NoWrap; toast.overflowMode = TextOverflowModes.Ellipsis;
+                LabUI.Fill(toast.rectTransform, 10);
+                GoalBanner.Create(game);
+            }
             GameSaveManager.Instance.Changed += Refresh;
             game.Tutorial.Changed += Refresh;
             displayedCoins = GameSaveManager.Instance.Data.chemCoins;
@@ -161,7 +174,9 @@ namespace ChemistryGame
             var rect = button.GetComponent<RectTransform>();
             rect.name = "dev-restart";
             button.GetComponent<Image>().color = LabUI.Coral;
-            Anchor(rect, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(150, 40));
+            // The top-centre band belongs to the goal banner in the redesign.
+            if (Opening.Enabled) Anchor(rect, new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(150, 40));
+            else Anchor(rect, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(150, 40));
             rect.gameObject.AddComponent<SafeInset>();
             label = button.GetComponentInChildren<TMP_Text>();
             label.text = "DEV: თავიდან";
@@ -242,6 +257,7 @@ namespace ChemistryGame
             displayedCoins = Mathf.MoveTowards(displayedCoins, targetCoins, Time.unscaledDeltaTime * Mathf.Max(25, Mathf.Abs(targetCoins - displayedCoins) * 8));
             int roundedCoins = Mathf.RoundToInt(displayedCoins);
             if (visibleCoins != roundedCoins) { visibleCoins = roundedCoins; coins.SetText("{0}", roundedCoins); }
+            if (Opening.Enabled) { UpdateQueue(); return; }
             toastCard.gameObject.SetActive(Time.unscaledTime < toastUntil);
             // Mission and lesson lookups run five times a second; only the card's position follows every frame.
             if (Time.unscaledTime >= nextWaypoint)
@@ -342,8 +358,45 @@ namespace ChemistryGame
             highlight.transform.SetAsLastSibling();
         }
 
+        private readonly System.Collections.Generic.Queue<string> queued = new System.Collections.Generic.Queue<string>();
+        private int coinGain;
+        private float coinGainAt;
+        public const float ToastSeconds = 2.5f;
+        /// <summary>Messages waiting, and how many were shown (no notification is ever dropped).</summary>
+        public int Queued => queued.Count;
+        public int Shown { get; private set; }
+        public string Showing => toastCard.gameObject.activeSelf ? toast.text : "";
+
+        /// <summary>One toast at a time for 2.5 s, held while a dialogue or a card is up; coin gains within 1 s merge.</summary>
+        private void UpdateQueue()
+        {
+            float now = Time.unscaledTime;
+            if (coinGain != 0 && now - coinGainAt > 1) { queued.Enqueue("+" + coinGain + " ქიმქოინი"); coinGain = 0; }
+            bool paused = game.Dialogue != null && game.Dialogue.IsOpen || CompletionCard.IsOpen;
+            if (paused) toastUntil += Time.unscaledDeltaTime;
+            else if (now >= toastUntil && queued.Count > 0)
+            {
+                toast.text = queued.Dequeue();
+                Shown++;
+                toastUntil = now + ToastSeconds;
+                toastCard.transform.SetAsLastSibling();
+            }
+            bool show = !paused && now < toastUntil;
+            if (toastCard.gameObject.activeSelf != show) toastCard.gameObject.SetActive(show);
+        }
+
+        /// <summary>Announces coins earned; several gains close together become one "+N" toast.</summary>
+        public void Coins(int amount)
+        {
+            if (!Opening.Enabled || amount == 0) return;
+            coinGain += amount;
+            coinGainAt = Time.unscaledTime;
+        }
+
         public void Notify(string message)
         {
+            if (string.IsNullOrEmpty(message)) return;
+            if (Opening.Enabled) { queued.Enqueue(message); return; }
             toastCard.transform.SetAsLastSibling();
             toast.text = message;
             toastUntil = Time.unscaledTime + 5;
@@ -355,6 +408,18 @@ namespace ChemistryGame
             if (drawer != null && drawer.gameObject.activeSelf != save.Data.tutorialCompleted) drawer.gameObject.SetActive(save.Data.tutorialCompleted);
             if (rail != null && rail.gameObject.activeSelf != (drawerOpen && save.Data.tutorialCompleted)) rail.gameObject.SetActive(drawerOpen && save.Data.tutorialCompleted);
             targetCoins = save.Data.chemCoins;
+            if (Opening.Enabled)
+            {
+                // No XP, streak, combo, rank text or mission card: coins (once earned) and the journal (once made).
+                bool journal = Opening.ShowJournal;
+                if (drawer.gameObject.activeSelf != journal) drawer.gameObject.SetActive(journal);
+                if (!journal && rail.gameObject.activeSelf) rail.gameObject.SetActive(false);
+                if (statsRect.gameObject.activeSelf != Opening.ShowCoins) statsRect.gameObject.SetActive(Opening.ShowCoins);
+                streak.transform.parent.gameObject.SetActive(false);
+                combo.transform.parent.gameObject.SetActive(false);
+                statsRect.sizeDelta = new Vector2(220, statsRect.sizeDelta.y);
+                return;
+            }
             streak.text = save.Data.currentDailyStreak + " დღე";
             int daily = save.Data.dailyXP, goal = Mathf.Max(1, save.Data.xpGoal);
             xp.text = daily + " / " + goal + " XP";

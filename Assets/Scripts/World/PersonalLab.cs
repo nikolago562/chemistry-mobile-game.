@@ -121,8 +121,14 @@ namespace ChemistryGame
             var door = LaboratoryArt.Draw(game.classroom, "პირადი ლაბორატორიის კარი", new Vector2(SchoolLayout.LabDoor.x, 11), LaboratoryArt.Door, 5);
             door.transform.localScale = new Vector3(1.5f, 1, 1);
             // Framed name plate on the door's upper panel (the door reaches the top of the wall).
-            DoorSign(game.classroom, "ჩემი ლაბორატორია", new Vector2(SchoolLayout.LabDoor.x, 14.15f), 6, 2.8f);
+            doorName = DoorSign(game.classroom, Opening.Enabled ? "საწყობი" : "ჩემი ლაბორატორია", new Vector2(SchoolLayout.LabDoor.x, 14.15f), 6, 2.8f);
         }
+        private TMPro.TMP_Text doorName;
+        /// <summary>The classroom's back-door sign: "storeroom" until the ID card, then "X's lab".</summary>
+        public void SetDoorName(string text) { if (doorName != null) doorName.text = text; }
+        public string DoorName => doorName != null ? doorName.text : "";
+        /// <summary>Cells the lab's fixed stage-1 pieces stand on (row 1: board, bench, slot A, shelf) are not for furniture.</summary>
+        public bool IsReserved(int column, int row) => IsEntranceCell(column, row) || Opening.Enabled && row == 1;
         private GameObject Portal(Transform parent, Vector2 point, bool exit)
         {
             var go = new GameObject(exit ? "კლასში დაბრუნება" : "პირად ლაბორატორიაში შესვლა", typeof(BoxCollider2D), typeof(LabDoorway));
@@ -145,6 +151,16 @@ namespace ChemistryGame
             if (exit != Inside) return false;
             if (!exit && !GameSaveManager.Instance.Data.tutorialCompleted)
             { game.HUD.Notify("ჯერ მასწავლებელთან პირველი ცდა დაასრულე. შემდეგ საკუთარი ლაბორატორია გელოდება!"); return false; }
+            if (!exit && !Opening.LabOpen)
+            { game.HUD.Notify("ჯერ მასწავლებელთან მიდი — რაღაც საინტერესოს გაჩვენებს!"); travelAfter = Time.unscaledTime + 1.5f; return false; }
+            Move(exit);
+            if (!Opening.Enabled) game.HUD.Notify(Inside ? "შენს ლაბორატორიაში ხარ! გეგმის დაფასთან ხელსაწყოებს იყიდი და დადგამ." : "კლასში დაბრუნდი!");
+            return true;
+        }
+
+        /// <summary>Moves the player into (or out of) the lab with no checks: resumes and cutscenes.</summary>
+        public void Move(bool exit)
+        {
             if (!exit) returnPoint = game.classroom.TransformPoint(SchoolLayout.LabDoor + new Vector2(0, -1.8f));
             Inside = !exit;
             if (Inside) Missions.Set("lab_visited");
@@ -159,8 +175,6 @@ namespace ChemistryGame
             var camera = Camera.main.GetComponent<ClassroomCamera>();
             camera.SetRoom(RoomMinimum, RoomMaximum, Inside);
             game.HUD.Refresh();
-            game.HUD.Notify(Inside ? "შენს ლაბორატორიაში ხარ! გეგმის დაფასთან ხელსაწყოებს იყიდი და დადგამ." : "კლასში დაბრუნდი!");
-            return true;
         }
         public bool Buy(string id)
         {
@@ -253,7 +267,7 @@ namespace ChemistryGame
         public bool Place(string id, int column, int row)
         {
             var save = GameSaveManager.Instance;
-            if (!save.Data.ownedLabItems.Contains(id) || column < 0 || column >= Columns || row < 0 || row >= Rows || IsEntranceCell(column, row)) return false;
+            if (!save.Data.ownedLabItems.Contains(id) || column < 0 || column >= Columns || row < 0 || row >= Rows || IsReserved(column, row)) return false;
             var occupant = save.Data.labPlacements.FirstOrDefault(p => p.column == column && p.row == row && p.itemID != id);
             var point = RoomOrigin + Cell(column, row);
             var feet = game.player.GetComponent<Rigidbody2D>().position + game.player.GetComponent<BoxCollider2D>().offset;
@@ -282,7 +296,7 @@ namespace ChemistryGame
             var data = GameSaveManager.Instance.Data;
             for (int row = 0; row < Rows; row++)
                 for (int column = 0; column < Columns; column++)
-                    if (!IsEntranceCell(column, row) && !data.labPlacements.Any(p => p.column == column && p.row == row) && Place(id, column, row)) return true;
+                    if (!IsReserved(column, row) && !data.labPlacements.Any(p => p.column == column && p.row == row) && Place(id, column, row)) return true;
             return false;
         }
         public void Store(string id)
@@ -329,7 +343,9 @@ namespace ChemistryGame
             LabAtmosphere.Instance?.AddDust(Room, new Vector2(-5, BackWallY - 3), new Vector2(6, 5));
             // Optional support is furniture: the notebook on a lectern, the shop and room plan on a clipboard stand.
             Furniture(new Vector2(-8, BackWallY - 1.7f), DecorArt.Lectern(), "[E] რვეული", () => game.Notebook.Open(), Glow.Optional);
-            Furniture(new Vector2(right - 0.2f, BackWallY - 1.7f), DecorArt.PlanStand(), "[E] აღჭურვილობა და მოწყობა", () => Workshop.Open(), Glow.Reward);
+            // In the redesign the stand is the order board: the opening's three tools first.
+            Furniture(new Vector2(right - 0.2f, BackWallY - 1.7f), DecorArt.PlanStand(), Opening.Enabled ? "[E] შეკვეთის დაფა" : "[E] აღჭურვილობა და მოწყობა",
+                () => { if (Opening.Enabled && LabStage.Instance != null) LabStage.Instance.Catalogue(); else Workshop.Open(); }, Glow.Reward);
             PlanStand = Room.TransformPoint(new Vector2(right - 0.2f, BackWallY - 1.7f));
             BuildEquipment();
             Room.gameObject.SetActive(Inside);
@@ -470,7 +486,7 @@ namespace ChemistryGame
         public LabGame Game => game;
         private static Sprite signPlate;
         /// <summary>A small wooden-framed plaque with lettering, like a room sign above a door.</summary>
-        public static void DoorSign(Transform parent, string text, Vector2 point, int order, float width = 3.6f)
+        public static TMPro.TMP_Text DoorSign(Transform parent, string text, Vector2 point, int order, float width = 3.6f)
         {
             signPlate ??= PixelArt.Make(48, 14, (x, y) =>
             {
@@ -494,6 +510,7 @@ namespace ChemistryGame
             label.enableAutoSizing = true; label.fontSizeMin = 10; label.fontSizeMax = 24;
             label.fontStyle = TMPro.FontStyles.Bold;
             LabUI.Fill(label.rectTransform);
+            return label;
         }
         public static void Label(Transform parent, string text, Vector2 point, Color color)
         {

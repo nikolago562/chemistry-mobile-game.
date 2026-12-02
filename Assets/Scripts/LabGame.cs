@@ -46,6 +46,8 @@ namespace ChemistryGame
         public CurriculumUI Lessons { get; private set; }
         public ActOne ActOne { get; private set; }
         public ActTwo ActTwo { get; private set; }
+        /// <summary>The redesigned opening and goal layer (null when Opening.Enabled is off).</summary>
+        public Opening Story { get; private set; }
         public readonly System.Collections.Generic.List<SchoolNPC> Classmates = new System.Collections.Generic.List<SchoolNPC>();
 
         private void Awake()
@@ -76,7 +78,8 @@ namespace ChemistryGame
             Challenges = gameObject.AddComponent<ChemChallengeUI>(); Challenges.Initialize(this);
             HUD = gameObject.AddComponent<GameHUD>(); HUD.Initialize(this);
             TouchControls.Create();
-            Coach.Create(this);
+            // The redesign has no forced coach: hints wait for hesitation (02 R2/R3).
+            if (!Opening.Enabled) Coach.Create(this);
             Visuals = gameObject.AddComponent<VisualExperiment>();
             Visuals.Initialize(classroom.TransformPoint(SchoolLayout.TeacherBench + new Vector2(0.9f, 1.95f)));
             var furnishings = GetComponent<ChemistryClassroom>();
@@ -89,7 +92,7 @@ namespace ChemistryGame
             Journal = gameObject.AddComponent<JournalUI>(); Journal.Initialize(this);
             Lessons = gameObject.AddComponent<CurriculumUI>(); Lessons.Initialize(this);
             player.gameObject.AddComponent<PlayerCosmetics>().Initialize(this);
-            if (!GameSaveManager.Instance.Data.tutorialCompleted)
+            if (Opening.Enabled ? GameSaveManager.Instance.Data.openingBeat <= Opening.Beats.Demo : !GameSaveManager.Instance.Data.tutorialCompleted)
                 player.transform.localPosition = SchoolLayout.PlayerStart;
 
             CreateStation("დამცავი აღჭურვილობის კარადა", lockerPosition, StationType.CosmeticShopStation, "[E] დამცავი აღჭურვილობა", true);
@@ -103,7 +106,8 @@ namespace ChemistryGame
             CreateStation("მჟავა-ფუძის მაგიდა", SchoolLayout.PotionBench + SchoolLayout.Use, StationType.AcidBaseStation);
             CreateStation("რთული გამოწვევების მაგიდა", SchoolLayout.QuizBench + SchoolLayout.Use, StationType.QuizDesk);
             CreateStation("კოსმეტიკის თარო", SchoolLayout.ShopShelf, StationType.CosmeticShopStation, "[E] ლაბორატორიის მაღაზია");
-            CreateStation("კვირის რეიტინგის დაფა", SchoolLayout.SinkBench + new Vector2(0, -0.7f), StationType.LeaderboardBoard, "[E] კვირის რეიტინგი");
+            // The fake weekly leaderboard is gone from the redesign; Luka's rivalry is a story instead (03 §2).
+            if (!Opening.Enabled) CreateStation("კვირის რეიტინგის დაფა", SchoolLayout.SinkBench + new Vector2(0, -0.7f), StationType.LeaderboardBoard, "[E] კვირის რეიტინგი");
             CreateTeacher();
             CreateChalkboardLettering();
             Personal = gameObject.AddComponent<PersonalLab>();
@@ -117,6 +121,7 @@ namespace ChemistryGame
             ActTwo = gameObject.AddComponent<ActTwo>();
             ActTwo.Initialize(this);
             foreach (var classmate in ChemistryGame.Classmates.All) Classmates.Add(SchoolNPC.Spawn(this, classmate));
+            if (Opening.Enabled) { Story = gameObject.AddComponent<Opening>(); Story.Initialize(this); }
             WelcomeBack();
 
             if (!string.IsNullOrEmpty(GameSaveManager.Instance.Status)) HUD.Notify(GameSaveManager.Instance.Status);
@@ -263,7 +268,7 @@ namespace ChemistryGame
         private void WelcomeBack()
         {
             var data = GameSaveManager.Instance.Data;
-            if (!data.tutorialCompleted) return;
+            if (!data.tutorialCompleted || Opening.Enabled && data.openingBeat < Opening.Beats.Done) return;
             string today = LabProgress.Today;
             if (data.lastVisitDay == today) return;
             bool returning = data.lastVisitDay != "";
@@ -370,7 +375,9 @@ namespace ChemistryGame
                     break;
                 case StationType.CosmeticShopStation: OpenMenu(2); break;
                 case StationType.LeaderboardBoard: OpenMenu(3); break;
-                case StationType.TeacherNPC: Dialogue.Teacher.Attend(Dialogue.Talk); break;
+                case StationType.TeacherNPC:
+                    if (Story != null && Story.TeacherTapped()) break;
+                    Dialogue.Teacher.Attend(Dialogue.Talk); break;
                 case StationType.Classmate: station.GetComponentInParent<SchoolNPC>()?.Talk(); break;
             }
         }

@@ -102,7 +102,8 @@ namespace ChemistryGame
         public Transform Room(string id) => roots[id];
         public static AreaDef Def(string id) => Defs.FirstOrDefault(d => d.ID == id);
         public static string NameOf(string id) => id == "classroom" ? "ქიმიის კლასი" : id == "personal" ? "პირადი ლაბორატორია" : Def(id)?.Name ?? id;
-        public static bool Unlocked(string id) => (Def(id)?.Reputation ?? 0) <= LabProgress.ReputationLevel;
+        public static bool Unlocked(string id) => (Def(id)?.Reputation ?? 0) <= LabProgress.ReputationLevel
+            || Opening.Enabled && id == "exhibition" && Opening.Beat >= Opening.Beats.Exhibition;
 
         public Vector2 World(string area, Vector2 local) =>
             area == "classroom" ? (Vector2)game.classroom.TransformPoint(local) : area == PersonalLab.Area ? game.Personal.RoomOrigin + local : Def(area).Origin + local;
@@ -150,12 +151,20 @@ namespace ChemistryGame
                 game.HUD.Notify(NameOf(to) + " ჯერ დაკეტილია. საჭიროა რეპუტაციის დონე: " + LabProgress.ReputationTitles[Def(to).Reputation] + ".");
                 travelAfter = Time.unscaledTime + 1.5f; return false;
             }
+            Move(to);
+            game.HUD.Notify(NameOf(to) + (to == "classroom" ? "" : " • " + Def(to).Purpose));
+            return true;
+        }
+
+        /// <summary>Puts the player in a room with no checks (cutscenes); the hallway arrival uses the door of the room left.</summary>
+        public void Move(string to)
+        {
             string from = Current;
             Vector2 arrival;
             if (to == "classroom") arrival = game.classroom.TransformPoint(ClassroomDoor + new Vector2(0, 1.8f));
             else if (to == "hallway")
             {
-                float x = HallwayDoors.First(d => d.to == from).x;
+                float x = HallwayDoors.FirstOrDefault(d => d.to == from).x;
                 arrival = Def("hallway").Origin + new Vector2(x, BackWall - 2.4f);
             }
             else arrival = Def(to).Origin + new Vector2(0, BackWall - 2.4f);
@@ -177,9 +186,7 @@ namespace ChemistryGame
                 camera.SetRoom(def.Origin + new Vector2(-def.HalfWidth - 1, def.Front - 0.3f), def.Origin + new Vector2(def.HalfWidth + 1, BackWall + 4.6f), true);
             }
             AmbientAudio.Instance?.Door();
-            game.HUD.Notify(NameOf(to) + (to == "classroom" ? "" : " • " + Def(to).Purpose));
             game.HUD.Refresh();
-            return true;
         }
 
         // ---------------- room kit ----------------

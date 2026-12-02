@@ -4,15 +4,71 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 - **Scene:** `Assets/Scenes/MainLab.unity`.
 - **Language:** all player-facing text must be Georgian.
 
-> **Status (2026-12-02): a major redesign is planned and waiting for approval.**
+> **Status (2026-12-02): the owner approved the redesign; Phase 2 is in progress on branch `redesign`.**
 > - The full design is in `Docs/redesign/00–11`.
-> - **Do not change game code for the redesign until the owner approves the docs and Phase 2.**
+> - **Phase 2 progress and the remaining steps are in the next section.** Work them one small step at a time.
 > - Part A of this file lists every change the redesign requires.
 > - Part B describes the game as it is built today. Items marked **→ replace** or **→ remove** are scheduled to change.
 
+## Phase 2 progress (branch `redesign`)
+
+**Everything new runs only while `Opening.Enabled` is true** (the default on this branch). With it off, the old flow (coach, coat, Act 1) runs unchanged. Both old check suites switch it off at start, so they keep guarding the old game.
+
+### Done (compiles in the Editor; not play-tested, no checks run yet)
+- **Opening** — `World/Opening.cs`: beats 1–11 as one coroutine per beat. The beat is saved, so a quit resumes at the beat's start. It also holds `Georgian.Genitive` and `StandIn` (a stand-in teacher, Ana and Luka in rooms where the real NPC isn't).
+- **Lab stage 1** — `World/LabStage.cs`: the mixing bench, a 12-slot discovery shelf, the dream board with 3 pins, slot A, the 3-item order-board catalogue, the "which liquid is the acid?" investigation, and the exhibition-hall cases.
+- **Goal layer:**
+  - `Progression/Chapters.cs` (`GoalChapter`, `Exhibit`): chapter 1 is scripted; chapter 2 uses the Act 2 content as options; chapter 3 has its title only.
+  - `UI/GoalBanner.cs`, `UI/CompletionCard.cs`, `World/Trail.cs` (a straight line, no A*), `UI/UiTokens.cs`.
+  - `Missions.Guide` lets the goal layer own the single target (glows, trail).
+- **HUD:** a notify queue (one toast for 2.5 s, held during dialogue and cards, coin gains merged). XP, streak, combo, the mission card, the waypoint and the leaderboard station are hidden.
+- **Dialogue:** a bottom sheet (180 tall, 128 px portrait, Body 24) and the 3-option teacher menu. `TeacherDialogueUI.Advance()` is public for checks.
+- **ID card:** `CharacterCreationUI.OpenIdCard` with a dice name (an empty name is never refused) and the "I already know chemistry" toggle.
+- **Save v4:**
+  - A v3 save is copied to `save_v3_backup.json` and the game starts fresh; the old `Migrate` and `UpgradeLayout` are deleted.
+  - New fields: `openingBeat`, `chapter`, `exhibits`, `rank`, `labStage`, `slots`, `tools`, `stamps`, `nothingTried`, `hairStyle`, `knowsChemistry`, settings, `playSeconds`.
+- **Play-time day:** `SchoolCalendar.PlayClock`: 1 day = 540 s of play, 08:00–20:00.
+- **Ranks come from exhibitions:** `LabProgress.RankTitles`; `ReputationLevel` = `rank` in the redesign.
+- **Economy:** first discovery 10 (+2 for a right guess), the opening foam 25, first "nothing happens" 2, repeats 1, exhibit pinned +15. Orders are hidden until rank 1.
+- **Dev coins:** the 10k fresh start is now behind the menu item *Chemistry Lab → Dev playtest mode*, **off** by default.
+- **Old flow off in the redesign:** Act 1 props, the coach and the old welcome lessons don't run. Act 2 props are gated by `chapter >= 2`.
+- **Checks:** the old suite now expects "v3 save → fresh + backup" instead of the v1 migration.
+
+### Left — do these in order, one step per session
+**Step 2A — Make it run (smallest first)**
+1. Run `LabGameChecks.Run` and `LabExpansionChecks.RunInMainLab` with the Editor closed; fix what broke.
+2. Play the opening in the Editor from a fresh save (dev toggle off) up to the "Elements gallery" banner. Fix blockers only.
+3. Look at the lab layout (bench, shelf, board on grid row 1) and the hall cases in screenshots; move what overlaps.
+
+**Step 2B — The opening check**
+4. Write `Editor/LabOpeningChecks.cs` (Opening on): walk beats 1–11 with `Advance()`, `MixBenchUI` Pick/Guess/Mix, `LabStage.Buy/Predict/Test/Conclude`.
+   - Assert the banner text, at least 40 coins before the catalogue, the shelf count, and rank 1 after the exhibition.
+   - Assert at most one overlay at a time and that no toast is lost (`HUD.Queued` / `Shown`).
+5. Add the TMP ≥ 18 scan for the new UI (banner, toasts, sheet, cards). Old windows only log a warning until Phase 5.
+6. Capture screenshots `Logs/LabScreens/opening-*.png`.
+
+**Step 2C — Small gaps inside Phase 2**
+7. Hallway door signs with one-line purposes (02 beat 11).
+8. Bench "wiggle" hint after 60 s (today only the toast hint).
+9. Move the ≡ journal button to the top-left (today it sits under the coins).
+
+**Step 2D — Gate**
+10. Record a playthrough for the owner's review. Phase 3 starts only after that.
+
+**Parked for later phases (do not do in Phase 2):**
+- Burner Heat button, the full-screen `BenchScene`, the 3 big guess buttons → Phase 3.
+- Hair styles and the ID-card art → Phase 3.
+- A* pathfinding → Phase 6.
+- Chapters 3–6 exhibit options, deleting XP / teacher quests / leaderboard code → Phase 7.
+- Settings screen and journal hub → Phase 5.
+
+**Open questions still standing:**
+- The teacher's name (she says only „მასწავლებელი").
+- The genitive rule needs a teacher's review.
+- Burner purchase today only shows "coming soon".
+
 ## Repo state
-- **Branch:** `life-sim-expansion`. Latest commit `a8b0b97` (Act 2 missions). Nothing is pushed.
-- **Uncommitted:** `Docs/redesign/` (the 12 planning docs) and this file.
+- **Branch:** `redesign` (from `life-sim-expansion`). Nothing is pushed.
 - **Never commit these** (local changes only):
   - `Assets/Art/Fonts/FiraGO/TMP/FiraGO-Regular.asset`
   - `Packages/manifest.json`

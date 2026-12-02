@@ -184,6 +184,7 @@ namespace ChemistryGame
 
             var data = GameSaveManager.Instance.Data;
             string name = string.IsNullOrWhiteSpace(data.playerName) ? "ჩემო მოსწავლე" : data.playerName;
+            if (Opening.Enabled) { Say(OpeningMenu, "გამარჯობა, " + name + "!"); return; }
             if (!data.tutorialCompleted)
             {
                 Say(MainMenu, "გამარჯობა, " + name + "! მე შენი ქიმიის მასწავლებელი ვარ.",
@@ -231,7 +232,7 @@ namespace ChemistryGame
         private void Begin(ISpeaker who, string title)
         {
             speaker = who;
-            portraitId = who is SchoolNPC npc ? npc.Def.ID : who is TeacherNPC ? "teacher" : null;
+            portraitId = who is SchoolNPC npc ? npc.Def.ID : who is TeacherNPC ? "teacher" : who is StandIn stand ? stand.Portrait : null;
             BuildWindow(title);
             var camera = Camera.main != null ? Camera.main.GetComponent<ClassroomCamera>() : null;
             if (camera != null) camera.Focus(who.transform, new Vector2(0, -0.5f), FocusZoom);
@@ -261,6 +262,12 @@ namespace ChemistryGame
             list.Add(new Choice("ნახვამდის", Goodbye));
             Ask("აბა, რას ვაკეთებთ?", list.ToArray());
         }
+
+        /// <summary>The redesign's three options (05 §5.3); "what now?" always comes first and knows the current goal.</summary>
+        private void OpeningMenu() => Ask("რით დაგეხმარო?",
+            new Choice("რა ვქნა ახლა?", () => Ask(Opening.WhatNow, new Choice("მაჩვენე", () => { End(); GoalBanner.Instance?.ShowMe(); }), new Choice("კარგი", End))),
+            new Choice("მომიყევი…", () => ExplainMenu("რა გაინტერესებს?")),
+            new Choice("ნახვამდის", Goodbye));
 
         private void Quests()
         {
@@ -331,7 +338,7 @@ namespace ChemistryGame
         private void ExplainMenu(string question)
         {
             var list = Topics.Select(t => new Choice(t.Title, () => Say(() => ExplainMenu("კიდევ რამე გაინტერესებს?"), t.Pages))).ToList();
-            list.Add(new Choice("საკმარისია, მადლობა!", MainMenu));
+            list.Add(new Choice("საკმარისია, მადლობა!", Opening.Enabled ? (Action)OpeningMenu : MainMenu));
             Ask(question, list.ToArray());
         }
 
@@ -522,7 +529,13 @@ namespace ChemistryGame
             }
             bool advance = Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space) ||
                 Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetMouseButtonDown(0);
-            if (!advance) return;
+            if (advance) Advance();
+        }
+
+        /// <summary>What a tap does: finish the typing, turn the page, or end the conversation (no-op while choices show).</summary>
+        public void Advance()
+        {
+            if (!IsOpen || choiceButtons.Count > 0) return;
             if (Typing)
             {
                 shown = total;
@@ -539,6 +552,10 @@ namespace ChemistryGame
                 else window?.Close();
             }
         }
+
+        /// <summary>The answer buttons showing now, for checks.</summary>
+        public IReadOnlyList<Button> Choices => choiceButtons;
+        public string Page => IsOpen && pages.Length > 0 ? pages[page] : "";
 
         private static float Pause(char c)
         {
@@ -590,22 +607,37 @@ namespace ChemistryGame
 
         // ---------- Layout ----------
 
-        private const float Width = 1060, BaseHeight = 252, RowHeight = 54;
+        // The redesign's bottom sheet (05 §5.3): ≤25% of the height, a 128 px portrait, Body 24 text, at most 2 lines.
+        private static bool Sheet => Opening.Enabled;
+        private static float Width => Sheet ? 1240 : 1060;
+        private static float BaseHeight => Sheet ? 180 : 252;
+        private const float RowHeight = 54;
+        private TMP_Text speakerName;
 
         private void BuildWindow(string title)
         {
             window = LabUI.Window(title, Width, BaseHeight);
             window.Closed += OnClosed;
             // Light veil instead of the usual dark backdrop so the zoomed-in teacher stays visible.
-            window.GetComponent<Image>().color = new Color(0.05f, 0.08f, 0.06f, 0.12f);
+            window.GetComponent<Image>().color = new Color(0.05f, 0.08f, 0.06f, Sheet ? 0 : 0.12f);
             var card = window.Card;
             card.anchorMin = card.anchorMax = new Vector2(0.5f, 0);
             card.pivot = new Vector2(0.5f, 0);
-            card.anchoredPosition = new Vector2(0, 22);
+            card.anchoredPosition = new Vector2(0, Sheet ? 0 : 22);
+            if (Sheet)
+            {
+                card.Find("სათაური").gameObject.SetActive(false);
+                var stack = card.GetComponent<VerticalLayoutGroup>();
+                stack.padding = new RectOffset(portraitId != null ? 176 : 32, 32, 18, 14);
+                stack.spacing = 6;
+                speakerName = LabUI.Text(window.Body, title.Split('•')[0].Trim(), UiTokens.Label, LabUI.Muted);
+                speakerName.fontStyle = FontStyles.Bold;
+                LabUI.Size(speakerName.gameObject, 26);
+            }
 
-            line = LabUI.Text(window.Body, "", 23, LabUI.Ink);
+            line = LabUI.Text(window.Body, "", Sheet ? UiTokens.Body : 23, LabUI.Ink);
             line.richText = false;
-            LabUI.Size(line.gameObject, 96);
+            LabUI.Size(line.gameObject, Sheet ? 66 : 96);
 
             var grid = LabUI.Object(window.Body, "პასუხები", typeof(GridLayoutGroup));
             choiceRoot = (RectTransform)grid.transform;
@@ -641,8 +673,9 @@ namespace ChemistryGame
             var face = LabUI.Panel(window.Card, "პორტრეტი", LabUI.Navy);
             face.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             var faceRect = face.rectTransform;
-            faceRect.anchorMin = faceRect.anchorMax = new Vector2(0, 1); faceRect.pivot = new Vector2(0, 0);
-            faceRect.anchoredPosition = new Vector2(16, 6); faceRect.sizeDelta = new Vector2(176, 176);
+            faceRect.anchorMin = faceRect.anchorMax = new Vector2(0, 1); faceRect.pivot = Sheet ? new Vector2(0, 1) : new Vector2(0, 0);
+            faceRect.anchoredPosition = Sheet ? new Vector2(24, -24) : new Vector2(16, 6);
+            faceRect.sizeDelta = Sheet ? new Vector2(128, 128) : new Vector2(176, 176);
             LabUI.Shadow(face);
             portrait = LabUI.Object(face.transform, "სახე", typeof(Image)).GetComponent<Image>();
             portrait.raycastTarget = false; portrait.preserveAspect = true;
@@ -653,9 +686,14 @@ namespace ChemistryGame
             mood = Mood.Neutral; mouthOpen = false;
             if (portraitId != null) portrait.sprite = Portraits.Get(portraitId, mood, false);
 
-            hint = LabUI.Text(window.Body, "", 15, LabUI.Muted);
+            hint = LabUI.Text(window.Body, "", Sheet ? UiTokens.Minimum : 15, LabUI.Muted);
             hint.alignment = TextAlignmentOptions.Right;
-            LabUI.Size(hint.gameObject, 20);
+            LabUI.Size(hint.gameObject, Sheet ? 24 : 20);
+            if (Sheet)
+            {
+                var sheetGrid = choiceRoot.GetComponent<GridLayoutGroup>();
+                sheetGrid.cellSize = new Vector2((Width - 176 - 32 - 24) / 3f, 64);
+            }
             acceptInputAfter = Time.unscaledTime + 0.25f;
         }
 
@@ -669,6 +707,11 @@ namespace ChemistryGame
                 var button = i == options.Length - 1 && options.Length > 1
                     ? LabUI.Secondary(choiceRoot, label, () => Choose(choice))
                     : LabUI.Button(choiceRoot, label, () => Choose(choice));
+                if (Sheet)
+                {
+                    var text = button.GetComponentInChildren<TMP_Text>();
+                    text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = UiTokens.Label;
+                }
                 choiceButtons.Add(button);
             }
             Resize(Mathf.CeilToInt(options.Length / 3f));
@@ -691,7 +734,8 @@ namespace ChemistryGame
 
         private void Resize(int rows)
         {
-            float gridHeight = rows > 0 ? rows * 44 + (rows - 1) * 10 : 0;
+            float cell = Sheet ? 64 : 44;
+            float gridHeight = rows > 0 ? rows * cell + (rows - 1) * 10 : 0;
             LabUI.Size(choiceRoot.gameObject, gridHeight);
             window.Card.sizeDelta = new Vector2(Width, BaseHeight + (rows > 0 ? gridHeight + 14 - 20 : 0));
             if (hint != null) hint.gameObject.SetActive(rows == 0);

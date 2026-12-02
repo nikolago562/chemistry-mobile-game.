@@ -33,6 +33,8 @@ namespace ChemistryGame
         {
             game = lab;
             room = lab.classroom;
+            // Cut from the redesign's main path (03 §6); the steam wheel returns as a chapter 5 exhibit.
+            if (Opening.Enabled) { enabled = false; return; }
             BuildProps();
             DefineMissions();
             Missions.Refresh();

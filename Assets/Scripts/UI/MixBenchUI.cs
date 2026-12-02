@@ -18,7 +18,34 @@ namespace ChemistryGame
         public const int Pay = 5, PayGuess = 3, DiscoveryXP = 5;
         /// <summary>The opening mix. Until it is found the bench only takes these two jars.</summary>
         public static readonly string[] FirstPair = { "vinegar", "soda" };
-        public static bool Teaching => !LabProgress.Owns(Mixing.Key(FirstPair[0], FirstPair[1]));
+        public static bool Teaching => !Opening.Enabled && !LabProgress.Owns(Mixing.Key(FirstPair[0], FirstPair[1]));
+        /// <summary>When set (the opening's hero demo), the tray holds only these jars.</summary>
+        public static string[] Allowed;
+        public static bool LastGuessRight { get; private set; }
+        /// <summary>Orders are an optional coin source from the first rank on (03 §6).</summary>
+        private static bool OrdersOpen => !Opening.Enabled || LabProgress.ReputationLevel >= 1;
+        public void Close() { if (window != null) window.Close(); }
+
+        /// <summary>
+        /// Redesign income (03 §7.1): a first discovery 10 (+2 for a right guess), the opening foam 25, a first
+        /// "nothing happens" 2, any repeat 1. <paramref name="note"/> says "you already know this", never an error.
+        /// </summary>
+        public static int OpeningPay(MixResult result, bool fresh, bool right, string a, string b, out string note)
+        {
+            note = "";
+            var data = GameSaveManager.Instance.Data;
+            if (result == null)
+            {
+                string key = Mixing.Key(a, b);
+                if (!data.nothingTried.Contains(key)) { data.nothingTried.Add(key); return 2; }
+                note = " ეს უკვე იცი.";
+                return 1;
+            }
+            if (!fresh) { note = " ეს უკვე იცი."; return 1; }
+            if (result.ID == Opening.Foam && Opening.Beat <= Opening.Beats.Demo) return 25;
+            if (result.Sign == MixSign.Nothing) return 2;
+            return 10 + (right ? 2 : 0);
+        }
 
         private LabWindow window;
         private Transform shelf, guesses, ordersRow;
@@ -98,6 +125,7 @@ namespace ChemistryGame
             if (window == null || Mixing.Get(id) == null || !Mixing.Known(Mixing.Get(id))) return;
             if (picked.Remove(id)) { Refresh(); Preview(); return; }
             if (Teaching && !FirstPair.Contains(id)) { Say("ჯერ ძმარი და სოდა!", "პირველ ცდას მასწავლებელი გვთავაზობს — დანარჩენს მერე სცდი."); return; }
+            if (Allowed != null && !Allowed.Contains(id)) return;
             if (Mixing.Stock(id) == 0 && !Buy(id)) return;
             if (picked.Count == 2) picked.RemoveAt(1);
             picked.Add(id);
@@ -158,8 +186,16 @@ namespace ChemistryGame
             bool newJar = made != null && made.Product && !Mixing.Known(made); // before the result is collected
             bool right = guess == sign, fresh = result != null && LabProgress.Collect(result.ID);
             LabProgress.CountStat("mix");
+            LastGuessRight = right;
             int paid = 0;
-            if (fresh)
+            string known = "";
+            if (Opening.Enabled)
+            {
+                paid = OpeningPay(result, fresh, right, a.ID, b.ID, out known);
+                GameSaveManager.Instance.Data.chemCoins += paid;
+                LabGame.Instance?.HUD?.Coins(paid);
+            }
+            else if (fresh)
             {
                 paid = Pay + (right ? PayGuess : 0);
                 GameSaveManager.Instance.Data.chemCoins += paid;
@@ -168,7 +204,7 @@ namespace ChemistryGame
             }
             // What the mix made goes on the shelf as a jar you can mix again.
             if (made != null) LabProgress.Give(made.ID, 1);
-            var order = Orders.Deliver(sign);
+            var order = OrdersOpen ? Orders.Deliver(sign) : null;
             GameSaveManager.Instance.Commit();
             Missions.Refresh(); // a mix can finish a story step (the first mission is a mix)
 
@@ -176,7 +212,7 @@ namespace ChemistryGame
             string head = Mixing.SignName(sign) + "!" + (right ? "  სწორად გამოიცანი!" : "");
             string why = (right ? "" : "შენ ფიქრობდი: „" + Mixing.SignName(guess) + "“, სინამდვილეში — „" + Mixing.SignName(sign) + "“. ")
                 + (result != null ? result.Why : Mixing.NoReaction(a, b))
-                + (result != null && !fresh ? " (ეს წყვილი უკვე გამოცდილი გაქვს.)" : "")
+                + (Opening.Enabled ? known + (paid > 0 ? "  +" + paid + " ქიმქოინი" : "") : result != null && !fresh ? " (ეს წყვილი უკვე გამოცდილი გაქვს.)" : "")
                 + (made != null ? "  თაროზე: +1 " + made.Name + (newJar ? " — ახალი ქილა!" : "") : "")
                 + (fresh && Mixing.UnlockedAt(Mixing.Discovered).Length > 0 ? "  ახალი ქილები თაროზე: " + string.Join(", ", Mixing.UnlockedAt(Mixing.Discovered).Select(r => r.Name)) + "!" : "")
                 + (order != null ? "  " + order.Name + ": შეკვეთა შესრულდა! +" + Orders.Pay + " ქიმქოინი" : "");
@@ -204,11 +240,11 @@ namespace ChemistryGame
         private void Refresh()
         {
             Ui.Clear(shelf);
-            foreach (var r in Mixing.Reagents) if (Mixing.Known(r)) Jar(r);
+            foreach (var r in Mixing.Reagents) if (Mixing.Known(r) && (Allowed == null || Allowed.Contains(r.ID))) Jar(r);
             Ui.Clear(guesses);
             for (int i = 0; i < Mixing.SignNames.Length; i++) GuessTile((MixSign)i);
             Ui.Clear(ordersRow);
-            foreach (var o in Orders.Today)
+            if (OrdersOpen) foreach (var o in Orders.Today)
             {
                 bool done = Orders.Done(o);
                 var card = LabUI.Panel(ordersRow, o.Name, done ? new Color32(176, 222, 190, 255) : LabUI.Paper);
@@ -321,7 +357,7 @@ namespace ChemistryGame
             Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 30), new Vector2(460, 210));
             var swatch = LabUI.Panel(card.transform, "ფერი", result.Color);
             Place(swatch.rectTransform, new Vector2(0, 0.5f), new Vector2(70, 0), new Vector2(92, 92));
-            var text = LabUI.Text(card.transform, "<size=30><b>ახალი აღმოჩენა!</b></size>\n<b>" + result.Title + "</b>\n" + Mixing.SignName(result.Sign) + "\n<size=17>" + (jar != null ? "<b>ახალი ქილა თაროზე: " + jar.Name + "!</b>" : "+" + paid + " ქიმქოინი  •  +" + DiscoveryXP + " XP") + "</size>", 21, LabUI.Ink);
+            var text = LabUI.Text(card.transform, "<size=30><b>ახალი აღმოჩენა!</b></size>\n<b>" + result.Title + "</b>\n" + Mixing.SignName(result.Sign) + "\n<size=17>" + (jar != null ? "<b>ახალი ქილა თაროზე: " + jar.Name + "!</b>" : "+" + paid + " ქიმქოინი" + (Opening.Enabled ? "" : "  •  +" + DiscoveryXP + " XP")) + "</size>", 21, LabUI.Ink);
             text.enableAutoSizing = true; text.fontSizeMin = 12; text.fontSizeMax = 21;
             LabUI.Fill(text.rectTransform, 14); text.rectTransform.offsetMin = new Vector2(132, 14);
             yield return Juice.Popup(window.Card, card.rectTransform);

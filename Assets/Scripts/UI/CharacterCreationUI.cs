@@ -28,13 +28,30 @@ namespace ChemistryGame
         {
             if (GameSaveManager.Instance.Data.profileCompleted) { onReady?.Invoke(); return; }
             if (window != null) return;
+            Build(onReady, false);
+        }
+
+        /// <summary>The redesign's lab ID card (02 beat 4): the same editor, at minute 4, with a dice name and the "I know chemistry" toggle.</summary>
+        public void OpenIdCard(Action printed)
+        {
+            if (window != null) return;
+            Build(printed, true);
+        }
+
+        private bool idCard;
+        public bool KnowsChemistry { get; set; }
+
+        private void Build(Action onReady, bool asCard)
+        {
+            idCard = asCard;
             ready = onReady;
             var data = GameSaveManager.Instance.Data;
             Skin = Mathf.Clamp(data.skinTone, 0, 3);
             Hair = Mathf.Clamp(data.hairColor, 0, 3);
             Shirt = Mathf.Clamp(data.shirtColor, 0, 3);
-            window = LabUI.Window("აკადემიაში რეგისტრაცია", 1020, 650, false);
-            var intro = LabUI.Text(window.Body, "კეთილი იყოს შენი მობრძანება ქიმიის აკადემიაში! შეავსე მოსწავლის ბარათი.", 20, LabUI.Muted);
+            KnowsChemistry = data.knowsChemistry;
+            window = LabUI.Window(asCard ? "ლაბორატორიის ბარათი" : "აკადემიაში რეგისტრაცია", 1020, 650, false);
+            var intro = LabUI.Text(window.Body, asCard ? "შენი ლაბორატორიის ბარათი: სახელი და გარეგნობა." : "კეთილი იყოს შენი მობრძანება ქიმიის აკადემიაში! შეავსე მოსწავლის ბარათი.", 20, LabUI.Muted);
             LabUI.Size(intro.gameObject, 30);
             var split = LabUI.Row(window.Body, "პერსონაჟის შექმნა", 26);
             LabUI.FlexibleHeight(split.gameObject);
@@ -66,14 +83,22 @@ namespace ChemistryGame
             previewName.richText = false; previewName.fontStyle = FontStyles.Bold;
             previewName.alignment = TextAlignmentOptions.Center;
             LabUI.Size(previewName.gameObject, 34);
-            var note = LabUI.Text(card.transform, "კლასი: დამწყები ქიმიკოსი  •  № " + (1000 + UnityEngine.Random.Range(1, 9000)) + "\nხალათს პირველ დღეს კარადაში მიიღებ", 14, LabUI.Muted);
+            var note = LabUI.Text(card.transform, idCard ? LabProgress.RankTitles[0] + "\nპირველი აღმოჩენა: სპილოს კბილის პასტა"
+                : "კლასი: დამწყები ქიმიკოსი  •  № " + (1000 + UnityEngine.Random.Range(1, 9000)) + "\nხალათს პირველ დღეს კარადაში მიიღებ", idCard ? 18 : 14, LabUI.Muted);
             note.alignment = TextAlignmentOptions.Center;
             LabUI.Size(note.gameObject, 40);
 
             var settings = LabUI.Column(split.transform, "შენი არჩევანი", 10);
             LabUI.Size(settings.gameObject, 350, -1, 1);
-            LabUI.Size(LabUI.Text(settings.transform, "რა გქვია?", 23).gameObject, 30);
-            NameInput = LabUI.Input(settings.transform, "შენი სახელი…");
+            LabUI.Size(LabUI.Text(settings.transform, idCard ? "სახელი" : "რა გქვია?", 23).gameObject, 30);
+            var nameParent = idCard ? LabUI.Row(settings.transform, "სახელი", 8).transform : settings.transform;
+            NameInput = LabUI.Input(nameParent, "შენი სახელი…");
+            if (idCard)
+            {
+                // The dice: a random Georgian first name, for players who don't want to type.
+                var dice = LabUI.Secondary(nameParent, "?", RollName, 60);
+                LabUI.Size(dice.gameObject, 60, 64, 0);
+            }
             NameInput.characterLimit = 18;
             NameInput.textComponent.richText = false;
             NameInput.onValidateInput = (text, index, c) => char.IsLetterOrDigit(c) || char.IsWhiteSpace(c) || c == '-' || c == '\'' ? c : '\0';
@@ -86,15 +111,26 @@ namespace ChemistryGame
                     error.color = LabUI.Muted;
                 }
             });
-            Choices(settings.transform, "კანის ტონი", PlayerAppearance.Skin, () => Skin, value => Skin = value);
+            Choices(settings.transform, idCard ? "კანი" : "კანის ტონი", PlayerAppearance.Skin, () => Skin, value => Skin = value);
             Choices(settings.transform, "თმის ფერი", PlayerAppearance.Hair, () => Hair, value => Hair = value);
-            Choices(settings.transform, "მაისურის ფერი", PlayerAppearance.Shirt, () => Shirt, value => Shirt = value);
+            Choices(settings.transform, idCard ? "ხალათის ფერი" : "მაისურის ფერი", PlayerAppearance.Shirt, () => Shirt, value => Shirt = value);
             error = LabUI.Text(window.Body, "სახელი და გარეგნობა შენს პროგრესთან ერთად შეინახება.", 16, LabUI.Muted);
             LabUI.Size(error.gameObject, 30);
             var footer = LabUI.Row(window.Body, "დაწყება");
-            var tip = LabUI.Text(footer.transform, "შენი არჩევანი • შენი თავგადასავალი", 17, LabUI.Muted);
-            LabUI.Size(tip.gameObject, 48, -1, 1);
-            LabUI.Size(LabUI.Button(footer.transform, "ლაბორატორიაში შესვლა", () => Confirm(), 50).gameObject, 50, 300, 0);
+            if (idCard)
+            {
+                // Turns off beginner hints only; the lab, the goal, the shop and Ana are the game, never skipped (02 §8).
+                Button toggle = null;
+                toggle = LabUI.Secondary(footer.transform, "", () => { KnowsChemistry = !KnowsChemistry; toggle.GetComponentInChildren<TMP_Text>().text = ToggleText; }, 56);
+                toggle.GetComponentInChildren<TMP_Text>().text = ToggleText;
+                LabUI.Size(toggle.gameObject, 56, -1, 1);
+            }
+            else
+            {
+                var tip = LabUI.Text(footer.transform, "შენი არჩევანი • შენი თავგადასავალი", 17, LabUI.Muted);
+                LabUI.Size(tip.gameObject, 48, -1, 1);
+            }
+            LabUI.Size(LabUI.Button(footer.transform, idCard ? "ბარათის დაბეჭდვა" : "ლაბორატორიაში შესვლა", () => Confirm(), 56).gameObject, 56, 300, 0);
             NameInput.onSubmit.AddListener(_ => Confirm());
             RefreshPreview();
         }
@@ -138,10 +174,19 @@ namespace ChemistryGame
             portrait.sprite = previewFrames[direction];
             foreach (var refresh in refreshChoices) refresh();
         }
+        private string ToggleText => (KnowsChemistry ? "✓ " : "") + "ქიმია უკვე ვიცი";
+        public void RollName()
+        {
+            NameInput.text = Georgian.DiceNames[UnityEngine.Random.Range(0, Georgian.DiceNames.Length)];
+            Juice.Bounce(NameInput.transform);
+        }
+
         public bool Confirm()
         {
             if (window == null) return false;
             string name = string.Join(" ", NameInput.text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+            // The card never refuses to print: an empty name takes the dice's pick.
+            if (name.Length == 0 && idCard) { RollName(); name = NameInput.text; }
             if (name.Length == 0)
             {
                 error.text = "ჯერ შენი სახელი ჩაწერე.";
@@ -153,6 +198,7 @@ namespace ChemistryGame
             save.Data.playerName = name;
             save.Data.skinTone = Skin; save.Data.hairColor = Hair; save.Data.shirtColor = Shirt;
             save.Data.profileCompleted = true;
+            if (idCard) save.Data.knowsChemistry = KnowsChemistry;
             save.Commit();
             window.CanClose = true;
             window.Close();

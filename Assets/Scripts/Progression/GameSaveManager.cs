@@ -11,7 +11,7 @@ namespace ChemistryGame
     public sealed class GameSaveData
     {
         /// <summary>Bump with a step in GameSaveManager.Migrate. Saves always serialize this field, so the default only applies to new saves.</summary>
-        public const int Current = 3;
+        public const int Current = 4;
         public int version = Current;
         public bool profileCompleted;
         public string playerName = "";
@@ -90,6 +90,28 @@ namespace ChemistryGame
         /// <summary>Mission progress: finished missions and the world flags their steps check.</summary>
         public List<string> missionsDone = new List<string>();
         public List<string> missionFlags = new List<string>();
+
+        // ---- Redesign (v4): the opening, chapters and exhibitions ----
+        public int openingBeat;
+        public int chapter;
+        /// <summary>Pinned exhibits as "chapter:id", in pin order.</summary>
+        public List<string> exhibits = new List<string>();
+        public int rank;
+        public int labStage;
+        /// <summary>Fixed lab slots as "slot:item" (the opening has slot A beside the bench).</summary>
+        public List<string> slots = new List<string>();
+        /// <summary>Tools bought at the order board ("burner", "cabbage", "magnifier").</summary>
+        public List<string> tools = new List<string>();
+        /// <summary>ID-card stamps, at most 12.</summary>
+        public List<string> stamps = new List<string>();
+        /// <summary>Unlisted pairs already tried once (they pay a little the first time).</summary>
+        public List<string> nothingTried = new List<string>();
+        public int hairStyle;
+        public bool knowsChemistry;
+        public int textSize;
+        public bool reduceMotion, leftHanded;
+        /// <summary>Seconds played; the school calendar runs on this, not the wall clock.</summary>
+        public float playSeconds;
     }
 
     [Serializable] public sealed class KeyValue { public string key = ""; public int value; }
@@ -155,15 +177,19 @@ namespace ChemistryGame
         private DateTime lastCheckedDate;
 
         /// <summary>
-        /// Playtest mode (Editor only): every Play starts like a brand-new player (character creation, coat,
-        /// teacher) but with PlaytestCoins (10,000), and the F1–F9 playtest keys work. Player builds always keep the save.
+        /// Dev playtest mode (Editor only, off by default so Editor playtests are honest): every Play starts a
+        /// brand-new player with PlaytestCoins and the F1–F9 keys work. Toggle it in "Chemistry Lab/Dev playtest mode".
         /// </summary>
 #if UNITY_EDITOR
-        public static bool FreshStartEachLaunch = true;
+        public static bool? DevOverride;
+        public static bool DevPlaytest => DevOverride ?? UnityEditor.EditorPrefs.GetBool(DevPlaytestKey, false);
 #else
-        public static bool FreshStartEachLaunch = false;
+        public static bool DevPlaytest => false;
 #endif
+        public const string DevPlaytestKey = "ChemLab.DevPlaytest";
+        public static bool FreshStartEachLaunch => DevPlaytest;
         public const int PlaytestCoins = 10000;
+        private static int StartCoins => DevPlaytest ? PlaytestCoins : 0;
 
         private void Awake()
         {
@@ -184,7 +210,7 @@ namespace ChemistryGame
         /// </summary>
         public void StartOver()
         {
-            Data = new GameSaveData { chemCoins = PlaytestCoins };
+            Data = new GameSaveData { chemCoins = StartCoins };
             Combo = 0;
             Commit();
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
@@ -192,7 +218,18 @@ namespace ChemistryGame
 
         public void Load(bool fresh = false)
         {
-            Data = fresh ? new GameSaveData { chemCoins = PlaytestCoins } : Read(SavePath) ?? Read(SavePath + ".bak") ?? new GameSaveData();
+            Data = fresh ? new GameSaveData { chemCoins = StartCoins } : Read(SavePath) ?? Read(SavePath + ".bak") ?? new GameSaveData();
+            // v4 is a fresh start (no migration): an older save is kept aside once and never shown as an error.
+            if (!fresh && Data.version < GameSaveData.Current)
+            {
+                try
+                {
+                    string backup = Path.Combine(StorageDirectory, "save_v3_backup.json");
+                    if (File.Exists(SavePath) && !File.Exists(backup)) File.Copy(SavePath, backup);
+                }
+                catch (Exception error) { Debug.LogWarning("Old save backup failed: " + error.Message); }
+                Data = new GameSaveData();
+            }
             Data.unlockedElements ??= new List<string>();
             Data.unlockedCosmeticIDs ??= new List<string>();
             Data.claimedDailyQuests ??= new List<string>();
@@ -214,7 +251,13 @@ namespace ChemistryGame
             Data.missionsDone ??= new List<string>();
             Data.missionFlags ??= new List<string>();
             Data.answeredQuestions ??= new List<string>();
-            if (!fresh) Migrate();
+            Data.exhibits ??= new List<string>();
+            Data.slots ??= new List<string>();
+            Data.tools ??= new List<string>();
+            Data.stamps ??= new List<string>();
+            Data.nothingTried ??= new List<string>();
+            Data.playSeconds = Mathf.Max(0, Data.playSeconds);
+            Opening.Prepare(Data);
             foreach (var project in Data.projects) project.notes ??= new List<string>();
             // Older saves only knew a single one-time expansion.
             if (Data.labExpanded && Data.labExpansionLevel < 1) Data.labExpansionLevel = 1;
@@ -226,27 +269,6 @@ namespace ChemistryGame
             Data.totalQuizzesSolved = Mathf.Max(0, Data.totalQuizzesSolved);
             Data.currentDailyStreak = Mathf.Max(0, Data.currentDailyStreak);
             if (Array.IndexOf(XpGoals, Data.xpGoal) < 0) Data.xpGoal = 20;
-        }
-
-        /// <summary>Upgrades an older save in place, after copying the file to chem-lab.json.v{old} once.</summary>
-        private void Migrate()
-        {
-            if (Data.version >= GameSaveData.Current) return;
-            try
-            {
-                string backup = SavePath + ".v" + Data.version;
-                if (File.Exists(SavePath) && !File.Exists(backup)) File.Copy(SavePath, backup);
-            }
-            catch (Exception error) { Debug.LogWarning("Save backup before migration failed: " + error.Message); }
-            if (Data.version < 2)
-            {
-                // Reaction category 2 was labelled "Stoichiometry" but holds displacement reactions.
-                foreach (var entry in Data.mastery)
-                    if (entry.key == "category:Stoichiometry") entry.key = "category:Displacement";
-            }
-            if (Data.version < 3)
-                foreach (var project in Data.projects) ResearchProjects.UpgradeLayout(project);
-            Data.version = GameSaveData.Current;
         }
 
         private static GameSaveData Read(string path)
@@ -267,6 +289,7 @@ namespace ChemistryGame
 
         private void Update()
         {
+            Data.playSeconds += Time.unscaledDeltaTime;
             // Compare dates, not strings: formatting the day every frame made garbage.
             var today = Today;
             if (today == lastCheckedDate) return;
@@ -276,7 +299,7 @@ namespace ChemistryGame
             Commit();
         }
 
-        /// <summary>The game's day: local time, the same clock as SchoolCalendar (and its test override).</summary>
+        /// <summary>The game's day: the same clock as SchoolCalendar (play time in the redesign, and its test override).</summary>
         public static DateTime Today => SchoolCalendar.Now.Date;
         public static string Iso(DateTime day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         private static bool Parse(string text, out DateTime day) =>

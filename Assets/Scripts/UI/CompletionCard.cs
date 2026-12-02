@@ -1,0 +1,96 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ChemistryGame
+{
+    /// <summary>
+    /// The one card overlay (05 §5.5–5.6): what you did, what it unlocked, and at most two choices. It replaces the
+    /// "Mission done" + "New mission" toast pair. The world stays visible behind a 40% dim, never 80%.
+    /// </summary>
+    public static class CompletionCard
+    {
+        private static LabWindow open;
+        public static bool IsOpen => open != null;
+        /// <summary>The card's main line, for checks.</summary>
+        public static string Title { get; private set; } = "";
+
+        public static LabWindow Show(string title, string body, string primary, Action onPrimary, string secondary = null, Action onSecondary = null,
+            string display = null, string reward = null, Color? accent = null)
+        {
+            if (open != null) open.Close();
+            bool chosen = false;
+            var window = LabUI.Window(title, 720, 200);
+            window.GetComponent<Image>().color = new Color(UiTokens.Night.r, UiTokens.Night.g, UiTokens.Night.b, 0.4f);
+            window.Card.Find("სათაური").gameObject.SetActive(false);
+            var stack = window.Card.GetComponent<VerticalLayoutGroup>();
+            stack.padding = new RectOffset(36, 36, 30, 30);
+            window.Card.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            Title = display ?? title;
+            Add(window.Body, title, UiTokens.Title, accent ?? UiTokens.Ink, true);
+            if (display != null) Add(window.Body, display, UiTokens.Display, UiTokens.Ink, true);
+            if (!string.IsNullOrEmpty(body)) Add(window.Body, body, UiTokens.Body, UiTokens.Ink, false);
+            if (reward != null) Add(window.Body, reward, UiTokens.Title, new Color32(176, 122, 30, 255), true);
+            var row = LabUI.Row(window.Body, "არჩევანი", 16);
+            row.childAlignment = TextAnchor.MiddleCenter;
+            LabUI.Size(row.gameObject, 96);
+            void Pick(Action act) { if (chosen) return; chosen = true; window.Close(); act?.Invoke(); }
+            var main = LabUI.Button(row.transform, primary, () => Pick(onPrimary), 88);
+            main.GetComponent<Image>().color = UiTokens.Accent;
+            Label(main, UiTokens.Ink);
+            LabUI.Size(main.gameObject, 88, 280, 0);
+            if (secondary != null)
+            {
+                var other = LabUI.Secondary(row.transform, secondary, () => Pick(onSecondary), 72);
+                other.GetComponent<Image>().color = UiTokens.Paper;
+                Label(other, UiTokens.Ink);
+                LabUI.Size(other.gameObject, 72, 260, 0);
+            }
+            // Android back / Escape counts as the quiet choice.
+            window.Closed += () => { if (open == window) open = null; if (!chosen) { chosen = true; (onSecondary ?? onPrimary)?.Invoke(); } };
+            open = window;
+            AudioManager.Instance?.Milestone();
+            return window;
+        }
+
+        /// <summary>The discovery card: the name big, the formula and one line, the coins it paid.</summary>
+        public static LabWindow Discovery(string name, string formula, string line, int coins, Action done) =>
+            Show("აღმოჩენა!", formula + "\n" + line, "მშვენიერია!", done, null, null, name, coins > 0 ? "+" + coins + " ქიმქოინი" : null, new Color32(176, 122, 30, 255));
+
+        /// <summary>The exhibition's ideas: up to 3 options, each with "show me".</summary>
+        public static LabWindow Ideas(string title, Exhibit[] ideas, Action<Exhibit> show, Action done)
+        {
+            var window = Show(title, ideas.Length == 0 ? "ყველაფერი გაკეთებულია — თავისუფლად იკვლიე!" : "", "კარგი", done);
+            var body = window.Body;
+            foreach (var idea in ideas)
+            {
+                var card = LabUI.Card(body, idea.ID, UiTokens.Paper, 14);
+                var row = LabUI.Row(card.transform, "იდეა", 14);
+                var text = LabUI.Text(row.transform, "<b>" + idea.Title + "</b>\n" + idea.Step(), UiTokens.Label, UiTokens.Ink);
+                LabUI.Size(text.gameObject, 64, -1, 1);
+                var pick = idea;
+                var button = LabUI.Secondary(row.transform, "მაჩვენე", () => { window.Close(); show(pick); }, 72);
+                button.GetComponent<Image>().color = UiTokens.Sage;
+                Label(button, UiTokens.Ink);
+                LabUI.Size(button.gameObject, 72, 180, 0);
+                card.transform.SetSiblingIndex(body.childCount - 2);
+            }
+            return window;
+        }
+
+        private static void Add(Transform parent, string text, float size, Color color, bool bold)
+        {
+            var label = LabUI.Text(parent, text, size, color);
+            label.alignment = TextAlignmentOptions.Center;
+            if (bold) label.fontStyle = FontStyles.Bold;
+        }
+
+        private static void Label(Button button, Color color)
+        {
+            var text = button.GetComponentInChildren<TMP_Text>();
+            text.color = color;
+            text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = UiTokens.Label;
+        }
+    }
+}

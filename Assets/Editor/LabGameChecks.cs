@@ -22,6 +22,9 @@ public static class LabGameChecks
 
     public static void Run()
     {
+        // This suite guards the pre-redesign flow; LabOpeningChecks walks the new opening.
+        Opening.Enabled = false;
+        GameSaveManager.DevOverride = true;
         previousOptions = EditorSettings.enterPlayModeOptions;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
         GameSaveManager.TestDirectory = Path.GetFullPath("Logs/lab-qa-profile");
@@ -198,15 +201,13 @@ public static class LabGameChecks
         File.WriteAllText(save.SavePath, "{broken");
         save.Load();
         Ensure(save.Data.unlockedCosmeticIDs.Contains("weekly_crown"), "Backup recovery");
-        var old = new GameSaveData { version = 1, chemCoins = 77 };
-        old.mastery.Add(new KeyValue { key = "category:Stoichiometry", value = 4 });
+        var old = new GameSaveData { version = 3, chemCoins = 77 };
         File.WriteAllText(save.SavePath, JsonUtility.ToJson(old));
-        File.Delete(save.SavePath + ".v1");
+        string backup = Path.Combine(GameSaveManager.TestDirectory, "save_v3_backup.json");
+        if (File.Exists(backup)) File.Delete(backup);
         save.Load();
-        Ensure(save.Data.version == GameSaveData.Current && save.Data.chemCoins == 77
-            && save.Data.mastery.Exists(m => m.key == "category:Displacement" && m.value == 4)
-            && !save.Data.mastery.Exists(m => m.key == "category:Stoichiometry")
-            && File.Exists(save.SavePath + ".v1"), "Save v1 migration");
+        Ensure(save.Data.version == GameSaveData.Current && save.Data.chemCoins == 0 && File.Exists(backup)
+            && File.ReadAllText(backup).Contains("\"chemCoins\":77"), "A v3 save starts fresh and is kept as save_v3_backup.json");
         Ensure(ChemistryQuestionSO.CategoryNames.Length == Enum.GetValues(typeof(ReactionCategory)).Length, "Category labels match enum");
         Debug.Log("ECONOMY_CHECKS_PASSED");
     }
@@ -1243,13 +1244,6 @@ public static class LabGameChecks
         Ensure(ResearchProjects.Submit(state) != null && save.Data.chemCoins > coins && save.Data.reputation > reputation && state.completed, "Project submission rewards coins and reputation");
         Ensure(LabProgress.Owns("photo:crystals") && save.Data.ownedLabItems.Contains("crystal_lamp") && LabProgress.Owns("badge:first_project"), "Project unlocks photo, decoration and badge");
         Ensure(save.Data.ownedLabItems.Contains(ResearchProjects.TrophyShelf), "The first finished project brings the trophy shelf");
-        // Saves from before v3 had no Predict/Vary stages: crystals was Gather, Gather, Equip, Run, Wait, Observe, Submit.
-        foreach (var (old, kind) in new[] { (2, StageKind.Equipment), (3, StageKind.Predict), (4, StageKind.Vary), (5, StageKind.Observe), (6, StageKind.Submit) })
-        {
-            var halfway = new ProjectProgress { id = "crystals", stage = old };
-            ResearchProjects.UpgradeLayout(halfway);
-            Ensure(ResearchProjects.Stage(halfway).Kind == kind, "An old save at stage " + old + " continues at " + kind + " (" + ResearchProjects.Stage(halfway).Kind + ")");
-        }
         foreach (var project in ResearchProjects.All)
             Ensure(project.Stages.Count(st => st.Kind == StageKind.Predict) == 1 && project.Stages.Count(st => st.Kind == StageKind.Vary) == 1
                 && project.Stages.All(st => st.Kind != StageKind.Vary || st.Results.Length == st.Options.Length)
@@ -1616,6 +1610,8 @@ public static class LabGameChecks
         Application.logMessageReceived -= Observe;
         EditorApplication.update -= Tick;
         EditorSettings.enterPlayModeOptions = previousOptions;
+        Opening.Enabled = true;
+        GameSaveManager.DevOverride = null;
         // An open Editor (run through the Pipeline) only leaves Play mode; batchmode exits with the code.
         if (Application.isBatchMode) EditorApplication.Exit(code);
         else EditorApplication.isPlaying = false;

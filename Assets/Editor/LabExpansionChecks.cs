@@ -25,6 +25,7 @@ public static class LabExpansionChecks
     public static void Run()
     {
         if(EditorApplication.isPlaying)throw new Exception("Stop Play mode before isolated checks.");
+        Opening.Enabled=false;
         errors.Clear();oldOptions=EditorSettings.enterPlayModeOptions;oldDirectory=GameSaveManager.TestDirectory;
         EditorSettings.enterPlayModeOptions=EnterPlayModeOptions.DisableDomainReload;
         GameSaveManager.TestDirectory=Path.GetFullPath("Logs/expansion-qa-profile");Directory.CreateDirectory(GameSaveManager.TestDirectory);
@@ -39,7 +40,7 @@ public static class LabExpansionChecks
     private static void Restore(PlayModeStateChange change)
     {
         if(change!=PlayModeStateChange.EnteredEditMode)return;
-        GameSaveManager.TestDirectory=oldDirectory;EditorSettings.enterPlayModeOptions=oldOptions;EditorApplication.playModeStateChanged-=Restore;
+        GameSaveManager.TestDirectory=oldDirectory;EditorSettings.enterPlayModeOptions=oldOptions;EditorApplication.playModeStateChanged-=Restore;Opening.Enabled=true;
     }
     private static void Observe(string text,string stack,LogType type){if((type==LogType.Exception||type==LogType.Error)&&!stack.Contains("UnityEditor.Search")&&!text.Contains("FMOD"))errors.Add(text);}
     private static void Schedule(Action action,double wait){next=action;due=EditorApplication.timeSinceStartup+wait;}
