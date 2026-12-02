@@ -45,6 +45,7 @@ namespace ChemistryGame
         public TeacherGuide Guide { get; private set; }
         public CurriculumUI Lessons { get; private set; }
         public ActOne ActOne { get; private set; }
+        public ActTwo ActTwo { get; private set; }
         public readonly System.Collections.Generic.List<SchoolNPC> Classmates = new System.Collections.Generic.List<SchoolNPC>();
 
         private void Awake()
@@ -113,6 +114,8 @@ namespace ChemistryGame
             Mishaps.Initialize(this);
             ActOne = gameObject.AddComponent<ActOne>();
             ActOne.Initialize(this);
+            ActTwo = gameObject.AddComponent<ActTwo>();
+            ActTwo.Initialize(this);
             foreach (var classmate in ChemistryGame.Classmates.All) Classmates.Add(SchoolNPC.Spawn(this, classmate));
             WelcomeBack();
 

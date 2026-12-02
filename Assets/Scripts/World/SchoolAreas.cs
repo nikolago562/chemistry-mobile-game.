@@ -99,6 +99,7 @@ namespace ChemistryGame
         private float travelAfter;
         private readonly Dictionary<string, Transform> roots = new Dictionary<string, Transform>();
 
+        public Transform Room(string id) => roots[id];
         public static AreaDef Def(string id) => Defs.FirstOrDefault(d => d.ID == id);
         public static string NameOf(string id) => id == "classroom" ? "ქიმიის კლასი" : id == "personal" ? "პირადი ლაბორატორია" : Def(id)?.Name ?? id;
         public static bool Unlocked(string id) => (Def(id)?.Reputation ?? 0) <= LabProgress.ReputationLevel;

@@ -1447,6 +1447,48 @@ public static class LabGameChecks
             save.Data.reputation > 0 && save.Data.mastery.Count > 0 && save.Data.weatherDay != "" && save.Data.timeOfDay != "", "Life-sim progress saves and reloads");
         SchoolCalendar.Override = null;
         Debug.Log("LIFE_SIM_CHECKS_PASSED");
+        Schedule(ActTwoChecks, 0.2);
+    }
+    // Act 2: answers a question window by pressing the button with this label.
+    private static void Answer(string label) =>
+        LabUI.Root.GetComponentsInChildren<Button>().Last(b => b.GetComponentInChildren<TMP_Text>()?.text == label).onClick.Invoke();
+    private static void ActTwoChecks()
+    {
+        var data = GameSaveManager.Instance.Data;
+        foreach (var id in new[] { "first_mix", "safety", "states", "steam", "my_lab", "school_life" }) if (!data.missionsDone.Contains(id)) data.missionsDone.Add(id);
+        foreach (var f in Kits.Atoms.Finds.Take(3)) LabProgress.Collect(Kits.Atoms.Key(f));
+        Missions.Refresh();
+        Ensure(Missions.IsDone("first_atoms") && Missions.Current == ActTwo.Boxes, "Three built elements finish the first-atoms mission and open the mystery boxes");
+        Ensure(game.Areas.Travel("storage"), "Storage travel for Act 2");
+        Ensure(Missions.IsTarget(SchoolAreas.Def("storage").Origin + ActTwo.BoxPoints[0]), "The mission points at the first mystery box");
+        SnapshotRoom("54-act2-storage", SchoolAreas.Def("storage").Origin + new Vector2(0, 0), 5, 1280, 720);
+        var open = typeof(ActTwo).GetMethod("OpenBox", Hidden);
+        open.Invoke(game.ActTwo, new object[] { 0 }); Answer("რკინა");
+        Ensure(!Missions.Flag("box_0"), "A wrong guess keeps the box unsolved");
+        for (int i = 0; i < ActTwo.Samples.Length; i++) { open.Invoke(game.ActTwo, new object[] { i }); Answer(ActTwo.Samples[i].answer); }
+        Ensure(Missions.IsDone("mystery_boxes") && Missions.Current == ActTwo.Flames, "Naming three samples finishes the mystery boxes");
+        typeof(ActTwo).GetMethod("TestSalt", Hidden).Invoke(game.ActTwo, null);
+        Schedule(ActTwoFlame, 1.6);
+    }
+    private static void ActTwoFlame()
+    {
+        SnapshotRoom("54b-act2-flame", SchoolAreas.Def("storage").Origin + ActTwo.BurnerPoint + new Vector2(0, 1), 3, 1280, 720);
+        Answer(ActTwo.Salts[0].answer);
+        Ensure(Missions.Flag("salt_0"), "The red flame is named strontium");
+        Missions.Set("salt_1"); Missions.Set("salt_2");
+        Ensure(Missions.IsDone("flame_colours") && Missions.Current == ActTwo.Gallery, "Three flame colours finish the flame mission");
+        foreach (var f in Kits.Atoms.Finds.Take(ActTwo.GalleryNeeds)) LabProgress.Collect(Kits.Atoms.Key(f));
+        Missions.Refresh();
+        int coins = GameSaveManager.Instance.Data.chemCoins;
+        Ensure(game.Areas.Travel("hallway"), "Hallway travel for the gallery");
+        typeof(ActTwo).GetMethod("FillGallery", Hidden).Invoke(game.ActTwo, null);
+        Ensure(Missions.IsDone("element_gallery") && GameSaveManager.Instance.Data.chemCoins == coins + 30 && LabProgress.Owns("mineral:fluorite"),
+            "The element gallery pays once and Mariam gives fluorite");
+        Schedule(ActTwoGallery, 0.3);
+    }
+    private static void ActTwoGallery()
+    {
+        SnapshotRoom("54c-act2-gallery", SchoolAreas.Def("hallway").Origin + ActTwo.GalleryPoint + new Vector2(0, 1), 3, 1280, 720);
         Schedule(FinalChecks, 0.2);
     }
     private static void FinalChecks()
