@@ -1,111 +1,593 @@
 # Handoff — Chemistry Lab (Unity 6000.6.9f1)
 
-Georgian-language cozy chemistry life-sim. Scene: `Assets/Scenes/MainLab.unity`. All player-facing text must be Georgian.
+This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mobile-first. It is free, offline, with no ads and no purchases.
+- **Scene:** `Assets/Scenes/MainLab.unity`.
+- **Language:** all player-facing text must be Georgian.
+
+> **Status (2026-12-02): a major redesign is planned and waiting for approval.**
+> - The full design is in `Docs/redesign/00–11`.
+> - **Do not change game code for the redesign until the owner approves the docs and Phase 2.**
+> - Part A of this file lists every change the redesign requires.
+> - Part B describes the game as it is built today. Items marked **→ replace** or **→ remove** are scheduled to change.
 
 ## Repo state
-- Branch `life-sim-expansion` (latest commit `f9d625e`, academy art pass; the 2026-11-24 mobile overhaul below is uncommitted). Nothing pushed.
-- Editor: `D:/unity/editors/6000.6.9f1/Editor/Unity.exe`.
+- **Branch:** `life-sim-expansion`. Latest commit `a8b0b97` (Act 2 missions). Nothing is pushed.
+- **Uncommitted:** `Docs/redesign/` (the 12 planning docs) and this file.
+- **Never commit these** (local changes only):
+  - `Assets/Art/Fonts/FiraGO/TMP/FiraGO-Regular.asset`
+  - `Packages/manifest.json`
+  - `Packages/packages-lock.json`
+  - `ProjectSettings/EditorSettings.asset`
+- Redesign work from Phase 2 on goes on a new branch, `redesign`.
+- **Editor path:** `D:/unity/editors/6000.6.9f1/Editor/Unity.exe`.
 
-## How to verify
+## How to verify (Editor must be closed)
 ```bash
 "/d/unity/editors/6000.6.9f1/Editor/Unity.exe" -batchmode -projectPath "D:/UnityGame/chemistry game" -executeMethod LabGameChecks.Run -logFile <log>
 ```
-Look for `CURRICULUM_CHECKS_PASSED`, `LIFE_SIM_CHECKS_PASSED` and `LAB_PLAYMODE_CHECKS_PASSED`; result also in `Logs/lab-checks-result.txt`; screenshots in `Logs/LabScreens/`.
-`LabExpansionChecks.Run` needs the scene already open (wrap it with `EditorSceneManager.OpenScene(...)` in a temporary editor script); it never exits, so expect a timeout after `LAB_EXPANSION_CHECKS_PASSED`.
+- **Pass markers:** look for `CURRICULUM_CHECKS_PASSED`, `LIFE_SIM_CHECKS_PASSED` and `LAB_PLAYMODE_CHECKS_PASSED`.
+- **Outputs:** the result is also written to `Logs/lab-checks-result.txt`; screenshots go to `Logs/LabScreens/`.
+- **Expansion suite:**
+  - Use `-executeMethod LabExpansionChecks.RunInMainLab`, not `.Run`. `.Run` fails with "Lab scene" and hangs.
+  - It never exits by itself, so wrap it in `timeout 580` and look for `LAB_EXPANSION_CHECKS_PASSED`.
+  - Kill any leftover Unity process afterwards.
 
-## Architecture (everything is built in code at play time from `LabGame.Awake`)
-- `LabGame.cs` — wiring, menus (keys: Tab, N, B, L, R research, C collection, J noticeboard), runtime cosmetics, welcome-back message.
-- `Progression/GameSaveManager.cs` — JSON save (`chem-lab.json`); new fields all default-safe so old saves load. `LabProgress.cs` — reputation, mastery, materials, collections, `SchoolCalendar` (time of day from local clock, saved daily weather, events). `ResearchProjects.cs` — 7 multi-stage projects + weekly science fair. `TeacherQuests.cs`, `TutorialManager.cs`.
-- `UI/TeacherDialogueUI.cs` — shared dialogue box (typewriter, voice blips, camera zoom, `Tour` page hooks, `PointAt` camera pans, `Snap` picture-in-picture). `UI/TeacherGuide.cs` — 6 tutorial lessons (welcome, coat, tour, lab, school, growth). `UI/ExperimentGamesUI.cs` — 6 activities + safe failures + `SafeMishaps`. `UI/LifeSimUI.cs` — research board, collection/progress/storage, noticeboard/fair. `UI/GameHUD.cs` — compact HUD, `HudFade`, `Highlight`.
-- `World/SchoolAreas.cs` — hallway, storage, reading, greenhouse, exhibition (rooms at world x 200–390). `World/Classmates.cs` — 7 NPCs (data + dialogue + `SchoolNPC`). `World/LabAtmosphere.cs` — lighting, windows, rain, clock, glows, `AmbientAudio`. `World/PersonalLab.cs` + `PersonalDecor.cs` — catalog (equipment + decorations), 3 expansions, swap-on-place. `World/DecorArt.cs` — procedural pixel sprites.
+---
 
-## Learning progression (beginner curriculum → advanced floor)
-- `Progression/Curriculum.cs` — all lesson data (8 chapters, 34 lessons + 8 chapter reviews), gates (`StationOpen`, `ActivityOpen`, `TierOpen`), rewards (`Finish`), mistakes. Current lesson/chapter, unlocked stations and tiers are derived from saved `lessons` records, so nothing else needs saving.
-- `UI/CurriculumUI.cs` — lesson player (teach in dialogue → demo → guided → free → 3-question test → reward), learning map [M], station practice hubs. Practice kinds: Sort, Atom, Molecule, Equation, Element, Ions, Pairs, Beaker, Drops, Scale.
-- **Core loop (since 2026-11-22): alchemist's lab, fun first.** Lessons are optional: no station or activity is locked behind them (only the advanced quiz floor and rankings still wait for the full curriculum). The teacher's desk opens the optional lesson path [M].
-- Classroom benches are themed stations (atom, element, reaction, molecule, solution, acid-base); new advanced desk at (37.5, -22). `ChemChallengeUI` is the advanced floor: tiers 1–4 (8 correct answers unlock the next; stats `tier:N`), timed bonus from tier 3, 10-question exam at tier 4; science fair opens at tier 4; rankings and teacher quests open after the curriculum.
-- Save fields: `lessons`, `lessonMistakes`, `notebookPages` (default empty; old saves start at lesson 1).
+# Part A — The redesign: changes that have to be made
 
-## Gameplay-first rules (interaction layer)
-- `World/Focus.cs` — every interactable (stations, `WorldInteractable`, personal-lab equipment, doors) gets a coloured floor outline by `Glow` kind (mint equipment, gold reward, violet teacher, coral urgent, blue door, green done). It wakes near the player, sparkles when focused, blinks from afar when it is the objective. Only one object is focused at a time (objective → closest → doors → optional); only the focused one shows its prompt and takes [E].
-- Menu drawer (since 2026-11-24): after the intro one ≡ button (`მენიუს ღილაკი`) sits top-right under the coins; it folds out `GameHUD.RailMenus` (lessons map, collection, research, shop) below it and folds back when one is picked. Other menus are world objects: periodic wall chart (classroom, x 57.4), notebook lectern and shop/room-plan stand (personal lab back corners), shelf, cabinet, boards. The keys still work as shortcuts.
-- Opening: welcome → coat closet (this finishes the intro, pays 10 coins and gives the starter kit `Mixing.StarterKit`) → mission "first_mix": vinegar + soda at the reaction table. Act 1 missions: first_mix → safety → states → steam (the old "matter" sorting mission is gone), then (since 2026-11-30) the first-week missions in `ActOne.DefineMissions`: "my_lab" (enter your lab → buy equipment at the plan stand → use it) and "school_life" (step into the hallway → talk to a classmate → start a research project). Their flags are set by `PersonalLab.Travel` (`lab_visited`), `PersonalEquipment` (`lab_bench_used`), `SchoolAreas` travel (`hall_visited`) and `Classmates.Talk` (`met_classmate`). Existing saves that finished Act 1 pick these up as their next objective.
-- Lessons (since 2026-11-23) are a Duolingo-style deck of short cards built in `CurriculumUI.Deal` from the lesson data: sort lessons mix Pick (one item → tap its group), TrueFalse, Choice, SelectAll (mark all of one group), Drag (drag or tap cards into groups); counter lessons mix the guided Build, true/false and choice questions and the free Build. Teacher portrait + speech bubble on top (teach facts ride along on the first cards, praise/streak after answers), one big bottom check/continue button. Wrong pick/choice cards come back at the end of the deck; wrong question keys feed `lessonMistakes` and chapter reviews again. Practice `Steps[0]` (old demo) is unused. Text is sized for phones (≥ ~17 units, buttons 60–86 tall).
-- HUD: one objective line + progress bar; streak and combo stay hidden until the advanced floor opens.
-- Mobile overhaul (2026-11-24):
-  - **HUD:** three areas only. The objective card sits top-left and a tap folds it to its title and bar. Coins and XP sit top-right; the XP card's caption shows the rank title (the old identity card and the time/weather/place status strip are gone). Joystick bottom-left, action button bottom-right. HUD corners, the joystick zone and the action button follow `Screen.safeArea` (`SafeInset`). Window × buttons have a 24-unit invisible hit margin (`raycastPadding`).
-  - **Tap-to-walk:** a tap on the world (not on UI, not during dialogue) walks there in a straight line. A tap on or near a usable object (`Focus.At`) walks to it and uses it when in range (`Focus.Tapped` outranks the objective; `TouchControls.Press`). The joystick cancels it. When blocked it sidesteps along the obstacle until nothing solid is straight ahead (up to 4 detours of 0.2–1.5 s, picking the open side with a trigger-ignoring `Rigidbody2D.Cast`), then gives up; there is no pathfinding (`PlayerController.Steer`, checked by "Tap-to-walk sidesteps a table"). Walk speed is 5.25 (was 4.25; it is set in the prefab, the scene override and the code).
-  - **Tables:** the hanging name plates are gone; each signature prop has an idle animation (`StationIdle`: electrons, bubbles, twinkle, bobbing molecule, shifting pH tint). The name shows only as the in-range prompt.
-  - **Floors:** hallway is soft staggered cream flagstones (no checker); classroom planks have lower contrast.
-  - **Discovery card:** `Juice.Popup` puts the gold "NEW!" card on a dimmed backdrop that blocks the bench buttons, shakes the bench, and closes on tap (after 0.35 s) or after 2.2 s. Used by the mix bench and the kit benches.
-  - **Opening talk:** 5 lines (today, jars, tables, controls, coat). Orders, lessons, the future preview pictures and the golden desk moved into the optional "tour" talk.
-  - **Collection:** every kind has a shape: medals, glassware, crystals (`UIArt.Crystal`) for minerals, a book for facts. Locked tiles show the shape as a dark silhouette tinted with the item's colour.
-  - **Research:** a project waiting overnight shows today's order and a button to the mixing bench.
-- Compact school (2026-11-24): **`World/SchoolLayout.cs` is the single source for classroom and hallway positions** (classroom-local; hallway-local). Floor is cells x 32..59, y -12..10 (28 x 23, was 42 x 35); back wall rows 11..14; camera limits; the back-wall row (collection cabinet, teacher bench + spots, lesson table, lab door, noticeboard, sink, periodic chart, locker); wall-art x positions; the six table benches in two columns x 3 rows 5 apart, the quiz desk, hallway door, player start, side-wall lanes; hallway 22 x 8.7 with doors at -9/-4.5/0/4.5/9. `SchoolLayout.P(old)` maps a leftover old-room point (NPC spots, lamp pools, perf path) into the new room; anything sitting on a table or wall item is placed from that item's anchor. Change the room there, not in the callers.
-  - The scene's tilemaps still hold the old big room; `AcademyArt.RetileClassroom` rebuilds them at play time (planks in the new rect, wall tiles kept as invisible colliders over the new width, old decor tiles removed, wooden trim with colliders laid around the new edge) and regenerates the composite colliders. The scene's serialized `lockerPosition` and camera limits are overridden in `LabGame.Awake` (`ClassroomCamera.SetHome`).
-  - Rooms have a per-room front wall (`AreaDef.Front`, default -5.7; hallway -3.2) used by the walls, floor art (`RoomArt.Build`) and camera.
-  - `World/AlchemyArt.cs` adds the alchemy layer: apparatus racks (coiled condenser, gauges, flasks), floor reagent shelves, three pendant lamps with warm glows, bench-top clutter on every table (notebooks, mortar, burner, microscope, specimen jars, small flasks) and faint stains. Bench-top and wall pieces have no colliders; floor pieces use `Furniture` (small solid foot + depth zone).
-  - Checks added: floor area is compact; every classmate classroom spot is reachable open floor and every hallway spot is inside the hallway; both doors are walkable; hallway doors fit; every visible classroom focus is the tap pick on its own spot; the classroom camera stays inside the room and the room is ~1.5 screens wide. The locker-pan check now asks that the locker is in view (it sits at the right edge, so the clamped camera can't centre on it).
+**Why.** A playtester finished the first table and asked **"So what now?"**. The code trace (`Docs/redesign/00` §2) shows why:
 
-- **Playtest mode is Editor-only (since 2026-11-30):** in the Editor, `GameSaveManager.FreshStartEachLaunch` is true: every Play discards the save and starts a new player with `PlaytestCoins` (10,000), and the playtest keys work (F1–F8 jump to a chapter's first lesson, F9 skips the current lesson, both after the intro). Player builds compile it to false and always keep the save. **Developer restart button:** in the Editor and in `CHEMLAB_DEV` builds (`BuildChemistryLab.RunAndroidDev` → `Builds/Android/ChemistryLab-dev.apk`) a small coral "DEV: თავიდან" button sits top-centre; two taps within 3 s call `GameSaveManager.StartOver` (new save with 10,000 coins, scene reload, character creation). `RunAndroid` builds without it; never publish the dev APK. Automated checks and the rain probe use their own save folder and aren't affected.
-- **Save versions (since 2026-11-30):** `GameSaveData.Current` (now 2). `GameSaveManager.Migrate` runs on every non-fresh load: it copies the file to `chem-lab.json.v{old}` once, then upgrades in steps (v2 renames mastery key `category:Stoichiometry` → `category:Displacement`). Add a step there for any schema change that isn't default-safe. Saves are compact JSON (no pretty-print); any `Commit` exception keeps the previous file and `.bak`.
-- **Economy caps (since 2026-11-30):** `GameSaveManager.RecordCorrect(question, day, firstTry)` pays a question's reward only the first time it is answered right on the first try (ids in `answeredQuestions`); repeats pay `RepeatCoin` (1), at most `RepeatCoinCap` (30) a day (`dailyRepeatCoins`); a right answer after a mistake pays 0 and leaves the reward for later. The combo bonus is x1.5 from 3 in a row (it was a x3 ladder). The advanced exam pays 60 the first pass, then 15 at most once a day (`examRewardDay`). One teacher quest is paid per day (`TeacherQuests.DoneToday`, `teacherQuestDay`). Lesson replays pay no coins and no chest. Repeat research runs pay `ResearchProjects.RepeatShare` (25%) and no reputation, and a finished project can't be handed in twice. The fair opens after the first finished project at rank 2 (`ResearchProjects.FairOpen`), not at advanced tier 4. Lab expansions cost 200 / 450 / 800.
-- **Research as the scientific method (since 2026-12-01):** every project now goes gather → equipment → **Predict** (pick one of 3 hypotheses; any choice is accepted and saved as `ProjectProgress.prediction`, 1-based) → run(s) → **Vary** (change one thing: 3 choices, each with its authored result in `ProjectStage.Results`) → wait → conclusion (the old Observe stage, now titled "დასკვნა", shows whether the hypothesis held; a wrong one is a "surprise", never a failure) → submit. `ResearchProjects.Choose` records Predict/Vary, `PredictionLine` compares. The journal page lists the project's notes (hypothesis, what changed, conclusion). `StageKind` gained `Predict` and `Vary` at the end. Save v3: `GameSaveManager.Migrate` calls `ResearchProjects.UpgradeLayout`, which moves a project saved halfway to the same stage in the new list, or to the new stage just before it (a run starts with its hypothesis), so gathered materials are kept. The Vary step is chosen and described, not re-run on the bench: the kit tables don't take a variable yet.
-- **Visual pass, part 1 (since 2026-12-01):** the personal lab gets contact shadows under every station, decor piece, the boiler, the counter, the lectern and the plan stand (`AcademyArt.ContactShadow` now takes a sorting order; the lab uses `PersonalLab.FloorShade` = -298, above tiles and rugs). Its window throws a breathing sun shaft and a floor patch driven by an `AcademyAmbience` on the room (fades at dusk, at night and in rain). Lab stations idle with the classroom's `StationIdle` (atom: electrons, molecule: bob, pH: shifting colour, chromatography/membrane/gas: twinkles, glassware: bubbles). The mixing beaker now has a motion for every sign: gas bubbles pop at the surface, a new colour swirls in from the middle, heat shimmers upward (solid and dissolve were already there).
-- **Visual pass, part 2 (since 2026-12-01):** `World/Emotes.cs` draws pixel speech bubbles over characters (`EmoteKind`: Wow, Question, Heart, Idea, Note, Sweat; pop, bob, fade in 1.8 s, one per character). A new collection entry (`LabProgress.Collect`) gives the player an idea bubble and makes classmates within 6 units react (throttled to once a second); a wrong quiz answer (`RecordWrong`) shows a sweat drop; a classmate standing still turns to face you within 2.6 units and greets you once per 30 s (heart from friendship level 2, else a note), unless they have a quest marker. Classmates sometimes look around instead of wandering, and the player glances left/right after 8 s idle. Check screenshot `37b-emotes`.
-- **Visual pass, part 3 (since 2026-12-01):** `RoomArt.Dress` fills the empty front halves: storage gets a second sack pile and a forgotten stack of notes, the greenhouse a garden bench and a watering can on the path, the exhibition hall two visitor benches and two swaying potted plants. Menus already share `LabIcons`; no change needed there. Left from the plan's visual list: a reach pose when using a bench (needs new animation frames).
-- **Living school (since 2026-12-01):** classmates within 3.5 units of each other sometimes turn to each other and trade emote bubbles (`SchoolNPC.Face` holds the partner still); in the greenhouse, storage and reading room they sometimes face their work (up) with an idea bubble. Lab visits: while the player is inside the personal lab, one friend at level 2+ (`Classmates.LabVisitor`, picked by the day; not Ketevan or Levani) stands in the lab (area `PersonalLab.Area` = "lab", mapped by `SchoolAreas.World`), arrives with a heart and opens the talk with `LabComment`, naming one placed item. After every story beat the player picks a reply (`Classmates.Reply`: ask for more = a small-talk line, or "glad you tell me" = a heart), +1 friendship. Not done: lane-based walking, story steps that ask for a kit run or watching something.
-- **Lab pride (since 2026-12-01):** the workshop shop has a third shelf, "ოთახის სტილი": 4 floor and 4 wall colour sets (`CozyLabArt.Floors` / `Walls`, the first of each free, others 80/100/120). Bought once (`GameSaveData.labStyles`, keys "floor:id"/"wall:id"), worn via `labFloor`/`labWall`; `PersonalLab.Restyle` pays and rebuilds the room. Three new animated decor pieces: lava lamp (65, drifting tint, rising blobs, warm glow), Newton's cradle (55, swinging end balls) and terrarium (75, rank 2, a firefly brighter at night); calm +1/+1/+3. Batch runs: `LabExpansionChecks.RunInMainLab` (restored after the Phase 4 revert). Since then: station tables take a finish too (`CozyLabArt.Tables`: honey free, walnut 90, white 110, mint 130; `labTable`; `PersonalLab.Restyle(kind, style)` with kind floor/wall/table). Spectroscope (`LabKits.Spectro`, equipment "spectroscope", 160 coins, rank 5 = ReputationLevel 4): five gas tubes + power, one lit tube shows its emission lines (`LabKits.SpectrumLines`, drawn by `KitBenchLab.DrawSpectrum` between 400 and 700 nm). Photo mode ("ფოტო" in the workshop while inside the lab, `PersonalLab.PhotoMode`): hides the interface (a CanvasGroup on `LabUI.Root`), zooms out to the whole room, shows a caption card (name, calm, item count, rank) and a fading hint; a tap leaves. Furniture sets are data (`LabProgress.FurnitureSets`, now 6 with "glow" and "toys"): completing one pays 40–60 coins once and adds 1 calm each; the decor shelf shows set progress.
-- **Milestones (since 2026-11-30):** a rank-up toast names what it opens; `LabProgress.UnlocksAt(level)` reads it from the content's own requirements (research projects, non-decor lab equipment, expansions, school rooms, the fair at level 1), and the progress page shows what the next rank opens. The first finished research project gives the trophy shelf (`ResearchProjects.TrophyShelf`, placed with `PersonalLab.PlaceAnywhere`), which displays earned badges and awards. New content with a `ReputationLevel` shows up in these lists automatically.
-- **One day clock (since 2026-11-30):** `GameSaveManager.Today` (= `SchoolCalendar.Now.Date`, local time, honours `SchoolCalendar.Override`) drives daily goals, streaks, weekly settlement and teacher quests. There is no UTC date left in the code.
-- **Reaction categories (since 2026-11-30):** `ReactionCategory` index 2 is `Displacement` (ჩანაცვლება; it was mislabelled "Stoichiometry"), and `Exchange` (მიმოცვლა, index 6) holds the precipitation reactions 21, 22, 26. Reaction 20 (CaO + H2O) is Synthesis. Labels live in `ChemistryQuestionSO.CategoryNames`. Append enum values only (assets store ints). Advanced-floor answers only count toward category mastery when the question came from one authored reaction (`StudyQuestion.Category`).
-- Mixing bench (`UI/MixBenchUI.cs`, rules in `Progression/Mixing.cs`): the reaction table opens it. Mixing uses up 1 of each ingredient (water is free); an empty jar buys one from the storage price on tap, greenhouse plants must be picked. Discovery book with "ingredient + ???" hints. `Progression/Orders.cs`: 3 classmate orders a day (fixed by date), filled by any mix showing the wanted sign; pays 12 coins, friendship, reputation, XP. With no mission running, the HUD shows the next order and the reaction table is the objective.
-- Hands-on tables (`Progression/Kits.cs` data, `UI/KitBenchUI.cs` window in the bench style): atom forge (p/n/e; wrong neutron counts burst; forged elements unlock in the periodic table), molecule kit (18 real molecules from H, C, N, O, Cl, Na), pH potions (acid/base/cabbage drops → 6 colours), solution pot (water, salt, sugar, copper sulfate, heat → 11 finds: saturation, syrup, caramel, crystals, steam…; `Kits.Capacity` sets how much a cup dissolves). Atom, molecule, acid-base and solution tables open these directly; lessons are a button inside. Finds are collection ids `kit:<table>:<id>`. Only the element station still opens its hub (periodic table).
-- Personal-lab tables (since 2026-11-23) all open the same `KitBenchUI` bench via `LabKits.For(id)`: atom/molecule/ph/solution share the classroom kits and books; nine lab-only kits in `Progression/LabKits.cs` (reaction scale `balance`, `thermo` thermostat, `analysis` flame test, `valve` balloons, `particles` fruit battery, `compare` reaction speed, `membrane` osmosis tank, `chromatography` paper, `gas` pressure) with animated stages in `UI/KitBenchLab.cs` (`Kit.Lab` hides the lessons button). A waiting research project opens the bench with its id; any find there completes the stage (distill needs the `distill` find). The old lab windows (`LabActivitiesUI`, `LabResearchUI`, `ExperimentGamesUI`) were deleted on 2026-11-23; shared effects live in `UI/UIFx.cs` (spills via `SafeMishaps`, which a lab-bench burst now triggers) and the pH helpers in `UI/ChemistrySandbox.cs`.
-- Cozy look (since 2026-11-24): `World/CozyLabArt.cs` paints the personal lab (navy pegboard wall with a bright trim, cream tiles, honey-wood back counter, copper boiler with steam puffs, arched bookshelf, clock, doodle screen, vial shelves, hanging plant, wooden work tables). `World/Glassware.cs` draws pastel outlined glassware (Erlenmeyer, round flask, tube; `Glassware.Get(shape, colour, fill, ppu)`), used for bench jars, lab tools, counter props and collection icons. Kit coins have a dark rim and white outlined letters. The collection (`CollectionUI`) is a book: ribbon tabs on the left slide out, switching folds both pages to the spine and opens them, left page = item grid (found tiles / locked tiles), right page = progress ring, counts and a wooden display case.
-- Academy classroom look (since 2026-11-24): `World/AcademyArt.cs`, called from `ChemistryClassroom.Build`. At play time it swaps the scene `Floor` tiles for a continuous 8×4-cell oak plank pattern (per-cell colour drift, darker cells along the walls). It makes the old `Wall` and `Decor` tiles above y 10.9 transparent (their colliders stay) and paints over them: walnut wainscot, sage wallpaper, curtained windows with a view, chalkboard, clock, framed prints, shelves. Lab desks are walnut with sage tops (same 4×2 footprint and colliders), rugs are tiled woven sprites, side walls get bookshelves, plants, a microscope table and a distillation table (solid, with depth zones, clear of the x 30/60 aisles). Furniture and the teacher have contact shadows. Built-in pipeline, so there are no 2D Lights: `AcademyAmbience` fades sprite sun shafts with evening and rain, dims the window view, sways plants a pixel and blinks equipment lights. Liquid glows, bubbles and evening lamp pools are registered in `LabAtmosphere.Initialize`. The checks also save a daytime overview (`19b-classroom-day.png`, `19c-classroom-day-close.png`).
-- School rooms (since 2026-11-24): `World/RoomArt.cs` gives each room its own floor and wall, each a single tiled sprite (the ~2,000 per-tile sprites are gone). Hallway: cream/sage checker stone, oak and parchment walls, runner, sconces. Storage: concrete, brick, metal cabinet, barrels, sacks, a slight dim. Reading: parquet, green damask, desk lamp, side table. Greenhouse: mossy flagstones, glass wall with vines, sun shafts, pots. Exhibition: lilac marble, plum walls, spotlit display cases, red carpet. Furnishings are added by `RoomArt.Dress`, called from `SchoolAreas.Initialize`. `AreaDef.Floor/Wall` tints and `DecorArt.Pedestal` were removed; the reading sofa, lamp and rug were redrawn.
-- Time of day (since 2026-11-24): golden morning, neutral afternoon, amber dusk (18–21) and blue night (21–06; `LabAtmosphere.Night`, re-applied when it flips). Sun shafts go amber at dusk and off at night. There is still no "cloudy" weather: the save only knows rain or clear.
-- Portraits (since 2026-11-24): `UI/Portraits.cs` paints a 40 px portrait for the teacher and each classmate (own hair, clothes, accessory, backdrop) in six moods with a talking mouth. `TeacherDialogueUI` shows it on the box's top-left corner; the mood is guessed per line from Georgian cue words and punctuation (`Portraits.Guess`). Classmates wear a head accessory in the world (`HeadAccessory`; glasses hide when facing away).
-- Chemistry you can watch (since 2026-11-24): `UI/ChemFx.cs`. It parses formulas (`Atoms("Cu(OH)2")`; words return null) and draws simplified ball-and-stick models in CPK-like colours.
-  - **Reaction strip:** `Reaction(card, equation)` puts the reactants left of the arrow, shakes them, then flies every atom across and regroups it into the products (matching atoms move, so conservation is visible; spare ones fade or pop in). Gases float up, word tokens show as paper chips, and the strip fades after about 3 s. It doesn't block input.
-  - **Where it plays:** a first mix discovery plays it before the gold card (`MixBenchUI.Discovered`), and the discovery book has a ▶ replay per found reaction. A first molecule-kit find plays "2H + O → H2O" and its gold card shows the molecule model.
-  - **Element reveal:** a first atom-forge find shows `Element(...)`: a periodic tile flips in over rotating rays, beside a 2/8/n shell model with orbiting electrons.
-  - **Research hand-in:** both hand-in places call `ResearchDone(project, reward)`, a journal page with the project flask, rewards and a stamp.
-  - **Checks:** they test the parser and `Pretty` subscripts and save `67-reaction-mid`, `67b-reaction-products`, `68-element-reveal` and `69-research-done`.
-- UI screens (since 2026-11-24): `UI/UIArt.cs` holds the shared pieces: ruled notebook paper with a margin and binding holes (`Paper`), medal and locked-medal sprites, round swatches with a selection ring, icon chips, and the `BadgeUnlocked` medal drop (fired from `LabProgress.Collect` for badges and awards).
-  - **Research board:** a journal. Left is a walnut index of projects with flasks (silhouettes while locked), status and a progress bar. Right is a ruled page with an illustration, reward chips, needed materials (have/need) and a stage checklist (✓ done, coral → current). Logic is unchanged.
-  - **Shop:** `CosmeticShopUI` is the academy supply catalogue: coloured section tabs, a 3-column grid of illustrated cards with price tags, "owned"/"worn" badges, and weekly prizes as silhouettes.
-  - **Character creation:** a student ID card (academy strip, photo with turn buttons, name, number) beside the form, with round swatches. The public API is unchanged.
-  - **Notebook:** a leather cover with coloured sticky tabs and a ruled page. Equation lines (arrow, no Georgian) sit on a highlighter stripe with subscripts.
-  - **Collection:** earned badges and awards are medals; missing ones, reactions and samples show as silhouettes, and the display case explains how to earn a locked badge.
-  - **All windows** shrink and fade out over 0.12 s on close (input stops at once).
-- Easy start (since 2026-11-23): the pH potion table moved to the front row (52, 1), beside the coat closet, and swapped places with the element station (52, -15). Mission "first_mix" is coat → any potion (`Kits.PotionMade`) → vinegar + soda; the coach points at cabbage → acid drop → stir before the mixing bench. The bench shelf grows: 7 starter jars, then `Mixing.Unlocks` adds jars at 2/4/6/8/10 discoveries (owning a jar always shows it; hidden jars can't be picked). Orders skip heat and precipitate until 4 discoveries.
-- Juice: `Juice.Bounce` (squash on tap) and `Juice.Fly` (a coloured drop arcs to a target, splashes and plays `AmbientAudio.Drop`, a synthesized plop). Jars and kit parts fly into the beaker/stage; the beaker tints with what's in it before mixing; guess tiles and the beaker bounce.
-- Results are ingredients (since 2026-11-23): `MixResult.Makes` puts a jar on the shelf (6 `Reagent.Product` jars — brine, syrup, Cu(OH)2, ZnCl2, FeCl2, CaCl2 — plus copper and chalk come back); product jars stay hidden until first made (`Mixing.Known`), can't be bought ("make it again: A + B"), and 8 second-generation mixes use them (40 results total). The bench shelf scrolls.
-- Lessons are 4 cards (`CurriculumUI.DeckSize`), reviews 4 questions. Each lesson starts its style rotation at its own index, so consecutive lessons open with different card kinds. New card kind `Blank`: `Curriculum.MakeGap` cuts a key word out of the lesson's own sentences (filler words skipped); the two wrong words share the answer's ending and never come from the answer's own sort group. A gap card shows no teach fact (it could give the answer away).
-- Opening talk (`TeacherGuide` "welcome", 12 lines): today (mixing, jars from results, hands-on tables, orders, optional lessons) with camera pans, then soon/later (own lab, school rooms, science fair, golden master desk) as picture-in-picture, then controls and the coat. The dialogue shows no rich text. Pictures of far rooms wake that room while shown (`SchoolAreas.Peek`, `PersonalLab.Peek`).
-- Benches explain themselves without instruction text (since 2026-11-23): `UI/NextGlow.cs` puts a pulsing orange ring on whatever to touch next (mix bench: jars → guess tiles → mix button; kit tables: part tiles → action button); the big button's label says the next step and stays disabled until it's possible; the book button is a progress bar (`NextGlow.Progress`) and is the bench's goal. No coin purse inside benches. New tables should follow this pattern.
-- Classroom map: each table has a coloured floor mat and an animated pixel signature prop (`ChemistryClassroom.Tables`), plus a wooden runner down the middle aisle. Mats/runner use sort order 1 (floor tilemap is 0).
-- Forced first-minute tutorial (`UI/Coach.cs`): ring + arrow + caption point at joystick → closet → action button → vinegar → soda → a guess → mix. Until vinegar + soda is found the bench only accepts those two jars (`MixBenchUI.Teaching`). The coach removes itself afterwards.
-- UI style: `LabUI.Frame()`/`Chunky()` are procedural pixel 9-slice sprites (dark outline, notched corners; buttons have a 3D lip), drawn at `LabUI.PixelScale` = 2 units per pixel. Windows have a green title banner and a coral × button. The bench is a 4×4 jar grid, big beaker, 6 icon guess tiles, a gold "NEW!" card on first discoveries.
-- Phone controls (`UI/TouchControls.cs`): floating joystick bottom-left (8 directions), round "გამოყენება" button bottom-right that appears when something is focused. `TouchControls.Interact` replaces `Input.GetKeyDown(E)` everywhere. World prompts are written "[E] …" in code and `LabUI.Prompt` strips the key for display. Since 2026-11-30 no player-facing text names a key ([E], [N], [M], [Tab], WASD); the keys still work as desktop shortcuts. Dialogue says "შეეხე — შემდეგი" on phones.
-- Touch sizing (2026-11-30): `LabUI.Button` defaults to 52 tall (`Secondary` 48) and every button's hit area reaches 6 units past its art (`raycastPadding`). `LabWindow` shrinks a window to fit inside `Screen.safeArea` (it is centred, so it clears the widest inset on each axis). Element discovery (`ChemMinigameUI`) uses 4 answer tiles instead of a text field: the symbol plus look-alikes sharing its first letter (`Submit(answer)`). Phones run at 60 FPS (`Application.targetFrameRate`, set in `LabGame.Awake`). `BuildChemistryLab.RunAndroid` builds `Builds/Android/ChemistryLab.apk` (release, IL2CPP ARM64).
-- Reward screen + juice (`UI/Juice.cs`): pop-in XP/coin/accuracy tiles with icons that count up, confetti, and a tap-to-open chest (`CurriculumUI.Roll`: 8% two precious bench jars + 10 coins, 25% 1–2 common bench ingredients, else 3–8 coins; paid quietly if the window closes unopened). Every `LabUI.Button` click throws a few sparks; right answers sparkle (confetti from a 3-streak), wrong ones wobble the card.
-- Duolingo-style feel: lesson progress bar on top, green/coral result banner with a "გაგრძელება" button (Enter works; no auto-advance), end tiles (XP, accuracy, time). XP (`dailyXP`, `totalXP`, `xpGoal` 10/20/50) fills the HUD goal ring; click the ring to pick the goal. Lessons give 10 XP (+5 with no mistakes, 5 for repeats/practice), quizzes 2, new bench discoveries 5. The learning map [M] is a winding path of round lesson buttons per chapter.
-- The teacher uses the student 8-way animator: she works facing her bench or chalkboard and, when talked to, says "ერთი წამით..." and turns smoothly (`TeacherNPC.Attend`).
-- Missions (`Progression/Missions.cs`): ordered missions of steps (text, done rule, world target); the current step owns the HUD line, objective glow and waypoint, and completion pays coins, reputation and an optional lab item. World props set flags with `Missions.Set`. Act 1 lives in `World/ActOne.cs` (safety hazards, desk sorting, three states on the experiment cart, steam machine → `steam_wheel` in the lab). Act 2 (2026-12-02) lives in `World/ActTwo.cs` and is appended after Act 1: "first_atoms" (build 1, then 3 elements at the atom table), "mystery_boxes" (three crates in the storage room, name each sample from three choices; flags `box_0..2`), "flame_colours" (storage burner, red/yellow/green → Sr/Na/Cu; flags `salt_0..2`) and the showpiece "element_gallery" (6 elements built, then fill the hallway display case: +30 coins, +2 reputation, Mariam gives `mineral:fluorite`). Checked in `LabGameChecks.ActTwoChecks` (screens `54-act2-*`). Plan for Acts 3–6: `Docs/progression-design.md`.
-- Performance (`Docs/performance-notes.md`): only the current school room and your lab are active (`SchoolAreas.ShowCurrentRoom`, `PersonalLab.Travel`); per-frame lookups are throttled and particles pooled. Keep new per-frame code allocation-free: use `SchoolCalendar.DayKey`/`LabProgress.Today` (cached) rather than formatting dates. Anything built into a room while it's hidden must not need TMP materials (use `LabUI.WorldLabel`, which shares materials).
-- Fonts: `LabUI.Prewarm` loads all Georgian glyphs at boot (see `Docs/rain-lag-research.md`). `RainPerfProbe.Run` repeats the performance measurements.
+- **The completion message is lost.** The first mix completes mission 1, then `Missions.Refresh` sends two toasts in the same frame. `GameHUD.Notify` has no queue, so "Mission done" is overwritten at once.
+- **The bench hides the HUD and the teacher is silent.** The bench stays open behind an 80% backdrop that covers the HUD.
+- **Four cues point four ways:**
+  - the HUD card says "hazards 0/3";
+  - the "მისია" (mission) waypoint points at a cart;
+  - the coach says "talk to the teacher";
+  - the teacher shows "!" for an *optional* tour.
+- **Coins, the lab and the fair are never explained in the main path.** They are only in that opt-in tour lesson.
+- **The lab comes late.** It appears in mission 5.
+- **Too many systems at once:** about 24 in the first 10 minutes.
+- **The Editor start breaks the economy.** Editor playtests start with 10,000 coins, which makes every reward meaningless.
 
-## Known gaps / risks
-- **Asset licences (audit 2026-11-30).** Shipped, source/licence unknown: the classroom tilesets in `Art/tilesets` (referenced by `Assets/Tiles` and the MainLab tilemaps; ASSET_CREDITS says "from a Godot project") and the 8 WAVs in `Assets/Audio` (wired to `AudioManager` in MainLab). The AI-generated (Grab3D/Meshy) Teacher and Student sheets no longer ship: lesson cards use the code-painted `Portraits.Get("teacher", …)` and `LabThemeSO.teacherPortrait` was removed. Not shipped (no scene/prefab reference): `Art/Characters/Teacher/*`, `Art/Characters/Student/*`, `Art/sprites/character-spritesheet.png` (legacy 4-way anims), `Art/Interface/*`, and the `Player`, `PlayerEightWay`, `StudentEightWay` controllers.
-- The scene file still stores the old 42 x 35 classroom tiles; the compact room exists only at play time (`RetileClassroom`). Editing the scene by hand shows the old room.
-- Phone test (2026-11-30, release APK from `BuildChemistryLab.RunAndroid`, before the Phase 2 economy changes): smooth, no FPS drops, nothing reported broken. Not yet measured: boot time, memory, battery, a low-end (2–3 GB) device, iOS.
-- Not hand-played yet; pacing and difficulty are untested by a human. Curriculum is ~42 lessons; no human has timed them.
-- Existing saves keep all items but restart the theory path, so the advanced quizzes are locked for them until it is finished.
-- Time of day follows the real clock (same hour each day = same part of day).
-- Interface font is FiraGO-Regular (Medium/Bold via its weight table, NotoSans fallback). The old NotebookGeorgian asset is unused.
-- FiraGO TMP assets are ~28 MB each (fine for GitHub, slow first push).
-- Georgian text was hand-reviewed for grammar; a native-speaker pass is still worthwhile.
-- Bash heredocs containing apostrophes break in this environment; write Python edit scripts with the Write tool instead.
+**New identity** (`01`): *You're the newest student at a chemistry academy, with your own little lab: discover reactions, fill your lab with your finds, help your classmates, and earn your place at the school's Grand Science Fair.*
+- **Fantasy:** "შენი ლაბორატორია. შენი აღმოჩენები." (Your lab. Your discoveries.)
+- **Core loop:** discover → keep it (shelf + coins) → buy a tool → bigger discoveries → show them at an exhibition → rank up.
+- **Pillars:**
+  1. a surprise every minute;
+  2. everything you find, you keep and see;
+  3. one clear goal, many free choices;
+  4. phenomenon first, words second;
+  5. phone-first and cozy.
+
+**Owner decisions already made:**
+- **Art:** a mix. Characters, hero benches and the lab come from an artist or AI; floors, walls, light and small props stay procedural.
+- **Activities:** 6 excellent benches.
+- **Saves:** a fresh start is fine (no migration).
+- **Docs:** live in `Docs/redesign/`.
+
+**Still open:**
+- **The teacher's name.** She is unnamed in code; the proposal is „ქალბატონი ნათია" (Ms Natia).
+- **The Georgian genitive rule for typed player names** (for "X's lab"). It needs a teacher's review.
+- **How the lab connects to the classroom.** The proposal is a back door; whether it fits is **[Unknown]**.
+
+## A1. New opening (`02`). Replaces the coach, the welcome talk and the Act 1 chores
+
+The opening is 12 beats over about 15 minutes. It is driven by a new `World/Opening.cs`, behind a flag `Opening.Enabled` until the slice passes the student test.
+
+| Time | Beat | Code impact |
+|---|---|---|
+| 0:00 | Boot straight into the live classroom; no menu on first launch, no HUD | `LabGame` boot: no character-creation call first |
+| 0:05 | The teacher waves; a footprint trail; a joystick hint only after 3 s idle | New `Trail` |
+| 0:30 | **Hero demo:** elephant toothpaste (peroxide + yeast, `Mixing.cs:98`), in a full-screen bench; guess, eruption, molecule strip at 2× | `BenchScene` + `MixingBench` (Phase 3; Phase 2 uses the old bench window) |
+| 2:15 | First discovery card, **+25 coins** (a one-off opening bonus), the coin counter appears | Reward path in `LabProgress` |
+| 2:30 | „ასეთ ცნობისმოყვარე მოსწავლეს საკუთარი ლაბორატორია ეკუთვნის." The teacher walks the player to **their lab**; the foam jar goes on shelf slot 1 | Lab reached in the opening, not mission 5 |
+| 4:00 | **The ID card** = character creation (name with a dice button; skin; **6 hair styles (new)**; hair colour; coat colour); the "ქიმია უკვე ვიცი" (I already know chemistry) toggle | New `IdCardUI`; new save field for hair style |
+| 5:00 | **Goal set:** „პირველი გამოფენა — 1/3" (First exhibition 1/3) on the new banner; 3 pin spots on the dream board | `GoalBanner`, `Chapters.cs` |
+| 6:00 | Free mixing at the lab bench, 7 starter jars (vinegar, soda, lemon, water, chalk, yeast, sugar); wiggle hints after 60 s | — |
+| ≈7:00 | 2nd discovery → **full-screen catalogue with 3 items:** burner 40, cabbage indicator 40, magnifier 30. The item lands on fixed slot A | Re-skinned plan stand |
+| ≈9:00 | **Ana knocks.** If the player owns the indicator, a colour result becomes exhibit 2 and Ana becomes a friend; otherwise she leaves a sticky note | Scripted visit (not the life-sim schedule) |
+| ≈12:00 | **Mini-investigation „რომელი სითხეა მჟავა?"** (Which liquid is the acid?): bottles ა/ბ/გ = water / vinegar / soda water. Test with the indicator, or with soda lent by the teacher. No purchase gate | `ResearchProjects` stages in investigation mode |
+| ≈14:30 | **First exhibition cutscene:** 3 spotlit cases, Luka's cameo, rank-up ახალი მოსწავლე → ლაბორანტი (New student → Lab assistant), +50 coins, a bronze trophy | New `ExhibitionScene` |
+| 15:30 | **Next goal:** „ელემენტების გალერეა — 0/3" (Elements gallery 0/3), with 3 idea cards (atoms, flames, Mariam). Room doors get signs. Orders appear (optional) | Chapter 2 data from `ActTwo` |
+
+**Rules:**
+- No form before play.
+- No forced tap sequences; the only exception is the single peroxide drag.
+- Hints wait 5 s in the opening and 30 s later.
+- At most 2 lines per dialogue page.
+- One goal, one step, one trail.
+- Tapping the teacher always offers „რა ვქნა ახლა?" (What should I do now?).
+
+**Saves:** the game saves at each beat boundary. After beat 3 it always resumes in the player's lab.
+
+## A2. Goal and objective layer (`02` §6, `03` §1, `05`)
+
+- **New `Progression/Chapters.cs`.** Chapter → Goal (exhibition) → 5–7 exhibit options (each `MissionStep`-shaped: `Text`, `Done`, `Target`) → 3 needed.
+  - `Missions.cs` stays as the engine.
+  - The chapter list replaces the flat `Missions.All` order.
+- **New `UI/GoalBanner.cs`** (top-centre, 640×104).
+  - It shows the goal in 32 px and the step in 20 px, with progress pips.
+  - Tapping it gives „მაჩვენე" (Show me): a camera pan plus the trail.
+  - It replaces the top-left objective card in `GameHUD`.
+- **New `UI/CompletionCard.cs`.** It replaces the "Mission done" and "New mission" toast pair:
+  - what you did and what it unlocked;
+  - **„წავიდეთ"** (Let's go): a pan plus the trail, never an auto-walk;
+  - **„კიდევ ვიკვლევ"** (I'll keep exploring).
+- **Notification queue in `GameHUD.Notify`.** One toast at a time for 2.5 s. Paused during dialogue and cards. Coin gains merge.
+- **New `World/Trail.cs`.** Footprints work across rooms via doors. It replaces the classroom-only „მისია" waypoint arrow.
+- **Ideas page** in the journal: at most 3 optional suggestions (exhibit options, a classmate beat, an order, a discovery hint). It is **never on the HUD**.
+
+## A3. Progression and economy (`03`)
+
+**Meters kept (5):** coins, rank, discoveries, friendship (0–5 hearts), lab level.
+
+**Remove or hide:**
+
+| Item | Action |
+|---|---|
+| XP, `dailyXP`, `totalXP`, `xpGoal` and the HUD goal ring | **Remove** (hidden in Phase 2, deleted in Phase 7) |
+| `Progression/TeacherQuests.cs` | **Remove** |
+| Daily goals with a streak | Become optional "today's ideas", **no streak** |
+| Mastery | Hidden, internal only |
+| Reputation as a number | Replaced by rank |
+| `WeeklyLeaderboardManager` HUD | **Remove**; Luka's rivalry replaces it |
+| Badges | Become up to 12 stamps on the ID card; no pop-ups in the first hour |
+
+**Ranks come only from exhibitions:**
+
+| Rank | Georgian | Earned at |
+|---|---|---|
+| New student | ახალი მოსწავლე | Start |
+| Lab assistant | ლაბორანტი | Chapter 1 |
+| Young researcher | ახალგაზრდა მკვლევარი | Chapter 2 |
+| Experienced chemist | გამოცდილი ქიმიკოსი | Chapter 3 |
+| Young scientist | ახალგაზრდა მეცნიერი | Chapter 4 |
+| School Legend | სკოლის ლეგენდა | Grand Fair |
+
+Replace the current rank titles and thresholds in `LabProgress`.
+
+**Six chapters, each ending in an exhibition** (no calendar deadlines):
+
+| # | Chapter | Content |
+|---|---|---|
+| 1 | First exhibition | The opening |
+| 2 | Elements gallery | Act 2 content: atoms, mystery boxes, flames, Mariam |
+| 3 | Molecule models | Molecule builder; **lab expansion 1** |
+| 4 | Reaction festival | Types, balancing, rates, Nika's battery mystery, Luka; **expansion 2** |
+| 5 | Greenhouse and crystals | Solutions, crystals, pH, chromatography; the **Act 1 steam wheel** returns here; **expansion 3** |
+| 6 | Grand Science Fair | Olympiad (the old `ChemChallengeUI` content), the ending, free play continues |
+
+**Recycle the Acts:**
+- Act 1 hazards and states → **cut** from the main path (the states visuals become explanation cards).
+- The steam wheel → chapter 5.
+- Act 2 → chapter 2 exhibit options.
+
+**Economy (proposed):**
+- **Income:**
+
+  | Source | Coins |
+  |---|---|
+  | First mix discovery | 10 (+2 for a right guess) |
+  | First "nothing happens" result | 2 |
+  | Repeat | 1 |
+  | First atom | 8 |
+  | First molecule | 12 |
+  | First flame | 10 |
+  | First crystal | 12 |
+  | Exhibit pinned | +15 |
+  | Mystery | 30–50 |
+  | Order | 8–20, **at most 3 per in-game day** |
+  | Exhibitions (chapters 1–6) | 50 / 100 / 150 / 200 / 250 / 500 |
+
+- **Prices:**
+
+  | Item | Coins |
+  |---|---|
+  | Flame bench | 80 |
+  | Spectroscope | 60 |
+  | Molecule kit | 90 |
+  | Colour lab | 120 |
+  | Solutions bench | 150 |
+  | **Expansions** (today 200 / 450 / 800) | **300 / 600 / 900** |
+
+- The hand simulation is in `03` §7.3. **Re-run it with real timings after the slice test.**
+
+**Must change: the day clock.**
+- Today `GameSaveManager.Today` = `SchoolCalendar.Now.Date` follows the **real local clock**. So do orders, daily goals, teacher quests and the time of day.
+- The redesign needs a **play-time day** (about 8–10 minutes of play), so that nothing needs a daily login.
+- Remove streaks, login rewards and any "come back or miss out".
+
+## A4. Six hero benches (`04`). Replace 14 kit windows
+
+**New `UI/BenchScene.cs`:**
+- a full-screen painted bench with a 0.4 s push-in and **no dark backdrop**;
+- the stage takes about 60%;
+- a bottom tray with items of 96 px or more;
+- ← back, 📖 book;
+- a model chip and the „ვირტუალური ცდა" (virtual experiment) label;
+- one overlay at most;
+- drag plus tap-tap input;
+- failures are funny, never punishing;
+- an investigation mode (Predict → Run → Vary → Conclude, 2–3 setups side by side).
+
+**Logic is kept.** The `Mixing.cs`, `Kits.cs` and `LabKits.cs` data and judges stay; only the view changes.
+
+| Hero | Absorbs | Signature moment |
+|---|---|---|
+| 1. Mixing bench (`MixBenchUI` → `MixingBench`) | Balance (balance-it step), valve (balloon), compare and speed (Vary mode) | Foam, fizz, colour bloom, precipitate "snow" |
+| 2. Atom forge | — | The element tile flips onto the periodic wall |
+| 3. Molecule builder | — | Atoms with valence "hands"; bonds are drawn; the shape snaps |
+| 4. Colour lab | pH potions, indicator, chromatography ("colour race") | A rainbow tube rack |
+| 5. Solutions and crystals | Solution pot, thermostat, membrane (filter mode) | Time-lapse crystal |
+| 6. Flame and light | Flame test, spectroscope | Flame colour plus its spectral lines |
+
+- **The battery kit** becomes the chapter 4 research mystery. **Gas pressure** is postponed.
+- **Research** becomes classmate mysteries played in bench investigation mode:
+  - Mariam's mineral;
+  - Nika's breath;
+  - Nika's battery;
+  - the yellow basil;
+  - Levani's expedition.
+  - There are no purchase gates inside a mystery; classmates lend tools.
+- **Delete** the 8 kit UIs in `KitBenchLab.cs` as each bench replaces them.
+
+**[Unknown], to investigate first in Phase 3:** `MixBenchUI` requests 1260×712 but renders about 600×340 in screenshot 61.
+
+## A5. UI system (`05`)
+
+- **New `UI/UiTokens.cs`**, read by `LabUI` builders so every screen inherits the new sizes.
+- **Type** (FiraGO, line height 1.25; never below 18; text boxes sized for +40% Georgian length):
+
+  | Token | Size |
+  |---|---|
+  | Display | 40 |
+  | Title | 32 |
+  | Body | 24 |
+  | Label | 20 |
+  | Minimum | 18 |
+
+- **Buttons:**
+
+  | Kind | Size |
+  |---|---|
+  | Primary | 96 tall |
+  | Secondary | 72 tall |
+  | Icon | 88×88 |
+
+  Today `LabUI.Button` is 52 tall and `Secondary` is 48.
+- **Colours:**
+
+  | Token | Hex |
+  |---|---|
+  | Ink | #27392F |
+  | Paper | #F7EFD7 |
+  | Sage | #69C7A4 |
+  | Accent | #E8A13A |
+  | Coral | #E08566 |
+  | Gold | #EFC266 |
+  | Night | #1B2A24 |
+
+  Use one accent per screen.
+- **Only three screen types:**
+  1. world + HUD;
+  2. full-screen scene;
+  3. bottom sheet (dialogue at most 25% of the height, 128 px portrait, at most 2 lines).
+- **Remove:**
+  - the green banner and coral × on every window;
+  - nested dim layers;
+  - the 80% backdrop;
+  - the 40%-height dialogue box;
+  - the 7-button teacher menu (it becomes 3 options).
+- **HUD:**
+  - goal banner, top-centre;
+  - coins plus the lab key, top-right;
+  - the ≡ journal, top-left;
+  - the joystick and the 120 px action button at the bottom.
+- **Remove from the HUD:**
+  - the XP ring;
+  - the rank text;
+  - the orders strip;
+  - the leaderboard;
+  - the mission card;
+  - the waypoint.
+- **Journal hub:** 5 tiles (Ideas, Collection, ID card, Map, Settings). The learning map, the daily board, teacher quests, badges and the mastery screen go.
+- **Settings:** text size +0/+2/+4, reduce motion, camera shake off, left-handed mode.
+- **New check:** a TMP scan that fails if any active text is below 18.
+
+## A6. Art and rooms (`06`, `07`, `08`)
+
+**Style:**
+- 16 px/unit everywhere (fix today's mixed densities);
+- 3/4 view;
+- a 1 px warm outline #3A2A2A on characters and props only;
+- a 48-colour master palette;
+- one light direction per room;
+- contact shadows;
+- **every prop in a cluster**;
+- wear paths under routes.
+
+**Characters:**
+- A new 24×36 base, replacing the short chibi.
+- A signature look per character:
+
+  | Character | Signature |
+  |---|---|
+  | Nika | Goggles, tool belt |
+  | Mariam | Geode pendant, satchel |
+  | Ana | Paint apron, beret |
+  | Luka | Varsity jacket, medal |
+  | Giorgi | Big gloves, hunched |
+  | Ketevan | Clipboard, keys |
+  | Levani | Travel coat, hat |
+  | Teacher | Silver bun, long coat |
+
+- **Animations:** walk 6×4, idle 4, reach 3, cheer 4, think 2, signature 4.
+- **Portraits:** 64 px with 6 moods. These replace the 40 px code-painted `Portraits.cs`.
+
+**Personal lab: 4 stages** (8×6 → 12×8):
+1. dusty storeroom with a shelf, dream board, order board and slot A;
+2. a second bench, a reading nook and the periodic wall;
+3. a mezzanine shelf, a display wall and the molecule rack;
+4. a golden corner, the crystal display and the trophy alcove.
+
+**Placement: zones with slots** (work, storage, cozy, display, wall, floor) replace the free grid. Map the existing `PersonalLab` catalogue to zones.
+
+**Rooms:**
+
+| Room | Changes |
+|---|---|
+| Classroom | Break the mirror symmetry; a unique silhouette per station; a teacher's corner; a half-finished experiment; a back door to the lab ([Unknown] whether it fits) |
+| Hallway | About 30% shorter; each door has its own colour, sign and icon; the trophy wall fills per exhibition |
+| Storage | Ketevan's counter is the focal point; labelled shelves; the Act 2 crates and burner |
+| Reading corner | Two clusters |
+| Greenhouse | Curved beds, stepping stones, roof light beams, the steam wheel |
+| Exhibition hall | A stage plus 6×3 spotlit cases that fill with **your** exhibits; it unlocks at chapter 1, replacing `Reputation = 1` |
+
+**Movement:** add grid A* for tap-to-walk; today there is no pathfinding, only up to 4 sidesteps.
+
+**Assets:**
+- **Reference sheet first.** Then QC every asset for palette, pixel grid, scale, outline, light, silhouette, frame alignment and licence. An `Editor/AssetQC.cs` script covers the palette, pixel and outline checks.
+- The Priority 1 asset list for the slice is in `08` §3.
+- Record each asset in `Docs/redesign/asset-log.csv`.
+- **Licences:** replace the unknown-licence tilesets and the 8 WAVs (see Known gaps).
+- **Keep procedural:** floors, walls, light, weather, liquids, ChemFx, particles.
+
+**Audio:** per-room ambience (reuse the synthesized beds), a reaction sound set, UI clicks, 4 stings, 3 calm music loops.
+
+## A7. Save (`10` §3)
+
+- `GameSaveData.Current` goes 3 → **4**. A v3 save is **not migrated**: copy it to `save_v3_backup.json` and start fresh, with no error shown.
+- **New fields:**
+  - chapter index;
+  - exhibit pins;
+  - opening beat;
+  - lab stage;
+  - slot contents;
+  - hair style;
+  - rank;
+  - hearts;
+  - the "I know chemistry" toggle;
+  - settings (text size, reduce motion, left-handed).
+- **Dropped fields** (ignored on load): XP, `xpGoal`, teacher quests, streak.
+- **The Editor's `FreshStartEachLaunch` + 10,000 `PlaytestCoins`** move behind an explicit dev toggle that is **off by default**, so Editor playtests are honest.
+
+## A8. Code to delete (after its replacement passes the checks)
+
+- `UI/Coach.cs`
+- `Progression/TutorialManager.cs` remnants and `TutorialStep.ReadNotebook` (dead)
+- The `TeacherGuide` welcome (lines 54–64) and tour lesson (lines 76–89)
+- The XP ring and fields
+- `TeacherQuests.cs`
+- The leaderboard HUD
+- `ChemChallengeUI` (its content is parked for chapter 6)
+- The 8 kit UIs in `KitBenchLab.cs`
+- The `ActOne.cs` chores
+- The dead daily quests board (`LabGame.OpenMenu(4)`)
+- Two dead `Talk` lines (`TeacherDialogueUI.cs:190-192`)
+
+**Documentation inconsistencies to fix along the way:**
+- The coat toast (`TutorialManager.cs:67`, the reaction table) and the coat lesson (`TeacherGuide.cs:71`, the pH table) send the player to different tables.
+- Part B below mentions both a 12-line and a 5-line welcome; the code runs the **5-line** one (`TeacherGuide.cs:54-64`).
+- The GDD's "monthly inspection" is unverified in code.
+- Where Levani stands while the hall is locked is unknown.
+
+## A9. Phases (`10`). Each needs the owner's go-ahead
+
+| # | Phase | Estimate | Done when |
+|---|---|---|---|
+| 1 | Design docs | Done, **awaiting approval** | Owner approves |
+| 2 | Opening + goal layer with placeholder art (`Chapters`, `GoalBanner`, `CompletionCard`, notify queue, `Trail`, `Opening`, basic `UiTokens`, save v4, play-time day, dev-coins toggle, hide XP/leaderboard, bottom-sheet dialogue, new opening check) | ≈1.5–2 weeks | Boot → "Elements gallery" via the new flow; checks pass; the owner reviews a recorded playthrough |
+| 3 | Vertical slice: bench-size bug, reference sheet, `BenchScene` + `MixingBench`, `IdCardUI`, lab stage 1, catalogue, Ana, investigation, `ExhibitionScene`, final art + audio, device pass | ≈3–5 weeks (art-dependent) | `09` §3 build checks, incl. 60 FPS on a mid-range Android |
+| 4 | **Student test (gate)** | ≈1–2 weeks | Results written honestly in `Docs/redesign/playtest-01-results.md`; if 2+ targets are missed, redesign and retest before scaling |
+| 5 | Benches 2–6 + UI tokens everywhere | ≈5–7 weeks | Each bench's automated path; TMP ≥ 18 everywhere |
+| 6 | Rooms + characters + lab stages 2–4 + A* | ≈4–6 weeks | Room screenshots reviewed; FPS on device |
+| 7 | Chapters 2–6, mysteries, economy, delete the old systems, olympiad, ending | ≈4–6 weeks | Scripted full run; coin log vs the `03` simulation |
+| 8 | Device and performance pass | ≈2 weeks | `11` §9 matrix |
+| 9 | Content expansion | Ongoing | After a second student test |
+
+- **Total to a release candidate:** about 5–7 months part-time. Art throughput is the largest unknown.
+- **Slice player targets** (`11`, targets, not results):
+
+  | Measure | Target |
+  |---|---|
+  | Can state the goal at about 6 minutes | ≥80% |
+  | Reach the lab unaided | ≥90% |
+  | Know what coins buy at about 10 minutes | ≥80% |
+  | Keep playing | ≥70% |
+  | Median fun rating in both attitude groups | ≥4/5 |
+
+- **Release checklist:** `11` §10. It covers the Families policy, "No data collected", licences, a native-speaker proof-read, and no dev button or dev coins in the release build.
+
+---
+
+# Part B — The game as built today (reference)
+
+Everything is built in code at play time from `LabGame.Awake`.
+
+## Architecture
+- **`LabGame.cs`:**
+  - wiring;
+  - menus (keys: Tab, N, B, L, R research, C collection, J noticeboard);
+  - runtime cosmetics;
+  - the welcome-back message.
+- **`Progression/GameSaveManager.cs`:** the JSON save (`chem-lab.json`), compact, atomic, with `.bak`.
+  - `Migrate` copies the file to `chem-lab.json.v{old}` and upgrades it step by step:
+    - v2 renames a mastery key;
+    - v3 calls `ResearchProjects.UpgradeLayout`.
+  - **→ v4 fresh start (A7).**
+- **`LabProgress.cs`:**
+  - reputation (**→ rank by exhibitions**);
+  - mastery (**→ hidden**);
+  - materials;
+  - collections;
+  - `SchoolCalendar` (time of day from the local clock; saved daily weather; events).
+- **`ResearchProjects.cs`:** 7 projects. Stages: gather → equipment → Predict → run(s) → Vary → wait → conclusion → submit. Also the weekly science fair. **→ classmate mysteries (A4).**
+- **`TeacherQuests.cs` (→ remove), `TutorialManager.cs` (→ remove).**
+- **`UI/TeacherDialogueUI.cs`:** the shared dialogue box (typewriter, voice blips, camera zoom, `Tour` page hooks, `PointAt` pans, `Snap` picture-in-picture). **→ bottom sheet.**
+- **`UI/TeacherGuide.cs`:** 6 tutorial lessons (welcome, coat, tour, lab, school, growth). **→ replaced by `Opening`.**
+- **`UI/LifeSimUI.cs`:** research board, collection/progress/storage, noticeboard/fair.
+- **`UI/GameHUD.cs`:** compact HUD, `HudFade`, `Highlight`. **→ A2/A5.**
+- **`World/SchoolAreas.cs`:**
+  - rooms at world x 200–390: hallway, storage, reading, greenhouse, exhibition (`Reputation = 1`);
+  - `Room(id)` returns a room root.
+- **`World/Classmates.cs`:** 7 NPCs (data + dialogue + `SchoolNPC`).
+- **`World/LabAtmosphere.cs`:** lighting, windows, rain, clock, glows, `AmbientAudio`.
+- **`World/PersonalLab.cs` + `PersonalDecor.cs`:**
+  - a catalogue (equipment + decorations);
+  - 3 expansions (200 / 450 / 800, **→ 300 / 600 / 900**);
+  - swap-on-place (**→ zones with slots**).
+- **`World/DecorArt.cs`:** procedural pixel sprites.
+
+## Missions and opening (→ replaced by A1/A2)
+- **Opening today:**
+  1. character creation first;
+  2. the 5-line welcome talk (today, jars, tables, controls, coat; orders, lessons, previews and the golden desk sit in the optional "tour" talk);
+  3. the coat closet: finishes the intro, pays 10 coins, gives `Mixing.StarterKit`;
+  4. mission "first_mix".
+- **Forced coach** (`UI/Coach.cs`): ring + arrow + caption at joystick → closet → action button → vinegar → soda → guess → mix. Until vinegar + soda is found, the bench accepts only those two jars (`MixBenchUI.Teaching`). **→ remove.**
+- **First mission path ("first_mix"):** coat → any potion (`Kits.PotionMade`) → vinegar + soda. The pH table is at (52, 1) beside the closet. The bench shelf grows with discoveries: 7 starter jars, then `Mixing.Unlocks` at 2/4/6/8/10 discoveries.
+- **`Progression/Missions.cs`:** ordered missions of steps (text, done rule, world target). The current step owns the HUD line, the objective glow and the waypoint. Completion pays coins, reputation and an optional lab item. Flags are set with `Missions.Set`. **Kept as the engine under `Chapters`.**
+- **Act 1** (`World/ActOne.cs`): first_mix → safety → states → steam (`steam_wheel` in the lab) → "my_lab" (enter your lab → buy at the plan stand → use it) → "school_life" (hallway → talk to a classmate → start research).
+  - Flags come from `PersonalLab.Travel` (`lab_visited`), `PersonalEquipment` (`lab_bench_used`), `SchoolAreas` travel (`hall_visited`) and `Classmates.Talk` (`met_classmate`).
+  - **→ cut from the main path; the steam wheel goes to chapter 5.**
+- **Act 2** (`World/ActTwo.cs`, 2026-12-02), appended after Act 1. **→ chapter 2 exhibit options.**
+  - **"first_atoms":** build 1, then 3 elements.
+  - **"mystery_boxes":** 3 storage crates, flags `box_0..2`.
+  - **"flame_colours":** the storage burner, Sr/Na/Cu, flags `salt_0..2`.
+  - **"element_gallery":** build 6 elements and fill the hallway display case. Pays +30 coins and +2 reputation; Mariam gives `mineral:fluorite`.
+  - **Checks:** `LabGameChecks.ActTwoChecks`, with screens `54-act2-*`.
+  - **Older plan:** the plan for Acts 3–6 in `Docs/progression-design.md` is **superseded by `Docs/redesign/03`**.
+
+## Activities today (→ six benches, A4)
+- **Mixing bench** (`UI/MixBenchUI.cs`, rules in `Progression/Mixing.cs`):
+  - 40 results; product jars (brine, syrup, Cu(OH)2, ZnCl2, FeCl2, CaCl2, plus copper and chalk) act as ingredients;
+  - mixing uses 1 of each ingredient (water is free);
+  - an empty jar buys one at the storage price;
+  - a discovery book with "ingredient + ???" hints;
+  - a 4×4 jar grid and 6 guess tiles;
+  - a gold "NEW!" card (`Juice.Popup`) on a dimmed backdrop.
+- **Orders** (`Progression/Orders.cs`): 3 a day, fixed by **real date**. Each pays 12 coins plus friendship, reputation and XP.
+- **Classroom kits** (`Progression/Kits.cs`, `UI/KitBenchUI.cs`):
+  - atom forge (wrong neutron counts burst);
+  - molecule kit (18 molecules);
+  - pH potions;
+  - solution pot (11 finds).
+  - Finds are collection ids `kit:<table>:<id>`.
+- **Lab kits** (`Progression/LabKits.cs`, `UI/KitBenchLab.cs`): balance, thermo, analysis (flame), valve, particles (fruit battery), compare, membrane, chromatography, gas, and the spectroscope (160 coins, `LabKits.SpectrumLines`).
+- **`UI/NextGlow.cs`:** a pulsing ring on whatever to touch next inside benches. The book button is a progress bar.
+- **`UI/ChemFx.cs`:** the formula parser and ball-and-stick models.
+  - **Reaction strip:** atoms fly from reactants to products, so conservation is visible.
+  - **Element reveal.**
+  - **`ResearchDone` journal page.**
+  - **Kept, shown at 2×.**
+- **`UI/Juice.cs`:** `Bounce`, `Fly`, reward tiles and the chest. **`UIFx.cs`/`SafeMishaps`:** spills.
+
+## Learning (→ explanations unlocked by discoveries)
+- **`Progression/Curriculum.cs`:** 8 chapters, 34 lessons + 8 reviews; gates; rewards; mistakes.
+- **`UI/CurriculumUI.cs`:** 4-card Duolingo-style decks (Pick, TrueFalse, Choice, SelectAll, Drag, Blank, Build) and the learning map [M].
+- **Lessons are optional today.** Only the advanced quiz floor waits for them.
+- **`ChemChallengeUI`:** tiers 1–4 and an exam. **→ parked for the chapter 6 olympiad.**
+- **XP:** `dailyXP`, `totalXP`, `xpGoal` 10/20/50 fill the HUD ring. **→ remove.**
+
+## Economy today
+- A question reward is paid once (first try). Repeats pay 1, capped at 30 a day.
+- The combo is ×1.5 from 3 in a row.
+- The exam pays 60, then 15 a day.
+- One teacher quest is paid per day.
+- Repeat research pays 25%.
+- The fair opens after the first project at rank 2.
+- **The day comes from the real local clock (`GameSaveManager.Today`).** → play-time day, A3.
+
+## Interaction and controls
+- **`World/Focus.cs`:** coloured floor outlines per `Glow` kind. One object is focused at a time (objective → closest → doors → optional).
+- **Phone controls** (`UI/TouchControls.cs`):
+  - a floating joystick;
+  - the "გამოყენება" (Use) button;
+  - `TouchControls.Interact`;
+  - no player-facing key names.
+- **Tap-to-walk:** a straight line with up to 4 sidesteps (`PlayerController.Steer`), and no pathfinding (**→ A\***). Walk speed is 5.25.
+- **Menu drawer:** a ≡ button under the coins folds out `GameHUD.RailMenus` (**→ journal hub**). Other menus are world objects (the periodic wall chart, the notebook lectern, the shop/plan stand, the shelf, the cabinet, boards).
+- **Touch sizes and safe area:**
+  - `LabUI.Button` is 52 tall (`Secondary` 48), with 6 units of `raycastPadding`;
+  - `LabWindow` fits windows inside `Screen.safeArea`;
+  - the HUD uses `SafeInset`;
+  - the target frame rate is 60.
+
+## Look today (→ A6)
+- **Compact school:** `World/SchoolLayout.cs` is the single source for classroom and hallway positions.
+  - Classroom floor cells are x 32..59 and y -12..10.
+  - The hallway is 22 × 8.7, with doors at -9/-4.5/0/4.5/9.
+  - `SchoolLayout.P(old)` maps old points into the new room.
+  - Change the room there, not in the callers.
+  - The scene's tilemaps still hold the old 42 × 35 room; `AcademyArt.RetileClassroom` rebuilds them at play time.
+- **`World/AcademyArt.cs`:** classroom planks, wainscot, sage wallpaper, windows, desks, contact shadows, and `AcademyAmbience` (sun shafts, sway, blinks).
+  - The Built-in render pipeline is used, so there are no 2D lights.
+- **`World/AlchemyArt.cs`:** apparatus racks, pendant lamps, bench clutter.
+- **`World/RoomArt.cs`:** a tiled floor and wall per room; `RoomArt.Dress` adds furnishings.
+- **`World/CozyLabArt.cs`:** the personal lab look, plus floor, wall and table styles (`labFloor`, `labWall`, `labTable`).
+  - **Photo mode** (`PersonalLab.PhotoMode`).
+  - **Furniture sets** (`LabProgress.FurnitureSets`, 6 sets).
+  - **Animated decor:** lava lamp, Newton's cradle, terrarium.
+- **`World/Glassware.cs`:** pastel glassware sprites.
+- **`World/Emotes.cs`:** emote bubbles (Wow, Question, Heart, Idea, Note, Sweat). Classmates react to discoveries, greet the player, chat with each other, and work in rooms.
+- **Lab visits:** a level 2+ friend visits the lab (`Classmates.LabVisitor`, `LabComment`); there are reply choices after story beats.
+- **`UI/Portraits.cs`:** 40 px code-painted portraits in 6 moods, with `Portraits.Guess` per line. **→ 64 px artist/AI portraits.**
+- **`UI/UIArt.cs`:** notebook paper, medals, swatches.
+- **`LabUI.Frame()`/`Chunky()`:** procedural pixel 9-slices.
+  - Windows have a green title banner and a coral ×. **→ A5.**
+  - Windows shrink and fade on close.
+- **Time of day:** golden morning → neutral afternoon → amber dusk (18–21) → blue night (21–06), from the real clock. Weather is rain or clear only.
+- **Classroom:** each table has a coloured mat and an animated signature prop (`StationIdle`); there are no name plates.
+
+## Dev and testing
+- **Editor playtest mode:**
+  - `GameSaveManager.FreshStartEachLaunch` is true in the Editor: every Play starts fresh with `PlaytestCoins` (10,000);
+  - F1–F8 jump to a chapter's lesson, F9 skips;
+  - the "DEV: თავიდან" (DEV: restart) button appears in the Editor and in `CHEMLAB_DEV` builds.
+  - **→ off by default (A7).**
+- **Builds:**
+  - `BuildChemistryLab.RunAndroid` builds `Builds/Android/ChemistryLab.apk` (release, IL2CPP ARM64);
+  - `RunAndroidDev` builds the dev APK. **Never publish it.**
+- **Performance** (`Docs/performance-notes.md`):
+  - Only the current room and the lab are active.
+  - Per-frame code stays allocation-free; use the cached `SchoolCalendar.DayKey` and `LabProgress.Today`.
+  - Hidden rooms use `LabUI.WorldLabel`.
+  - `LabUI.Prewarm` loads the Georgian glyphs; `RainPerfProbe.Run` repeats the performance measurements.
+- **`ReactionCategory`:** index 2 is Displacement, 6 is Exchange. Append enum values only, because assets store ints.
+
+## Known gaps and risks
+- **Asset licences unknown:**
+  - the classroom tilesets in `Art/tilesets` (used by the MainLab tilemaps);
+  - the 8 WAVs in `Assets/Audio`.
+  - **→ replace (A6).**
+- **Not shipped:** the AI Teacher/Student sheets, `character-spritesheet.png` and the legacy controllers.
+- **The scene still stores the old classroom tiles.** The compact room exists only at play time, so editing the scene by hand shows the old room.
+- **Phone tests so far:**
+  - One test on 2026-11-30 (release APK): smooth, nothing reported broken.
+  - **Not measured:** boot time, memory, battery, a low-end device, iOS.
+- **No human playtest beyond one friend ("So what now?").** Pacing and difficulty are untested. No student tests yet.
+- **The day and time of day follow the real clock.** The redesign needs a play-time day (A3).
+- **Fonts:** FiraGO-Regular (Medium/Bold via its weight table, NotoSans fallback). The TMP assets are about 28 MB each.
+- **Georgian text** was hand-reviewed; a native-speaker pass is still needed, especially for the new opening lines.
+- **Bash heredocs with apostrophes break** in this environment; write Python edit scripts with the Write tool.
