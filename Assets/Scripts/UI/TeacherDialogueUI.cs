@@ -579,7 +579,7 @@ namespace ChemistryGame
         private void Speak()
         {
             voice.pitch = UnityEngine.Random.Range(0.94f, 1.08f) * (speaker != null ? speaker.Voice : 1);
-            voice.PlayOneShot(blip);
+            if (!GameSaveManager.Instance.Data.blipsOff) voice.PlayOneShot(blip);
             speaker?.Pulse();
         }
 

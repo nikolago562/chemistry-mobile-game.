@@ -48,6 +48,8 @@ namespace ChemistryGame
             if (window != null) window.Close();
             kit = table; counts = new int[kit.Parts.Length]; last = ""; shown = null; project = projectID;
             var research = projectID != null ? ResearchProjects.Get(projectID) : null;
+            scene = null;
+            if (Opening.Enabled) { OpenScene(kit.Title + (research != null ? " • " + research.Title : "")); return; }
             window = LabUI.Window(kit.Title + (research != null ? " • " + research.Title : ""), 1260, 712);
             window.Closed = () => { StopAllCoroutines(); window = null; anim = null; loop = null; };
 
@@ -76,7 +78,7 @@ namespace ChemistryGame
             var ask = LabUI.Text(right.transform, kit.Ask, 20, LabUI.Ink); ask.fontStyle = FontStyles.Bold; LabUI.Size(ask.gameObject, 28);
             var card = LabUI.Panel(right.transform, "რეცეპტი", LabUI.Paper); LabUI.Size(card.gameObject, 150);
             recipe = LabUI.Text(card.transform, "", 34, LabUI.Green); recipe.alignment = TextAlignmentOptions.Center; recipe.fontStyle = FontStyles.Bold;
-            recipe.enableAutoSizing = true; recipe.fontSizeMin = 16; recipe.fontSizeMax = 34; LabUI.Fill(recipe.rectTransform, 12);
+            recipe.enableAutoSizing = true; recipe.fontSizeMin = UiTokens.Minimum; recipe.fontSizeMax = 34; LabUI.Fill(recipe.rectTransform, 12);
             build = LabUI.Button(right.transform, kit.Action, Build, 100); build.GetComponent<Image>().color = new Color32(224, 160, 60, 255);
             LabUI.Size(build.gameObject, 100);
             var clear = LabUI.Secondary(right.transform, "გასუფთავება", Clear, 60); LabUI.Size(clear.gameObject, 60);
@@ -85,8 +87,68 @@ namespace ChemistryGame
             result.GetComponent<VerticalLayoutGroup>().spacing = 2;
             headline = LabUI.Text(result.transform, "შეეხე ნაწილებს მარცხნივ, მერე — „" + kit.Action + "“", 26, LabUI.Green); headline.fontStyle = FontStyles.Bold;
             headline.enableAutoSizing = true; headline.fontSizeMin = 18; headline.fontSizeMax = 26; LabUI.Size(headline.gameObject, 32);
-            detail = LabUI.Text(result.transform, kit.Hint, 19, LabUI.Ink); detail.enableAutoSizing = true; detail.fontSizeMin = 14; detail.fontSizeMax = 19; LabUI.Size(detail.gameObject, 38);
+            detail = LabUI.Text(result.transform, kit.Hint, 19, LabUI.Ink); detail.enableAutoSizing = true; detail.fontSizeMin = UiTokens.Minimum; detail.fontSizeMax = 19; LabUI.Size(detail.gameObject, 38);
             Refresh();
+        }
+
+        /// <summary>The redesign's full-screen bench (04 §2); null in the old flow's window.</summary>
+        private BenchScene scene;
+        public bool FullScreen => scene != null;
+        /// <summary>The stage drawings are laid out for 420×330; on the full-screen bench they sit in a box of that size, scaled to fit.</summary>
+        private static readonly Vector2 StageBox = new Vector2(420, 330);
+
+        /// <summary>Each hero bench's model chip and the one card behind it (04 §4–8).</summary>
+        private static (string chip, string why) Chip(Kit k) =>
+            k == Kits.Atoms ? ("ბორის მოდელი — რეალურად ელექტრონები ღრუბელს ჰგავს", "ელექტრონები წრეებზე არ დადიან: ისინი ბირთვის ირგვლივ „ღრუბელში“ არიან, სადაც მათი პოვნა ყველაზე სავარაუდოა. წრეები ამარტივებს, რომ დათვლა ადვილი იყოს.")
+            : k == Kits.Molecules ? ("ბურთულა-ღეროს მოდელი — ატომები სინამდვილეში ერთმანეთს ფარავს", "ნამდვილ მოლეკულაში ატომები ერთმანეთს ეხება და ნაწილობრივ ფარავს. ღეროები მხოლოდ იმას გვაჩვენებს, რომელი ატომი რომელს უკავშირდება.")
+            : k == Kits.Potions ? ("pH-ის მნიშვნელობები მიახლოებითია", "ნამდვილი pH იმაზეც არის დამოკიდებული, რამდენად გაზავებულია ხსნარი. აქ რიცხვები მიახლოებითია — მთავარია, მჟავაა, ნეიტრალური თუ ფუძე.")
+            : k == Kits.Solutions ? ("დრო დაჩქარებულია — ნამდვილ კრისტალს დღეები სჭირდება", "ნამდვილი კრისტალი ნელა იზრდება — საათები ან დღეები. აქ დრო დაჩქარებულია, რომ შედეგი მაშინვე ნახო.")
+            : k == LabKits.Analysis ? ("ფერები გამარტივებულია", "ნამდვილი ალის ფერი ცოტათი იცვლება სანთურისა და მარილის მიხედვით. აქ თითო ლითონს თითო ფერი აქვს.")
+            : (null, null);
+
+        /// <summary>Folded kits (04 §1): from chapter 4 they open as modes from their hero bench's top bar.</summary>
+        private static Kit[] Folds(Kit k) =>
+            k == Kits.Potions ? new[] { LabKits.Paper }
+            : k == Kits.Solutions ? new[] { LabKits.Thermo, LabKits.Membrane }
+            : k == LabKits.Analysis ? new[] { LabKits.Spectro }
+            : new Kit[0];
+        public const int FoldChapter = 4;
+
+        private void OpenScene(string title)
+        {
+            var (chip, why) = Chip(kit);
+            scene = BenchScene.Open(title, Book, chip, why);
+            if (GameSaveManager.Instance.Data.chapter >= FoldChapter)
+                foreach (var mode in Folds(kit)) { var m = mode; scene.Tool(m.Title, () => Open(m), false); }
+            window = scene.Window;
+            window.Closed = () => { StopAllCoroutines(); window = null; anim = null; loop = null; scene = null; };
+            next = NextGlow.On(window);
+            book = scene.Book;
+            parts = scene.Tray;
+            scene.Guesses.gameObject.SetActive(false); // a build bench has no guess row: the stage takes the room
+            var box = LabUI.Panel(scene.Stage, "სცენა", Color.clear); box.sprite = null;
+            Place(box.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, StageBox);
+            box.gameObject.AddComponent<RectMask2D>();
+            stage = box.rectTransform;
+            recipe = LabUI.Text(scene.Stage, "", UiTokens.Title, LabUI.Gold);
+            recipe.fontStyle = FontStyles.Bold; recipe.alignment = TextAlignmentOptions.TopLeft;
+            recipe.enableAutoSizing = true; recipe.fontSizeMin = UiTokens.Minimum; recipe.fontSizeMax = UiTokens.Title;
+            Place(recipe.rectTransform, new Vector2(0, 1), new Vector2(170, -70), new Vector2(300, 120));
+            var ask = LabUI.Text(scene.Stage, kit.Ask, UiTokens.Label, UiTokens.Paper);
+            ask.alignment = TextAlignmentOptions.TopRight;
+            Place(ask.rectTransform, Vector2.one, new Vector2(-170, -40), new Vector2(300, 60));
+            scene.Tool("გასუფთავება", Clear, false);
+            build = scene.Tool(kit.Action, Build, true);
+            LabUI.Size(build.gameObject, UiTokens.Icon, 260, 0);
+            headline = scene.Headline; detail = scene.Detail;
+            headline.text = "შეეხე ნაწილებს ქვემოთ, მერე — „" + kit.Action + "“"; detail.text = kit.Hint;
+            Refresh();
+        }
+
+        private void Update()
+        {
+            if (scene == null || stage == null) return;
+            stage.localScale = Vector3.one * Mathf.Min(1.3f, scene.Stage.rect.height / StageBox.y);
         }
 
         public void Add(int part, int delta)
@@ -141,7 +203,7 @@ namespace ChemistryGame
             else if (result.Find != null) { if (fresh) AmbientAudio.Instance?.Sparkle(); else AudioManager.Instance?.Correct(); Play(Glow(result.Find.Color)); }
             if (fresh)
             {
-                if (kit == Kits.Atoms) StartCoroutine(ChemFx.Element(window.Card, counts[0], result.Find.Formula, result.Find.Title, result.Find.Color, "+" + Pay + " ქიმქოინი • +" + XP + " XP"));
+                if (kit == Kits.Atoms && scene == null) StartCoroutine(ChemFx.Element(window.Card, counts[0], result.Find.Formula, result.Find.Title, result.Find.Color, "+" + Pay + " ქიმქოინი • +" + XP + " XP"));
                 else StartCoroutine(Discovered(result.Find, kit == Kits.Molecules ? Joined() : null));
                 Juice.Confetti(stage, 4, 160);
             }
@@ -187,16 +249,17 @@ namespace ChemistryGame
         {
             var part = kit.Parts[i];
             var tile = LabUI.Button(parts, "", () => Add(i, 1), 128);
+            if (scene != null) LabUI.Size(tile.gameObject, 112, 160, 0); // thumb-sized slots in the sideways tray
             tiles[i] = (RectTransform)tile.transform;
             tile.GetComponent<Image>().color = counts[i] > 0 ? LabUI.Mint : LabUI.Paper;
             var ball = LabUI.Panel(tile.transform, "ნიშანი", part.Color); ball.sprite = Disc;
-            bool narrow = kit.Parts.Length > 6;
+            bool narrow = kit.Parts.Length > 6 || scene != null;
             Place(ball.rectTransform, new Vector2(0.5f, 1), new Vector2(0, narrow ? -56 : -42), Vector2.one * (narrow ? 44 : 56));
             var symbol = Outlined(LabUI.Text(ball.transform, part.Symbol, 20, Color.white));
             symbol.alignment = TextAlignmentOptions.Center; symbol.fontStyle = FontStyles.Bold; LabUI.Fill(symbol.rectTransform);
             var label = tile.GetComponentInChildren<TMP_Text>();
-            label.text = part.Name; label.color = LabUI.Ink; label.alignment = TextAlignmentOptions.Bottom; label.fontSizeMin = 14; label.fontSizeMax = 20;
-            label.rectTransform.offsetMax = new Vector2(-8, -78);
+            label.text = part.Name; label.color = LabUI.Ink; label.alignment = TextAlignmentOptions.Bottom; label.fontSizeMin = UiTokens.Minimum; label.fontSizeMax = 20;
+            label.rectTransform.offsetMax = new Vector2(-8, scene != null ? -64 : -78);
             var badge = LabUI.Panel(tile.transform, "რაოდენობა", counts[i] > 0 ? LabUI.Navy : new Color32(150, 156, 140, 255));
             Place(badge.rectTransform, Vector2.one, new Vector2(-26, -20), new Vector2(46, 30));
             var count = LabUI.Text(badge.transform, "×" + counts[i], 16, Color.white); count.alignment = TextAlignmentOptions.Center; count.fontStyle = FontStyles.Bold; LabUI.Fill(count.rectTransform, 2);
@@ -392,8 +455,8 @@ namespace ChemistryGame
                 var card = LabUI.Card(scroll, f.ID, owned ? LabUI.Paper : new Color(0.86f, 0.86f, 0.82f), 10);
                 var row = LabUI.Row(card.transform, "ჩანაწერი", 12); LabUI.Size(row.gameObject, 52);
                 var swatch = LabUI.Panel(row.transform, "ფერი", owned ? f.Color : new Color(0.7f, 0.7f, 0.7f)); swatch.sprite = Disc; LabUI.Size(swatch.gameObject, 48, 48, 0);
-                var text = LabUI.Text(row.transform, owned ? "<b>" + f.Title + "</b>  •  " + f.Formula + "\n<size=14>" + f.Why + "</size>" : "<b>" + f.Title + " — ???</b>\n<size=14>ჯერ არ აგიწყვია.</size>", 17, owned ? LabUI.Ink : LabUI.Muted);
-                text.enableAutoSizing = true; text.fontSizeMin = 11; text.fontSizeMax = 17;
+                var text = LabUI.Text(row.transform, owned ? "<b>" + f.Title + "</b>  •  " + f.Formula + "\n<size=18>" + f.Why + "</size>" : "<b>" + f.Title + " — ???</b>\n<size=18>ჯერ არ აგიწყვია.</size>", 17, owned ? LabUI.Ink : LabUI.Muted);
+                text.enableAutoSizing = true; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = UiTokens.Minimum;
                 LabUI.Size(text.gameObject, 52, -1, 1);
             }
         }
@@ -403,6 +466,16 @@ namespace ChemistryGame
 
         private IEnumerator Discovered(KitFind find, string from)
         {
+            if (scene != null)
+            {
+                // The full-screen bench: the strip in the stage, then the shared discovery card (04 §2).
+                if (from != null) yield return ChemFx.Reaction(scene.Stage, from + " → " + find.Formula, Mathf.Clamp(scene.Stage.rect.height / 260f, 1.01f, 1.5f));
+                if (window == null) yield break;
+                bool seen = false;
+                CompletionCard.Discovery(find.Title, find.Formula, find.Why, Pay, () => seen = true, find.Color);
+                yield return new WaitUntil(() => seen || window == null);
+                yield break;
+            }
             if (from != null && window != null) yield return ChemFx.Reaction(window.Card, from + " → " + find.Formula);
             if (window != null) yield return NewCard(find);
         }
@@ -416,8 +489,8 @@ namespace ChemistryGame
             Place(swatch.rectTransform, new Vector2(0, 0.5f), new Vector2(70, 0), new Vector2(92, 92));
             // A molecule shows its ball-and-stick model instead of a colour coin.
             if (kit == Kits.Molecules && ChemFx.Molecule(card.transform, find.Formula, new Vector2(-160, 0), 1.1f)) swatch.color = Color.clear;
-            var text = LabUI.Text(card.transform, "<size=30><b>ახალი აღმოჩენა!</b></size>\n<b>" + find.Title + "</b>\n" + find.Formula + "\n<size=17>+" + Pay + " ქიმქოინი  •  +" + XP + " XP</size>", 21, LabUI.Ink);
-            text.enableAutoSizing = true; text.fontSizeMin = 12; text.fontSizeMax = 21;
+            var text = LabUI.Text(card.transform, "<size=30><b>ახალი აღმოჩენა!</b></size>\n<b>" + find.Title + "</b>\n" + find.Formula + "\n<size=18>+" + Pay + " ქიმქოინი  •  +" + XP + " XP</size>", 21, LabUI.Ink);
+            text.enableAutoSizing = true; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = 21;
             LabUI.Fill(text.rectTransform, 14); text.rectTransform.offsetMin = new Vector2(132, 14);
             yield return Juice.Popup(window.Card, card.rectTransform);
         }

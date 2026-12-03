@@ -31,7 +31,7 @@ namespace ChemistryGame
             var top = LabUI.Row(window.Body, "კატალოგის თავი", 12); LabUI.Size(top.gameObject, 36);
             balance = UIArt.Chip(top.transform, LabIcon.Coin, "", LabUI.Gold);
             var blurb = LabUI.Text(top.transform, "ყველაფერი, რაც ახალგაზრდა ქიმიკოსს სჭირდება • შეიძინე ერთხელ, მოირგე ნებისმიერ დროს", 15, LabUI.Muted);
-            blurb.alignment = TextAlignmentOptions.Right; blurb.enableAutoSizing = true; blurb.fontSizeMin = 11; blurb.fontSizeMax = 15;
+            blurb.alignment = TextAlignmentOptions.Right; blurb.enableAutoSizing = true; blurb.fontSizeMin = UiTokens.Minimum; blurb.fontSizeMax = UiTokens.Minimum;
             LabUI.Size(blurb.gameObject, 34, -1, 1);
             var tabRow = LabUI.Row(window.Body, "კატეგორიები", 8); LabUI.Size(tabRow.gameObject, 44);
             tabs.Clear();
@@ -93,10 +93,10 @@ namespace ChemistryGame
             else if (prize) Badge(plate.transform, "კვირის პრიზი", LabUI.Coral);
 
             var name = LabUI.Text(card.transform, "<b>" + item.displayName + "</b>", 19, Ink);
-            name.enableAutoSizing = true; name.fontSizeMin = 12; name.fontSizeMax = 19;
+            name.enableAutoSizing = true; name.fontSizeMin = UiTokens.Minimum; name.fontSizeMax = 19;
             Place(name.rectTransform, new Vector2(16, 98), new Vector2(-16, -124));
             var description = LabUI.Text(card.transform, item.description, 14, LabUI.Muted);
-            description.enableAutoSizing = true; description.fontSizeMin = 10; description.fontSizeMax = 14;
+            description.enableAutoSizing = true; description.fontSizeMin = UiTokens.Minimum; description.fontSizeMax = UiTokens.Minimum;
             Place(description.rectTransform, new Vector2(16, 60), new Vector2(-16, -152));
 
             string label = wearing ? "მორგებულია" : owned ? "მორგება" : prize ? "მოიგე რეიტინგში" : item.price + " ქიმქოინი";
@@ -126,7 +126,7 @@ namespace ChemistryGame
             var tag = LabUI.Panel(parent, text, color);
             var r = tag.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(1, 1); r.anchoredPosition = new Vector2(-6, -6); r.sizeDelta = new Vector2(124, 28);
             var label = LabUI.Text(tag.transform, text, 13, Color.white); label.alignment = TextAlignmentOptions.Center; label.fontStyle = FontStyles.Bold;
-            label.enableAutoSizing = true; label.fontSizeMin = 9; label.fontSizeMax = 13; LabUI.Fill(label.rectTransform, 3);
+            label.enableAutoSizing = true; label.fontSizeMin = UiTokens.Minimum; label.fontSizeMax = UiTokens.Minimum; LabUI.Fill(label.rectTransform, 3);
         }
 
         private static void Place(RectTransform rect, Vector2 min, Vector2 maxFromTop)

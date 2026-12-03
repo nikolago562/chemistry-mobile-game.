@@ -25,6 +25,12 @@ public static class LabOpeningChecks
     private static double started, beatSince, nextStep, mixedAt;
     private static int beat, maxOverlays, coinsAtShop = -1;
     private static readonly Queue<string[]> mixes = new Queue<string[]>();
+    private static readonly Kit[] HeroKits = { Kits.Atoms, Kits.Molecules, Kits.Potions, Kits.Solutions, LabKits.Analysis };
+    // Hydrogen atom, H₂, violet cabbage potion, salt water, sodium flame (the old suite's recipes).
+    private static readonly int[][] HeroRecipes = { new[] { 1, 0, 1 }, new[] { 2, 0, 0, 0, 0, 0 }, new[] { 0, 0, 1 }, new[] { 1, 2, 0, 0, 0 }, new[] { 1, 0, 0, 0, 0, 0, 1 } };
+    private static int kitIndex, page;
+    private static bool pagesDone, foldsDone;
+    private static bool kitBuilt;
     private static bool bought, colourQueued, mixedThisOpen, sawHallway, heatDone, cardShot, discoveryShot;
     private const double BeatTimeout = 150, Step = 0.3;
 
@@ -34,7 +40,7 @@ public static class LabOpeningChecks
         Opening.Enabled = true;
         GameSaveManager.DevOverride = false; // the real economy: no 10k dev coins
         errors.Clear(); log.Clear(); mixes.Clear(); smallText.Clear(); newSmallText.Clear();
-        beat = 0; maxOverlays = 0; coinsAtShop = -1; bought = colourQueued = mixedThisOpen = sawHallway = heatDone = cardShot = discoveryShot = false;
+        beat = 0; maxOverlays = 0; kitIndex = 0; kitBuilt = false; page = 0; pagesDone = foldsDone = false; coinsAtShop = -1; bought = colourQueued = mixedThisOpen = sawHallway = heatDone = cardShot = discoveryShot = false;
         previousOptions = EditorSettings.enterPlayModeOptions;
         previousDirectory = GameSaveManager.TestDirectory;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
@@ -77,12 +83,15 @@ public static class LabOpeningChecks
             beat = Opening.Beat; beatSince = now;
             Snapshot("opening-" + beat.ToString("00"));
         }
-        Ensure(now - beatSince < BeatTimeout, "Stuck at beat " + beat + "\n" + string.Join("\n", log));
+        Ensure(now - beatSince < BeatTimeout, "Stuck at beat " + beat + "; windows: " + string.Join(", ", UnityEngine.Object.FindObjectsByType<LabWindow>(FindObjectsSortMode.None).Select(w => w.name))
+            + "; dialogue " + game.Dialogue.IsOpen + " \"" + game.Dialogue.Page + "\"; bench " + game.Lessons.Bench.IsOpen + "; card " + CompletionCard.IsOpen
+            + "; player " + game.player.transform.position + " teacher " + game.Dialogue.Teacher.transform.position + " in area " + game.Areas.InArea + "\n" + string.Join("\n", log));
 
         // The dialogue sheet is a LabWindow too, so this counts every overlay once; a closing window only fades out.
         var closing = typeof(LabWindow).GetField("closing", BindingFlags.Instance | BindingFlags.NonPublic);
         var open = UnityEngine.Object.FindObjectsByType<LabWindow>(FindObjectsSortMode.None).Where(w => !(bool)closing.GetValue(w)).Select(w => w.name).ToList();
         if (game.Lessons.Bench.FullScreen) open.Remove("შერევის მაგიდა"); // the full-screen bench is the scene, not an overlay
+        if (game.Lessons.Tables.FullScreen) open.Remove(game.Lessons.Tables.Current.Title);
         Ensure(open.Count <= 1, "One overlay at a time at beat " + beat + ": " + string.Join(" + ", open));
         maxOverlays = Mathf.Max(maxOverlays, open.Count);
         ScanText();
@@ -166,8 +175,8 @@ public static class LabOpeningChecks
             if (size >= UiTokens.Minimum - 0.01f) continue;
             string where = string.Join("/", text.GetComponentsInParent<Transform>().Reverse().Skip(1).Take(3).Select(t => t.name));
             string line = $"{size:0} px \"{Clip(text.text)}\" in {where}";
-            if (strict.Any(root => text.transform.IsChildOf(root))) newSmallText.Add("beat " + beat + ": " + line);
-            else smallText.Add(line);
+            // Phase 5: the 18 ref-px minimum holds on every screen, old windows included.
+            newSmallText.Add("beat " + beat + ": " + line);
         }
     }
 
@@ -175,6 +184,8 @@ public static class LabOpeningChecks
 
     private static void MixNext(MixBenchUI bench)
     {
+        // The demo opens its own bench the moment the teacher stops talking, possibly before the Demo step below ran.
+        if (beat == Opening.Beats.Demo && mixes.Count == 0 && !mixedThisOpen && !LabProgress.Owns(Opening.Foam)) mixes.Enqueue(new[] { "peroxide", "yeast" });
         if (mixedThisOpen || mixes.Count == 0)
         {
             // The demo closes its own bench; later beats close it once the result has shown.
@@ -234,6 +245,64 @@ public static class LabOpeningChecks
             return;
         }
         if (game.Lessons.Bench.IsOpen) { game.Lessons.Bench.Close(); return; }
+        if (kitIndex < HeroKits.Length)
+        {
+            // Benches 2–6 (04 §4–8) on the full-screen frame: build each one's first find from its recipe.
+            var tables = game.Lessons.Tables;
+            var kit = HeroKits[kitIndex];
+            var recipe = HeroRecipes[kitIndex];
+            var find = kit.Judge(recipe).Find;
+            Ensure(find != null, kit.ID + " test recipe finds something");
+            if (tables.Current != kit) { tables.Open(kit); Ensure(tables.FullScreen, kit.ID + " opens full screen"); kitBuilt = false; return; }
+            if (!kitBuilt)
+            {
+                for (int i = 0; i < recipe.Length; i++) for (int k = 0; k < recipe[i]; k++) tables.Add(i, 1);
+                tables.Build();
+                Ensure(LabProgress.Owns(kit.Key(find)), kit.ID + " builds " + find.ID + ": " + tables.Feedback);
+                Snapshot("opening-bench-" + kit.ID);
+                kitBuilt = true; mixedAt = EditorApplication.timeSinceStartup;
+                return;
+            }
+            if (EditorApplication.timeSinceStartup - mixedAt < 6) return; // the strip and the discovery card
+            LabUI.CloseTop();
+            kitIndex++;
+            return;
+        }
+        if (!foldsDone)
+        {
+            // Folded kits open from their hero bench from chapter 4 (04 §1).
+            if (LabUI.AnyOpen) { LabUI.CloseTop(); return; }
+            int chapter = Data.chapter;
+            Data.chapter = KitBenchUI.FoldChapter;
+            game.Lessons.Tables.Open(Kits.Potions);
+            Data.chapter = chapter;
+            var mode = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None).FirstOrDefault(b => b.GetComponentInChildren<TMP_Text>()?.text == LabKits.Paper.Title);
+            Ensure(mode != null, "The colour lab offers the colour race mode in chapter 4");
+            Press(mode);
+            Ensure(game.Lessons.Tables.Current == LabKits.Paper && game.Lessons.Tables.FullScreen, "The colour race opens full screen");
+            Snapshot("opening-fold-paper");
+            foldsDone = true;
+            return;
+        }
+        if (!pagesDone)
+        {
+            // The journal (05 §5.9), the map (§5.14) and settings (§5.15), each on screen once, text scanned.
+            if (LabUI.AnyOpen) { LabUI.CloseTop(); return; }
+            switch (page++)
+            {
+                case 0: JournalHub.Open(); Snapshot("opening-journal"); return;
+                case 1: JournalHub.Map(); Snapshot("opening-map"); return;
+                case 2:
+                    JournalHub.Settings(); Snapshot("opening-settings");
+                    Data.leftHanded = true; JournalHub.Apply();
+                    var stick = (RectTransform)typeof(TouchControls).GetField("zone", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(TouchControls.Instance);
+                    Ensure(TouchControls.Instance == null || stick.anchorMin.x > 0.5f, "Left-handed mode moves the stick right");
+                    Data.leftHanded = false; JournalHub.Apply();
+                    return;
+            }
+            pagesDone = true;
+            return;
+        }
         if (!sawHallway)
         {
             // The school opens: each hallway door says what the room is for (02 beat 11).

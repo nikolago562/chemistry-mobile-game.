@@ -112,7 +112,7 @@ namespace ChemistryGame
                     var stripe = LabUI.Panel(entry.transform, "ფორმულა", new Color32(255, 234, 140, 200));
                     var formula = LabUI.Text(stripe.transform, ChemFx.Pretty(line), 21, new Color32(52, 50, 70, 255));
                     formula.fontStyle = FontStyles.Bold; LabUI.Fill(formula.rectTransform, 6);
-                    formula.enableAutoSizing = true; formula.fontSizeMin = 12; formula.fontSizeMax = 21;
+                    formula.enableAutoSizing = true; formula.fontSizeMin = UiTokens.Minimum; formula.fontSizeMax = 21;
                     LabUI.Size(stripe.gameObject, 38);
                 }
                 LabUI.Size(LabUI.Object(entry.transform, "ცარიელი"), 10);

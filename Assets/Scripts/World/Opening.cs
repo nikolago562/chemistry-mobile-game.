@@ -81,6 +81,7 @@ namespace ChemistryGame
             if (Beat == Beats.Demo) Data.openingBeat = LabProgress.Owns(Foam) ? Beats.ToLab : Beats.Classroom;
             if (Beat >= Beats.Goal) game.Personal.SetDoorName(LabTitle);
             if (Beat > Beats.ToLab) game.Personal.Move(false);
+            JournalHub.Apply();
             StartCoroutine(Run());
         }
 
@@ -158,9 +159,18 @@ namespace ChemistryGame
         private Vector3 Lab(Vector3 point) => Route("lab", point);
 
         /// <summary>The one target the trail, the glows and "show me" use.</summary>
+        /// <summary>A room picked on the map (05 §5.14): the trail leads there until the player arrives.</summary>
+        public static string MapPin;
+
         public Vector3? Target()
         {
             if (cutscene) return null;
+            if (MapPin != null)
+            {
+                if (Here == MapPin) MapPin = null;
+                else return Route(MapPin, MapPin == "lab" ? (Vector3)game.Personal.SpawnPosition
+                    : MapPin == "classroom" ? game.Dialogue.Teacher.transform.position : (Vector3)SchoolAreas.Def(MapPin).Origin);
+            }
             switch (Beat)
             {
                 case Beats.Classroom:

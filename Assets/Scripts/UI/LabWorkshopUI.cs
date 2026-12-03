@@ -55,7 +55,7 @@ namespace ChemistryGame
                 var sets = string.Join(" • ", LabProgress.FurnitureSets.Select(s => LabProgress.Catalog.First(c => c.ID == "set:" + s.id).Name + " " +
                     (LabProgress.Owns("set:" + s.id) ? "✓" : s.items.Count(i => GameSaveManager.Instance.Data.labPlacements.Any(p => p.itemID == i)) + "/3")));
                 var line = LabUI.Text(window.Body, "ნაკრებები (სამივე დადგი: ქიმქოინები და სიმშვიდე): " + sets, 14, LabUI.Muted);
-                line.enableAutoSizing = true; line.fontSizeMin = 11; line.fontSizeMax = 14; LabUI.Size(line.gameObject, 40);
+                line.enableAutoSizing = true; line.fontSizeMin = UiTokens.Minimum; line.fontSizeMax = UiTokens.Minimum; LabUI.Size(line.gameObject, 40);
             }
             var content = LabUI.Scroll(window.Body);
             if (styleShop) { Styles(content); return; }
@@ -70,7 +70,7 @@ namespace ChemistryGame
                 var copy = LabUI.Column(row.transform, "აღწერა", 4); LabUI.Size(copy.gameObject, 72, -1, 1);
                 var title = LabUI.Text(copy.transform, item.Name, 21, item.Color); title.fontStyle = FontStyles.Bold; LabUI.Size(title.gameObject, 28);
                 var description = LabUI.Text(copy.transform, item.Description, 16);
-                description.enableAutoSizing = true; description.fontSizeMin = 14; description.fontSizeMax = 16;
+                description.enableAutoSizing = true; description.fontSizeMin = UiTokens.Minimum; description.fontSizeMax = UiTokens.Minimum;
                 LabUI.Size(description.gameObject, 40);
                 string label = owned ? "მოწყობა" : earned ? "იხსნება: " + item.Unlock : locked ? "საჭიროა: " + LabProgress.ReputationTitles[item.ReputationLevel]
                     : item.Price == 0 ? "უფასოა • აიღე" : item.Price + " ქიმქოინი • ყიდვა";
@@ -82,7 +82,7 @@ namespace ChemistryGame
                 });
                 buy.interactable = !(earned || locked) || true;
                 if (earned || locked) buy.GetComponent<UnityEngine.UI.Image>().color = LabUI.Muted;
-                buy.GetComponentInChildren<TMP_Text>().fontSizeMin = 11;
+                buy.GetComponentInChildren<TMP_Text>().fontSizeMin = UiTokens.Minimum;
                 LabUI.Size(buy.gameObject, 48, 240, 0);
             }
         }
@@ -153,8 +153,8 @@ namespace ChemistryGame
                     button.interactable = !entrance;
                     button.GetComponent<UnityEngine.UI.Image>().color = item?.Color ?? new Color32(216, 226, 228, 255);
                     button.GetComponentInChildren<TMP_Text>().color = item == null ? LabUI.Muted : Color.white;
-                    button.GetComponentInChildren<TMP_Text>().fontSizeMin = 10;
-                    button.GetComponentInChildren<TMP_Text>().fontSizeMax = 15;
+                    button.GetComponentInChildren<TMP_Text>().fontSizeMin = UiTokens.Minimum;
+                    button.GetComponentInChildren<TMP_Text>().fontSizeMax = UiTokens.Minimum;
                     LabUI.Size(button.gameObject, CellHeight, -1, 1);
                 }
             }

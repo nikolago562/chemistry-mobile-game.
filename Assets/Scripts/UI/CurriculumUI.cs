@@ -237,7 +237,7 @@ namespace ChemistryGame
             bubble = LabUI.Text(cloud.transform, text, 24, LabUI.Ink);
             LabUI.Fill(bubble.rectTransform, 14);
             bubble.alignment = TextAlignmentOptions.MidlineLeft;
-            bubble.enableAutoSizing = true; bubble.fontSizeMin = 17; bubble.fontSizeMax = 24;
+            bubble.enableAutoSizing = true; bubble.fontSizeMin = UiTokens.Minimum; bubble.fontSizeMax = 24;
         }
 
         private string Instruction()
@@ -266,7 +266,7 @@ namespace ChemistryGame
             var row = LabUI.Row(feedbackCard.transform, "ბანერი", 16);
             LabUI.FlexibleHeight(row.gameObject);
             feedback = LabUI.Text(row.transform, "", 22, LabUI.Ink);
-            feedback.enableAutoSizing = true; feedback.fontSizeMin = 15; feedback.fontSizeMax = 22;
+            feedback.enableAutoSizing = true; feedback.fontSizeMin = UiTokens.Minimum; feedback.fontSizeMax = 22;
             LabUI.Size(feedback.gameObject, 78, -1, 1);
             primary = LabUI.Button(row.transform, "შემოწმება", Primary, 72);
             LabUI.Size(primary.gameObject, 72, 300, 0);
@@ -311,7 +311,7 @@ namespace ChemistryGame
         private static TMP_Text Fit(TMP_Text text, float height)
         {
             LabUI.Size(text.gameObject, height);
-            text.enableAutoSizing = true; text.fontSizeMin = 10; text.fontSizeMax = text.fontSize;
+            text.enableAutoSizing = true; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = text.fontSize;
             return text;
         }
 
@@ -729,7 +729,7 @@ namespace ChemistryGame
             foreach (Transform child in controls) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
             var goal = LabUI.Text(controls, practice.Goal, 24, LabUI.Ink);
             goal.fontStyle = FontStyles.Bold;
-            goal.enableAutoSizing = true; goal.fontSizeMin = 17; goal.fontSizeMax = 24;
+            goal.enableAutoSizing = true; goal.fontSizeMin = UiTokens.Minimum; goal.fontSizeMax = 24;
             LabUI.Size(goal.gameObject, 110);
             var min = Min(); var max = Max();
             float height = Mathf.Clamp(270f / Mathf.Max(1, values.Length), 48, 68);
@@ -740,7 +740,7 @@ namespace ChemistryGame
                 LabUI.Size(row.gameObject, height);
                 bool fixedValue = min[i] == max[i];
                 var caption = LabUI.Text(row.transform, CounterName(i) + ": <b>" + values[i] + "</b>" + (fixedValue ? "  (ფიქსირებული)" : ""), 23, LabUI.Ink);
-                caption.enableAutoSizing = true; caption.fontSizeMin = 16; caption.fontSizeMax = 23;
+                caption.enableAutoSizing = true; caption.fontSizeMin = UiTokens.Minimum; caption.fontSizeMax = 23;
                 LabUI.Size(caption.gameObject, height, -1, 1);
                 var minus = LabUI.Secondary(row.transform, "−", () => Adjust(index, -1), height);
                 var plus = LabUI.Secondary(row.transform, "+", () => Adjust(index, 1), height);
@@ -873,7 +873,7 @@ namespace ChemistryGame
         {
             var text = LabUI.Text(stage, value, size, color ?? Color.white);
             text.alignment = TextAlignmentOptions.Center;
-            text.enableAutoSizing = true; text.fontSizeMin = 11; text.fontSizeMax = size;
+            text.enableAutoSizing = true; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = size;
             text.rectTransform.anchorMin = text.rectTransform.anchorMax = Vector2.one * 0.5f;
             text.rectTransform.anchoredPosition = point;
             text.rectTransform.sizeDelta = new Vector2(width, 40);
@@ -968,7 +968,7 @@ namespace ChemistryGame
                 var size = centre ? new Vector2(150, 150) : new Vector2(70, 70);
                 var point = new Vector2(offset * 105 + Math.Sign(offset) * 30, centre ? 20 : 20);
                 var tile = Shape(e.symbol, point, size, centre ? e.color : new Color(e.color.r, e.color.g, e.color.b, 0.45f));
-                var text = LabUI.Text(tile.transform, (centre ? "<size=18>" + e.atomicNumber + "</size>\n<size=54>" + e.symbol + "</size>\n<size=16>" + e.georgianName + "</size>" : e.atomicNumber + "\n" + e.symbol), centre ? 20 : 15, Color.white);
+                var text = LabUI.Text(tile.transform, (centre ? "<size=18>" + e.atomicNumber + "</size>\n<size=54>" + e.symbol + "</size>\n<size=18>" + e.georgianName + "</size>" : e.atomicNumber + "\n" + e.symbol), centre ? 20 : 15, Color.white);
                 text.alignment = TextAlignmentOptions.Center; text.lineSpacing = -10;
                 LabUI.Fill(text.rectTransform, 4);
             }
@@ -1137,7 +1137,7 @@ namespace ChemistryGame
             chestLabel = chest.GetComponentInChildren<TMP_Text>();
             chestLabel.text = "<b>საჩუქრის ზარდახშა</b>\n<size=80%>შეეხე და გახსენი!</size>";
             chestLabel.color = new Color32(122, 68, 36, 255); chestLabel.alignment = TextAlignmentOptions.Left;
-            chestLabel.fontSizeMax = 28; chestLabel.fontSizeMin = 16;
+            chestLabel.fontSizeMax = 28; chestLabel.fontSizeMin = UiTokens.Minimum;
             chestLabel.rectTransform.offsetMin = new Vector2(200, 12);
             StartCoroutine(Juice.PopIn(chest.transform, 1.1f));
             StartCoroutine(Juice.Jiggle(chestArt.transform, () => ChestOpen));
@@ -1149,7 +1149,7 @@ namespace ChemistryGame
             {
                 var pill = LabUI.Pill(extras.transform, reward, LabUI.Navy);
                 LabUI.Size(pill.transform.parent.gameObject, 40, -1, 1);
-                pill.enableAutoSizing = true; pill.fontSizeMin = 12; pill.fontSizeMax = 18;
+                pill.enableAutoSizing = true; pill.fontSizeMin = UiTokens.Minimum; pill.fontSizeMax = 18;
             }
 
             var footer = LabUI.Row(window.Body, "ქმედებები", 12);
@@ -1253,7 +1253,7 @@ namespace ChemistryGame
                 bool reached = Curriculum.Of(c).Any(l => Curriculum.Available(l));
                 var unit = LabUI.Panel(scroll, chapter.Title, reached ? color : Locked);
                 LabUI.Size(unit.gameObject, 64);
-                var unitText = LabUI.Text(unit.transform, "<b>თავი " + c + " • " + chapter.Title + "</b>\n<size=14>" + chapter.StationName + (Curriculum.ChapterDone(c) ? "  •  დასრულებულია" : "") + "</size>", 21, Color.white);
+                var unitText = LabUI.Text(unit.transform, "<b>თავი " + c + " • " + chapter.Title + "</b>\n<size=18>" + chapter.StationName + (Curriculum.ChapterDone(c) ? "  •  დასრულებულია" : "") + "</size>", 21, Color.white);
                 LabUI.Fill(unitText.rectTransform, 12);
                 var lessons = Curriculum.Of(c);
                 for (int j = 0; j < lessons.Length; j++)
@@ -1264,7 +1264,7 @@ namespace ChemistryGame
             }
             var finale = LabUI.Panel(scroll, "რთული გამოწვევები", Curriculum.Complete ? (Color)LabUI.Gold : Locked);
             LabUI.Size(finale.gameObject, 64);
-            LabUI.Fill(LabUI.Text(finale.transform, "<b>რთული გამოწვევები</b>\n<size=14>" + (Curriculum.Complete ? "გაიხსნა! მაგიდა კლასის ქვედა მარცხენა კუთხეშია." : "გაიხსნება, როცა მთელ გზას გაივლი.") + "</size>", 19, Color.white).rectTransform, 12);
+            LabUI.Fill(LabUI.Text(finale.transform, "<b>რთული გამოწვევები</b>\n<size=18>" + (Curriculum.Complete ? "გაიხსნა! მაგიდა კლასის ქვედა მარცხენა კუთხეშია." : "გაიხსნება, როცა მთელ გზას გაივლი.") + "</size>", 19, Color.white).rectTransform, 12);
             if (current != null) StartCoroutine(ScrollTo(scroll, current));
         }
 
@@ -1299,7 +1299,7 @@ namespace ChemistryGame
             title.fontSize = 17;
             title.alignment = TextAlignmentOptions.Center;
             if (current) title.fontStyle = FontStyles.Bold;
-            title.enableAutoSizing = true; title.fontSizeMin = 13; title.fontSizeMax = 17;
+            title.enableAutoSizing = true; title.fontSizeMin = UiTokens.Minimum; title.fontSizeMax = UiTokens.Minimum;
             LabUI.Size(title.gameObject, 30, 240, 0);
             if (current) StartCoroutine(Pulse(circle.transform));
             return (RectTransform)circle.transform;
@@ -1382,7 +1382,7 @@ namespace ChemistryGame
             var art = LabUI.Icon(badge.transform, icon, Color.white);
             LabUI.Fill(art.rectTransform, 10);
             var label = tile.GetComponentInChildren<TMP_Text>();
-            label.text = "<size=24>" + title + "</size>\n<size=16><color=#FFFFFFCC>" + line + "</color></size>";
+            label.text = "<size=24>" + title + "</size>\n<size=18><color=#FFFFFFCC>" + line + "</color></size>";
             label.alignment = TextAlignmentOptions.Left; label.fontSizeMax = 24;
             label.rectTransform.offsetMin = new Vector2(104, 12);
         }
@@ -1401,9 +1401,9 @@ namespace ChemistryGame
             var icon = LabUI.Icon(tile.transform, lesson.IsReview ? LabIcon.Trophy : done ? LabIcon.Check : open ? LabIcon.Flask : LabIcon.Lock, Color.white);
             Place(icon.rectTransform, new Vector2(0, 0.5f), new Vector2(34, 4), new Vector2(40, 40));
             var label = tile.GetComponentInChildren<TMP_Text>();
-            label.text = Curriculum.Label(lesson) + "\n<size=13>" + (done ? "ვარჯიში" : open ? "დაწყება" : "დაკეტილია") + "</size>";
+            label.text = Curriculum.Label(lesson) + "\n<size=18>" + (done ? "ვარჯიში" : open ? "დაწყება" : "დაკეტილია") + "</size>";
             label.color = done ? Color.white : LabUI.Ink;
-            label.alignment = TextAlignmentOptions.Left; label.fontSizeMin = 14; label.fontSizeMax = 19;
+            label.alignment = TextAlignmentOptions.Left; label.fontSizeMin = UiTokens.Minimum; label.fontSizeMax = 19;
             label.rectTransform.offsetMin = new Vector2(64, 12);
         }
 

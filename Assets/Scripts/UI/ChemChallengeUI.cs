@@ -52,7 +52,7 @@ namespace ChemistryGame
         {
             var label = LabUI.Text(parent, text, size, color);
             LabUI.Size(label.gameObject, height);
-            label.enableAutoSizing = true; label.fontSizeMin = 11; label.fontSizeMax = size;
+            label.enableAutoSizing = true; label.fontSizeMin = UiTokens.Minimum; label.fontSizeMax = size;
             return label;
         }
         private void Home()
@@ -107,7 +107,7 @@ namespace ChemistryGame
             var panel = LabUI.Panel(window.Body, "შეკითხვა", LabUI.Navy); LabUI.Size(panel.gameObject, 118);
             var prompt = LabUI.Text(panel.transform, Current.Prompt, 26, LabUI.Paper);
             LabUI.Fill(prompt.rectTransform, 16); prompt.alignment = TextAlignmentOptions.Center;
-            prompt.enableAutoSizing = true; prompt.fontSizeMin = 16; prompt.fontSizeMax = 28;
+            prompt.enableAutoSizing = true; prompt.fontSizeMin = UiTokens.Minimum; prompt.fontSizeMax = 28;
             var order = new List<int>(); for (int i = 0; i < Current.Choices.Length; i++) order.Add(i);
             for (int i = order.Count - 1; i > 0; i--) { int j = UnityEngine.Random.Range(0, i + 1); (order[i], order[j]) = (order[j], order[i]); }
             for (int r = 0; r < 2; r++)

@@ -4,7 +4,7 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 - **Scene:** `Assets/Scenes/MainLab.unity`.
 - **Language:** all player-facing text must be Georgian.
 
-> **Status (2026-12-03): Phase 2 is done on branch `redesign` (owner's screenshot review pending); Phase 3 code is done; its art, audio and device pass are left.**
+> **Status (2026-12-03): on branch `redesign`, Phases 2, 3 (code) and 5 (code) are done. Phase 3's art, audio and device pass and Phase 4 (the student test) need the owner and are not done.**
 > - The full design is in `Docs/redesign/00–11`.
 > - **Phase 2 and Phase 3 status are in the next sections.** **Work a whole phase at a time** (all of 2A–2D in one go, then straight into the next phase); don't split a phase into one-step sessions.
 > - Part A of this file lists every change the redesign requires.
@@ -70,10 +70,26 @@ Everything below runs only with `Opening.Enabled`; the old flow keeps the old wi
 - **Left in Phase 3 (needs the owner or an artist):** the reference sheet and palette, character/lab/bench art under `Assets/Art/Redesign/`, the Priority 1 sounds, and the device pass (60 FPS during the foam, notches, force-kill at each beat). `09` build checks 6, 7, 8 and 9 are open until then. Then Phase 4, the student test.
 - Not built (judged not needed yet): a separate `ExhibitionScene` (the cutscene lives in `Opening.Exhibition`), drag-and-drop on the bench (tap-to-select works), a bottom-sheet confirm (a centred card for now).
 
+## Phase 4 — student test (owner; not run)
+- Phase 4 is people work (`11`): two groups of 5–8 students, parent consent, an observer, the pre/post quiz. Nothing in code replaces it, and **no results exist**; `playtest-01-results.md` must not be written before the test.
+- A release APK of the current redesign is at `Builds/Android/ChemistryLab.apk` (built from the Phase 5 code; no dev restart button). The design wants the test after Phase 3's art and device checks; testing the flow on placeholder art is the owner's call (the "looks" rating would then mean little).
+- Not prepared yet: the Georgian observer kit (script, consent form, per-student sheet, quiz in two orders).
+
+## Phase 5 — benches 2–6 and the UI system everywhere (code done)
+- **Every kit bench is full screen in the redesign** (`KitBenchUI.OpenScene` on `BenchScene`): parts in the sideways tray (112×160), the stage drawings in a 420×330 box scaled to the stage, recipe top-left, the action and "clear" in the top bar, no guess row. Finds use the shared discovery card; atoms skip the old element reveal there.
+  - Hero benches: atom forge (`Kits.Atoms`), molecules (`Kits.Molecules`), colour lab (`Kits.Potions`), solutions (`Kits.Solutions`), flame and light (`LabKits.Analysis`). Each has its **model chip** (04 §4–8) on the stage; a tap opens one explanation card.
+  - **Folded kits** open as top-bar modes from chapter 4 (`KitBenchUI.FoldChapter`): colour lab → colour race (`Paper`); solutions → heat dial (`Thermo`), filter (`Membrane`); flame → spectroscope (`Spectro`); mixing → balance, balloon valve, speed. They are the same kits on the same frame, not new mechanics.
+  - Not built: the per-bench drag interactions of 04 §4–8 (tap-to-add works everywhere), the mixing chip on ionic results, the "vary" side-by-side flasks. The old kit windows stay for the old flow until the flag goes (09 §5).
+- **18 ref-px everywhere:** `LabUI.Text` raises screen text to ≥ 18 and adds the text-size step; button labels are 18–20; every auto-size floor and `<size=…>` tag under 18 in `Scripts/UI` was raised. World labels keep their size. The opening check's text scan is now **strict on every screen** it visits.
+- **Journal hub (≡)** in the redesign (`UI/JournalHub.cs`): Ideas, Collection, ID card, Map, Settings.
+  - **Map:** rooms as cards, open ones coloured, locked ones grey with the rank they need; "მაჩვენე" sets the trail (`Opening.MapPin`), "სწრაფად" moves to the room (no fade yet).
+  - **Settings:** music/ambience, effects, voice blips, reduce motion (no bounces, sparkles, confetti or window spring), left-handed (stick right, action button left), text size +0/+2/+4 (applies to screens opened after), save info and the one known licence. Camera shake has no setting because the game has none.
+- **Checks:** `LabOpeningChecks` also builds one find on each hero bench, opens the colour race from the colour lab at chapter 4, and visits the journal, map and settings (left-handed is asserted). It takes ~145 s. A race in the check (the demo bench opening before the pair was queued) was fixed.
+- `Docs/redesign/asset-log.csv` exists (header only) for the art provenance the release checklist needs.
+
 **Parked for later phases:**
 - A* pathfinding → Phase 6.
 - Chapters 3–6 exhibit options, deleting XP / teacher quests / leaderboard code → Phase 7.
-- Settings screen and journal hub → Phase 5.
 
 **Open questions still standing:**
 - The teacher's name (she says only „მასწავლებელი").

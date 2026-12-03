@@ -50,7 +50,7 @@ namespace ChemistryGame
             bubble.sizeDelta = new Vector2(360, 64);
             caption = LabUI.Text(bubble, "", 19, Color.white);
             caption.alignment = TextAlignmentOptions.Center; caption.fontStyle = FontStyles.Bold;
-            caption.enableAutoSizing = true; caption.fontSizeMin = 12; caption.fontSizeMax = 19;
+            caption.enableAutoSizing = true; caption.fontSizeMin = UiTokens.Minimum; caption.fontSizeMax = 19;
             LabUI.Fill(caption.rectTransform, 10);
         }
 

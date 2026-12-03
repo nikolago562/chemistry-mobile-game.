@@ -170,6 +170,8 @@ namespace ChemistryGame
         {
             var label = Object(parent, "ტექსტი", typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
             label.font = Font;
+            // Screen text reads the tokens (05 §7): never below 18, plus the reader's text-size step. World labels keep their size.
+            if (Root != null && parent != null && parent.IsChildOf(Root)) size = UiTokens.Size(Mathf.Max(size, UiTokens.Minimum));
             label.fontSize = size;
             label.color = color ?? Ink;
             label.text = text;
@@ -264,8 +266,8 @@ namespace ChemistryGame
             label.alignment = TextAlignmentOptions.Center;
             label.fontStyle = FontStyles.Bold;
             label.enableAutoSizing = true;
-            label.fontSizeMin = 13;
-            label.fontSizeMax = 19;
+            label.fontSizeMin = UiTokens.Minimum;
+            label.fontSizeMax = UiTokens.Label;
             Fill(label.rectTransform, 9);
             label.rectTransform.offsetMin = new Vector2(9, 12); // the lip takes the bottom 8 units
             Size(image.gameObject, height, -1, 1);
@@ -488,7 +490,7 @@ namespace ChemistryGame
             var cut = 2 * toCanvas * new Vector2(Mathf.Max(safe.xMin, Screen.width - safe.xMax), Mathf.Max(safe.yMin, Screen.height - safe.yMax));
             Vector2 size = parent.rect.size - new Vector2(34, 34) - cut;
             float fit = Mathf.Min(1, size.x / Card.sizeDelta.x, size.y / Card.sizeDelta.y);
-            float t = Mathf.Clamp01((Time.unscaledTime - opened) / 0.28f);
+            float t = Juice.Calm ? 1 : Mathf.Clamp01((Time.unscaledTime - opened) / 0.28f);
             float spring = 1f + 2.70158f * Mathf.Pow(t - 1, 3) + 1.70158f * Mathf.Pow(t - 1, 2);
             Card.localScale = Vector3.one * (fit * Mathf.LerpUnclamped(0.9f, 1, spring));
             lastScale = Card.localScale.x;

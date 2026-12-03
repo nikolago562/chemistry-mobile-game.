@@ -44,15 +44,13 @@ namespace ChemistryGame
             return window;
         }
 
-        public static BenchScene Open(string title, Action book, string chip = null)
+        /// <param name="chip">The model chip (04 §2): a small tag on the stage; tapping it opens <paramref name="chipWhy"/> as one card.</param>
+        public static BenchScene Open(string title, Action book, string chip = null, string chipWhy = null)
         {
             var scene = new BenchScene();
             var window = Screen(title, out var bar);
             scene.Window = window;
             var top = bar;
-            var virtualLabel = LabUI.Text(top, "ვირტუალური ცდა", UiTokens.Minimum, LabUI.Muted);
-            virtualLabel.alignment = TextAlignmentOptions.Right;
-            LabUI.Size(virtualLabel.gameObject, UiTokens.Icon, 170, 0);
             var tools = LabUI.Row(top, "ხელსაწყოები", 12);
             LabUI.Size(tools.gameObject, UiTokens.Icon, -1, 0);
             scene.Tools = (RectTransform)tools.transform;
@@ -64,15 +62,18 @@ namespace ChemistryGame
                 LabUI.Size(scene.Book.gameObject, UiTokens.Icon, 200, 0);
             }
 
-            // The stage: about 60% of the screen, with an optional model chip in its corner.
+            // The stage: about 60% of the screen, "virtual experiment" in one corner and the model chip in the other.
             var stage = LabUI.Panel(window.Body, "სცენა", new Color32(0x2C, 0x45, 0x3B, 255));
             LabUI.FlexibleHeight(stage.gameObject);
             scene.Stage = stage.rectTransform;
+            var virtualLabel = LabUI.Text(stage.transform, "ვირტუალური ცდა", UiTokens.Minimum, new Color(1, 1, 1, 0.6f));
+            var v = virtualLabel.rectTransform; v.anchorMin = v.anchorMax = v.pivot = Vector2.zero; v.anchoredPosition = new Vector2(16, 10); v.sizeDelta = new Vector2(220, 30);
             if (chip != null)
             {
-                var tag = LabUI.Text(stage.transform, chip, UiTokens.Minimum, UiTokens.Paper);
-                var r = tag.rectTransform; r.anchorMin = r.anchorMax = r.pivot = Vector2.one; r.anchoredPosition = new Vector2(-16, -12); r.sizeDelta = new Vector2(360, 60);
-                tag.alignment = TextAlignmentOptions.TopRight;
+                var tag = LabUI.Button(stage.transform, chip, () => CompletionCard.Show(chip, chipWhy, "გასაგებია", null), 56);
+                tag.GetComponent<Image>().color = new Color(1, 1, 1, 0.16f);
+                Ink(tag, UiTokens.Minimum, UiTokens.Minimum, UiTokens.Paper);
+                var r = (RectTransform)tag.transform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(1, 0); r.anchoredPosition = new Vector2(-12, 10); r.sizeDelta = new Vector2(420, 56);
             }
 
             // One line for what happened, one for why.

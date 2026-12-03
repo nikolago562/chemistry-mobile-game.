@@ -47,12 +47,12 @@ namespace ChemistryGame
             taskTitle.fontStyle = FontStyles.Bold;
             taskTitle.textWrappingMode = TextWrappingModes.NoWrap;
             taskTitle.enableAutoSizing = true;
-            taskTitle.fontSizeMin = 10;
-            taskTitle.fontSizeMax = 15;
+            taskTitle.fontSizeMin = UiTokens.Minimum;
+            taskTitle.fontSizeMax = UiTokens.Minimum;
             LabUI.Size(taskTitle.gameObject, 22);
             objective = LabUI.Text(tracker.transform, "", 18);
             objective.enableAutoSizing = true;
-            objective.fontSizeMin = 14;
+            objective.fontSizeMin = UiTokens.Minimum;
             objective.fontSizeMax = 18;
             LabUI.Size(objective.gameObject, 44);
             progress = LabUI.Progress(tracker.transform, 0, LabUI.Mint);
@@ -71,8 +71,8 @@ namespace ChemistryGame
             LabUI.Shadow(toastCard);
             toast = LabUI.Text(toastCard.transform, "", 16, LabUI.Paper);
             toast.enableAutoSizing = true;
-            toast.fontSizeMin = 12;
-            toast.fontSizeMax = 16;
+            toast.fontSizeMin = UiTokens.Minimum;
+            toast.fontSizeMax = UiTokens.Minimum;
             LabUI.Fill(toast.rectTransform, 16);
             toast.alignment = TextAlignmentOptions.Center;
             toastCard.gameObject.SetActive(false);
@@ -136,7 +136,11 @@ namespace ChemistryGame
         private RectTransform MenuRail()
         {
             // One drawer button under the coins; the menus fold out below it, clear of the action button.
-            drawer = LabUI.Button(LabUI.Root, "", () => { rail.gameObject.SetActive(!rail.gameObject.activeSelf); drawerOpen = rail.gameObject.activeSelf; }, 64).GetComponent<RectTransform>();
+            drawer = LabUI.Button(LabUI.Root, "", () =>
+            {
+                if (Opening.Enabled) { JournalHub.Open(); return; } // the redesign's five-tile journal (05 §5.9)
+                rail.gameObject.SetActive(!rail.gameObject.activeSelf); drawerOpen = rail.gameObject.activeSelf;
+            }, 64).GetComponent<RectTransform>();
             drawer.name = "მენიუს ღილაკი";
             drawer.GetComponent<Image>().color = LabUI.Navy;
             // The redesign keeps the top-right for coins only; the journal (≡) lives top-left (05 HUD).
@@ -156,7 +160,7 @@ namespace ChemistryGame
                 var art = LabUI.Icon(button.transform, kind, Color.white);
                 Anchor(art.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(44, 44));
                 var text = button.GetComponentInChildren<TMP_Text>();
-                text.alignment = TextAlignmentOptions.Bottom; text.fontSizeMin = 10; text.fontSizeMax = 14;
+                text.alignment = TextAlignmentOptions.Bottom; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = UiTokens.Minimum;
                 text.rectTransform.offsetMin = new Vector2(4, 12); text.rectTransform.offsetMax = new Vector2(-4, -56);
             }
             return rail;
@@ -204,8 +208,8 @@ namespace ChemistryGame
             Anchor(icon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(32, 32));
             var caption = LabUI.Text(card.transform, label, 12, new Color32(187, 211, 180, 255));
             caption.enableAutoSizing = true;
-            caption.fontSizeMin = 10;
-            caption.fontSizeMax = 12;
+            caption.fontSizeMin = UiTokens.Minimum;
+            caption.fontSizeMax = UiTokens.Minimum;
             caption.textWrappingMode = TextWrappingModes.NoWrap;
             PlaceText(caption.rectTransform, new Vector2(50, -10), new Vector2(125, 22));
             var value = LabUI.Text(card.transform, "", 23, Color.white);

@@ -109,7 +109,7 @@ namespace ChemistryGame
         public int hairStyle;
         public bool knowsChemistry;
         public int textSize;
-        public bool reduceMotion, leftHanded;
+        public bool reduceMotion, leftHanded, musicOff, effectsOff, blipsOff;
         /// <summary>Seconds played; the school calendar runs on this, not the wall clock.</summary>
         public float playSeconds;
     }

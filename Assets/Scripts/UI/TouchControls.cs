@@ -34,6 +34,20 @@ namespace ChemistryGame
 
         private const float Radius = 70, Dead = 0.25f;
         private static readonly Vector2 Home = new Vector2(150, 150);
+        private bool lefty;
+        /// <summary>The stick's rest spot inside its zone (mirrored for left-handed play).</summary>
+        private Vector2 HomeAt => lefty ? new Vector2(zone.rect.width - Home.x, Home.y) : Home;
+
+        /// <summary>Left-handed mode (05 §5.15): the stick zone moves right and the action button left.</summary>
+        public void Mirror(bool left)
+        {
+            lefty = left;
+            zone.anchorMin = new Vector2(left ? 0.6f : 0, 0); zone.anchorMax = new Vector2(left ? 1 : 0.4f, 0.6f);
+            zone.offsetMin = zone.offsetMax = Vector2.zero;
+            action.anchorMin = action.anchorMax = new Vector2(left ? 0 : 1, 0);
+            action.anchoredPosition = new Vector2(left ? 130 : -130, 130);
+            pad.anchoredPosition = HomeAt;
+        }
         private RectTransform zone, pad, knob, action;
         public static TouchControls Instance { get; private set; }
         /// <summary>The joystick and the action button, for the tutorial pointer.</summary>
@@ -62,7 +76,7 @@ namespace ChemistryGame
 
             pad = Round(zone, "ჯოისტიკი", 170, new Color(0.13f, 0.22f, 0.19f, 0.45f));
             pad.anchorMin = pad.anchorMax = Vector2.zero;
-            pad.anchoredPosition = Home;
+            pad.anchoredPosition = HomeAt;
             padGroup = pad.gameObject.AddComponent<CanvasGroup>();
             padGroup.blocksRaycasts = false;
             var rim = Round(pad, "რგოლი", 170, new Color(LabUI.Mint.r, LabUI.Mint.g, LabUI.Mint.b, 0.55f), true);
@@ -78,7 +92,7 @@ namespace ChemistryGame
             Round(action, "რგოლი", 124, new Color(1, 1, 1, 0.35f), true).anchoredPosition = Vector2.zero;
             var hand = LabUI.Text(action, "გამოყენება", 17, Color.white);
             hand.alignment = TMPro.TextAlignmentOptions.Center; hand.fontStyle = TMPro.FontStyles.Bold;
-            hand.enableAutoSizing = true; hand.fontSizeMin = 11; hand.fontSizeMax = 17;
+            hand.enableAutoSizing = true; hand.fontSizeMin = UiTokens.Minimum; hand.fontSizeMax = UiTokens.Minimum;
             LabUI.Fill(hand.rectTransform, 10);
             var image = action.GetComponent<Image>();
             image.raycastTarget = true;
@@ -144,7 +158,7 @@ namespace ChemistryGame
             pointer = int.MinValue;
             Move = Vector2.zero;
             knob.anchoredPosition = Vector2.zero;
-            pad.anchoredPosition = Home;
+            pad.anchoredPosition = HomeAt;
         }
 
         private void Update()

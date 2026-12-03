@@ -65,8 +65,8 @@ namespace ChemistryGame
             var label = button.GetComponentInChildren<TMP_Text>(); label.gameObject.SetActive(false);
             var flask = UIArt.Picture(button.transform, "კოლბა", Glassware.Get(Glassware.ShapeFor(project.ID), project.Color, active ? 0.6f : 0.4f), new Vector2(40, 50), unlocked ? Color.white : new Color(0.25f, 0.3f, 0.28f, 0.55f));
             flask.rectTransform.anchorMin = flask.rectTransform.anchorMax = new Vector2(0, 0.55f); flask.rectTransform.anchoredPosition = new Vector2(30, 0);
-            var text = LabUI.Text(button.transform, "<b>" + project.Title + "</b>\n<size=13>" + tag + "</size>", 16, unlocked ? Ink : LabUI.Muted);
-            text.enableAutoSizing = true; text.fontSizeMin = 10; text.fontSizeMax = 16;
+            var text = LabUI.Text(button.transform, "<b>" + project.Title + "</b>\n<size=18>" + tag + "</size>", 16, unlocked ? Ink : LabUI.Muted);
+            text.enableAutoSizing = true; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = UiTokens.Minimum;
             LabUI.Fill(text.rectTransform, 6); text.rectTransform.offsetMin = new Vector2(58, 14);
             if (active)
             {
@@ -84,9 +84,9 @@ namespace ChemistryGame
             LabUI.Size(box.gameObject, 26, 26, 0);
             if (done) LabUI.Fill(LabUI.Icon(box.transform, LabIcon.Check, Color.white).rectTransform, 3);
             else { var n = LabUI.Text(box.transform, current ? "→" : (index + 1).ToString(), 15, current ? Color.white : LabUI.Muted); n.alignment = TextAlignmentOptions.Center; n.fontStyle = FontStyles.Bold; LabUI.Fill(n.rectTransform); }
-            var text = LabUI.Text(row.transform, "<b>" + stage.Title + "</b>  <size=13>" + stage.Text + "</size>", 15, done ? LabUI.Muted : current ? Ink : new Color32(110, 96, 84, 255));
+            var text = LabUI.Text(row.transform, "<b>" + stage.Title + "</b>  <size=18>" + stage.Text + "</size>", 15, done ? LabUI.Muted : current ? Ink : new Color32(110, 96, 84, 255));
             if (done) text.text = "<s>" + text.text + "</s>";
-            text.enableAutoSizing = true; text.fontSizeMin = 10; text.fontSizeMax = 15;
+            text.enableAutoSizing = true; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = UiTokens.Minimum;
             LabUI.Size(text.gameObject, 34, -1, 1);
         }
 
@@ -332,7 +332,7 @@ namespace ChemistryGame
             var button = LabUI.Button(holder.transform, name, () => OpenTab(id), 46);
             button.GetComponent<LayoutElement>().ignoreLayout = true;
             button.GetComponent<Image>().color = color;
-            var label = button.GetComponentInChildren<TMP_Text>(); label.fontSizeMin = 11; label.fontSizeMax = 16; label.color = InkBrown;
+            var label = button.GetComponentInChildren<TMP_Text>(); label.fontSizeMin = UiTokens.Minimum; label.fontSizeMax = UiTokens.Minimum; label.color = InkBrown;
             var rect = (RectTransform)button.transform;
             rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.pivot = new Vector2(0.5f, 0.5f);
             rect.offsetMin = new Vector2(26, 0); rect.offsetMax = new Vector2(10, 0);
@@ -461,7 +461,7 @@ namespace ChemistryGame
                 big.rectTransform.anchoredPosition = new Vector2(0, 14);
                 Juice.Bounce(big.transform);
                 var name = LabUI.Text(glassPane.transform, "<b>" + item.Name + "</b>", 18, InkBrown);
-                name.alignment = TextAlignmentOptions.Bottom; name.enableAutoSizing = true; name.fontSizeMin = 11; name.fontSizeMax = 18;
+                name.alignment = TextAlignmentOptions.Bottom; name.enableAutoSizing = true; name.fontSizeMin = UiTokens.Minimum; name.fontSizeMax = 18;
                 LabUI.Fill(name.rectTransform, 8);
                 var note = Ui.Line(rightPage, item.Description, 16, InkBrown, 54);
                 note.alignment = TextAlignmentOptions.Center;
@@ -519,8 +519,8 @@ namespace ChemistryGame
             var card = LabUI.Card(parent, item.Name, owned ? LabUI.Soft : new Color(0.9f, 0.9f, 0.88f), 10);
             var row = LabUI.Row(card.transform, "ჩანაწერი", 12); LabUI.Size(row.gameObject, 48);
             var swatch = LabUI.Panel(row.transform, "ფერი", owned ? item.Color : new Color(0.75f, 0.75f, 0.75f)); LabUI.Size(swatch.gameObject, 40, 40, 0);
-            var text = LabUI.Text(row.transform, owned ? "<b>" + item.Name + "</b>\n<size=14>" + item.Description + "</size>" : "<b>???</b>\n<size=14>" + (item.Kind == CollectionKind.Badge || item.Kind == CollectionKind.FurnitureSet ? item.Description : "ჯერ არ გაქვს აღმოჩენილი.") + "</size>", 17, owned ? LabUI.Ink : LabUI.Muted);
-            text.enableAutoSizing = true; text.fontSizeMin = 11; text.fontSizeMax = 17;
+            var text = LabUI.Text(row.transform, owned ? "<b>" + item.Name + "</b>\n<size=18>" + item.Description + "</size>" : "<b>???</b>\n<size=18>" + (item.Kind == CollectionKind.Badge || item.Kind == CollectionKind.FurnitureSet ? item.Description : "ჯერ არ გაქვს აღმოჩენილი.") + "</size>", 17, owned ? LabUI.Ink : LabUI.Muted);
+            text.enableAutoSizing = true; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = UiTokens.Minimum;
             LabUI.Size(text.gameObject, 48, -1, 1);
         }
 
@@ -654,7 +654,7 @@ namespace ChemistryGame
             foreach (var e in SchoolCalendar.TodayEvents())
             {
                 var card = LabUI.Card(scroll, e.Title, LabUI.Paper, 8);
-                Ui.Line(card.transform, "<color=#" + ColorUtility.ToHtmlStringRGB(e.Color * 0.7f) + "><b>" + e.Title + "</b></color>\n<size=14>" + e.Text + "</size>", 17, LabUI.Ink, 58);
+                Ui.Line(card.transform, "<color=#" + ColorUtility.ToHtmlStringRGB(e.Color * 0.7f) + "><b>" + e.Title + "</b></color>\n<size=18>" + e.Text + "</size>", 17, LabUI.Ink, 58);
             }
             var tasks = LabUI.Card(split.transform, "დღის საქმეები", LabUI.Soft, 12); LabUI.Size(tasks.gameObject, 430, 430, 0);
             Ui.Line(tasks.transform, "დღის პატარა საქმეები", 19, LabUI.Ink, 28, true);

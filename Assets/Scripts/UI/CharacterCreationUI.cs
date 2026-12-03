@@ -65,7 +65,7 @@ namespace ChemistryGame
             card.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 0, 0, 14);
             LabUI.Shadow(card, 8);
             var strip = LabUI.Panel(card.transform, "ზოლი", LabUI.Green); LabUI.Size(strip.gameObject, 46);
-            var stripText = LabUI.Text(strip.transform, "<b>ქიმიის აკადემია</b>  <size=14>• მოსწავლის ბარათი</size>", 18, Color.white);
+            var stripText = LabUI.Text(strip.transform, "<b>ქიმიის აკადემია</b>  <size=18>• მოსწავლის ბარათი</size>", 18, Color.white);
             stripText.alignment = TextAlignmentOptions.Center; LabUI.Fill(stripText.rectTransform, 6);
             var photo = LabUI.Panel(card.transform, "ფოტო", LabUI.Navy); LabUI.Size(photo.gameObject, 196);
             var light = UIArt.Picture(photo.transform, "შუქი", DecorArt.Soft(), new Vector2(300, 300), new Color(0.55f, 0.85f, 0.75f, 0.35f));

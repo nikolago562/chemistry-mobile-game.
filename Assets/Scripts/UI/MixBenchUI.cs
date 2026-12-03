@@ -105,7 +105,7 @@ namespace ChemistryGame
 
             var panel = LabUI.Panel(middle.transform, "ჭიქა", LabUI.Navy); LabUI.Size(panel.gameObject, 418, 290, 0); stage = panel.rectTransform;
             pairText = LabUI.Text(panel.transform, "", 24, LabUI.Gold); pairText.alignment = TextAlignmentOptions.Center; pairText.fontStyle = FontStyles.Bold;
-            pairText.enableAutoSizing = true; pairText.fontSizeMin = 15; pairText.fontSizeMax = 24;
+            pairText.enableAutoSizing = true; pairText.fontSizeMin = UiTokens.Minimum; pairText.fontSizeMax = 24;
             Place(pairText.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(270, 44));
 
             var right = LabUI.Column(middle.transform, "ვარაუდი", 8); LabUI.Size(right.gameObject, -1, -1, 1);
@@ -122,9 +122,9 @@ namespace ChemistryGame
             var result = LabUI.Card(window.Body, "შედეგი", LabUI.Soft, 8); LabUI.Size(result.gameObject, 84);
             result.GetComponent<VerticalLayoutGroup>().spacing = 2;
             headline = LabUI.Text(result.transform, "შეეხე ორ ქილას, გამოიცანი და შეურიე!", 22, LabUI.Green); headline.fontStyle = FontStyles.Bold;
-            headline.enableAutoSizing = true; headline.fontSizeMin = 16; headline.fontSizeMax = 25; LabUI.Size(headline.gameObject, 30);
+            headline.enableAutoSizing = true; headline.fontSizeMin = UiTokens.Minimum; headline.fontSizeMax = 25; LabUI.Size(headline.gameObject, 30);
             detail = LabUI.Text(result.transform, "", 15, LabUI.Ink);
-            detail.enableAutoSizing = true; detail.fontSizeMin = 12; detail.fontSizeMax = 17; LabUI.Size(detail.gameObject, 38);
+            detail.enableAutoSizing = true; detail.fontSizeMin = UiTokens.Minimum; detail.fontSizeMax = UiTokens.Minimum; LabUI.Size(detail.gameObject, 38);
             Refresh();
             Beaker(null, null);
         }
@@ -143,6 +143,10 @@ namespace ChemistryGame
             headline = scene.Headline; detail = scene.Detail;
             if (GameSaveManager.Instance.Data.tools.Contains("burner"))
                 heatButton = scene.Tool("გაცხელება", () => { Heat = !Heat; AudioManager.Instance?.Click(); Refresh(); Beaker(null, null); }, Heat);
+            // Folded kits (04 §1): balance it, the balloon valve and speed, as modes from chapter 4.
+            if (GameSaveManager.Instance.Data.chapter >= KitBenchUI.FoldChapter)
+                foreach (var mode in new[] { LabKits.Balance, LabKits.Valve, LabKits.Speed })
+                { var m = mode; scene.Tool(m.Title, () => { window.Close(); LabGame.Instance.Lessons.Tables.Open(m); }, false); }
             pairText = LabUI.Text(stage, "", UiTokens.Title, LabUI.Gold); pairText.alignment = TextAlignmentOptions.Center; pairText.fontStyle = FontStyles.Bold;
             pairText.enableAutoSizing = true; pairText.fontSizeMin = UiTokens.Minimum; pairText.fontSizeMax = UiTokens.Title;
             Place(pairText.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(700, 44));
@@ -287,8 +291,8 @@ namespace ChemistryGame
                 var icon = LabUI.Object(card.transform, "ნიშანი", typeof(Image)).GetComponent<Image>();
                 icon.sprite = done ? LabIcons.Get(LabIcon.Check) : SignSprite(o.Wants); icon.preserveAspect = true; icon.raycastTarget = false;
                 Place(icon.rectTransform, new Vector2(0, 0.5f), new Vector2(28, 0), new Vector2(34, 34));
-                var text = LabUI.Text(card.transform, "<b>" + o.Name + "</b>" + (done ? "" : " უკვეთავს:") + "\n<size=13>" + (done ? "შესრულდა!" : Mixing.SignName(o.Wants)) + "</size>", 16, LabUI.Ink);
-                text.enableAutoSizing = true; text.fontSizeMin = 10; text.fontSizeMax = 16;
+                var text = LabUI.Text(card.transform, "<b>" + o.Name + "</b>" + (done ? "" : " უკვეთავს:") + "\n<size=18>" + (done ? "შესრულდა!" : Mixing.SignName(o.Wants)) + "</size>", 16, LabUI.Ink);
+                text.enableAutoSizing = true; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = UiTokens.Minimum;
                 LabUI.Fill(text.rectTransform, 6); text.rectTransform.offsetMin = new Vector2(52, 6);
             }
             int found = Mixing.Results.Count(r => LabProgress.Owns(r.ID));
@@ -371,9 +375,9 @@ namespace ChemistryGame
                 var card = LabUI.Card(scroll, r.ID, owned ? LabUI.Paper : new Color(0.86f, 0.86f, 0.82f), 10);
                 var row = LabUI.Row(card.transform, "ჩანაწერი", 12); LabUI.Size(row.gameObject, 52);
                 var icon = LabUI.Panel(row.transform, "ფერი", owned ? r.Color : new Color(0.7f, 0.7f, 0.7f)); LabUI.Size(icon.gameObject, 48, 48, 0);
-                var text = LabUI.Text(row.transform, owned ? "<b>" + r.Title + "</b>  •  " + Mixing.SignName(r.Sign) + "\n<size=14>" + r.Why + "</size>"
-                    : "<b>" + Mixing.Get(r.A).Name + " + ???</b>\n<size=14>ჯერ არ გიცდია. რას შეურევდი?</size>", 17, owned ? LabUI.Ink : LabUI.Muted);
-                text.enableAutoSizing = true; text.fontSizeMin = 11; text.fontSizeMax = 17;
+                var text = LabUI.Text(row.transform, owned ? "<b>" + r.Title + "</b>  •  " + Mixing.SignName(r.Sign) + "\n<size=18>" + r.Why + "</size>"
+                    : "<b>" + Mixing.Get(r.A).Name + " + ???</b>\n<size=18>ჯერ არ გიცდია. რას შეურევდი?</size>", 17, owned ? LabUI.Ink : LabUI.Muted);
+                text.enableAutoSizing = true; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = UiTokens.Minimum;
                 LabUI.Size(text.gameObject, 52, -1, 1);
                 // Found reactions with an equation can be watched again.
                 if (owned && r.Equation.Contains("→"))
@@ -414,7 +418,7 @@ namespace ChemistryGame
             string reward = jar != null ? "<b>ახალი ქილა თაროზე: " + jar.Name + "!</b>" : "+" + paid + " ქიმქოინი" + (Opening.Enabled ? "" : "  •  +" + DiscoveryXP + " XP");
             var text = scene != null
                 ? LabUI.Text(card.transform, "<size=32><b>ახალი აღმოჩენა!</b></size>\n<b>" + result.Title + "</b>\n" + Mixing.SignName(result.Sign) + "\n" + reward, UiTokens.Body, LabUI.Ink)
-                : LabUI.Text(card.transform, "<size=30><b>ახალი აღმოჩენა!</b></size>\n<b>" + result.Title + "</b>\n" + Mixing.SignName(result.Sign) + "\n<size=17>" + reward + "</size>", 21, LabUI.Ink);
+                : LabUI.Text(card.transform, "<size=30><b>ახალი აღმოჩენა!</b></size>\n<b>" + result.Title + "</b>\n" + Mixing.SignName(result.Sign) + "\n<size=18>" + reward + "</size>", 21, LabUI.Ink);
             text.enableAutoSizing = true; text.fontSizeMin = scene != null ? UiTokens.Minimum : 12; text.fontSizeMax = scene != null ? UiTokens.Body : 21;
             if (scene != null) Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 30), new Vector2(620, 260));
             LabUI.Fill(text.rectTransform, 14); text.rectTransform.offsetMin = new Vector2(132, 14);

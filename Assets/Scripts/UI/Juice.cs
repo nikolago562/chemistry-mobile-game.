@@ -16,7 +16,7 @@ namespace ChemistryGame
         /// <summary>A few sparks from a UI element, drawn on the top canvas so they survive the element being rebuilt.</summary>
         public static void Sparkle(Transform at, int count = 7)
         {
-            if (LabUI.Root == null || at == null) return;
+            if (LabUI.Root == null || at == null || Calm) return;
             var root = (RectTransform)LabUI.Root;
             Vector2 point = root.InverseTransformPoint(at.position);
             UIFx.Burst(root, point, Party[Random.Range(0, Party.Length)], count);
@@ -53,9 +53,12 @@ namespace ChemistryGame
         }
 
         /// <summary>A quick squash-and-stretch on whatever was just tapped.</summary>
+        /// <summary>The "reduce motion" setting (05 §5.15): no bounces, sparkles or confetti.</summary>
+        public static bool Calm => GameSaveManager.Instance != null && GameSaveManager.Instance.Data.reduceMotion;
+
         public static void Bounce(Transform target)
         {
-            if (target == null) return;
+            if (target == null || Calm) return;
             var squash = target.GetComponent<Squash>() ?? target.gameObject.AddComponent<Squash>();
             squash.Restart();
         }
@@ -118,7 +121,7 @@ namespace ChemistryGame
         /// <summary>Multi-coloured confetti bursts across a card.</summary>
         public static void Confetti(Transform at, int bursts = 5, float spread = 380)
         {
-            if (LabUI.Root == null || at == null) return;
+            if (LabUI.Root == null || at == null || Calm) return;
             var root = (RectTransform)LabUI.Root;
             Vector2 centre = root.InverseTransformPoint(at.position);
             for (int i = 0; i < bursts; i++)

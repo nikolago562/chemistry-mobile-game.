@@ -43,11 +43,11 @@ namespace ChemistryGame
                 if (element == null) { LabUI.Object(gridRoot.transform, "ცარიელი უჯრა"); continue; }
                 bool unlocked = GameSaveManager.Instance.Data.unlockedElements.Contains(element.symbol);
                 var button = LabUI.Button(gridRoot.transform,
-                    "<size=10>" + element.atomicNumber + "</size>\n" + (unlocked ? element.symbol : "?"), () => Select(element), 41);
+                    "<size=18>" + element.atomicNumber + "</size>\n" + (unlocked ? element.symbol : "?"), () => Select(element), 41);
                 button.GetComponent<Image>().color = unlocked ? element.color : new Color32(61, 67, 103, 255);
                 var label = button.GetComponentInChildren<TMP_Text>();
-                label.fontSize = label.fontSizeMax = 16;
-                label.fontSizeMin = 12;
+                label.fontSize = label.fontSizeMax = UiTokens.Minimum;
+                label.fontSizeMin = UiTokens.Minimum;
                 label.lineSpacing = -8;
                 LabUI.Fill(label.rectTransform, 3);
             }

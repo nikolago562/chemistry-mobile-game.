@@ -373,7 +373,7 @@ namespace ChemistryGame
             bandRect.anchoredPosition = new Vector2(0, -8); bandRect.sizeDelta = new Vector2(-16, 14);
             var number = Label(tile.transform, z.ToString(), 26, LabUI.Ink, new Vector2(-52, 64), new Vector2(60, 34)); number.alignment = TextAlignmentOptions.Left; number.fontStyle = FontStyles.Bold;
             var big = Label(tile.transform, symbol, 78, LabUI.Green, new Vector2(0, 6), new Vector2(170, 96)); big.fontStyle = FontStyles.Bold;
-            var title = Label(tile.transform, name, 20, LabUI.Ink, new Vector2(0, -68), new Vector2(166, 30)); title.enableAutoSizing = true; title.fontSizeMin = 12; title.fontSizeMax = 20;
+            var title = Label(tile.transform, name, 20, LabUI.Ink, new Vector2(0, -68), new Vector2(166, 30)); title.enableAutoSizing = true; title.fontSizeMin = UiTokens.Minimum; title.fontSizeMax = 20;
 
             Label(root, "ახალი ელემენტი!", 30, LabUI.Gold, new Vector2(140, 128), new Vector2(330, 40)).fontStyle = FontStyles.Bold;
             // Shell model: protons in the nucleus, electrons 2 / 8 / rest on rings.
@@ -387,8 +387,8 @@ namespace ChemistryGame
                 for (int k = 0; k < shells[s]; k++) electrons.Add((Img(root, "ელექტრონი", Ball, new Color(0.45f, 0.75f, 1f), model, Vector2.one * 13), s, k, shells[s]));
             }
             Img(root, "ბირთვი", Ball, new Color(0.95f, 0.45f, 0.4f), model, Vector2.one * (22 + Mathf.Min(z, 12)));
-            var facts = Label(root, "პროტონი: " + z + "  •  ელექტრონი: " + z + "\n<size=15>" + reward + " • პერიოდულ ცხრილში დაემატა</size>", 17, LabUI.Paper, new Vector2(140, -128), new Vector2(340, 50));
-            facts.enableAutoSizing = true; facts.fontSizeMin = 11; facts.fontSizeMax = 17;
+            var facts = Label(root, "პროტონი: " + z + "  •  ელექტრონი: " + z + "\n<size=18>" + reward + " • პერიოდულ ცხრილში დაემატა</size>", 17, LabUI.Paper, new Vector2(140, -128), new Vector2(340, 50));
+            facts.enableAutoSizing = true; facts.fontSizeMin = UiTokens.Minimum; facts.fontSizeMax = UiTokens.Minimum;
             Juice.Confetti(root, 3, 200);
             AmbientAudio.Instance?.Sparkle();
 
@@ -438,9 +438,9 @@ namespace ChemistryGame
             var flask = Img(page.transform, "კოლბა", Glassware.Get(GlassShape.Erlenmeyer, project.Color, 0.55f), Color.white, new Vector2(-196, -10), new Vector2(120, 150));
             flask.preserveAspect = true;
             var title = Label(page.transform, project.Title, 26, LabUI.Green, new Vector2(70, 60), new Vector2(400, 70)); title.fontStyle = FontStyles.Bold;
-            title.enableAutoSizing = true; title.fontSizeMin = 16; title.fontSizeMax = 26;
+            title.enableAutoSizing = true; title.fontSizeMin = UiTokens.Minimum; title.fontSizeMax = 26;
             var rewards = Label(page.transform, reward.Replace(" • ", "\n"), 18, LabUI.Ink, new Vector2(70, -54), new Vector2(400, 130));
-            rewards.enableAutoSizing = true; rewards.fontSizeMin = 12; rewards.fontSizeMax = 18;
+            rewards.enableAutoSizing = true; rewards.fontSizeMin = UiTokens.Minimum; rewards.fontSizeMax = 18;
             var stamp = LabUI.Panel(page.transform, "შტამპი", new Color(0, 0, 0, 0));
             var stampRect = stamp.rectTransform; stampRect.anchorMin = stampRect.anchorMax = stampRect.pivot = new Vector2(0.5f, 0.5f);
             stampRect.anchoredPosition = new Vector2(180, -130); stampRect.sizeDelta = new Vector2(210, 64); stampRect.localRotation = Quaternion.Euler(0, 0, 12);

@@ -150,8 +150,8 @@ namespace ChemistryGame
             b.anchorMin = Vector2.zero; b.anchorMax = new Vector2(0, 1); b.pivot = new Vector2(0, 0.5f); b.sizeDelta = new Vector2(12, -10); b.anchoredPosition = new Vector2(6, 0);
             var medalImage = Picture(card.transform, "მედალი", Medal, new Vector2(56, 70));
             medalImage.rectTransform.anchorMin = medalImage.rectTransform.anchorMax = new Vector2(0, 0.5f); medalImage.rectTransform.anchoredPosition = new Vector2(58, 0);
-            var text = LabUI.Text(card.transform, "<size=16><color=#B07A2C>ახალი ნიშანი!</color></size>\n<b>" + name + "</b>", 21, LabUI.Ink);
-            text.enableAutoSizing = true; text.fontSizeMin = 12; text.fontSizeMax = 21;
+            var text = LabUI.Text(card.transform, "<size=18><color=#B07A2C>ახალი ნიშანი!</color></size>\n<b>" + name + "</b>", 21, LabUI.Ink);
+            text.enableAutoSizing = true; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = 21;
             LabUI.Fill(text.rectTransform, 10); text.rectTransform.offsetMin = new Vector2(100, 10);
             AmbientAudio.Instance?.Sparkle();
             for (float t = 0; t < 3.2f; t += Time.unscaledDeltaTime)

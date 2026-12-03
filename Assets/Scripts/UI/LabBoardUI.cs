@@ -23,7 +23,7 @@ namespace ChemistryGame
             trophy.rectTransform.pivot = new Vector2(0, 0.5f);
             trophy.rectTransform.anchoredPosition = new Vector2(18, 0);
             trophy.rectTransform.sizeDelta = new Vector2(64, 64);
-            var headline = LabUI.Text(banner.transform, "პირველი ადგილი — ოქროს გვირგვინი\n<size=16><color=#C1C5E2>კვირა სრულდება " + end + " • 00:00 UTC</color></size>", 22, Color.white);
+            var headline = LabUI.Text(banner.transform, "პირველი ადგილი — ოქროს გვირგვინი\n<size=18><color=#C1C5E2>კვირა სრულდება " + end + " • 00:00 UTC</color></size>", 22, Color.white);
             LabUI.Fill(headline.rectTransform, 16);
             headline.rectTransform.offsetMin = new Vector2(104, 16);
             var content = LabUI.Scroll(rankings.Body);
@@ -61,7 +61,7 @@ namespace ChemistryGame
                 var row = LabUI.Row(card.transform, "დავალება");
                 var icon = LabUI.Icon(row.transform, LabIcon.Quest, i == 0 ? LabUI.Mint : i == 1 ? LabUI.Green : LabUI.Coral);
                 LabUI.Size(icon.gameObject, 48, 48);
-                var text = LabUI.Text(row.transform, "ამოხსენი " + goal + " დავალება\n<size=16><color=#6F7796>ჯილდო • " + reward + " ქიმქოინი</color></size>", 22);
+                var text = LabUI.Text(row.transform, "ამოხსენი " + goal + " დავალება\n<size=18><color=#6F7796>ჯილდო • " + reward + " ქიმქოინი</color></size>", 22);
                 LabUI.Size(text.gameObject, 65, -1, 1);
                 bool claimed = save.Data.claimedDailyQuests.Contains(goal.ToString());
                 var button = LabUI.Button(row.transform, claimed ? "მიღებულია" : "ჯილდოს მიღება", () =>

@@ -230,7 +230,7 @@ namespace ChemistryGame
             var rect = card.rectTransform; rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0); rect.pivot = new Vector2(0.5f, 0);
             rect.anchoredPosition = new Vector2(0, 24); rect.sizeDelta = new Vector2(640, 84); card.raycastTarget = false;
             var data = GameSaveManager.Instance.Data;
-            var caption = LabUI.Text(card.transform, "<b>" + (string.IsNullOrWhiteSpace(data.playerName) ? "ჩემი" : data.playerName) + "</b> • პირადი ლაბორატორია\n<size=16>სიმშვიდე: "
+            var caption = LabUI.Text(card.transform, "<b>" + (string.IsNullOrWhiteSpace(data.playerName) ? "ჩემი" : data.playerName) + "</b> • პირადი ლაბორატორია\n<size=18>სიმშვიდე: "
                 + PersonalDecor.CalmName + " • " + data.labPlacements.Count + " ნივთი • " + LabProgress.ReputationTitles[LabProgress.ReputationLevel] + "</size>", 24, LabUI.Ink);
             caption.alignment = TMPro.TextAlignmentOptions.Center; LabUI.Fill(caption.rectTransform, 8); caption.raycastTarget = false;
             var hint = LabUI.Text(photo.transform, "გადაიღე ეკრანის სურათი • შეეხე ეკრანს დასაბრუნებლად", 16, Color.white);
