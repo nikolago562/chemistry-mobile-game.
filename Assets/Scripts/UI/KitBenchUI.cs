@@ -15,7 +15,10 @@ namespace ChemistryGame
     /// </summary>
     public sealed partial class KitBenchUI : MonoBehaviour
     {
-        public const int Pay = 6, XP = 5;
+        /// <summary>First-find coins (03 §7.1): atom 8, molecule 12, flame or spectrum 10, crystal or solution 12; 6 elsewhere and in the old flow.</summary>
+        public static int PayFor(Kit kit) => !Opening.Enabled ? 6 : kit == Kits.Atoms ? 8 : kit == Kits.Molecules ? 12
+            : kit == LabKits.Analysis || kit == LabKits.Spectro ? 10 : kit == Kits.Solutions || kit == LabKits.Thermo ? 12 : 6;
+        private int Pay => PayFor(kit);
         private LabGame game;
         private Kit kit;
         private LabWindow window;
@@ -177,7 +180,7 @@ namespace ChemistryGame
             {
                 GameSaveManager.Instance.Data.chemCoins += Pay;
                 LabProgress.AddReputation(1);
-                GameSaveManager.Instance.AddXP(XP);
+                GameSaveManager.Instance.Touch();
                 // Atoms you forge light up their square in the periodic table.
                 if (kit == Kits.Atoms && !GameSaveManager.Instance.Data.unlockedElements.Contains(Kits.Symbols[counts[0]])) GameSaveManager.Instance.Data.unlockedElements.Add(Kits.Symbols[counts[0]]);
                 GameSaveManager.Instance.Commit();
@@ -203,7 +206,7 @@ namespace ChemistryGame
             else if (result.Find != null) { if (fresh) AmbientAudio.Instance?.Sparkle(); else AudioManager.Instance?.Correct(); Play(Glow(result.Find.Color)); }
             if (fresh)
             {
-                if (kit == Kits.Atoms && scene == null) StartCoroutine(ChemFx.Element(window.Card, counts[0], result.Find.Formula, result.Find.Title, result.Find.Color, "+" + Pay + " ქიმქოინი • +" + XP + " XP"));
+                if (kit == Kits.Atoms && scene == null) StartCoroutine(ChemFx.Element(window.Card, counts[0], result.Find.Formula, result.Find.Title, result.Find.Color, "+" + Pay + " ქიმქოინი"));
                 else StartCoroutine(Discovered(result.Find, kit == Kits.Molecules ? Joined() : null));
                 Juice.Confetti(stage, 4, 160);
             }
@@ -489,7 +492,7 @@ namespace ChemistryGame
             Place(swatch.rectTransform, new Vector2(0, 0.5f), new Vector2(70, 0), new Vector2(92, 92));
             // A molecule shows its ball-and-stick model instead of a colour coin.
             if (kit == Kits.Molecules && ChemFx.Molecule(card.transform, find.Formula, new Vector2(-160, 0), 1.1f)) swatch.color = Color.clear;
-            var text = LabUI.Text(card.transform, "<size=30><b>ახალი აღმოჩენა!</b></size>\n<b>" + find.Title + "</b>\n" + find.Formula + "\n<size=18>+" + Pay + " ქიმქოინი  •  +" + XP + " XP</size>", 21, LabUI.Ink);
+            var text = LabUI.Text(card.transform, "<size=30><b>ახალი აღმოჩენა!</b></size>\n<b>" + find.Title + "</b>\n" + find.Formula + "\n<size=18>+" + Pay + " ქიმქოინი</size>", 21, LabUI.Ink);
             text.enableAutoSizing = true; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = 21;
             LabUI.Fill(text.rectTransform, 14); text.rectTransform.offsetMin = new Vector2(132, 14);
             yield return Juice.Popup(window.Card, card.rectTransform);

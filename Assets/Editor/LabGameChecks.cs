@@ -69,7 +69,6 @@ public static class LabGameChecks
         profile.Load();
         Ensure(profile.Data.profileCompleted && profile.Data.playerName == "თამარ" && profile.Data.skinTone == 2 &&
             profile.Data.hairColor == 1 && profile.Data.shirtColor == 3, "Name and appearance survive reload");
-        Ensure(game.Rankings.Entries().Single(e => e.IsPlayer).Name == "თამარ", "Leaderboard uses chosen name");
         var material = game.player.transform.Find("Sprite").GetComponent<SpriteRenderer>().material;
         Ensure(material.GetColor("_HairColor") == PlayerAppearance.Hair[1], "Selected appearance applies to player");
         bool resumed = false;
@@ -187,10 +186,6 @@ public static class LabGameChecks
         Ensure(save.PurchaseAndEquip(item) && save.Data.chemCoins == 50, "Purchase charges once");
         Ensure(save.PurchaseAndEquip(item) && save.Data.chemCoins == 50, "Equipping owned item is free");
         Ensure(!save.PurchaseAndEquip(game.cosmetics.First(c => c.itemID == "weekly_crown")), "Exclusive cannot be purchased");
-        save.Data.weekStartDate = GameSaveManager.Iso(GameSaveManager.WeekStart(today).AddDays(-7));
-        save.Data.weeklyQuizzesSolved = 65;
-        save.RefreshCalendar(today);
-        Ensure(save.Data.weeklyQuizzesSolved == 0 && save.Data.unlockedCosmeticIDs.Contains("weekly_crown"), "Weekly settlement");
         save.Data.dailyCounterDate = GameSaveManager.Iso(today);
         save.Data.dailyQuizzesSolved = 5;
         Ensure(save.ClaimQuest(3, 10) && !save.ClaimQuest(3, 10), "Quest reward only once");
@@ -200,7 +195,7 @@ public static class LabGameChecks
         Ensure(save.Data.chemCoins == coins && save.Data.equippedLabCoatID == "coat_yellow", "JSON reload");
         File.WriteAllText(save.SavePath, "{broken");
         save.Load();
-        Ensure(save.Data.unlockedCosmeticIDs.Contains("weekly_crown"), "Backup recovery");
+        Ensure(save.Data.unlockedCosmeticIDs.Contains("coat_yellow"), "Backup recovery");
         var old = new GameSaveData { version = 3, chemCoins = 77 };
         File.WriteAllText(save.SavePath, JsonUtility.ToJson(old));
         string backup = Path.Combine(GameSaveManager.TestDirectory, "save_v3_backup.json");
@@ -556,7 +551,6 @@ public static class LabGameChecks
 
         // Advanced content and stations stay locked for a beginner.
         int coins = save.Data.chemCoins;
-        int xpBefore = save.Data.totalXP;
         game.Challenges.Open();
         Ensure(!game.Challenges.IsOpen && !Curriculum.TierOpen(1), "The advanced floor is locked right after the tutorial");
         Ensure(Curriculum.StationOpen(StationType.AtomTable) && Curriculum.ActivityOpen("solution"), "Lessons are optional: stations and lab activities are open from the start");
@@ -589,7 +583,6 @@ public static class LabGameChecks
         Ensure(gaps.Count(g => g.gap != null) * 10 >= gaps.Count * 8 && gaps.Where(g => g.gap != null).All(g => g.gap.Words.Distinct().Count() == 3), "Most lessons get a fill-the-gap card (" + gaps.Count(g => g.gap != null) + "/" + gaps.Count + ")");
         int paid = lesson.Coins + 2 * lessons.Asked;
         Ensure(Curriculum.Done("c1_matter") && save.Data.chemCoins == coins + paid, "Lesson reward is paid once (" + (save.Data.chemCoins - coins) + ")");
-        Ensure(save.Data.totalXP == xpBefore + Curriculum.LessonXP && save.Data.dailyXP >= Curriculum.LessonXP && save.Data.xpGoal == 20, "A lesson with a mistake gives base XP toward the daily goal (" + (save.Data.totalXP - xpBefore) + ")");
         Ensure(save.Data.notebookPages.Contains("c1_matter") && save.Data.lessonMistakes.Count == 0, "Notebook page is saved");
         Snapshot("56-lesson-reward");
         var loot = lessons.Chest; int beforeChest = save.Data.chemCoins;
@@ -674,10 +667,10 @@ public static class LabGameChecks
         Ensure(tables.IsOpen && tables.Current == Kits.Molecules, "The molecule table opens its kit directly");
         int wallet = save.Data.chemCoins;
         tables.Add(0, 2); tables.Add(3, 1); tables.Build();
-        Ensure(LabProgress.Owns("kit:molecule:H2O") && save.Data.chemCoins == wallet + KitBenchUI.Pay, "Building water is a paid first discovery");
+        Ensure(LabProgress.Owns("kit:molecule:H2O") && save.Data.chemCoins == wallet + KitBenchUI.PayFor(Kits.Molecules), "Building water is a paid first discovery");
         Snapshot("63-molecule-kit");
         tables.Build();
-        Ensure(save.Data.chemCoins == wallet + KitBenchUI.Pay, "A repeat pays nothing");
+        Ensure(save.Data.chemCoins == wallet + KitBenchUI.PayFor(Kits.Molecules), "A repeat pays nothing");
         game.Interact(Station(StationType.AtomTable));
         tables.Clear(); tables.Add(0, 5); tables.Add(1, 6); tables.Add(2, 5); tables.Build();
         Ensure(tables.Current == Kits.Atoms && LabProgress.Owns("kit:atom:B") && save.Data.unlockedElements.Contains("B"), "Forging boron lights it up in the periodic table");
@@ -826,13 +819,6 @@ public static class LabGameChecks
         var accessory = game.player.transform.Find("სათვალე ან ქუდი");
         Ensure(Mathf.Abs(accessory.localScale.x - 0.8f) < 0.001f, "Hat must reset the accessory scale");
         LabUI.CloseTop();
-        game.Boards.OpenRankings();
-        Schedule(Rankings, 0.3);
-    }
-    private static void Rankings()
-    {
-        Snapshot("06-rankings");
-        LabUI.CloseTop();
         game.Boards.OpenQuests();
         Schedule(Quests, 0.3);
     }
@@ -900,35 +886,10 @@ public static class LabGameChecks
         Ensure(Mathf.Abs(game.player.transform.position.x - npc.x) >= 1.2f || game.player.transform.position.y <= npc.y - 2.2f,
             "Player steps aside so the teacher stays visible");
         Snapshot("27-teacher-talk");
-        typeof(TeacherDialogueUI).GetMethod("Offers", Hidden).Invoke(game.Dialogue, null);
-        Schedule(TeacherOffers, 5.5);
+        Schedule(TeacherOffers, 0.5);
     }
     private static void TeacherOffers()
     {
-        var buttons = (System.Collections.IList)Field(game.Dialogue, "choiceButtons");
-        Ensure(buttons.Count >= 3 && buttons.Count <= 4, "Teacher offers two or three quests plus a way out (" + buttons.Count + ")");
-        Snapshot("28-teacher-quests");
-        var save = GameSaveManager.Instance;
-        var quest = TeacherQuests.Pool.First(q => q.Kind == TeacherQuestKind.SolveReactions && q.Target == 3);
-        TeacherQuests.Accept(quest);
-        Ensure(TeacherQuests.Active == quest && TeacherQuests.Progress(quest) == 0, "Accepted quest starts at zero");
-        for (int i = 0; i < 3; i++) save.RecordCorrect(game.questions[i % game.questions.Length], GameSaveManager.Today);
-        Ensure(TeacherQuests.Done(quest), "Solving reactions completes the teacher's quest");
-        int coins = save.Data.chemCoins;
-        Ensure(TeacherQuests.TurnIn() == quest.Reward && save.Data.chemCoins == coins + quest.Reward && TeacherQuests.Active == null,
-            "Quest reward is paid once");
-        Ensure(TeacherQuests.TurnIn() == 0, "Quest cannot be turned in twice");
-        Ensure(TeacherQuests.DoneToday, "One teacher quest is paid per day");
-        var combo = TeacherQuests.Pool.First(q => q.Kind == TeacherQuestKind.ReachCombo && q.Target == 3);
-        TeacherQuests.Accept(combo);
-        save.RecordCorrect(game.questions[0], GameSaveManager.Today);
-        save.RecordWrong();
-        save.RecordCorrect(game.questions[0], GameSaveManager.Today);
-        save.RecordCorrect(game.questions[0], GameSaveManager.Today);
-        Ensure(!TeacherQuests.Done(combo), "A wrong answer breaks the streak quest");
-        save.RecordCorrect(game.questions[0], GameSaveManager.Today);
-        Ensure(TeacherQuests.Done(combo), "Three in a row completes the streak quest");
-        TeacherQuests.Abandon();
         typeof(TeacherDialogueUI).GetMethod("ExplainMenu", Hidden).Invoke(game.Dialogue, new object[] { "რა აგიხსნა? აირჩიე თემა:" });
         Schedule(TeacherExplain, 2.5);
     }
@@ -1050,7 +1011,7 @@ public static class LabGameChecks
     private static void ReactionEnd()
     {
         Snapshot("67b-reaction-products");
-        game.StartCoroutine(ChemFx.Element(showWindow.Card, 8, "O", "ჟანგბადი", new Color32(230, 80, 80, 255), "+5 ქიმქოინი • +5 XP"));
+        game.StartCoroutine(ChemFx.Element(showWindow.Card, 8, "O", "ჟანგბადი", new Color32(230, 80, 80, 255), "+5 ქიმქოინი"));
         Schedule(() =>
         {
             Snapshot("68-element-reveal");

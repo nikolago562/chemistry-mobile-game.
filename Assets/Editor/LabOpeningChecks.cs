@@ -40,7 +40,7 @@ public static class LabOpeningChecks
         Opening.Enabled = true;
         GameSaveManager.DevOverride = false; // the real economy: no 10k dev coins
         errors.Clear(); log.Clear(); mixes.Clear(); smallText.Clear(); newSmallText.Clear();
-        beat = 0; roomStep = 0; shot = null; maxOverlays = 0; kitIndex = 0; kitBuilt = false; page = 0; pagesDone = foldsDone = false; coinsAtShop = -1; bought = colourQueued = mixedThisOpen = sawHallway = heatDone = cardShot = discoveryShot = false;
+        beat = 0; roomStep = 0; roomsDone = false; shot = null; loggedChapter = 0; coinLog.Clear(); maxOverlays = 0; kitIndex = 0; kitBuilt = false; page = 0; pagesDone = foldsDone = false; coinsAtShop = -1; bought = colourQueued = mixedThisOpen = sawHallway = heatDone = cardShot = discoveryShot = false;
         previousOptions = EditorSettings.enterPlayModeOptions;
         previousDirectory = GameSaveManager.TestDirectory;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
@@ -96,6 +96,9 @@ public static class LabOpeningChecks
         maxOverlays = Mathf.Max(maxOverlays, open.Count);
         ScanText();
 
+        // Mysteries and question rounds can open after the opening too: answer them before the post-opening steps.
+        if (Opening.Instance.Stage.InvestigationOpen && !game.Dialogue.IsOpen) { Investigate(Opening.Instance.Stage); return; }
+        if (QuizScreen.IsOpen && !game.Dialogue.IsOpen) { DriveQuiz(); return; }
         if (beat == Opening.Beats.Done && Opening.Instance != null && !game.Dialogue.IsOpen && !CompletionCard.IsOpen) { Done(); return; }
 
         // Whatever is on screen first, the way a player taps through it.
@@ -109,6 +112,7 @@ public static class LabOpeningChecks
         }
         var stage = Opening.Instance.Stage;
         if (stage.InvestigationOpen) { Investigate(stage); return; }
+        if (QuizScreen.IsOpen) { DriveQuiz(); return; }
         if (CompletionCard.IsOpen && game.Lessons.Bench.FullScreen && !discoveryShot) { discoveryShot = true; Snapshot("opening-discovery"); }
         if (CompletionCard.IsOpen) { Press(LastActive("არჩევანი").GetComponentInChildren<Button>()); return; }
         var bench = game.Lessons.Bench;
@@ -209,20 +213,23 @@ public static class LabOpeningChecks
         else if (!stage.Tested) stage.Test();
         else
         {
-            var done = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None).FirstOrDefault(b => b.GetComponentInChildren<TMP_Text>()?.text == "ექსპონატად!");
-            if (done == null) stage.Conclude(LabStage.AcidBottle); else Press(done);
+            var done = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None).FirstOrDefault(b => b.GetComponentInChildren<TMP_Text>()?.text.StartsWith("ექსპონატად!") == true);
+            if (done == null) stage.Conclude(stage.Answer); else Press(done);
         }
     }
 
     private static void Done()
     {
         if (game.HUD.Queued > 0) return; // every held toast still gets its turn
-        Ensure(Data.chapter == 2, "Chapter 2 began (chapter " + Data.chapter + ")");
-        Ensure(GoalBanner.Instance != null && GoalBanner.Instance.Goal.Contains("ელემენტების გალერეა"), "Banner shows the elements gallery: \"" + GoalBanner.Instance?.Goal + "\"");
-        Ensure(Data.rank >= 1, "Rank 1 after the first exhibition");
-        Ensure(Data.exhibits.Count >= 3 || Chapters.Pins(1).Count() >= 3, "Three exhibits pinned for chapter 1");
-        Ensure(Opening.Instance.Stage.ShelfCount >= 3, "The shelf shows the finds (" + Opening.Instance.Stage.ShelfCount + ")");
-        Ensure(errors.Count == 0, "Runtime errors: " + string.Join("\n", errors));
+        if (loggedChapter == 0)
+        {
+            Ensure(Data.chapter == 2, "Chapter 2 began (chapter " + Data.chapter + ")");
+            Ensure(GoalBanner.Instance != null && GoalBanner.Instance.Goal.Contains("ელემენტების გალერეა"), "Banner shows the elements gallery: \"" + GoalBanner.Instance?.Goal + "\"");
+            Ensure(Data.rank >= 1, "Rank 1 after the first exhibition");
+            Ensure(Data.exhibits.Count >= 3 || Chapters.Pins(1).Count() >= 3, "Three exhibits pinned for chapter 1");
+            Ensure(Opening.Instance.Stage.ShelfCount >= 3, "The shelf shows the finds (" + Opening.Instance.Stage.ShelfCount + ")");
+            Ensure(errors.Count == 0, "Runtime errors: " + string.Join("\n", errors));
+        }
         if (!heatDone)
         {
             // The burner: buy it, light it on the bench, and heat-only chemistry happens (02 beat 7).
@@ -315,7 +322,8 @@ public static class LabOpeningChecks
         if (roomStep == 0) foreach (var id in new[] { "storage", "greenhouse", "reading", "exhibition" })
             Ensure(GameObject.Find(SchoolAreas.PurposeOf(id)) != null, "Hallway door purpose for " + id);
         if (roomStep == 0) Snapshot("opening-hallway");
-        if (!RoomsAndStages()) return;
+        if (!roomsDone && !(roomsDone = RoomsAndStages())) return;
+        if (!ChaptersRun()) return;
         log.Add($"done in {EditorApplication.timeSinceStartup - started:0}s; coins at shop {coinsAtShop}, max overlays {maxOverlays}, toasts shown {game.HUD.Shown} queued {game.HUD.Queued}");
         if (smallText.Count > 0) { log.Add("warning: " + smallText.Count + " old-UI texts below 18 (fixed in Phase 5):"); log.AddRange(smallText.Select(t => "  " + t)); }
         Finish(null);
@@ -324,6 +332,7 @@ public static class LabOpeningChecks
     // ---------------------------------------------------------------- Phase 6: rooms, routes, lab stages, zones
 
     private static int roomStep, shotWait;
+    private static bool roomsDone;
     private static string shot;
     private static void Shot(string name) { shot = name; shotWait = 4; }
     private static readonly string[] Rooms = { "hallway", "storage", "reading", "greenhouse", "exhibition", "classroom" };
@@ -334,8 +343,10 @@ public static class LabOpeningChecks
         // A room's picture waits a second, so the camera has arrived.
         if (shot != null) { if (--shotWait > 0) return false; Snapshot(shot); shot = null; return false; }
         int step = roomStep++;
+        beatSince = EditorApplication.timeSinceStartup;
         if (step == 0)
         {
+            rankBefore = Data.rank;
             GridPath.SelfTest();
             var wall = UnityEngine.Object.FindAnyObjectByType<TrophyWall>(FindObjectsInactive.Include);
             Ensure(wall != null && wall.Filled == Data.rank, "The hallway trophy wall shows one trophy per exhibition (" + wall?.Filled + " of rank " + Data.rank + ")");
@@ -408,7 +419,102 @@ public static class LabOpeningChecks
             return false;
         }
         if (LabUI.AnyOpen) { LabUI.CloseTop(); return false; }
+        Data.rank = rankBefore; // the stage checks lent ranks 2–4; the chapter run earns them for real
         return true;
+    }
+
+    // ---------------------------------------------------------------- Phase 7: chapters 2–6, the fair and the ending
+
+    private static int rankBefore, loggedChapter;
+    private static readonly List<string> coinLog = new List<string>();
+    /// <summary>03 §7.3's hand estimate of coins earned per chapter (≈70% of optional content), for the log.</summary>
+    private static readonly int[] Simulated = { 0, 184, 580, 765, 995, 1270, 1825 };
+    private static int coinsAtChapterStart;
+
+    /// <summary>One step per tick; true once the ending played and free play began.</summary>
+    private static bool ChaptersRun()
+    {
+        int chapter = Data.chapter;
+        if (chapter != loggedChapter)
+        {
+            if (loggedChapter > 0)
+                coinLog.Add($"chapter {loggedChapter} → rank {Data.rank} ({LabProgress.RankTitles[Data.rank]}): coins {Data.chemCoins}, earned in the scripted run {Data.chemCoins - coinsAtChapterStart}, 03 §7.3 estimate ≈{Simulated[loggedChapter]}");
+            loggedChapter = chapter; coinsAtChapterStart = Data.chemCoins;
+            beatSince = EditorApplication.timeSinceStartup; // each chapter gets the beat timeout afresh
+        }
+        if (chapter > Chapters.Last)
+        {
+            Ensure(Opening.Ended, "The ending played");
+            Ensure(Data.rank == LabProgress.RankTitles.Length - 1, "School Legend after the fair (rank " + Data.rank + ")");
+            Ensure(Data.stamps.Contains("legend"), "The legend stamp is on the ID card");
+            Ensure(GoalBanner.Instance.Goal == "თავისუფალი კვლევა", "Free play on the banner: \"" + GoalBanner.Instance.Goal + "\"");
+            Ensure(Data.ownedLabItems.Contains("steam_wheel"), "The steam wheel exhibit landed in the lab");
+            Ensure(Opening.Instance.Stage.LitCases == Chapters.Last * Chapters.Needed, "All 18 hall cases are lit (" + Opening.Instance.Stage.LitCases + ")");
+            foreach (var m in new[] { "mariam_mineral", "nika_breath", "nika_battery", "yellow_basil", "levani_expedition" })
+                Ensure(Mysteries.Get(m).Solved, "Mystery solved: " + m);
+            Ensure(Data.olympiadScore == 10, "The olympiad round counted 10/10 (" + Data.olympiadScore + ")");
+            Snapshot("ending-hall");
+            log.AddRange(coinLog);
+            return true;
+        }
+        if (Chapters.Ready || LabUI.AnyOpen || game.Dialogue.IsOpen) return false; // the exhibition runs itself
+        var next = Tasks.FirstOrDefault(t => t.chapter == chapter && !Chapters.Pinned(t.id) && !(Chapters.Current.Options.First(o => o.ID == t.id).Done()));
+        if (next.id == null) return false; // finished ones pin themselves on the chapter's half-second tick
+        next.act();
+        return false;
+    }
+
+    private static void Collect(params string[] keys) { foreach (var k in keys) LabProgress.Collect(k); GameSaveManager.Instance.Commit(); }
+
+    /// <summary>Opens the lab's notes board and taps "start" on <paramref name="id"/>'s card (the real path).</summary>
+    private static void Board(string id)
+    {
+        if (!game.Personal.Inside) game.Personal.Move(false);
+        Ensure(LabStage.BoardTasks.Any(t => t.ID == id), "The notes board offers " + id + ": " + string.Join(", ", LabStage.BoardTasks.Select(t => t.ID)));
+        Opening.Instance.Stage.OpenNotes();
+        if (id == "olympiad") Snapshot("notes-board");
+        Press(LastActive(id).GetComponentInChildren<Button>());
+        if (id == "nika_breath") Snapshot("mystery-nika-breath");
+    }
+
+    private static readonly (int chapter, string id, Action act)[] Tasks =
+    {
+        (2, "mariam_mineral", () => Board("mariam_mineral")),
+        (2, "first_atoms", () => Collect(Kits.Atoms.Finds.Take(3).Select(f => Kits.Atoms.Key(f)).ToArray())),
+        (2, "mystery_boxes", () => { for (int i = 0; i < 3; i++) Missions.Set("box_" + i); GameSaveManager.Instance.Commit(); }),
+        (3, "water", () => Collect("kit:molecule:H2O")),
+        (3, "co2", () => Collect("kit:molecule:CO2")),
+        (3, "nika_breath", () => Board("nika_breath")),
+        (4, "four_types", () => Collect(Mixing.Key("hcl", "naoh"), Mixing.Key("cuso4", "naoh"), Mixing.Key("hcl", "zinc"))),
+        (4, "luka_quiz", () => Board("luka_quiz")),
+        (4, "nika_battery", () => Board("nika_battery")),
+        (5, "my_crystal", () => Collect("kit:solution:saltcrystals")),
+        (5, "steam_wheel", () => Collect("kit:thermo:boil")),
+        (5, "yellow_basil", () => Board("yellow_basil")),
+        (6, "olympiad", () => Board("olympiad")),
+        (6, "top_five", () => Board("top_five")),
+        (6, "levani_expedition", () => Board("levani_expedition")),
+    };
+
+    /// <summary>Answers every question right (Luka, the olympiad), or picks the first five finds for the fair stand.</summary>
+    private static void DriveQuiz()
+    {
+        if (QuizScreen.PickingTopFive)
+        {
+            var stand = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None).FirstOrDefault(b => b.GetComponentInChildren<TMP_Text>()?.text == "სტენდზე!");
+            if (stand != null) { Snapshot("top-five"); Press(stand); return; }
+            var pick = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None)
+                .Where(b => b.GetComponentInParent<ScrollRect>() != null && b.GetComponentInChildren<TMP_Text>()?.text.StartsWith("★") == false).FirstOrDefault();
+            Ensure(pick != null, "The top five lists enough discoveries");
+            Press(pick);
+            return;
+        }
+        if (QuizScreen.Current != null)
+        {
+            if (Data.chapter == 6 && QuizScreen.Score == 0) Snapshot("olympiad");
+            QuizScreen.Answer(QuizScreen.Current.Correct);
+        }
+        else QuizScreen.Finish();
     }
 
     /// <summary>An A* route from where the player stands to every active interactable under <paramref name="room"/> (null: the player's lab).</summary>

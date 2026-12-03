@@ -28,6 +28,7 @@ namespace ChemistryGame
         public static readonly string[] StageNames = { "მტვრიანი საწყობი", "მოქმედი ლაბორატორია", "მკვლევრის ლაბორატორია", "ლეგენდის ლაბორატორია" };
 
         // Row 1 of the room's grid is reserved for these (PersonalLab.IsReserved).
+        private static readonly Vector2 NotesLocal = new Vector2(-4.1f, 1.1f);
         private static readonly Vector2 BenchLocal = new Vector2(-2, 1), SlotLocal = new Vector2(0.7f, 1.1f),
             ShelfLocal = new Vector2(6, 1.2f), DreamLocal = new Vector2(-6, 1.3f);
 
@@ -43,6 +44,15 @@ namespace ChemistryGame
 
         public Vector3 BenchPoint => root.TransformPoint(BenchLocal + new Vector2(0, -1.2f));
         public Vector3 BoardPoint => game.Personal.PlanStand + new Vector3(0, -0.6f);
+        /// <summary>The notes board: classmates' mysteries and challenges of the current goal start here.</summary>
+        public Vector3 NotesPoint => root.TransformPoint(NotesLocal + new Vector2(0, -1.1f));
+        private SpriteRenderer notes;
+        /// <summary>Open board activities of the current goal (mysteries, quizzes, the top five, the big investigation).</summary>
+        public static Exhibit[] BoardTasks => Chapters.Current == null ? new Exhibit[0]
+            : Chapters.Current.Options.Where(o => o.Start != null && !o.Done() && !Chapters.Pinned(o.ID)).ToArray();
+
+        /// <summary>Lists the board's tasks; each starts with one tap.</summary>
+        public void OpenNotes() => CompletionCard.Ideas("ჩანაწერების დაფა", BoardTasks, task => task.Start(), null, "დაწყება");
         /// <summary>Jars on the shelf now, for checks.</summary>
         public int ShelfCount => jars.Count(j => j.enabled);
         public int PinCount => pins.Count(p => p.enabled);
@@ -56,6 +66,15 @@ namespace ChemistryGame
             BuildBench();
             BuildShelf();
             BuildDreamBoard();
+            notes = Draw("ჩანაწერების დაფა", NotesLocal, DecorArt.Paint("notes_board", 18, 16, p =>
+            {
+                p.Box(0, 2, 17, 15, new Color32(196, 150, 100, 255), new Color32(92, 62, 36, 255));
+                p.Fill(8, 0, 9, 2, new Color32(92, 62, 36, 255));
+                p.Fill(2, 9, 7, 13, new Color32(250, 226, 110, 255)); p.Fill(10, 8, 15, 13, new Color32(170, 220, 240, 255)); p.Fill(4, 4, 12, 7, new Color32(250, 246, 236, 255));
+            }), 0);
+            Solid(NotesLocal, new Vector2(1.0f, 0.3f), new Vector2(0, 0.15f));
+            WorldInteractable.Create(root, NotesLocal + new Vector2(0, -0.6f), new Vector2(1.6f, 1.4f), 2.6f, () => "[E] ჩანაწერების დაფა", OpenNotes,
+                () => game.Personal.Inside && BoardTasks.Length > 0, Glow.Reward, () => Missions.IsTarget(NotesPoint));
             slot = Draw("ადგილი A", SlotLocal, Glassware.Get(GlassShape.Round, UiTokens.Gold, 0.4f, 24), 0);
             slot.enabled = false;
             if (Opening.Enabled) BuildCases(); else BuildOldCases();
@@ -309,6 +328,7 @@ namespace ChemistryGame
                 pins[i].color = i < pinned.Count ? ExhibitColor(pinned[i]) : new Color(1, 1, 1, 0.35f);
             }
             note.enabled = Missions.Flag("ana_note");
+            notes.enabled = BoardTasks.Length > 0;
             string tool = Data.tools.LastOrDefault();
             slot.enabled = tool != null;
             if (tool != null) slot.sprite = tool == "cabbage" ? Glassware.Get(GlassShape.Erlenmeyer, new Color32(120, 70, 160, 255), 0.55f, 24)
@@ -448,16 +468,37 @@ namespace ChemistryGame
             ("გ", "ოდნავ მოლიპულია", "ფუძე", new Color32(70, 150, 170, 255), "არაფერი"),
         };
         public const int AcidBottle = 1;
+        /// <summary>The right setup of what is on the bench now.</summary>
+        public int Answer => mystery != null ? mystery.Answer : AcidBottle;
+        private string Look(int i) => mystery != null ? mystery.Setups[i].look : Bottles[i].look;
         public int Predicted { get; private set; } = -1;
         public bool Tested { get; private set; }
         private LabWindow investigation;
         private Action solvedAction;
         public bool InvestigationOpen => investigation != null;
+        /// <summary>The classmate mystery in the frame, or null for the opening's acid test.</summary>
+        private Mystery mystery;
+        public Mystery CurrentMystery => mystery;
+
+        /// <summary>A classmate's mystery in the same Predict → Test → Conclude frame (03 §3); pays its coins and sets its flag once.</summary>
+        public void Investigate(Mystery m, Action solved = null)
+        {
+            if (investigation != null) return;
+            Predicted = -1; Tested = false; mystery = m;
+            solvedAction = () =>
+            {
+                if (!m.Solved) { Missions.Set(m.Flag); Data.chemCoins += m.Coins; game.HUD.Coins(m.Coins); GameSaveManager.Instance.Commit(); }
+                solved?.Invoke();
+            };
+            var window = investigation = LabUI.Window(m.Title, 1040, 600);
+            window.Closed += () => { if (investigation == window) { investigation = null; mystery = null; } };
+            ShowPredict();
+        }
 
         /// <summary>Predict → test (indicator if owned, otherwise a pinch of the teacher's soda) → see → conclude. No purchase gate.</summary>
         public void Investigation(Action solved, Action closed)
         {
-            Predicted = -1; Tested = false; solvedAction = solved;
+            Predicted = -1; Tested = false; solvedAction = solved; mystery = null;
             investigation = LabUI.Window("რომელი სითხეა მჟავა?", 1040, 600);
             investigation.Closed += () => { investigation = null; closed?.Invoke(); };
             ShowPredict();
@@ -496,12 +537,12 @@ namespace ChemistryGame
         private void ShowPredict()
         {
             Stages(0);
-            Line(investigation.Body, "სამი უცნობი სითხე. ერთ-ერთი მჟავაა. შენი ვარაუდი — რომელი?", UiTokens.Body, UiTokens.Ink, 40);
+            Line(investigation.Body, mystery != null ? mystery.Intro + " " + mystery.Question : "სამი უცნობი სითხე. ერთ-ერთი მჟავაა. შენი ვარაუდი — რომელი?", UiTokens.Body, UiTokens.Ink, mystery != null ? 72 : 40);
             var row = LabUI.Row(investigation.Body, "ბოთლები", 18); row.childForceExpandWidth = true; LabUI.FlexibleHeight(row.gameObject);
             for (int i = 0; i < Bottles.Length; i++)
             {
                 int pick = i;
-                Bottle(row.transform, i, Bottles[i].look, new Color32(214, 230, 236, 255), () => { Predicted = pick; ShowTest(); });
+                Bottle(row.transform, i, Look(i), new Color32(214, 230, 236, 255), () => { Predicted = pick; ShowTest(); });
             }
         }
 
@@ -511,6 +552,14 @@ namespace ChemistryGame
         {
             Stages(1);
             bool indicator = Data.tools.Contains("cabbage");
+            if (mystery != null)
+            {
+                Line(investigation.Body, mystery.Test, UiTokens.Body, UiTokens.Ink, 40);
+                var setups = LabUI.Row(investigation.Body, "ბოთლები", 18); setups.childForceExpandWidth = true; LabUI.FlexibleHeight(setups.gameObject);
+                for (int i = 0; i < Bottles.Length; i++) Bottle(setups.transform, i, Look(i), new Color32(214, 230, 236, 255), null);
+                Primary(LabUI.Button(investigation.Body, "ცდა!", Test, 88));
+                return;
+            }
             Line(investigation.Body, indicator ? "თითოეულ ბოთლს კომბოსტოს ინდიკატორის წვეთი დაამატე." : "მასწავლებელი პაწაწინა სოდას გასესხებს: მჟავა სოდასთან შიშინებს.", UiTokens.Body, UiTokens.Ink, 40);
             var row = LabUI.Row(investigation.Body, "ბოთლები", 18); row.childForceExpandWidth = true; LabUI.FlexibleHeight(row.gameObject);
             for (int i = 0; i < Bottles.Length; i++) Bottle(row.transform, i, Bottles[i].look, new Color32(214, 230, 236, 255), null);
@@ -532,30 +581,31 @@ namespace ChemistryGame
             AmbientAudio.Instance?.Sparkle();
             bool indicator = Data.tools.Contains("cabbage");
             Stages(2);
-            Line(investigation.Body, "შედეგები გვერდიგვერდ. რომელია მჟავა?", UiTokens.Body, UiTokens.Ink, 40);
+            Line(investigation.Body, "შედეგები გვერდიგვერდ. " + (mystery != null ? mystery.Question : "რომელია მჟავა?"), UiTokens.Body, UiTokens.Ink, 40);
             var row = LabUI.Row(investigation.Body, "შედეგები", 18); row.childForceExpandWidth = true; LabUI.FlexibleHeight(row.gameObject);
             for (int i = 0; i < Bottles.Length; i++)
             {
                 int pick = i;
                 // Colour never carries the answer alone: every tube also says acid / neutral / base (02 §7).
-                Bottle(row.transform, i, indicator ? Bottles[i].indicator : Bottles[i].soda, indicator ? Bottles[i].colour : new Color32(214, 230, 236, 255), () => Conclude(pick));
+                if (mystery != null) Bottle(row.transform, i, Look(i) + "\n<b>" + mystery.Setups[i].result + "</b>", mystery.Setups[i].colour, () => Conclude(pick));
+                else Bottle(row.transform, i, indicator ? Bottles[i].indicator : Bottles[i].soda, indicator ? Bottles[i].colour : new Color32(214, 230, 236, 255), () => Conclude(pick));
             }
         }
 
         public void Conclude(int bottle)
         {
             if (investigation == null || !Tested) return;
-            if (bottle != AcidBottle)
+            if (bottle != Answer)
             {
                 Line(investigation.Body, "კიდევ დახედე შედეგებს — რომელმა შეიცვალა ფერი ან იშიშინა?", UiTokens.Label, LabUI.Coral, 32);
                 return;
             }
             Ui.Clear(investigation.Body);
             Stages(2);
-            string guess = Predicted == AcidBottle ? "" : "ვარაუდი შეცდა — ესაა მეცნიერება! ცდამ სიმართლე გვითხრა.\n";
-            Line(investigation.Body, "მჟავაა — ბ", UiTokens.Display, UiTokens.Ink, 60);
-            Line(investigation.Body, guess + "ზუსტად. მჟავები სოდასთან შიშინებენ და ინდიკატორს აწითლებენ.", UiTokens.Body, UiTokens.Ink, 96);
-            var done = LabUI.Button(investigation.Body, "ექსპონატად!", () => { var then = solvedAction; solvedAction = null; then?.Invoke(); investigation?.Close(); }, 88);
+            string guess = Predicted == Answer ? "" : "ვარაუდი შეცდა — ესაა მეცნიერება! ცდამ სიმართლე გვითხრა.\n";
+            Line(investigation.Body, mystery != null ? Bottles[Answer].letter + " — " + Look(Answer) : "მჟავაა — ბ", UiTokens.Display, UiTokens.Ink, 60);
+            Line(investigation.Body, guess + (mystery != null ? mystery.Conclusion : "ზუსტად. მჟავები სოდასთან შიშინებენ და ინდიკატორს აწითლებენ."), UiTokens.Body, UiTokens.Ink, 96);
+            var done = LabUI.Button(investigation.Body, mystery != null ? "ექსპონატად! +" + mystery.Coins + " ქიმქოინი" : "ექსპონატად!", () => { var then = solvedAction; solvedAction = null; then?.Invoke(); investigation?.Close(); }, 88);
             Primary(done);
         }
 

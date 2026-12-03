@@ -109,7 +109,7 @@ namespace ChemistryGame
             if (goal.text != title) goal.text = title;
             string line = Opening.StepText;
             if (step.text != line) step.text = line;
-            string marks = count + "/" + Chapters.Needed;
+            string marks = data.chapter > Chapters.Last ? "★" : count + "/" + Chapters.Needed;
             if (pips.text != marks) pips.text = marks;
             for (int i = 0; i < dots.Length; i++) dots[i].color = i < count ? UiTokens.Sage : new Color(UiTokens.Ink.r, UiTokens.Ink.g, UiTokens.Ink.b, 0.2f);
         }

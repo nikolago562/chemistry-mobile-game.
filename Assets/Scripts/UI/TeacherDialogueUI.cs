@@ -88,7 +88,6 @@ namespace ChemistryGame
         private int shown, total;
         private float nextLetter;
         private float acceptInputAfter;
-        private bool questNotified;
 
         public bool IsOpen => window != null;
         public TeacherNPC Teacher => teacher;
@@ -156,23 +155,6 @@ namespace ChemistryGame
             voice.playOnAwake = false;
             voice.volume = 0.45f;
             blip = MakeBlip();
-            questNotified = TeacherQuests.Done(TeacherQuests.Active);
-            GameSaveManager.Instance.Changed += OnSaveChanged;
-        }
-
-        private void OnDestroy()
-        {
-            if (GameSaveManager.Instance != null) GameSaveManager.Instance.Changed -= OnSaveChanged;
-        }
-
-        private void OnSaveChanged()
-        {
-            TeacherQuests.Track();
-            var quest = TeacherQuests.Active;
-            bool done = TeacherQuests.Done(quest);
-            if (done && !questNotified && game.HUD != null)
-                game.HUD.Notify("დავალება \"" + quest.Title + "\" შესრულებულია! დაბრუნდი მასწავლებელთან ჯილდოსთვის.");
-            questNotified = done;
         }
 
         // ---------- Conversation flow ----------
@@ -199,12 +181,6 @@ namespace ChemistryGame
                 GameSaveManager.Instance.Commit();
                 Say(MainMenu, name + ", ლაბორატორია შენია!",
                     "როცა მზად იქნები, ახალ ცდას დაგიწყებ.");
-                return;
-            }
-            var quest = TeacherQuests.Active;
-            if (TeacherQuests.Done(quest))
-            {
-                Say(MainMenu, "კარგია, " + name + "! დავალება \"" + quest.Title + "\" შესრულებულია.");
                 return;
             }
             string[] greetings =
@@ -244,7 +220,6 @@ namespace ChemistryGame
 
         private void MainMenu()
         {
-            var quest = TeacherQuests.Active;
             var list = new List<Choice>();
             var chemistry = GameSaveManager.Instance.Data.tutorialCompleted ? Curriculum.Next : null;
             if (chemistry != null) list.Add(new Choice("ქიმიის გაკვეთილი: " + chemistry.Title, () => game.Lessons.Begin(chemistry)));
@@ -255,8 +230,6 @@ namespace ChemistryGame
             if (research != null) list.Add(new Choice("კვლევის ჩაბარება", () => SubmitResearch(research)));
             if (SchoolCalendar.IsInspectionDay && !LabProgress.Data.claimedEvents.Contains("inspection:" + SchoolCalendar.Week))
                 list.Add(new Choice("ინსპექცია", Inspection));
-            if (TeacherQuests.Done(quest)) list.Add(new Choice("დავალების ჩაბარება!", TurnIn));
-            list.Add(new Choice(quest == null ? "დავალება მინდა" : "ჩემი დავალება", Quests));
             list.Add(new Choice("ამიხსენით რამე", () => ExplainMenu("რა აგიხსნა? აირჩიე თემა:")));
             if (GameSaveManager.Instance.Data.guideLessons.Count > 0) list.Add(new Choice("გაკვეთილის გამეორება", ReplayMenu));
             list.Add(new Choice("ნახვამდის", Goodbye));
@@ -268,72 +241,6 @@ namespace ChemistryGame
             new Choice("რა ვქნა ახლა?", () => Ask(Opening.WhatNow, new Choice("მაჩვენე", () => { End(); GoalBanner.Instance?.ShowMe(); }), new Choice("კარგი", End))),
             new Choice("მომიყევი…", () => ExplainMenu("რა გაინტერესებს?")),
             new Choice("ნახვამდის", Goodbye));
-
-        private void Quests()
-        {
-            var data = GameSaveManager.Instance.Data;
-            if (!data.tutorialCompleted)
-            {
-                Say(MainMenu, "ჯერ რვეული გაიცანი. ჩემს მაგიდასთან დაგელოდები!");
-                return;
-            }
-            if (!Curriculum.Complete)
-            {
-                Say(MainMenu, "რთულ დავალებებს მოგვიანებით მოგცემ, როცა საფუძვლებს ისწავლი.",
-                    "ახლა შენი დავალებაა გაკვეთილი „" + Curriculum.Next.Title + "“. ყოველი გაკვეთილი ჯილდოს გაძლევს!");
-                return;
-            }
-            var quest = TeacherQuests.Active;
-            if (quest != null)
-            {
-                if (TeacherQuests.Done(quest)) { TurnIn(); return; }
-                Say(null, "შენი მიმდინარე დავალებაა \"" + quest.Title + "\". " + quest.Goal + ". პროგრესი: "
-                    + TeacherQuests.Progress(quest) + " / " + quest.Target + ".");
-                Ask("ნუ ჩქარობ, მაგრამ არც გადადო! გააგრძელებ?",
-                    new Choice("გავაგრძელებ!", MainMenu),
-                    new Choice("სხვა დავალება მინდა", () =>
-                    {
-                        TeacherQuests.Abandon();
-                        Say(Offers, "კარგი, ეს სხვა დროისთვის გადავდოთ.");
-                    }));
-                return;
-            }
-            Offers();
-        }
-
-        private void Offers()
-        {
-            if (TeacherQuests.DoneToday) { Say(MainMenu, "დღევანდელი დავალება უკვე შეასრულე, ყოჩაღ! ხვალ ახალს მოგიმზადებ."); return; }
-            var offers = TeacherQuests.Offers(game);
-            var list = offers.Select(q => new Choice(q.Title + "  ·  +" + q.Reward, () => Pitch(q))).ToList();
-            list.Add(new Choice("ჯერ არა", MainMenu));
-            Ask(offers.Count == 2 ? "ჰმმ... ორი დავალება მაქვს შენთვის. რომელს აირჩევ?"
-                : "ჰმმ... აი, რა დავალებები მაქვს შენთვის. ერთი აირჩიე:", list.ToArray());
-        }
-
-        private void Pitch(TeacherQuest quest)
-        {
-            Say(null, quest.Pitch);
-            Ask("ჯილდო " + quest.Reward + " ქიმქოინია. იღებ დავალებას?",
-                new Choice("ვიღებ!", () =>
-                {
-                    TeacherQuests.Accept(quest);
-                    AudioManager.Instance?.Milestone();
-                    game.HUD?.Notify("ახალი დავალება: " + quest.Title + " — " + quest.Goal + ".");
-                    Say(MainMenu, "კარგი. როცა დაასრულებ, ჩემთან მოდი და ჯილდოს მიიღებ.");
-                }),
-                new Choice("სხვა მაჩვენეთ", Offers));
-        }
-
-        private void TurnIn()
-        {
-            var quest = TeacherQuests.Active;
-            int reward = TeacherQuests.TurnIn();
-            if (reward <= 0) { MainMenu(); return; }
-            game.HUD?.Notify("დავალება \"" + quest.Title + "\" ჩაბარებულია! +" + reward + " ქიმქოინი.");
-            Say(MainMenu, "კარგი ნამუშევარია. აი, შენი ჯილდო: " + reward + " ქიმქოინი.",
-                "ასე თუ გააგრძელებ, მალე ნამდვილი ქიმიკოსი გახდები.");
-        }
 
         private void ExplainMenu(string question)
         {

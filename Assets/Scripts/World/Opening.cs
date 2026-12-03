@@ -106,10 +106,10 @@ namespace ChemistryGame
             int built() => ActTwo.ElementsBuilt;
             Chapters.All = new[]
             {
-                new GoalChapter { Number = 1, Goal = "პირველი გამოფენა", Reward = 50, Scripted = true },
+                new GoalChapter { Number = 1, Goal = "პირველი გამოფენა", Reward = 50, Rank = 1, Scripted = true },
                 new GoalChapter
                 {
-                    Number = 2, Goal = "ელემენტების გალერეა", Reward = 100, Options = new[]
+                    Number = 2, Goal = "ელემენტების გალერეა", Reward = 100, Rank = 2, Options = new[]
                     {
                         new Exhibit { ID = "first_atoms", Title = "ჩემი პირველი ატომები",
                             Step = () => built() == 0 ? "ატომების მაგიდაზე ააწყვე პირველი ატომი" : "ააწყვე სამი ელემენტი: " + Mathf.Min(built(), 3) + "/3",
@@ -128,10 +128,103 @@ namespace ChemistryGame
                             Target = () => built() < ActTwo.GalleryNeeds ? atoms() : Route("hallway", (Vector3)(hallway + ActTwo.GalleryPoint + new Vector2(0, -0.6f))) },
                     },
                 },
-                // shortcut: chapters 3–6 have their goal title only; their exhibit options come in Phase 7.
-                new GoalChapter { Number = 3, Goal = "მოლეკულების მოდელები", Reward = 150 },
+                new GoalChapter
+                {
+                    Number = 3, Goal = "მოლეკულების მოდელები", Reward = 150, Rank = 3, Options = new[]
+                    {
+                        Build("water", "წყლის მოლეკულა", "მოლეკულების მაგიდაზე ააწყვე წყალი: H2O", Kits.Molecules, "H2O"),
+                        Build("co2", "ნახშირორჟანგი", "ააწყვე ნახშირორჟანგი — სოდის შიშინის აირი: CO2", Kits.Molecules, "CO2"),
+                        Build("methane", "მეთანის ოთხკუთხედი", "ააწყვე მეთანი: CH4", Kits.Molecules, "CH4"),
+                        Many("five_molecules", "ფორმულის თამაში", "ააწყვე ხუთი სხვადასხვა მოლეკულა", Kits.Molecules, 5),
+                        new Exhibit { ID = "triple_bond", Title = "სამმაგი ბმა", Step = () => "ააწყვე მოლეკულა სამმაგი ბმით (N2 ან HCN)",
+                            Done = () => Has(Kits.Molecules, "N2") || Has(Kits.Molecules, "HCN"), Target = () => Station(StationType.MoleculeTable) },
+                        Solve("nika_breath"),
+                    },
+                },
+                new GoalChapter
+                {
+                    Number = 4, Goal = "რეაქციების ფესტივალი", Reward = 200, Rank = 4, Options = new[]
+                    {
+                        new Exhibit { ID = "four_types", Title = "ოთხი ტიპი",
+                            Step = () => "შერევის მაგიდაზე იპოვე ოთხივე ტიპის რეაქცია: " + TypesFound + "/4", Done = () => TypesFound >= 4, Target = () => Lab(stage.BenchPoint) },
+                        Many("balanced", "გაწონასწორებული", "შერევის მაგიდის „სასწორზე“ გააწონასწორე სამი რეაქცია", LabKits.Balance, 3, true),
+                        Many("fast_slow", "სწრაფი და ნელი", "შერევის მაგიდის „სიჩქარეზე“ შეადარე ორი რეაქცია", LabKits.Speed, 2, true),
+                        Solve("nika_battery"),
+                        Many("balloon", "ბუშტი", "შერევის მაგიდის „სარქველით“ რეაქციის აირით ბუშტი გაბერე", LabKits.Valve, 1, true),
+                        Board("luka_quiz", "ლუკას გამოწვევა", "ლუკას სამი კითხვა: ჩანაწერების დაფა ლაბორატორიაში",
+                            () => QuizScreen.Open("ლუკას გამოწვევა", QuizScreen.Luka, score => { Missions.Set("luka_quiz"); GameSaveManager.Instance.Commit(); })),
+                    },
+                },
+                new GoalChapter
+                {
+                    Number = 5, Goal = "სათბური და კრისტალები", Reward = 250, Rank = 4, Options = new[]
+                    {
+                        new Exhibit { ID = "my_crystal", Title = "ჩემი კრისტალი", Step = () => "ხსნარების ქვაბში გაზარდე კრისტალი",
+                            Done = () => Has(Kits.Solutions, "saltcrystals") || Has(Kits.Solutions, "bluecrystals"), Target = () => Station(StationType.SolutionStation) },
+                        new Exhibit { ID = "saturated", Title = "ნაჯერი ხსნარი", Step = () => "იპოვე, რამდენი იხსნება ცივში და ცხელში: ნაჯერი ხსნარი და სიროფი",
+                            Done = () => Has(Kits.Solutions, "saturated") && Has(Kits.Solutions, "syrup"), Target = () => Station(StationType.SolutionStation) },
+                        Many("ph_rainbow", "pH-ის ცისარტყელა", "pH ნაყენებით ექვსი სხვადასხვა ფერი მიიღე", Kits.Potions, 6),
+                        Many("colour_race", "ფერების რბოლა", "ფერების ლაბორატორიის „ფერების რბოლაში“ დაყავი ანას მელანი", LabKits.Paper, 1),
+                        new Exhibit { ID = "steam_wheel", Title = "სათბურის ორთქლის ბორბალი", Step = () => "ხსნარების მაგიდის თერმოსტატზე წყალი ადუღე — ორთქლი ბორბალს დაატრიალებს",
+                            Done = () => Has(LabKits.Thermo, "boil"), Target = () => Station(StationType.SolutionStation),
+                            Pinned = () => { if (!Data.ownedLabItems.Contains("steam_wheel")) { Data.ownedLabItems.Add("steam_wheel"); game.Personal.PlaceAnywhere("steam_wheel"); } } },
+                        Solve("yellow_basil"),
+                    },
+                },
+                new GoalChapter
+                {
+                    Number = 6, Goal = "დიდი სამეცნიერო ბაზრობა", Reward = 500, Rank = 5, Options = new[]
+                    {
+                        new Exhibit { ID = "big_investigation", Title = "ჩემი დიდი გამოკვლევა", Step = () => "კვლევების დაფაზე აირჩიე და დაასრულე ერთი დიდი კვლევა",
+                            Done = () => ResearchProjects.All.Any(p => ResearchProjects.State(p.ID)?.timesCompleted > 0), Target = () => Lab(stage.NotesPoint),
+                            Start = () => game.Research.Open() },
+                        Board("olympiad", "ოლიმპიადა", "ოლიმპიადის ათი კითხვა: ჩანაწერების დაფა ლაბორატორიაში",
+                            () => QuizScreen.Open("ოლიმპიადა", QuizScreen.Olympiad, score => { Missions.Set("olympiad"); Data.olympiadScore = Mathf.Max(Data.olympiadScore, score); GameSaveManager.Instance.Commit(); })),
+                        Board("top_five", "საუკეთესო ხუთეული", "აირჩიე ხუთი საყვარელი აღმოჩენა ბაზრობის სტენდისთვის", () => QuizScreen.TopFive(null)),
+                        Solve("levani_expedition"),
+                        new Exhibit { ID = "whole_school", Title = "მთელი სკოლის დახმარება", Step = () => "დაუმეგობრდი ოთხ კლასელს: " + Friends + "/4",
+                            Done = () => Friends >= 4, Target = () => Route("hallway", (Vector3)hallway) },
+                    },
+                },
+                new GoalChapter { Number = 7, Goal = "თავისუფალი კვლევა", Rank = 5 },
             };
+            // Mariam's mineral is a chapter-2 option too (03 §3.2).
+            var two = Chapters.All[1];
+            two.Options = two.Options.Concat(new[] { Solve("mariam_mineral") }).ToArray();
         }
+
+        // ---------- exhibit helpers ----------
+        private static bool Has(Kit kit, string find) => LabProgress.Owns("kit:" + kit.ID + ":" + find);
+        private static int Finds(Kit kit) => kit.Finds.Count(f => LabProgress.Owns(kit.Key(f)));
+        private Vector3 Station(StationType kind) => Route("classroom", game.StationPoint(kind));
+        /// <summary>Folded kits (balance, speed, valve) open from the lab's mixing bench; the others from their classroom table.</summary>
+        private Vector3 KitPoint(Kit kit, bool lab) => lab ? Lab(stage.BenchPoint)
+            : kit == Kits.Molecules ? Station(StationType.MoleculeTable) : kit == Kits.Solutions || kit == LabKits.Thermo ? Station(StationType.SolutionStation)
+            : Station(StationType.AcidBaseStation);
+        private Exhibit Build(string id, string title, string step, Kit kit, string find) =>
+            new Exhibit { ID = id, Title = title, Step = () => step, Done = () => Has(kit, find), Target = () => KitPoint(kit, false) };
+        private Exhibit Many(string id, string title, string step, Kit kit, int needed, bool lab = false) =>
+            new Exhibit { ID = id, Title = title, Step = () => step + (needed > 1 ? ": " + Mathf.Min(Finds(kit), needed) + "/" + needed : ""), Done = () => Finds(kit) >= needed, Target = () => KitPoint(kit, lab) };
+        private Exhibit Board(string id, string title, string step, Action start) =>
+            new Exhibit { ID = id, Title = title, Step = () => step, Done = () => Missions.Flag(id), Target = () => Lab(stage.NotesPoint), Start = start };
+        private Exhibit Solve(string id)
+        {
+            var m = Mysteries.Get(id);
+            return new Exhibit { ID = m.ID, Title = m.Title, Step = () => m.Owner + "ს გამოკვლევა: ჩანაწერების დაფა ლაბორატორიაში", Done = () => m.Solved,
+                Target = () => Lab(stage.NotesPoint), Start = () => stage.Investigate(m) };
+        }
+
+        /// <summary>The mixing results of each reaction type (04 §3): decomposition, neutralisation, exchange, displacement.</summary>
+        private static readonly string[][] Types =
+        {
+            new[] { Mixing.Key("peroxide", "yeast"), "heat:soda+water" },
+            new[] { Mixing.Key("hcl", "naoh"), Mixing.Key("lemon", "naoh"), Mixing.Key("vinegar", "naoh"), Mixing.Key("cuoh2", "hcl"), Mixing.Key("cuoh2", "vinegar") },
+            new[] { Mixing.Key("cuso4", "naoh"), Mixing.Key("cuso4", "soda"), Mixing.Key("zncl2", "naoh"), Mixing.Key("fecl2", "naoh"), Mixing.Key("cacl2", "soda") },
+            new[] { Mixing.Key("hcl", "zinc"), Mixing.Key("hcl", "nail"), Mixing.Key("vinegar", "zinc"), Mixing.Key("cuso4", "nail"), Mixing.Key("cuso4", "zinc") },
+        };
+        public static int TypesFound => Types.Count(t => t.Any(LabProgress.Owns));
+        /// <summary>Classmates (not mentors) at friend level or more (03 §3.6 "three hearts").</summary>
+        public static int Friends => new[] { "nika", "mariam", "giorgi", "ana", "luka" }.Count(id => Classmates.Level(Classmates.State(id)) >= 2);
 
         // ------------------------------------------------------------------ where to go
 
@@ -209,6 +302,7 @@ namespace ChemistryGame
                     case Beats.Exhibition: return "გამოფენის დარბაზისკენ!";
                 }
                 if (Chapters.Ready) return "გამოფენის დარბაზისკენ!";
+                if (Data.chapter > Chapters.Last) return "იკვლიე, მორთე ლაბორატორია, დაეხმარე კლასელებს";
                 return Chapters.Next?.Step() ?? "ახალი ექსპონატები მალე გაჩნდება";
             }
         }
@@ -546,6 +640,8 @@ namespace ChemistryGame
                 var pinned = Chapters.Settle();
                 if (pinned != null)
                 {
+                    pinned.Pinned?.Invoke();
+                    GameSaveManager.Instance.Commit();
                     bool closed = false;
                     var next = Chapters.Next;
                     CompletionCard.Show("ექსპონატი მზადაა!", pinned.Title + (Chapters.Ready ? "" : next != null ? "\nშემდეგი: " + next.Step() : ""),
@@ -563,6 +659,7 @@ namespace ChemistryGame
                     int number = Data.chapter;
                     yield return Exhibition(number);
                     Chapters.Begin(number + 1);
+                    if (number == Chapters.Last) yield return Ending();
                     hallTeacher.Hide();
                     continue;
                 }
@@ -597,9 +694,13 @@ namespace ChemistryGame
             cutscene = false;
             if (chapter == 1) yield return Talk(luka, "ლუკა", "არაუშავს… ახალბედისთვის.");
             string before = LabProgress.RankTitles[Mathf.Clamp(Data.rank, 0, LabProgress.RankTitles.Length - 1)];
-            Data.rank = Mathf.Max(Data.rank, Mathf.Min(chapter, LabProgress.RankTitles.Length - 1));
+            Data.rank = Mathf.Max(Data.rank, Mathf.Min(Chapters.All.FirstOrDefault(c => c.Number == chapter)?.Rank ?? chapter, LabProgress.RankTitles.Length - 1));
             string after = LabProgress.RankTitles[Data.rank];
-            yield return Talk(hallTeacher, "მასწავლებელი", chapter == 1 ? "ჩვენს სკოლას ახალი ლაბორანტი ჰყავს!" : "ყოჩაღ! გამოფენა ყველას მოეწონა. ახალი წოდება: " + after + "!");
+            bool promoted = after != before;
+            if (chapter == Chapters.Last) yield return Talk(hallTeacher, "ჟიური", JudgeLines());
+            yield return Talk(hallTeacher, "მასწავლებელი", chapter == 1 ? "ჩვენს სკოლას ახალი ლაბორანტი ჰყავს!"
+                : promoted ? "ყოჩაღ! გამოფენა ყველას მოეწონა. ახალი წოდება: " + after + "!" : "ყოჩაღ! ეს გამოფენა ყველაზე ლამაზი იყო. სათბური შენი წყალობით ყვავის!");
+            if (chapter == Chapters.Last && !Data.stamps.Contains("legend")) Data.stamps.Add("legend");
             int reward = Chapters.All.FirstOrDefault(c => c.Number == chapter)?.Reward ?? 0;
             Data.chemCoins += reward;
             if (chapter == 1 && !Data.ownedLabItems.Contains("fair_trophy"))
@@ -609,13 +710,47 @@ namespace ChemistryGame
             }
             GameSaveManager.Instance.Commit();
             bool closed = false;
-            CompletionCard.Show("ახალი წოდება!", before + "  →  " + after + (chapter == 1 ? "\nბრინჯაოს თასი შენს ლაბორატორიაშია." : ""), "მშვენიერია!", () => closed = true,
+            CompletionCard.Show(promoted ? "ახალი წოდება!" : "გამოფენა დასრულდა!", (promoted ? before + "  →  " + after : "წოდება: " + after) + (chapter == 1 ? "\nბრინჯაოს თასი შენს ლაბორატორიაშია." : ""), "მშვენიერია!", () => closed = true,
                 null, null, after, "+" + reward + " ქიმქოინი", new Color32(176, 122, 30, 255));
             yield return new WaitUntil(() => closed);
             Letterbox(false);
             ana.Hide(); luka.Hide();
             game.HUD.Refresh();
         }
+
+        /// <summary>
+        /// The Grand Fair judges (03 §3.6): lines from the player's own history (top five, olympiad, friends).
+        /// No fail state: three tiers of praise, every fair is a win.
+        /// </summary>
+        public static string[] JudgeLines()
+        {
+            var top = Mixing.Results.Where(r => Missions.Flag("top5:" + r.ID)).Select(r => r.Title).Take(2).ToList();
+            int friends = Friends, tier = (Data.olympiadScore >= 8 ? 1 : 0) + (friends >= 4 ? 1 : 0) + (Data.collection.Count >= 30 ? 1 : 0);
+            string first = top.Count > 0 ? "„" + string.Join("“ და „", top) + "“ — ჟიურიმ ეს სტენდთან დიდხანს უყურა." : "შენმა სტენდმა ჟიური გააოცა.";
+            string second = tier >= 2 ? "ასეთი მკვლევარი სკოლას დიდი ხანია არ ჰყოლია. პირველი ადგილი!"
+                : tier == 1 ? "ცოდნაც და გულიც — ორივე ჩანს შენს ნამუშევარში. პირველი ადგილი!"
+                : "ყოველი ცდა ნაბიჯი იყო — და აი, აქ ხარ. პირველი ადგილი!";
+            return new[] { first, second };
+        }
+
+        /// <summary>The ending (03 §3.6): the legend's stamp, credits over the player's own exhibits, then free play.</summary>
+        private IEnumerator Ending()
+        {
+            var lines = new List<string>();
+            for (int c = 1; c <= Chapters.Last; c++)
+            {
+                var pins = Chapters.Pins(c).Select(LabStage.ExhibitName).ToList();
+                if (pins.Count > 0) lines.Add("<b>" + Chapters.GoalTitle(c) + "</b>: " + string.Join(", ", pins));
+            }
+            bool closed = false;
+            CompletionCard.Show("სკოლის ლეგენდა", string.Join("\n", lines) + "\n\nშენი ლაბორატორია. შენი აღმოჩენები.\nკვლევა გრძელდება!", "გავაგრძელოთ", () => closed = true,
+                null, null, LabProgress.RankTitles[LabProgress.RankTitles.Length - 1], null, new Color32(176, 122, 30, 255));
+            yield return new WaitUntil(() => closed);
+            Ended = true;
+        }
+
+        /// <summary>True once the ending has played this session (checks).</summary>
+        public static bool Ended { get; private set; }
 
         private void BuildOverlay()
         {

@@ -81,7 +81,7 @@ namespace ChemistryGame
                 desk.transform.localPosition = SchoolLayout.ElementBench + new Vector2(0, 1.45f - desk.sprite.bounds.min.y);
             }
             title.richText = false;
-            title.text = (data.profileCompleted ? data.playerName + "\n" : "") + game.Rankings.Title;
+            title.text = (data.profileCompleted ? data.playerName + "\n" : "") + LabProgress.ReputationTitles[LabProgress.ReputationLevel];
         }
 
         private void LateUpdate()

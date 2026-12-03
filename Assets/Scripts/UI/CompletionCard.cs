@@ -71,7 +71,7 @@ namespace ChemistryGame
         }
 
         /// <summary>The exhibition's ideas: up to 3 options, each with "show me".</summary>
-        public static LabWindow Ideas(string title, Exhibit[] ideas, Action<Exhibit> show, Action done)
+        public static LabWindow Ideas(string title, Exhibit[] ideas, Action<Exhibit> show, Action done, string action = "მაჩვენე")
         {
             var window = Show(title, ideas.Length == 0 ? "ყველაფერი გაკეთებულია — თავისუფლად იკვლიე!" : "", "კარგი", done);
             var body = window.Body;
@@ -82,7 +82,7 @@ namespace ChemistryGame
                 var text = LabUI.Text(row.transform, "<b>" + idea.Title + "</b>\n" + idea.Step(), UiTokens.Label, UiTokens.Ink);
                 LabUI.Size(text.gameObject, 64, -1, 1);
                 var pick = idea;
-                var button = LabUI.Secondary(row.transform, "მაჩვენე", () => { window.Close(); show(pick); }, 72);
+                var button = LabUI.Secondary(row.transform, action, () => { window.Close(); show(pick); }, 72);
                 button.GetComponent<Image>().color = UiTokens.Sage;
                 Label(button, UiTokens.Ink);
                 LabUI.Size(button.gameObject, 72, 180, 0);

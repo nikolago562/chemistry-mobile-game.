@@ -15,7 +15,7 @@ namespace ChemistryGame
     /// </summary>
     public sealed class MixBenchUI : MonoBehaviour
     {
-        public const int Pay = 5, PayGuess = 3, DiscoveryXP = 5;
+        public const int Pay = 5, PayGuess = 3;
         /// <summary>The opening mix. Until it is found the bench only takes these two jars.</summary>
         public static readonly string[] FirstPair = { "vinegar", "soda" };
         public static bool Teaching => !Opening.Enabled && !LabProgress.Owns(Mixing.Key(FirstPair[0], FirstPair[1]));
@@ -239,7 +239,7 @@ namespace ChemistryGame
                 paid = Pay + (right ? PayGuess : 0);
                 GameSaveManager.Instance.Data.chemCoins += paid;
                 LabProgress.AddReputation(1);
-                GameSaveManager.Instance.AddXP(DiscoveryXP);
+                GameSaveManager.Instance.Touch();
             }
             // What the mix made goes on the shelf as a jar you can mix again.
             if (made != null) LabProgress.Give(made.ID, 1);
@@ -415,7 +415,7 @@ namespace ChemistryGame
             Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 30), new Vector2(460, 210));
             var swatch = LabUI.Panel(card.transform, "ფერი", result.Color);
             Place(swatch.rectTransform, new Vector2(0, 0.5f), new Vector2(70, 0), new Vector2(92, 92));
-            string reward = jar != null ? "<b>ახალი ქილა თაროზე: " + jar.Name + "!</b>" : "+" + paid + " ქიმქოინი" + (Opening.Enabled ? "" : "  •  +" + DiscoveryXP + " XP");
+            string reward = jar != null ? "<b>ახალი ქილა თაროზე: " + jar.Name + "!</b>" : "+" + paid + " ქიმქოინი";
             var text = scene != null
                 ? LabUI.Text(card.transform, "<size=32><b>ახალი აღმოჩენა!</b></size>\n<b>" + result.Title + "</b>\n" + Mixing.SignName(result.Sign) + "\n" + reward, UiTokens.Body, LabUI.Ink)
                 : LabUI.Text(card.transform, "<size=30><b>ახალი აღმოჩენა!</b></size>\n<b>" + result.Title + "</b>\n" + Mixing.SignName(result.Sign) + "\n<size=18>" + reward + "</size>", 21, LabUI.Ink);

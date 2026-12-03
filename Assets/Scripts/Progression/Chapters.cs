@@ -12,12 +12,18 @@ namespace ChemistryGame
         public Func<string> Step;
         public Func<bool> Done = () => false;
         public Func<Vector3?> Target = () => null;
+        /// <summary>Activities started from the lab's notes board (mysteries, quizzes, the top five); null for world activities.</summary>
+        public Action Start;
+        /// <summary>Runs once when the exhibit is pinned (a reward that lands in the lab).</summary>
+        public Action Pinned;
     }
 
     /// <summary>A chapter's goal is an exhibition: any 3 of its exhibit options, then a rank.</summary>
     public sealed class GoalChapter
     {
         public int Number, Reward;
+        /// <summary>The rank its exhibition gives (03 §5: chapter 5 keeps the rank, the fair makes a legend).</summary>
+        public int Rank;
         public string Goal;
         /// <summary>Chapter 1 is driven beat by beat by the Opening; later chapters pin finished options themselves.</summary>
         public bool Scripted;
@@ -30,7 +36,7 @@ namespace ChemistryGame
     /// </summary>
     public static class Chapters
     {
-        public const int Needed = 3, PinCoins = 15;
+        public const int Needed = 3, PinCoins = 15, Last = 6;
         public static GoalChapter[] All = new GoalChapter[0];
         /// <summary>The idea card the player picked ("show me"); the step line follows it until it is done.</summary>
         public static string Focus;

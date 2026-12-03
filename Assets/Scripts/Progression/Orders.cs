@@ -15,7 +15,7 @@ namespace ChemistryGame
     /// </summary>
     public static class Orders
     {
-        public const int Pay = 12, Friendship = 3, XP = 5, PerDay = 3;
+        public const int Pay = 12, Friendship = 3, PerDay = 3;
 
         private static readonly (string npc, MixSign wants, string text)[] Wishes =
         {
@@ -75,7 +75,7 @@ namespace ChemistryGame
             Data.chemCoins += Pay;
             Classmates.State(order.Npc).friendship += Friendship;
             LabProgress.AddReputation(1);
-            GameSaveManager.Instance.AddXP(XP);
+            GameSaveManager.Instance.Touch();
             return order;
         }
 

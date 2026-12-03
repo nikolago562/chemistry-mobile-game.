@@ -7,42 +7,8 @@ namespace ChemistryGame
     public sealed class LabBoardUI : MonoBehaviour
     {
         private LabGame game;
-        private LabWindow rankings;
         private LabWindow quests;
         public void Initialize(LabGame lab) => game = lab;
-        public void OpenRankings()
-        {
-            if (rankings != null) { LabUI.BringToFront(rankings); return; }
-            rankings = LabUI.Window("კვირის ლაბორატორიული ლიგა", 950, 640);
-            rankings.Closed = () => rankings = null;
-            string end = GameSaveManager.Iso(GameSaveManager.WeekStart(GameSaveManager.Today).AddDays(7));
-            var banner = LabUI.Panel(rankings.Body, "კვირის ჯილდო", LabUI.Navy);
-            LabUI.Size(banner.gameObject, 96);
-            var trophy = LabUI.Icon(banner.transform, LabIcon.Trophy, LabUI.Gold);
-            trophy.rectTransform.anchorMin = trophy.rectTransform.anchorMax = new Vector2(0, 0.5f);
-            trophy.rectTransform.pivot = new Vector2(0, 0.5f);
-            trophy.rectTransform.anchoredPosition = new Vector2(18, 0);
-            trophy.rectTransform.sizeDelta = new Vector2(64, 64);
-            var headline = LabUI.Text(banner.transform, "პირველი ადგილი — ოქროს გვირგვინი\n<size=18><color=#C1C5E2>კვირა სრულდება " + end + " • 00:00 UTC</color></size>", 22, Color.white);
-            LabUI.Fill(headline.rectTransform, 16);
-            headline.rectTransform.offsetMin = new Vector2(104, 16);
-            var content = LabUI.Scroll(rankings.Body);
-            int rank = 0;
-            foreach (var entry in game.Rankings.Entries())
-            {
-                rank++;
-                Color accent = entry.IsPlayer ? LabUI.Mint : rank == 1 ? new Color32(201, 144, 42, 255) : LabUI.Green;
-                var card = LabUI.Card(content, entry.Name, entry.IsPlayer ? new Color32(220, 248, 240, 255) : LabUI.Soft, 12);
-                var row = LabUI.Row(card.transform, "შედეგი");
-                LabUI.Pill(row.transform, rank.ToString(), accent, 44);
-                var name = LabUI.Text(row.transform, entry.Name, 21);
-                LabUI.Size(name.gameObject, 32, -1, 1);
-                LabUI.Size(LabUI.Text(row.transform, entry.Score + " ცდა", 20, accent).gameObject, 32, 120, 0);
-                LabUI.Progress(card.transform, Mathf.Clamp01(entry.Score / 65f), accent, 5);
-            }
-            var note = LabUI.Text(rankings.Body, "შენი წოდება — " + game.Rankings.Title + "\nრეიტინგში სხვა მოთამაშეები ვირტუალური კლასელები არიან. თანაბარი ქულისას უპირატესობა კლასელს ენიჭება.", 16, LabUI.Muted);
-            LabUI.Size(note.gameObject, 48);
-        }
         public void OpenQuests()
         {
             if (quests != null) { LabUI.BringToFront(quests); return; }

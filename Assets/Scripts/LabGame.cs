@@ -28,7 +28,6 @@ namespace ChemistryGame
         public ChemMinigameUI Quiz { get; private set; }
         public ChemChallengeUI Challenges { get; private set; }
         public GameHUD HUD { get; private set; }
-        public WeeklyLeaderboardManager Rankings { get; private set; }
         public FormulaNotebookUI Notebook { get; private set; }
         public PeriodicTableUI Periodic { get; private set; }
         public CosmeticShopUI Shop { get; private set; }
@@ -62,7 +61,6 @@ namespace ChemistryGame
             AddRuntimeCosmetics();
             gameObject.AddComponent<GameSaveManager>();
 
-            Rankings = gameObject.AddComponent<WeeklyLeaderboardManager>();
             LabUI.Initialize(interfaceFont, visualTheme);
             Profile = gameObject.AddComponent<CharacterCreationUI>();
             Profile.Initialize(this);
@@ -106,8 +104,6 @@ namespace ChemistryGame
             CreateStation("მჟავა-ფუძის მაგიდა", SchoolLayout.PotionBench + SchoolLayout.Use, StationType.AcidBaseStation);
             CreateStation("რთული გამოწვევების მაგიდა", SchoolLayout.QuizBench + SchoolLayout.Use, StationType.QuizDesk);
             CreateStation("კოსმეტიკის თარო", SchoolLayout.ShopShelf, StationType.CosmeticShopStation, "[E] ლაბორატორიის მაღაზია");
-            // The fake weekly leaderboard is gone from the redesign; Luka's rivalry is a story instead (03 §2).
-            if (!Opening.Enabled) CreateStation("კვირის რეიტინგის დაფა", SchoolLayout.SinkBench + new Vector2(0, -0.7f), StationType.LeaderboardBoard, "[E] კვირის რეიტინგი");
             CreateTeacher();
             CreateChalkboardLettering();
             Personal = gameObject.AddComponent<PersonalLab>();
@@ -339,10 +335,6 @@ namespace ChemistryGame
                 case 0: Periodic.Toggle(); break;
                 case 1: Notebook.Toggle(); break;
                 case 2: Shop.Toggle(); break;
-                case 3:
-                    if (Curriculum.Complete) Boards.OpenRankings();
-                    else HUD.Notify(Curriculum.LockedText + " კვირის რეიტინგი რთულ გამოწვევებთან ერთად გაიხსნება.");
-                    break;
                 case 4: Boards.OpenQuests(); break;
                 case 5:
                     if (Personal.Inside) Personal.Workshop.Toggle();

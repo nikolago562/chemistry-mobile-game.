@@ -24,8 +24,6 @@ namespace ChemistryGame
         public int chemCoins;
         public int currentDailyStreak;
         public string lastPlayedDate = "";
-        public int weeklyQuizzesSolved;
-        public string weekStartDate = "";
         public int totalQuizzesSolved;
         public List<string> unlockedElements = new List<string>();
         public List<string> unlockedCosmeticIDs = new List<string>();
@@ -36,11 +34,8 @@ namespace ChemistryGame
         public bool starterCoatCollected;
         public int dailyQuizzesSolved;
         public string dailyCounterDate = "";
-        /// <summary>Duolingo-style experience: today's amount fills the goal ring, the total never resets.</summary>
-        public int dailyXP, totalXP, xpGoal = 20;
         public List<string> claimedDailyQuests = new List<string>();
         public int bestCombo;
-        public string lastWeeklyReward = "";
         public string researchDay = "";
         public List<string> researchClaims = new List<string>();
         public string teacherQuestID = "";
@@ -104,6 +99,8 @@ namespace ChemistryGame
         public List<string> tools = new List<string>();
         /// <summary>ID-card stamps, at most 12.</summary>
         public List<string> stamps = new List<string>();
+        /// <summary>Best olympiad score (chapter 6), for the fair judges' lines.</summary>
+        public int olympiadScore;
         /// <summary>Unlisted pairs already tried once (they pay a little the first time).</summary>
         public List<string> nothingTried = new List<string>();
         public int hairStyle;
@@ -268,7 +265,6 @@ namespace ChemistryGame
             Data.chemCoins = Mathf.Max(0, Data.chemCoins);
             Data.totalQuizzesSolved = Mathf.Max(0, Data.totalQuizzesSolved);
             Data.currentDailyStreak = Mathf.Max(0, Data.currentDailyStreak);
-            if (Array.IndexOf(XpGoals, Data.xpGoal) < 0) Data.xpGoal = 20;
         }
 
         private static GameSaveData Read(string path)
@@ -313,27 +309,8 @@ namespace ChemistryGame
             {
                 Data.dailyCounterDate = lastCheckedDay;
                 Data.dailyQuizzesSolved = 0;
-                Data.dailyXP = 0;
                 Data.dailyRepeatCoins = 0;
                 Data.claimedDailyQuests.Clear();
-            }
-
-            var week = WeekStart(today);
-            if (!Parse(Data.weekStartDate, out var previous))
-            {
-                Data.weekStartDate = Iso(week);
-            }
-            else if (week > previous)
-            {
-                if (Data.weeklyQuizzesSolved > WeeklyLeaderboardManager.TopRivalScore &&
-                    Data.lastWeeklyReward != Data.weekStartDate)
-                {
-                    UnlockCosmetic("weekly_crown");
-                    Data.lastWeeklyReward = Data.weekStartDate;
-                    Status = "გასული კვირის პირველი ადგილი! ოქროს გვირგვინი შენია.";
-                }
-                Data.weeklyQuizzesSolved = 0;
-                Data.weekStartDate = Iso(week);
             }
         }
 
@@ -359,8 +336,6 @@ namespace ChemistryGame
             Data.chemCoins += reward;
             Data.totalQuizzesSolved++;
             Data.dailyQuizzesSolved++;
-            Data.weeklyQuizzesSolved++;
-            Data.dailyXP += QuizXP; Data.totalXP += QuizXP;
             foreach (string symbol in question.involvedElements)
                 if (!Data.unlockedElements.Contains(symbol)) Data.unlockedElements.Add(symbol);
             LabProgress.OnReactionSolved(question);
@@ -369,26 +344,22 @@ namespace ChemistryGame
             return reward;
         }
 
-        /// <summary>Beginner lessons pay small rewards and count toward the daily goal and streak, but not toward combos or rankings.</summary>
-        public void RecordLesson(int coins, int xp = 0)
+        /// <summary>Beginner lessons pay small rewards and count toward the streak, but not toward combos.</summary>
+        public void RecordLesson(int coins)
         {
             var today = Today;
             RefreshCalendar(today);
             Data.chemCoins += Mathf.Max(0, coins);
-            Data.dailyXP += xp; Data.totalXP += xp;
             Data.dailyQuizzesSolved++;
             TouchStreak(today);
             Commit();
         }
 
-        public static readonly int[] XpGoals = { 10, 20, 50 };
-        public const int QuizXP = 2;
-        /// <summary>XP from anything outside lessons and quizzes (practice, discoveries); also keeps the streak.</summary>
-        public void AddXP(int xp)
+        /// <summary>Activity outside lessons and quizzes (practice, discoveries, orders): keeps the streak. XP is gone (03 §2).</summary>
+        public void Touch()
         {
             var today = Today;
             RefreshCalendar(today);
-            Data.dailyXP += xp; Data.totalXP += xp;
             TouchStreak(today);
             Commit();
         }

@@ -196,7 +196,7 @@ namespace ChemistryGame
             if (Tier == 4 && !hadError && !usedHint) examScore++;
             string unlocked = Curriculum.CountTier(Tier);
             GameSaveManager.Instance.Commit();
-            game.Rankings.SubmitScore(); sessionSolved++;
+            sessionSolved++;
             feedback.color = LabUI.Green;
             feedback.text = "სწორია! +" + coins + " ქიმქოინი" + (fast ? " (სისწრაფის ბონუსი!)" : "") + "\n" + Current.Explanation;
             if (unlocked != null) { game.HUD.Notify(unlocked); AudioManager.Instance?.Milestone(); feedback.text += "\n" + unlocked; }

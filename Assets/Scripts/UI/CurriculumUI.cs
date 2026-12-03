@@ -69,7 +69,7 @@ namespace ChemistryGame
         private Practice practice;
         private int[] values;
         private bool practiceOnly;
-        private int tries, lessonMistakes, answers, streak, xpAtStart, cardIndex, selected = -1, holding = -1;
+        private int tries, lessonMistakes, answers, streak, cardIndex, selected = -1, holding = -1;
         private float startedAt;
         private Image feedbackCard, progressFill;
         private readonly List<Card> deck = new List<Card>();
@@ -121,7 +121,7 @@ namespace ChemistryGame
             if (window != null) window.Close();
             Lesson = lesson; practiceOnly = practiceOnlyMode && !lesson.IsReview;
             wrong.Clear(); Rewards = null;
-            lessonMistakes = answers = streak = 0; startedAt = Time.unscaledTime; xpAtStart = GameSaveManager.Instance.Data.totalXP;
+            lessonMistakes = answers = streak = 0; startedAt = Time.unscaledTime;
             var created = LabUI.Window(practiceOnly ? "ვარჯიში • " + lesson.Title : "თავი " + lesson.Chapter + " • " + Curriculum.Label(lesson), 1220, 710);
             created.Closed = () => { if (window == created) { window = null; OpenChest(); } };
             window = created;
@@ -390,8 +390,8 @@ namespace ChemistryGame
             cardIndex++;
             if (cardIndex >= deck.Count && practiceOnly)
             {
-                GameSaveManager.Instance.AddXP(Curriculum.RepeatXP);
-                game.HUD.Notify("ყოჩაღ! ვარჯიში დასრულდა. +" + Curriculum.RepeatXP + " XP");
+                GameSaveManager.Instance.Touch();
+                game.HUD.Notify("ყოჩაღ! ვარჯიში დასრულდა.");
                 window.Close();
                 return true;
             }
@@ -1111,7 +1111,7 @@ namespace ChemistryGame
             int coinsBefore = save.Data.chemCoins;
             bool first = !Curriculum.Done(Lesson.ID);
             Rewards = Curriculum.Finish(Lesson, keys, wrong, lessonMistakes == 0);
-            int coins = save.Data.chemCoins - coinsBefore, xp = save.Data.totalXP - xpAtStart;
+            int coins = save.Data.chemCoins - coinsBefore;
             Chest = first ? Roll(UnityEngine.Random.value) : null; ChestOpen = false; // the chest is for a first finish only
             AudioManager.Instance?.Milestone();
             int seconds = Mathf.RoundToInt(Time.unscaledTime - startedAt), score = keys.Count(k => !wrong.Contains(k));
@@ -1122,7 +1122,6 @@ namespace ChemistryGame
 
             var tiles = LabUI.Row(window.Body, "შედეგები", 18);
             LabUI.Size(tiles.gameObject, 150);
-            Prize(tiles.transform, LabIcon.Flame, "XP", "+", xp, "", new Color32(226, 150, 40, 255), 0.15f);
             Prize(tiles.transform, LabIcon.Coin, "ქიმქოინი", "+", coins, "", new Color32(214, 166, 60, 255), 0.45f);
             Prize(tiles.transform, LabIcon.Check, lessonMistakes == 0 ? "უშეცდომოდ!" : "სიზუსტე", "", accuracy, "%", LabUI.Green, 0.75f);
 
@@ -1142,7 +1141,7 @@ namespace ChemistryGame
             StartCoroutine(Juice.PopIn(chest.transform, 1.1f));
             StartCoroutine(Juice.Jiggle(chestArt.transform, () => ChestOpen));
 
-            // Anything else (notebook page, elements, badges...) as short pills; XP and coins are on the tiles.
+            // Anything else (notebook page, elements, badges...) as short pills; coins are on the tiles.
             var extras = LabUI.Row(window.Body, "სხვა ჯილდოები", 10);
             LabUI.Size(extras.gameObject, 40);
             foreach (string reward in Rewards.Skip(2).Prepend("დრო " + seconds / 60 + ":" + (seconds % 60).ToString("00")))
@@ -1213,7 +1212,7 @@ namespace ChemistryGame
             var next = Curriculum.Next;
             var progressRow = LabUI.Row(map.Body, "პროგრესი", 12);
             LabUI.Size(progressRow.gameObject, 26);
-            LabUI.Size(LabUI.Text(progressRow.transform, "პროგრესი: " + Curriculum.Percent + "%  •  წოდება: " + Curriculum.Title + "  •  სულ XP: " + GameSaveManager.Instance.Data.totalXP, 17, LabUI.Ink).gameObject, 26, 620, 0);
+            LabUI.Size(LabUI.Text(progressRow.transform, "პროგრესი: " + Curriculum.Percent + "%  •  წოდება: " + Curriculum.Title, 17, LabUI.Ink).gameObject, 26, 620, 0);
             var bar = LabUI.Progress(progressRow.transform, Curriculum.Percent / 100f, LabUI.Mint, 12);
             LabUI.Size(bar.transform.parent.gameObject, 12, -1, 1);
 

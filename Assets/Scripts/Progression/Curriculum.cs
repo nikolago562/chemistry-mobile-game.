@@ -62,8 +62,6 @@ namespace ChemistryGame
     {
         public const string LockedText = "ეს დავალება ჯერ არ გახსნილა. ჯერ დაასრულე საჭირო თეორიის გაკვეთილები.";
         public const int TierGoal = 8;
-        /// <summary>XP: a new lesson, a bonus for no mistakes, and a smaller amount for repeats and practice.</summary>
-        public const int LessonXP = 10, PerfectXP = 5, RepeatXP = 5;
         public static readonly string[] PathNames =
             { "ქიმიის დასაწყისი", "ატომები", "ელემენტები", "მოლეკულები", "ბმები", "რეაქციები", "ხსნარები", "მჟავები და ფუძეები", "რთული გამოწვევები" };
 
@@ -278,7 +276,7 @@ namespace ChemistryGame
                 else Data.lessonMistakes.Remove(key);
             }
             var rewards = new List<string>();
-            // Replays are practice: no coins, but mistakes, XP and mastery still count.
+            // Replays are practice: no coins, but mistakes and mastery still count.
             int coins = first ? lesson.Coins + score * 2 : 0;
             rewards.Add(first ? "+" + coins + " ქიმქოინი" : "გამეორება: ცოდნა განმტკიცდა");
             if (lesson.Note != "" && !Data.notebookPages.Contains(lesson.ID)) { Data.notebookPages.Add(lesson.ID); rewards.Add("ახალი გვერდი რვეულში: „" + lesson.Title + "“"); }
@@ -305,13 +303,12 @@ namespace ChemistryGame
                     rewards.Add("ახალი ნივთი შენი ლაბორატორიისთვის: " + PersonalLab.Catalog.FirstOrDefault(c => c.ID == chapter.LabItem)?.Name);
                 }
                 int next = lesson.Chapter;
-                rewards.Add(next < Chapters.Length ? "გაიხსნა თავი: „" + Chapters[next].Title + "“" : "გაიხსნა რთული გამოწვევების მაგიდა და კვირის რეიტინგი!");
+                rewards.Add(next < Chapters.Length ? "გაიხსნა თავი: „" + Chapters[next].Title + "“" : "გაიხსნა რთული გამოწვევების მაგიდა!");
             }
             else if (first && ChapterOf(lesson).Station != StationType.TutorialStation && StationLesson(ChapterOf(lesson).Station) == lesson)
                 rewards.Add("გაიხსნა კლასის მაგიდა: " + ChapterOf(lesson).StationName);
-            int xp = first ? LessonXP + (perfect ? PerfectXP : 0) : RepeatXP;
-            rewards.Insert(0, "+" + xp + " XP" + (first && perfect ? " (უშეცდომოდ!)" : ""));
-            save.RecordLesson(coins, xp);
+            if (first && perfect) rewards.Insert(0, "უშეცდომოდ!");
+            save.RecordLesson(coins);
             return rewards;
         }
 

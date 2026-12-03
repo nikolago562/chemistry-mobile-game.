@@ -4,7 +4,7 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 - **Scene:** `Assets/Scenes/MainLab.unity`.
 - **Language:** all player-facing text must be Georgian.
 
-> **Status (2026-12-03): on branch `redesign`, Phases 2, 3 (code), 5 (code) and 6 (code) are done. Phase 3's art, audio and device pass and Phase 4 (the student test) need the owner and are not done.**
+> **Status (2026-12-03): on branch `redesign`, Phases 2, 3 (code), 5 (code), 6 (code) and 7 (code) are done. Phase 3's art, audio and device pass and Phase 4 (the student test) need the owner and are not done.**
 > - The full design is in `Docs/redesign/00–11`.
 > - **Phase 2 and Phase 3 status are in the next sections.** **Work a whole phase at a time** (all of 2A–2D in one go, then straight into the next phase); don't split a phase into one-step sessions.
 > - Part A of this file lists every change the redesign requires.
@@ -107,8 +107,23 @@ Everything below runs only with `Opening.Enabled`; the old flow keeps the old wi
 - **Checks (all three suites pass, run in the open Editor through the Unity MCP):** `LabOpeningChecks` now also: runs the A* self-test; asserts the trophy wall and lit cases; visits every room and asserts an A* route from the door to every interactable and door (`room-*.png`); expands the lab to stages 2, 3, 4 (prices, ranks, stage pieces, boxes gone, zone placement and refusal, slot counts) with routes and `lab-stage-1…4.png`; opens the zone plan (`lab-zones.png`, text scanned).
 - **Not done (needs the owner or an artist):** character art (24×36 base, signatures, animations, 64 px portraits, the remaining classmates), the hand-made room art (station silhouettes, curved greenhouse beds, the hall's art), re-paletting the procedural art to the 48-colour palette (needs `palette.png`), a 30% shorter hallway (07 leaves the length open until routes are tested with people; every hallway prop and NPC spot uses fixed x), the classroom back door, the brass door sign, Levani's spot, the map's fade for „სწრაფად", and FPS on a device. Room screenshots need the owner's review (`Logs/LabScreens/room-*.png`, `lab-stage-*.png`).
 
-**Parked for later phases:**
-- Chapters 3–6 exhibit options, deleting XP / teacher quests / leaderboard code → Phase 7.
+## Phase 7 — chapters 2–6, mysteries, economy, olympiad, ending (code done)
+- **Chapters 3–6** (`Opening.DefineChapters`, 6 options each, any 3 make the exhibition). Done tests read real state: kit finds (`kit:<kit>:<find>`), mix results, mystery flags, research projects, friendship. Each option's `Target` drives the trail.
+  - 3 Molecule models: water, CO2, methane, five molecules („ფორმულის თამაში" became "build 5 molecules"), triple bond (N2/HCN; 03's "three bonds"), Nika's breath.
+  - 4 Reaction festival: four types (decomposition, neutralisation, exchange, displacement — the mixing set has no synthesis), balance ×3, speed ×2, balloon (valve), Nika's battery, Luka's challenge (3 questions).
+  - 5 Greenhouse and crystals: my crystal, saturated (saturated + syrup), pH rainbow (6 potions), colour race, the steam wheel (boil on the thermostat; the wheel lands in the lab on pin), the yellow basil.
+  - 6 Grand Science Fair: big investigation (any research project), olympiad (10 questions from `ChemistryChallenges.General`), top five (pick 5 discoveries), Levani's expedition, whole school (4 classmates at friend level 2+).
+  - Chapter 2 also gets Mariam's mineral. Chapter 7 is free play (banner „თავისუფალი კვლევა", ★).
+- **Ranks** per `GoalChapter.Rank`: 1, 2, 3, 4, 4 (chapter 5 keeps the rank, its own line and card), 5 at the fair. Exhibition rewards 50/100/150/200/250/500.
+- **Mysteries** (`Progression/Mysteries.cs`): 5 classmate mysteries in the acid test's Predict → Test → Conclude frame (`LabStage.Investigate`), 30–50 coins, no purchase gates. A wrong guess still solves.
+- **Notes board** in the lab (`LabStage.OpenNotes`, between the dream board and the bench): lists the current goal's board tasks (mysteries, quizzes, top five, research) with „დაწყება". It only shows while a task is open.
+- **`UI/QuizScreen.cs`**: full-screen question rounds with shuffled choices and a "why" after each answer, no fail state (three closing tiers), and the top-five picker.
+- **The fair and the ending**: judges' lines from the player's top five, olympiad score and friends (`Opening.JudgeLines`, three tiers, always first place); the legend stamp; a credits card listing every exhibit per chapter; then free play.
+- **Economy**: first finds pay atom 8, molecule 12, flame/spectrum 10, crystal/solution 12 (`KitBenchUI.PayFor`; old flow stays 6). Orders stay 12 × 3 a day.
+- **Deleted**: `TeacherQuests.cs`, `WeeklyLeaderboardManager.cs`, the leaderboard window and station, the weekly crown settlement, XP (`dailyXP/totalXP/xpGoal`, `AddXP` → `Touch()` which only keeps the streak, the HUD XP ring and goal picker, XP in lesson rewards). The old HUD's XP card now shows the rank. The `weekly_crown` cosmetic asset still exists but can no longer be earned.
+- **Checks:** `LabOpeningChecks` now continues after Phase 6 through chapters 2–6, the fair and the ending (~200 s). Mysteries, quizzes, the top five and the notes board are driven through their buttons; bench finds already covered by Phase 5 are recorded directly. It asserts ranks, the legend stamp, free play, the steam wheel, 18 lit cases, all 5 mysteries, olympiad 10/10. It also logs coins per chapter against the 03 §7.3 estimate.
+  - **Coin log (scripted minimal path: 3 exhibits a chapter, no orders, no repeats):** earned 175 / 230 / 285 / 340 / 595 in chapters 2–6 against the estimate's 580 / 765 / 995 / 1270 / 1825 (which assumes ~70% of optional content and orders). Even the minimal path can afford each expansion in its chapter only with savings (coins at chapter 3 start: 343 vs 300). Re-run with real timings after a student test.
+- **Not done:** streaks still exist inside the old flow (A3 wants them gone; the redesign HUD already hides them), Mastery stays internal, the "orders top-up to 50%" tuning option, a story beat per classmate per chapter, Ketevan's tool shop (flame bench 80, spectroscope 60, molecule kit 90, colour lab 120, solutions 150 — the hero benches are free classroom stations today), hearts gate for mysteries (2 hearts), stamps beyond the legend, credits as a montage (a card for now).
 
 **Open questions still standing:**
 - The teacher's name (she says only „მასწავლებელი").

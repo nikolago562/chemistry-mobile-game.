@@ -153,7 +153,6 @@ namespace ChemistryGame
             if (GameSaveManager.Instance.Data.currentDailyStreak > oldStreak && oldStreak > 0)
                 AudioManager.Instance?.Milestone();
             if (tutorial) game.Tutorial.CompleteIntro();
-            game.Rankings.SubmitScore();
             Result.text = reward > 0 ? "სწორია!  +" + reward + " ქიმქოინი" : "სწორია! ჯილდოს პირველივე ცდით სწორი პასუხი იღებს.";
             Result.color = new Color32(20, 151, 113, 255);
             foreach (var tile in tiles) tile.interactable = false;
