@@ -411,7 +411,7 @@ namespace ChemistryGame
                 casesBuilt.Add(chapter);
                 for (int i = 0; i < Chapters.Needed; i++)
                 {
-                    var at = new Vector2((chapter == 1 ? -3 : 5.5f) + i * (chapter == 1 ? 3 : 2), 2.4f);
+                    var at = new Vector2((chapter == 1 ? -3 : 5.5f) + i * (chapter == 1 ? 3 : 2), 2.9f); // above the old stands (y 0.6), below the back wall
                     var display = LaboratoryArt.Draw(hall, "ექსპონატი", at, RoomArt.DisplayCase(1), 6);
                     LaboratoryArt.Draw(display.transform, "ნიმუში", new Vector2(0, 1.25f), Glassware.Get(GlassShape.Round, ExhibitColor(pinned[i]), 0.6f, 24), 7);
                     LabAtmosphere.Instance?.AddGlow(hall, at + new Vector2(0, 1.4f), new Color(1f, 0.92f, 0.7f), 1.6f, false);

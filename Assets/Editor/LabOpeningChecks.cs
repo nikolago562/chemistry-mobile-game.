@@ -1,0 +1,200 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using ChemistryGame;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Walks the redesigned opening (Opening on) from a fresh save, beat 1 to the chapter-2 banner, the way a player would:
+/// walk to the teacher, mix at the bench, enter the lab, print the ID card, buy a tool, solve the investigation, go to the exhibition.
+/// Batch mode: -executeMethod LabOpeningChecks.Run (Editor closed). Result in Logs/opening-checks-result.txt.
+/// </summary>
+public static class LabOpeningChecks
+{
+    private static LabGame game;
+    private static EnterPlayModeOptions previousOptions;
+    private static string previousDirectory;
+    private static readonly List<string> errors = new List<string>();
+    private static readonly List<string> log = new List<string>();
+    private static double started, beatSince, nextStep, mixedAt;
+    private static int beat, maxOverlays, coinsAtShop = -1;
+    private static readonly Queue<string[]> mixes = new Queue<string[]>();
+    private static bool bought, colourQueued, mixedThisOpen;
+    private const double BeatTimeout = 150, Step = 0.3;
+
+    public static void Run()
+    {
+        if (EditorApplication.isPlaying) throw new Exception("Stop Play mode first.");
+        Opening.Enabled = true;
+        GameSaveManager.DevOverride = false; // the real economy: no 10k dev coins
+        errors.Clear(); log.Clear(); mixes.Clear();
+        beat = 0; maxOverlays = 0; coinsAtShop = -1; bought = colourQueued = mixedThisOpen = false;
+        previousOptions = EditorSettings.enterPlayModeOptions;
+        previousDirectory = GameSaveManager.TestDirectory;
+        EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
+        GameSaveManager.TestDirectory = Path.GetFullPath("Logs/opening-qa-profile");
+        Directory.CreateDirectory(GameSaveManager.TestDirectory);
+        foreach (var file in Directory.GetFiles(GameSaveManager.TestDirectory)) File.Delete(file);
+        EditorSceneManager.OpenScene("Assets/Scenes/MainLab.unity");
+        Application.logMessageReceived += Observe;
+        EditorApplication.update += Tick;
+        started = beatSince = nextStep = EditorApplication.timeSinceStartup + 1.5;
+        EditorApplication.isPlaying = true;
+    }
+
+    private static void Observe(string message, string stack, LogType type)
+    {
+        if ((type == LogType.Exception || type == LogType.Error) && !stack.Contains("UnityEditor.Search") && !message.Contains("FMOD") && !message.Contains("d3d12"))
+            errors.Add(message + "\n" + stack);
+    }
+
+    private static void Tick()
+    {
+        double now = EditorApplication.timeSinceStartup;
+        if (!EditorApplication.isPlaying || now < nextStep) return;
+        nextStep = now + Step;
+        try { Drive(now); }
+        catch (Exception e) { Finish(e.ToString()); }
+    }
+
+    private static void Ensure(bool ok, string message) { if (!ok) throw new Exception(message); }
+    private static GameSaveData Data => GameSaveManager.Instance.Data;
+
+    private static void Drive(double now)
+    {
+        if (game == null) { game = UnityEngine.Object.FindAnyObjectByType<LabGame>(); Ensure(game != null && Opening.Instance != null, "Lab scene with the opening"); }
+        Ensure(errors.Count == 0, "Runtime errors at beat " + beat + ": " + string.Join("\n", errors));
+
+        if (Opening.Beat != beat)
+        {
+            log.Add($"beat {beat} → {Opening.Beat} after {now - beatSince:0.0}s, coins {Data.chemCoins}, banner \"{GoalBanner.Instance?.Goal}\" / \"{GoalBanner.Instance?.Step}\"");
+            beat = Opening.Beat; beatSince = now;
+            Snapshot("opening-" + beat.ToString("00"));
+        }
+        Ensure(now - beatSince < BeatTimeout, "Stuck at beat " + beat + "\n" + string.Join("\n", log));
+
+        // The dialogue sheet is a LabWindow too, so this counts every overlay once; a closing window only fades out.
+        var closing = typeof(LabWindow).GetField("closing", BindingFlags.Instance | BindingFlags.NonPublic);
+        var open = UnityEngine.Object.FindObjectsByType<LabWindow>(FindObjectsSortMode.None).Where(w => !(bool)closing.GetValue(w)).Select(w => w.name).ToList();
+        Ensure(open.Count <= 1, "One overlay at a time at beat " + beat + ": " + string.Join(" + ", open));
+        maxOverlays = Mathf.Max(maxOverlays, open.Count);
+
+        if (beat == Opening.Beats.Done && Opening.Instance != null && !game.Dialogue.IsOpen && !CompletionCard.IsOpen) { Done(); return; }
+
+        // Whatever is on screen first, the way a player taps through it.
+        if (game.Dialogue.IsOpen) { if (game.Dialogue.Choices.Count > 0) game.Dialogue.Choices[0].onClick.Invoke(); else game.Dialogue.Advance(); return; }
+        if (game.Profile.IsOpen) { Ensure(game.Profile.Confirm(), "The ID card prints"); return; }
+        var stage = Opening.Instance.Stage;
+        if (stage.InvestigationOpen) { Investigate(stage); return; }
+        if (CompletionCard.IsOpen) { Press(LastActive("არჩევანი").GetComponentInChildren<Button>()); return; }
+        var bench = game.Lessons.Bench;
+        if (bench.IsOpen) { MixNext(bench); return; }
+        mixedThisOpen = false;
+
+        switch (beat)
+        {
+            case Opening.Beats.Classroom:
+                Teleport(game.Dialogue.Teacher.transform.position + new Vector3(0, -2f));
+                break;
+            case Opening.Beats.Demo:
+                if (mixes.Count == 0) mixes.Enqueue(new[] { "peroxide", "yeast" });
+                Teleport(game.Dialogue.Teacher.transform.position + new Vector3(0, -2f)); // the bench opens itself near her
+                break;
+            case Opening.Beats.ToLab:
+                if (!game.Personal.Inside) Ensure(game.Personal.Travel(false), "The lab door opens");
+                break;
+            case Opening.Beats.Mixing:
+                if (mixes.Count == 0) { mixes.Enqueue(new[] { "vinegar", "soda" }); mixes.Enqueue(new[] { "lemon", "chalk" }); }
+                if (game.Personal.Inside) bench.Open();
+                break;
+            case Opening.Beats.Shop:
+                if (!bought)
+                {
+                    coinsAtShop = Data.chemCoins;
+                    Ensure(Data.chemCoins >= 40, "At least 40 coins before the catalogue (have " + Data.chemCoins + ")");
+                    Ensure(stage.Buy("cabbage"), "Buying the cabbage indicator"); // its "new tool" card is pressed next tick
+                    bought = true;
+                }
+                else if (!colourQueued) { colourQueued = true; mixes.Enqueue(new[] { "cabbage", "vinegar" }); bench.Open(); }
+                break;
+        }
+    }
+
+    private static void MixNext(MixBenchUI bench)
+    {
+        if (mixedThisOpen || mixes.Count == 0)
+        {
+            // The demo closes its own bench; later beats close it once the result has shown.
+            if (beat != Opening.Beats.Demo && EditorApplication.timeSinceStartup - mixedAt > 2) bench.Close();
+            return;
+        }
+        var pair = mixes.Dequeue();
+        foreach (var id in pair) bench.Pick(id);
+        Ensure(bench.Picked.Count == 2, "Picked " + string.Join("+", pair) + " (got " + string.Join("+", bench.Picked) + ")");
+        bench.Guess(Mixing.Find(pair[0], pair[1])?.Sign ?? MixSign.Nothing);
+        bench.Mix();
+        mixedThisOpen = true;
+        mixedAt = EditorApplication.timeSinceStartup;
+        log.Add("mixed " + string.Join("+", pair) + ": " + bench.Feedback.Replace("\n", " "));
+    }
+
+    private static void Investigate(LabStage stage)
+    {
+        if (stage.Predicted < 0) stage.Predict(0); // a wrong guess first: the check must still be solvable
+        else if (!stage.Tested) stage.Test();
+        else
+        {
+            var done = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None).FirstOrDefault(b => b.GetComponentInChildren<TMP_Text>()?.text == "ექსპონატად!");
+            if (done == null) stage.Conclude(LabStage.AcidBottle); else Press(done);
+        }
+    }
+
+    private static void Done()
+    {
+        if (game.HUD.Queued > 0) return; // every held toast still gets its turn
+        Ensure(Data.chapter == 2, "Chapter 2 began (chapter " + Data.chapter + ")");
+        Ensure(GoalBanner.Instance != null && GoalBanner.Instance.Goal.Contains("ელემენტების გალერეა"), "Banner shows the elements gallery: \"" + GoalBanner.Instance?.Goal + "\"");
+        Ensure(Data.rank >= 1, "Rank 1 after the first exhibition");
+        Ensure(Data.exhibits.Count >= 3 || Chapters.Pins(1).Count() >= 3, "Three exhibits pinned for chapter 1");
+        Ensure(Opening.Instance.Stage.ShelfCount >= 3, "The shelf shows the finds (" + Opening.Instance.Stage.ShelfCount + ")");
+        Ensure(errors.Count == 0, "Runtime errors: " + string.Join("\n", errors));
+        Snapshot("opening-end");
+        log.Add($"done in {EditorApplication.timeSinceStartup - started:0}s; coins at shop {coinsAtShop}, max overlays {maxOverlays}, toasts shown {game.HUD.Shown} queued {game.HUD.Queued}");
+        Finish(null);
+    }
+
+    private static Transform LastActive(string name) => UnityEngine.Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None)
+        .Where(t => t.name == name && t.gameObject.activeInHierarchy).Select(t => (Transform)t).LastOrDefault() ?? throw new Exception("No " + name + " on screen");
+
+    private static void Press(Button button) { Ensure(button != null, "Button on screen"); button.onClick.Invoke(); }
+
+    private static void Teleport(Vector3 at)
+    {
+        var body = game.player.GetComponent<Rigidbody2D>();
+        body.position = (Vector2)at - game.player.GetComponent<BoxCollider2D>().offset;
+        Physics2D.SyncTransforms();
+    }
+
+    private static void Snapshot(string name) =>
+        typeof(LabGameChecks).GetMethod("Snapshot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { name });
+
+    private static void Finish(string failure)
+    {
+        Application.logMessageReceived -= Observe;
+        EditorApplication.update -= Tick;
+        File.WriteAllText("Logs/opening-checks-result.txt", (failure ?? "PASS") + "\n\n" + string.Join("\n", log));
+        if (failure != null) Debug.LogError(failure); else Debug.Log("LAB_OPENING_CHECKS_PASSED\n" + string.Join("\n", log));
+        EditorSettings.enterPlayModeOptions = previousOptions;
+        GameSaveManager.TestDirectory = previousDirectory;
+        GameSaveManager.DevOverride = null;
+        game = null;
+        if (Application.isBatchMode) EditorApplication.Exit(failure == null ? 0 : 1);
+        else EditorApplication.isPlaying = false;
+    }
+}

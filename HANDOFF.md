@@ -34,18 +34,18 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 - **Old flow off in the redesign:** Act 1 props, the coach and the old welcome lessons don't run. Act 2 props are gated by `chapter >= 2`.
 - **Checks:** the old suite now expects "v3 save → fresh + backup" instead of the v1 migration.
 
-### Left — do these in order, one step per session
-**Step 2A — Make it run (smallest first)**
-1. Run `LabGameChecks.Run` and `LabExpansionChecks.RunInMainLab` with the Editor closed; fix what broke.
-2. Play the opening in the Editor from a fresh save (dev toggle off) up to the "Elements gallery" banner. Fix blockers only.
-3. Look at the lab layout (bench, shelf, board on grid row 1) and the hall cases in screenshots; move what overlaps.
+### Done 2026-12-03 (steps 2A and 2B.4, 2B.6)
+- Both old suites pass unchanged (`LabGameChecks.Run`, `LabExpansionChecks.RunInMainLab`).
+- **`Editor/LabOpeningChecks.cs`** walks the opening from a fresh save (dev coins off) to the chapter-2 banner in ~95 s and passes. Run it like the main suite: `-executeMethod LabOpeningChecks.Run`; result in `Logs/opening-checks-result.txt` (with a beat-by-beat log), marker `LAB_OPENING_CHECKS_PASSED`.
+  - Asserts: every beat advances within 150 s, ≥ 40 coins at the shop (79 today), one overlay at a time (closing windows excluded; the dialogue sheet is itself a `LabWindow`), the toast queue drains, chapter 2 + "ელემენტების გალერეა" banner, rank ≥ 1, 3 pins, shelf ≥ 3, no runtime errors.
+  - It predicts the wrong bottle first, so a wrong guess stays solvable.
+  - Screenshots: `Logs/LabScreens/opening-01…12.png` and `opening-end.png`.
+- No blockers found. Layout fix: the chapter-1 exhibit cases were drawn over the hall's old stands; they now sit at y 2.9.
+- Not looked at yet: chapter-2 cases (x 5.5–9.5) may hit the glass cabinet at the hall's right; check when a chapter-2 exhibition is walked.
 
-**Step 2B — The opening check**
-4. Write `Editor/LabOpeningChecks.cs` (Opening on): walk beats 1–11 with `Advance()`, `MixBenchUI` Pick/Guess/Mix, `LabStage.Buy/Predict/Test/Conclude`.
-   - Assert the banner text, at least 40 coins before the catalogue, the shelf count, and rank 1 after the exhibition.
-   - Assert at most one overlay at a time and that no toast is lost (`HUD.Queued` / `Shown`).
-5. Add the TMP ≥ 18 scan for the new UI (banner, toasts, sheet, cards). Old windows only log a warning until Phase 5.
-6. Capture screenshots `Logs/LabScreens/opening-*.png`.
+### Left — do these in order, one step per session
+**Step 2B — The opening check (rest)**
+5. Add the TMP ≥ 18 scan for the new UI (banner, toasts, sheet, cards) to `LabOpeningChecks`. Old windows only log a warning until Phase 5.
 
 **Step 2C — Small gaps inside Phase 2**
 7. Hallway door signs with one-line purposes (02 beat 11).
