@@ -108,6 +108,26 @@ namespace ChemistryGame
             { "storage", "ნივთიერებები და ხელსაწყოები" }, { "greenhouse", "მცენარეები და ხსნარები" },
             { "reading", "წიგნები და ახსნები" }, { "exhibition", "შენი ექსპონატები" },
         };
+        private static readonly Dictionary<string, (Color colour, int icon)> DoorLooks = new Dictionary<string, (Color, int)>
+        {
+            { "storage", (new Color(0.95f, 0.78f, 0.35f), 0) }, { "reading", (new Color(0.78f, 0.6f, 0.45f), 1) },
+            { "greenhouse", (new Color(0.6f, 0.9f, 0.6f), 2) }, { "exhibition", (new Color(1f, 0.85f, 0.4f), 3) },
+        };
+        /// <summary>Door icons: 0 crate, 1 book, 2 leaf, 3 star (10×10 px).</summary>
+        private static Sprite DoorIcon(int kind) => DecorArt.Paint("door_icon" + kind, 10, 10, p =>
+        {
+            var ink = new Color32(58, 42, 42, 255);
+            switch (kind)
+            {
+                case 0: p.Box(1, 1, 8, 8, new Color32(196, 140, 70, 255), ink); p.Fill(2, 5, 7, 5, ink); p.Fill(4, 2, 5, 7, ink); break;
+                case 1: p.Box(0, 1, 4, 8, new Color32(214, 90, 80, 255), ink); p.Box(5, 1, 9, 8, new Color32(240, 230, 200, 255), ink); break;
+                case 2: p.Disc(4.5f, 5, 4, new Color32(90, 180, 90, 255)); p.Fill(1, 1, 7, 1, ink); for (int i = 1; i < 8; i++) p.Dot(i, i, ink); break;
+                default:
+                    var gold = new Color32(255, 214, 90, 255);
+                    p.Fill(4, 0, 5, 9, gold); p.Fill(0, 6, 9, 6, gold); p.Fill(1, 5, 8, 5, gold); p.Fill(2, 2, 7, 4, gold); p.Dot(1, 0, gold); p.Dot(8, 0, gold); p.Fill(2, 1, 3, 1, gold); p.Fill(6, 1, 7, 1, gold);
+                    break;
+            }
+        });
         public static string PurposeOf(string id) => Opening.Enabled && Signs.TryGetValue(id, out var line) ? line : Def(id)?.Purpose ?? "";
         public static bool Unlocked(string id) => (Def(id)?.Reputation ?? 0) <= LabProgress.ReputationLevel
             || Opening.Enabled && id == "exhibition" && Opening.Beat >= Opening.Beats.Exhibition;
@@ -227,7 +247,15 @@ namespace ChemistryGame
         {
             LaboratoryArt.Draw(room, "კარის ჩარჩო", new Vector2(x, BackWall - 0.05f),
                 PixelArt.Make(36, 66, (px, py) => new Color32(47, 53, 55, 255), new Vector2(0.5f, 0)), -289);
-            LaboratoryArt.Draw(room, "კარი", new Vector2(x, BackWall), to == "classroom" ? LaboratoryArt.Door : LaboratoryArt.LabDoor, -288);
+            var leaf = LaboratoryArt.Draw(room, "კარი", new Vector2(x, BackWall), to == "classroom" ? LaboratoryArt.Door : LaboratoryArt.LabDoor, -288);
+            if (Opening.Enabled && room == roots.GetValueOrDefault("hallway") && DoorLooks.TryGetValue(to, out var look))
+            {
+                // Each hallway door has its own colour and icon (07 §3); the exhibition's is a gold double door.
+                leaf.color = look.colour;
+                if (to == "exhibition") leaf.transform.localScale = new Vector3(1.6f, 1, 1);
+                var icon = LaboratoryArt.Draw(room, "კარის ნიშანი", new Vector2(x, BackWall + 0.45f), DoorIcon(look.icon), -286);
+                icon.transform.localScale = Vector3.one * 1.5f;
+            }
             PersonalLab.DoorSign(room, sign, new Vector2(x, BackWall + 3.3f), -287, 2.1f);
             // shortcut: shown from the start of the redesign, not revealed at beat 11; gate it if playtests want the reveal.
             if (Opening.Enabled && Signs.ContainsKey(to))
@@ -277,12 +305,31 @@ namespace ChemistryGame
             LabAtmosphere.Instance?.AddSafetyLight(room, new Vector2(-10.4f, BackWall + 4.3f));
             LabAtmosphere.Instance?.AddDust(room, new Vector2(0, 1), new Vector2(SchoolLayout.HallHalfWidth * 2 - 2, 6));
             Seasonal(room, new Vector2(0, BackWall + 3.5f), SchoolLayout.HallHalfWidth * 2 - 2);
+            if (Opening.Enabled) room.gameObject.AddComponent<TrophyWall>().Initialize(room, new Vector2(6.45f, BackWall + 1.0f));
         }
 
         // ---------------- storage room ----------------
 
         private void BuildStorage(Transform room)
         {
+            if (Opening.Enabled)
+            {
+                // Ketevan's counter with a bell is the room's focal point (07 §4); she stands behind it at (-3, 1).
+                Prop(room, "ქეთევანის დახლი", new Vector2(-3, -0.2f), DecorArt.Paint("storage_counter", 56, 20, p =>
+                {
+                    p.Box(0, 0, 55, 15, new Color32(150, 104, 60, 255), new Color32(58, 42, 42, 255));
+                    p.Fill(1, 14, 54, 18, new Color32(196, 150, 100, 255)); p.Fill(0, 19, 55, 19, new Color32(58, 42, 42, 255));
+                    for (int x = 8; x < 55; x += 12) p.Fill(x, 2, x, 12, new Color32(120, 84, 50, 255));
+                }), new Vector2(3.4f, 0.6f));
+                LaboratoryArt.Draw(room, "ზარი", new Vector2(-1.9f, 1.0f), DecorArt.Paint("counter_bell", 6, 5, p =>
+                {
+                    p.Fill(0, 0, 5, 0, new Color32(120, 84, 50, 255)); p.Disc(2.5f, 1.5f, 2.2f, new Color32(239, 194, 102, 255)); p.Dot(2, 4, new Color32(176, 122, 30, 255));
+                }), 8);
+                LabAtmosphere.Instance?.AddGlow(room, new Vector2(-3, 2.4f), new Color(1f, 0.85f, 0.55f), 3.2f, false);
+                WorldInteractable.Create(room, new Vector2(-3, -1.3f), new Vector2(3.6f, 1.4f), 2.6f,
+                    () => LabProgress.Data.storagePickupDay == LabProgress.Today ? "[E] მასალების ყიდვა" : "[E] დღის მასალების აღება",
+                    () => game.Collection.OpenStorage(), null, Glow.Reward);
+            }
             for (int i = 0; i < 3; i++) Prop(room, "თარო", new Vector2(-6 + i * 2.1f, BackWall - 1.4f), DecorArt.Shelf(i), new Vector2(1.8f, 0.6f));
             Prop(room, "ყუთები", new Vector2(5.5f, 2.5f), DecorArt.Crates(), new Vector2(2.2f, 0.8f));
             Prop(room, "ყუთები", new Vector2(-6f, -3f), DecorArt.Crates(), new Vector2(2.2f, 0.8f));
@@ -368,6 +415,12 @@ namespace ChemistryGame
                     game.HUD.Notify("+2 წვიმის წყალი. ახლა წყლის ხარისხს შეისწავლი!");
                 });
             LabAtmosphere.Instance?.AddDust(room, new Vector2(0, 1), new Vector2(16, 7));
+            if (Opening.Enabled)
+                for (int i = 0; i < 7; i++) // stepping stones from the door down to the bench (07 §6)
+                    LaboratoryArt.Draw(room, "ბილიკის ქვა", new Vector2(Mathf.Sin(i * 0.9f) * 0.8f, BackWall - 2.3f - i * 1.05f), DecorArt.Paint("stone", 12, 7, p =>
+                    {
+                        p.Disc(5.5f, 3, 3.4f, new Color32(150, 150, 140, 255)); p.Disc(5f, 3.6f, 2.4f, new Color32(176, 174, 162, 255));
+                    }), -294);
         }
 
         private void WaterOrHarvest()
@@ -398,8 +451,22 @@ namespace ChemistryGame
 
         private void BuildExhibition(Transform room)
         {
-            for (int i = 0; i < 4; i++)
-                Prop(room, "საგამოფენო სტენდი", new Vector2(-7.5f + i * 5, 0.6f), RoomArt.DisplayCase(i), new Vector2(1.4f, 0.6f));
+            if (Opening.Enabled)
+            {
+                // A stage with a curtain (07 §7); the 6×3 cases are LabStage.BuildCases, dark until earned.
+                Prop(room, "სცენა", new Vector2(5.6f, BackWall - 1.6f), DecorArt.Paint("hall_stage", 64, 44, p =>
+                {
+                    var red = new Color32(170, 50, 60, 255); var dark = new Color32(120, 30, 44, 255);
+                    p.Box(0, 0, 63, 9, new Color32(150, 104, 60, 255), new Color32(58, 42, 42, 255));
+                    for (int x = 0; x < 64; x++) for (int y = 10; y < 44; y++) if (x < 14 || x > 49 || y > 38) p.Dot(x, y, (x / 3) % 2 == 0 ? red : dark);
+                    p.Fill(0, 39, 63, 40, new Color32(239, 194, 102, 255));
+                }), new Vector2(4f, 0.6f));
+                var light = LaboratoryArt.Draw(room, "სცენის შუქი", new Vector2(5.6f, 1.2f), RoomArt.Spot, 2);
+                light.color = new Color(1f, 0.92f, 0.7f, 0.25f);
+            }
+            else
+                for (int i = 0; i < 4; i++)
+                    Prop(room, "საგამოფენო სტენდი", new Vector2(-7.5f + i * 5, 0.6f), RoomArt.DisplayCase(i), new Vector2(1.4f, 0.6f));
             Prop(room, "ბაზრობის სტენდი", new Vector2(-6, BackWall - 1.5f), DecorArt.FairBooth(), new Vector2(3f, 0.6f));
             WorldInteractable.Create(room, new Vector2(-6, BackWall - 2.7f), new Vector2(3.6f, 1.4f), 2.8f, () => "[E] სამეცნიერო ბაზრობა", () => game.Journal.OpenFair());
             LaboratoryArt.Draw(room, "ბანერი", new Vector2(4, BackWall + 2.6f), DecorArt.Banner(), -287);
@@ -433,6 +500,23 @@ namespace ChemistryGame
             LaboratoryArt.Draw(classroom, "პერიოდული ცხრილის პლაკატი", new Vector2(SchoolLayout.PeriodicChart.x, 13.2f), DecorArt.PeriodicChart(), 4);
             WorldInteractable.Create(classroom, SchoolLayout.PeriodicChart, new Vector2(2.0f, 1.2f), 3.9f, () => "[E] პერიოდული ცხრილი", () => game.Periodic.Open(), null, Glow.Optional);
             Seasonal(classroom, new Vector2(SchoolLayout.LabDoor.x, 14.95f), SchoolLayout.FloorMaxX - SchoolLayout.FloorMinX);
+            if (!Opening.Enabled) return;
+            // The teacher's corner (desk, plant, mug, papers) and a half-finished experiment bubbling alone (07 §2).
+            var desk = Prop(classroom, "მასწავლებლის მაგიდა", SchoolLayout.TeacherCorner, AcademyArt.Desk(false), new Vector2(3.6f, 0.6f));
+            LaboratoryArt.Draw(desk.transform, "ფინჯანი", new Vector2(0.55f, 1.05f), DecorArt.Paint("mug", 5, 5, p =>
+            {
+                p.Box(0, 0, 3, 4, new Color32(224, 133, 102, 255), new Color32(58, 42, 42, 255)); p.Dot(4, 2, new Color32(58, 42, 42, 255));
+            }), 1);
+            LaboratoryArt.Draw(desk.transform, "ქაღალდები", new Vector2(-0.5f, 1.0f), DecorArt.Paint("papers", 9, 6, p =>
+            {
+                p.Box(0, 0, 7, 4, new Color32(247, 239, 215, 255), new Color32(180, 170, 150, 255)); p.Box(1, 1, 8, 5, new Color32(250, 246, 236, 255), new Color32(180, 170, 150, 255));
+            }), 1);
+            Prop(classroom, "მასწავლებლის მცენარე", SchoolLayout.TeacherCorner + new Vector2(-2.5f, 0.1f), DecorArt.Plant(1), new Vector2(0.6f, 0.4f));
+            var flask = LaboratoryArt.Draw(classroom, "დაუმთავრებელი ცდა", SchoolLayout.HalfExperiment, Glassware.Get(GlassShape.Erlenmeyer, new Color32(150, 220, 130, 255), 0.6f, 24), 6);
+            LaboratoryArt.Draw(classroom, "სადგამი", SchoolLayout.HalfExperiment + new Vector2(0, -0.15f), RoomArt.SideTable, 5);
+            LabAtmosphere.Instance?.AddBubbles(classroom, SchoolLayout.HalfExperiment + new Vector2(0, 1.0f), 7);
+            var solid = new GameObject("სადგამის საზღვარი", typeof(BoxCollider2D)); solid.transform.SetParent(classroom, false);
+            solid.transform.localPosition = SchoolLayout.HalfExperiment + new Vector2(0, 0.1f); solid.GetComponent<BoxCollider2D>().size = new Vector2(0.8f, 0.4f);
         }
 
         private static void RemoveDecorTiles(Rect localArea)
@@ -509,6 +593,40 @@ namespace ChemistryGame
                 piece.color = items[i].Color;
                 jars.Add(piece.gameObject);
             }
+        }
+    }
+}
+
+namespace ChemistryGame
+{
+    /// <summary>The hallway trophy wall (07 §3): six spots that fill with one trophy per exhibition.</summary>
+    public sealed class TrophyWall : MonoBehaviour
+    {
+        private readonly SpriteRenderer[] cups = new SpriteRenderer[6];
+        private int shown = -1;
+        /// <summary>Trophies standing now, for checks.</summary>
+        public int Filled => Mathf.Clamp(shown, 0, cups.Length);
+
+        public void Initialize(Transform room, Vector2 at)
+        {
+            var board = LaboratoryArt.Draw(room, "ჯილდოების კედელი", at, DecorArt.Paint("trophy_wall", 30, 22, p =>
+            {
+                p.Box(0, 0, 29, 21, new Color32(120, 84, 50, 255), new Color32(58, 42, 42, 255));
+                p.Fill(1, 10, 28, 11, new Color32(196, 150, 100, 255)); p.Fill(1, 1, 28, 2, new Color32(196, 150, 100, 255));
+            }), -287);
+            for (int i = 0; i < cups.Length; i++)
+            {
+                cups[i] = LaboratoryArt.Draw(board.transform, "თასი", new Vector2(-0.55f + (i % 3) * 0.55f, 0.2f + (i < 3 ? 0.7f : 0)), DecorArt.Medal(new Color32(239, 194, 102, 255)), -286);
+                cups[i].transform.localScale = Vector3.one * 1.4f;
+            }
+        }
+
+        private void Update()
+        {
+            int rank = GameSaveManager.Instance.Data.rank;
+            if (rank == shown) return;
+            shown = rank;
+            for (int i = 0; i < cups.Length; i++) cups[i].color = i < rank ? Color.white : new Color(0.3f, 0.25f, 0.2f, 0.35f);
         }
     }
 }

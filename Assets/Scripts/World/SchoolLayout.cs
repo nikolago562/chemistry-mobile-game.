@@ -60,6 +60,8 @@ namespace ChemistryGame
         public static readonly Vector2 MatSize = new Vector2(5.8f, 3.8f);
         public static readonly Vector2 HallwayDoor = new Vector2(46.5f, FloorMinY + 0.8f);
         public static readonly Vector2 PlayerStart = new Vector2(46.5f, 6.8f);
+        /// <summary>The redesign's teacher's corner (front-left) and the half-finished experiment (right lane), 07 §2.</summary>
+        public static readonly Vector2 TeacherCorner = new Vector2(36.2f, -9.6f), HalfExperiment = new Vector2(56.6f, 3.2f);
 
         // ---------- side lanes (furniture flush with the side walls) ----------
         public const float LeftWall = 33.1f, RightWall = 58.9f;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -62,6 +63,8 @@ namespace ChemistryGame
         private float stuck, detourUntil;
         private int detours;
         private Vector2 detour;
+        private List<Vector2> route;
+        private BoxCollider2D feet;
         private readonly RaycastHit2D[] hits = new RaycastHit2D[4];
         // Interaction zones are triggers; only solid furniture and walls block a step.
         private static readonly ContactFilter2D Solid = new ContactFilter2D { useTriggers = false };
@@ -75,18 +78,22 @@ namespace ChemistryGame
                 walkTo = walkFocus != null ? walkFocus.Spot : point;
                 Focus.Tapped = walkFocus;
                 stuck = 0; detours = 0; detourUntil = 0;
+                route = Route(walkTo.Value);
             }
             if (manual != Vector2.zero || walkTo == null) { if (manual != Vector2.zero) StopWalk(); return manual; }
             if (walkFocus != null && walkFocus.IsFocused) { TouchControls.Press(); StopWalk(); return Vector2.zero; }
-            var offset = walkTo.Value - body.position;
-            if (offset.magnitude < 0.2f) { StopWalk(); return Vector2.zero; }
+            // Grid A* corners first; the sidesteps below only handle what moved since (a classmate in the way).
+            while (route != null && route.Count > 1 && Vector2.Distance(route[0], body.position) < 0.3f) route.RemoveAt(0);
+            var next = route != null && route.Count > 1 ? route[0] : walkTo.Value;
+            var offset = next - body.position;
+            if ((walkTo.Value - body.position).magnitude < 0.2f) { StopWalk(); return Vector2.zero; }
             var ahead = offset.normalized;
-            // shortcut: when blocked, sidestep along the obstacle until the way ahead is clear (up to 4 times) instead of pathfinding; add a lane graph if rooms get maze-like.
             if (detourUntil > 0)
             {
                 // Keep sidestepping for at least 0.2 s, then until nothing solid is straight ahead (1.5 s at most).
                 if (Time.time < detourUntil && (Time.time < detourUntil - 1.3f || body.Cast(ahead, Solid, hits, 0.6f) > 0)) return detour;
                 detourUntil = 0; stuck = 0;
+                route = Route(walkTo.Value); // plan again from wherever the sidestep left us
             }
             stuck = body.linearVelocity.sqrMagnitude < 0.5f ? stuck + Time.deltaTime : 0;
             if (stuck > 0.3f)
@@ -101,7 +108,19 @@ namespace ChemistryGame
             }
             return ahead;
         }
-        private void StopWalk() { walkTo = null; walkFocus = null; Focus.Tapped = null; }
+        private void StopWalk() { walkTo = null; walkFocus = null; Focus.Tapped = null; route = null; }
+
+        /// <summary>The A* corners (in body positions) from here to <paramref name="goal"/>, or null to walk straight.</summary>
+        public List<Vector2> Route(Vector2 goal)
+        {
+            if (feet == null) feet = GetComponent<BoxCollider2D>();
+            var offset = feet != null ? feet.offset : Vector2.zero;
+            var size = feet != null ? feet.size + Vector2.one * 0.1f : new Vector2(0.9f, 0.45f);
+            var path = GridPath.Find(body.position + offset, goal + offset, GridPath.Physics(size, body));
+            if (path == null) return null;
+            for (int i = 0; i < path.Count; i++) path[i] -= offset;
+            return path;
+        }
 
         private static bool TappedWorld(out Vector2 point)
         {

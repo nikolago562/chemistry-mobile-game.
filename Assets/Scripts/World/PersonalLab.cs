@@ -68,10 +68,54 @@ namespace ChemistryGame
             new LabEquipment("fair_trophy", "ბაზრობის თასი", "სამეცნიერო ბაზრობის პირველი ადგილი.", 0, LabUI.Gold, true, 0, "სამეცნიერო ბაზრობის გამარჯვება"),
             new LabEquipment("steam_wheel", "ორთქლის ბორბალი", "შენი პირველი ორთქლის მანქანა.", 0, LabUI.Mint, true, 0, "მისია: ორთქლის მანქანა"),
         };
-        public static readonly int[] ExpansionPrices = { 200, 450, 800 };
-        public static readonly int[] ExpansionReputation = { 0, 2, 3 };
+        private static readonly int[] OldPrices = { 200, 450, 800 }, OldReputation = { 0, 2, 3 }, StagePrices = { 300, 600, 900 }, StageRanks = { 2, 3, 4 };
+        /// <summary>The redesign's expansions are lab stages 2–4 (07 §1): 300/600/900, opened by the chapter 3/4/5 ranks.</summary>
+        public static int[] ExpansionPrices => Opening.Enabled ? StagePrices : OldPrices;
+        public static int[] ExpansionReputation => Opening.Enabled ? StageRanks : OldReputation;
         public static readonly int[] LevelColumns = { 4, 6, 8, 8 }, LevelRows = { 3, 4, 4, 5 };
         public int Level => Mathf.Clamp(GameSaveManager.Instance.Data.labExpansionLevel, 0, 3);
+        /// <summary>The redesign's lab stage, 1–4 (07 §1): the storeroom, a working lab, the researcher's lab, the legend's lab.</summary>
+        public int Stage => Level + 1;
+
+        // ---------- zones with slots (07 §1.5): every slot has a fixed, art-directed spot, so every mix looks placed ----------
+        public enum Zone { Work, Storage, Cozy, Display, Wall }
+        public static readonly string[] ZoneNames = { "სამუშაო ადგილი", "საცავი", "მყუდრო კუთხე", "ვიტრინა", "კედელი" };
+        /// <summary>Slot spots per zone, local to the room, with the stage that opens each. Wall y counts from the back wall.</summary>
+        // shortcut: one display slot from stage 1 (07 says 0) so the first exhibition's trophy has a home; the wall stops at 4 (the back wall is full).
+        // Stage 2's room ends at x 17 (stages 3–4 at 25), so every stage-2 slot stays left of it.
+        private static readonly (float x, float y, int stage)[][] ZoneSpots =
+        {
+            new[] { (-6f, -3.5f, 1), (12f, -3.5f, 2), (20f, -3.5f, 3), (23.5f, 1f, 4) },
+            new[] { (3f, -4.6f, 1), (8f, -4.6f, 2), (16.5f, -4.8f, 4) },
+            new[] { (16f, 3.6f, 2), (-6.5f, 4.6f, 3), (23f, 6f, 4) },
+            new[] { (8.4f, 4.6f, 1), (-2f, -4.6f, 3), (19.5f, 1f, 3), (21f, 3.2f, 4) },
+            new[] { (-8.4f, 2.4f, 1), (9.6f, 2.4f, 1), (11.6f, 2.4f, 2), (25f, 2.4f, 3) },
+        };
+        public static Zone ZoneOf(LabEquipment item)
+        {
+            if (!item.Decor) return Zone.Work;
+            switch (item.ID)
+            {
+                case "storage": case "samples": case "mineral_case": return Zone.Storage;
+                case "poster_table": case "poster_safety": case "photos": case "research": case "season": return Zone.Wall;
+                case "display": case "trophy": case "fair_trophy": case "crystal_lamp": case "glow_jar": case "plasma": case "cradle": case "steam_wheel": return Zone.Display;
+                default: return Zone.Cozy;
+            }
+        }
+        /// <summary>How many slots <paramref name="zone"/> has at the current stage.</summary>
+        public int Slots(Zone zone) => ZoneSpots[(int)zone].Count(s => s.stage <= Stage);
+        /// <summary>Where a placement stands, local to the room: a zone slot in the redesign (row = zone, column = slot), a grid cell before.</summary>
+        public Vector2 Spot(int column, int row)
+        {
+            if (!Opening.Enabled) return Cell(column, row);
+            var spot = ZoneSpots[row][column];
+            return new Vector2(spot.x, row == (int)Zone.Wall ? BackWallY + spot.y : spot.y);
+        }
+        private bool ValidSlot(string id, int column, int row)
+        {
+            var item = Catalog.FirstOrDefault(c => c.ID == id);
+            return item != null && row >= 0 && row < ZoneSpots.Length && (int)ZoneOf(item) == row && column >= 0 && column < Slots((Zone)row);
+        }
         public bool Inside { get; private set; }
         public int Columns => LevelColumns[Level];
         public int Rows => LevelRows[Level];
@@ -101,11 +145,12 @@ namespace ChemistryGame
             var data = GameSaveManager.Instance.Data;
             var ids = new HashSet<string>(); var cells = new HashSet<Vector2Int>();
             data.labPlacements.RemoveAll(p => p == null || !Catalog.Any(c => c.ID == p.itemID) ||
-                !data.ownedLabItems.Contains(p.itemID) || p.column < 0 || p.column >= Columns || p.row < 0 || p.row >= Rows ||
+                !data.ownedLabItems.Contains(p.itemID) || (Opening.Enabled ? !ValidSlot(p.itemID, p.column, p.row) : p.column < 0 || p.column >= Columns || p.row < 0 || p.row >= Rows) ||
                 !ids.Add(p.itemID) || !cells.Add(new Vector2Int(p.column, p.row)));
+            if (Opening.Enabled) data.labStage = Stage;
             // Keep owned furniture when clearing the new entrance landing in existing saves.
             bool relocated = false;
-            foreach (var placement in data.labPlacements.Where(p => IsEntranceCell(p.column, p.row)))
+            foreach (var placement in data.labPlacements.Where(p => !Opening.Enabled && IsEntranceCell(p.column, p.row)))
             {
                 var free = Enumerable.Range(0, Columns * Rows)
                     .Select(i => new Vector2Int(i % Columns, i / Columns))
@@ -259,7 +304,7 @@ namespace ChemistryGame
             var save = GameSaveManager.Instance;
             int level = Level;
             if (level >= ExpansionPrices.Length || save.Data.chemCoins < ExpansionPrices[level] || LabProgress.ReputationLevel < ExpansionReputation[level]) return false;
-            save.Data.chemCoins -= ExpansionPrices[level]; save.Data.labExpansionLevel = level + 1; save.Data.labExpanded = true; save.Commit();
+            save.Data.chemCoins -= ExpansionPrices[level]; save.Data.labExpansionLevel = level + 1; save.Data.labExpanded = true; save.Data.labStage = Stage; save.Commit();
             BuildRoom();
             if (Inside) Camera.main.GetComponent<ClassroomCamera>().SetRoom(RoomMinimum, RoomMaximum, true);
             AudioManager.Instance?.Milestone(); return true;
@@ -267,11 +312,12 @@ namespace ChemistryGame
         public bool Place(string id, int column, int row)
         {
             var save = GameSaveManager.Instance;
-            if (!save.Data.ownedLabItems.Contains(id) || column < 0 || column >= Columns || row < 0 || row >= Rows || IsReserved(column, row)) return false;
+            if (!save.Data.ownedLabItems.Contains(id)) return false;
+            if (Opening.Enabled ? !ValidSlot(id, column, row) : column < 0 || column >= Columns || row < 0 || row >= Rows || IsReserved(column, row)) return false;
             var occupant = save.Data.labPlacements.FirstOrDefault(p => p.column == column && p.row == row && p.itemID != id);
-            var point = RoomOrigin + Cell(column, row);
+            var point = RoomOrigin + Spot(column, row);
             var feet = game.player.GetComponent<Rigidbody2D>().position + game.player.GetComponent<BoxCollider2D>().offset;
-            if (Inside && Mathf.Abs(point.x - feet.x) < 1.9f && feet.y > point.y - 0.4f && feet.y < point.y + 1.8f)
+            if (Inside && row != (int)Zone.Wall && Mathf.Abs(point.x - feet.x) < 1.9f && feet.y > point.y - 0.4f && feet.y < point.y + 1.8f)
                 return false;
             // Replacing: whatever already stands there swaps into the old cell, or goes back to storage.
             var previous = save.Data.labPlacements.FirstOrDefault(p => p.itemID == id);
@@ -288,12 +334,21 @@ namespace ChemistryGame
         public Vector3? EquipmentPoint()
         {
             var placed = GameSaveManager.Instance.Data.labPlacements.FirstOrDefault(p => Catalog.Any(c => c.ID == p.itemID && !c.Decor));
-            return placed == null || equipmentRoot == null ? (Vector3?)null : equipmentRoot.TransformPoint(Cell(placed.column, placed.row));
+            return placed == null || equipmentRoot == null ? (Vector3?)null : equipmentRoot.TransformPoint(Spot(placed.column, placed.row));
         }
         /// <summary>Puts an earned item in the first free cell, so the reward is already standing in the lab.</summary>
         public bool PlaceAnywhere(string id)
         {
             var data = GameSaveManager.Instance.Data;
+            if (Opening.Enabled)
+            {
+                var item = Catalog.FirstOrDefault(c => c.ID == id);
+                if (item == null) return false;
+                int zone = (int)ZoneOf(item);
+                for (int slot = 0; slot < Slots((Zone)zone); slot++)
+                    if (!data.labPlacements.Any(p => p.column == slot && p.row == zone) && Place(id, slot, zone)) return true;
+                return false;
+            }
             for (int row = 0; row < Rows; row++)
                 for (int column = 0; column < Columns; column++)
                     if (!IsReserved(column, row) && !data.labPlacements.Any(p => p.column == column && p.row == row) && Place(id, column, row)) return true;
@@ -438,9 +493,10 @@ namespace ChemistryGame
             {
                 var item = Catalog.First(c => c.ID == placement.itemID);
                 if (item.Decor) { BuildDecor(item, placement); continue; }
-                var art = LaboratoryArt.Draw(equipmentRoot, item.Name, Cell(placement.column, placement.row), CozyLabArt.Table, 4);
-                AcademyArt.ContactShadow(equipmentRoot, Cell(placement.column, placement.row), 3.3f, FloorShade);
-                art.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = -50 - Mathf.RoundToInt((Cell(placement.column, placement.row).y + 0.65f) * 10);
+                var at = Spot(placement.column, placement.row);
+                var art = LaboratoryArt.Draw(equipmentRoot, item.Name, at, CozyLabArt.Table, 4);
+                AcademyArt.ContactShadow(equipmentRoot, at, 3.3f, FloorShade);
+                art.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = -50 - Mathf.RoundToInt((at.y + 0.65f) * 10);
                 // Cover the full footprint up to the countertop's back edge (sprite is 1.5 units tall).
                 var shape = art.gameObject.AddComponent<BoxCollider2D>(); shape.size = new Vector2(2.6f, 1.3f);
                 shape.offset = new Vector2(0, 0.73f); shape.edgeRadius = 0.08f;
@@ -464,8 +520,19 @@ namespace ChemistryGame
         }
         private void BuildDecor(LabEquipment item, LabPlacement placement)
         {
-            var point = Cell(placement.column, placement.row);
+            var point = Spot(placement.column, placement.row);
             var sprite = DecorArt.Decor(item.ID);
+            if (Opening.Enabled && placement.row == (int)Zone.Wall)
+            {
+                // Wall slots hang on the back wall: no footprint, used from the floor below.
+                var hung = LaboratoryArt.Draw(equipmentRoot, item.Name, point, sprite, -286);
+                hung.gameObject.AddComponent<PersonalDecor>().Initialize(item.ID, hung);
+                var reach = new GameObject("დეკორაცია", typeof(BoxCollider2D), typeof(PersonalEquipment));
+                reach.transform.SetParent(hung.transform, false); reach.transform.localPosition = new Vector2(0, BackWallY - point.y - 1.2f);
+                reach.GetComponent<BoxCollider2D>().isTrigger = true; reach.GetComponent<BoxCollider2D>().size = new Vector2(2.0f, 1.6f);
+                reach.GetComponent<PersonalEquipment>().Initialize(this, item);
+                return;
+            }
             bool flat = item.ID == "rug";
             var art = LaboratoryArt.Draw(equipmentRoot, item.Name, point + new Vector2(0, flat ? 0.5f : 0), sprite, flat ? -299 : 0);
             if (!flat)

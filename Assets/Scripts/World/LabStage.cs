@@ -23,7 +23,9 @@ namespace ChemistryGame
             ("cabbage", "კომბოსტოს ინდიკატორი", 40, "სითხეები ფერს იცვლიან"),
             ("magnifier", "გამადიდებელი შუშა", 30, "ყველა რეაქციას მოლეკულებად დაინახავ"),
         };
-        public const int ShelfSlots = 12;
+        public const int ShelfSlots = 12, MezzanineSlots = 24;
+        /// <summary>07 §1.1–1.4.</summary>
+        public static readonly string[] StageNames = { "მტვრიანი საწყობი", "მოქმედი ლაბორატორია", "მკვლევრის ლაბორატორია", "ლეგენდის ლაბორატორია" };
 
         // Row 1 of the room's grid is reserved for these (PersonalLab.IsReserved).
         private static readonly Vector2 BenchLocal = new Vector2(-2, 1), SlotLocal = new Vector2(0.7f, 1.1f),
@@ -56,8 +58,143 @@ namespace ChemistryGame
             BuildDreamBoard();
             slot = Draw("ადგილი A", SlotLocal, Glassware.Get(GlassShape.Round, UiTokens.Gold, 0.4f, 24), 0);
             slot.enabled = false;
-            BuildCases();
+            if (Opening.Enabled) BuildCases(); else BuildOldCases();
             Refresh();
+        }
+
+        // ------------------------------------------------------------------ stages 2–4 (07 §1.2–1.4)
+
+        private Transform stageRoot;
+        private int builtKey = -1;
+        /// <summary>Jars on the mezzanine shelf (finds 13–36), for checks.</summary>
+        public int MezzanineCount { get; private set; }
+        /// <summary>Named stage pieces standing now, for checks.</summary>
+        public readonly List<string> StagePieces = new List<string>();
+
+        /// <summary>Rebuilds the stage's own pieces when the stage, the rank (trophies, photos) or the mezzanine's jar count changes.</summary>
+        private void BuildStage(List<MixResult> found)
+        {
+            int stage = game.Personal.Stage;
+            int extra = stage >= 3 ? Mathf.Clamp(found.Count - ShelfSlots, 0, MezzanineSlots) : 0;
+            int key = stage * 10000 + Data.rank * 100 + extra;
+            if (key == builtKey) return;
+            builtKey = key;
+            if (stageRoot != null) { stageRoot.gameObject.SetActive(false); Destroy(stageRoot.gameObject); }
+            stageRoot = new GameObject("საფეხურის ნაწილები").transform;
+            stageRoot.SetParent(root, false);
+            StagePieces.Clear();
+            float wall = game.Personal.BackWallY;
+            SpriteRenderer Piece(string name, Vector2 at, Sprite sprite, int order)
+            {
+                StagePieces.Add(name);
+                return LaboratoryArt.Draw(stageRoot, name, at, sprite, order);
+            }
+            SpriteRenderer Standing(string name, Vector2 at, Sprite sprite, float width)
+            {
+                var art = Piece(name, at, sprite, -50 - Mathf.RoundToInt(at.y * 10));
+                AcademyArt.ContactShadow(stageRoot, at, width + 0.3f, -298);
+                var go = new GameObject("საზღვარი", typeof(BoxCollider2D));
+                go.transform.SetParent(stageRoot, false); go.transform.localPosition = at;
+                var box = go.GetComponent<BoxCollider2D>(); box.size = new Vector2(width, 0.5f); box.offset = new Vector2(0, 0.25f);
+                return art;
+            }
+
+            if (stage == 1)
+            {
+                // "Unfinished" cues: dusty boxes, a cobweb and a bare bulb. They go when the lab grows.
+                Standing("მტვრიანი ყუთები", new Vector2(4.4f, 4.6f), DecorArt.Crates(), 2.0f);
+                Piece("ობობას ქსელი", new Vector2(-8.9f, wall + 2.6f), DecorArt.Paint("cobweb", 14, 14, px =>
+                {
+                    var silk = new Color32(236, 236, 240, 170);
+                    // Three threads from the corner and two arcs across them.
+                    for (int i = 0; i < 14; i++) { px.Dot(i, 13, silk); px.Dot(0, 13 - i, silk); px.Dot(i, 13 - i, silk); }
+                    foreach (int r in new[] { 5, 10 })
+                        for (int a = 0; a <= 8; a++)
+                        {
+                            float t = a / 8f * Mathf.PI / 2;
+                            px.Dot(Mathf.RoundToInt(Mathf.Sin(t) * r), 13 - Mathf.RoundToInt(Mathf.Cos(t) * r), silk);
+                        }
+                }), -285);
+                Piece("შიშველი ნათურა", new Vector2(-1.9f, wall + 2.4f), DecorArt.Paint("bare_bulb", 4, 20, px =>
+                {
+                    px.Fill(1, 5, 2, 19, new Color32(40, 36, 34, 255));
+                    px.Fill(0, 0, 3, 4, new Color32(255, 236, 170, 255));
+                }), -285);
+                LabAtmosphere.Instance?.AddGlow(stageRoot, new Vector2(-1.9f, wall + 2.5f), new Color(1f, 0.9f, 0.6f), 1.4f, false);
+                return;
+            }
+
+            // Stage 2: a second bench for the new hero tool, a reading nook, the periodic wall.
+            var bench = Standing("მეორე მაგიდა", new Vector2(12, 1), CozyLabArt.Table, 2.6f);
+            LaboratoryArt.Draw(bench.transform, "მოლეკულის მოდელი", new Vector2(0, 1.25f), PixelArt.Globe(), 1);
+            WorldInteractable.Create(stageRoot, new Vector2(12, 0.5f), new Vector2(3.1f, 2f), 3.4f, () => "[E] მოლეკულების მაგიდა",
+                () => game.Lessons.Tables.Open(Kits.Molecules), () => game.Personal.Inside, Glow.Equipment);
+            var rug = Piece("კითხვის ხალიჩა", new Vector2(13.8f, 5.9f), DecorArt.Rug(), -299);
+            rug.color = new Color(0.9f, 0.8f, 0.7f);
+            Standing("სავარძელი", new Vector2(13.6f, 6.3f), DecorArt.Sofa(), 2.2f);
+            Standing("იატაკის ლამპა", new Vector2(15.5f, 6.5f), DecorArt.Lamp(), 0.5f);
+            Standing("პატარა მაგიდა", new Vector2(11.8f, 6.2f), RoomArt.SideTable, 0.8f);
+            LabAtmosphere.Instance?.AddGlow(stageRoot, new Vector2(15.5f, 8.2f), new Color(1f, 0.8f, 0.45f), 2.6f, false);
+            Piece("პერიოდული კედელი", new Vector2(16.6f, wall + 1.2f), DecorArt.PeriodicChart(), -286);
+            WorldInteractable.Create(stageRoot, new Vector2(16.6f, wall - 1.6f), new Vector2(2.4f, 1.2f), 2.6f, () => "[E] პერიოდული ცხრილი",
+                () => game.Periodic.Open(), () => game.Personal.Inside, Glow.Optional);
+            if (stage == 2) return;
+
+            // Stage 3: the mezzanine shelf (finds 13–36), the display wall of exhibition photos, a molecule rack, a plant corner.
+            var plank = Piece("მეზონინის თარო", new Vector2(16.4f, wall + 3.15f), DecorArt.Paint("mezzanine", 16, 3, px =>
+            {
+                px.Fill(0, 0, 15, 2, new Color32(120, 84, 50, 255)); px.Fill(0, 2, 15, 2, new Color32(150, 104, 60, 255));
+            }), -285);
+            plank.transform.localScale = new Vector3(9.6f, 1, 1);
+            MezzanineCount = extra;
+            for (int i = 0; i < extra; i++)
+            {
+                var jar = Piece("ქილა", new Vector2(12.05f + i * 0.38f, wall + 3.35f), Glassware.Get(Glassware.ShapeFor(found[ShelfSlots + i].ID), found[ShelfSlots + i].Color, 0.4f, 40), -284);
+                StagePieces.RemoveAt(StagePieces.Count - 1);
+            }
+            for (int i = 0; i < Mathf.Max(1, Data.rank); i++)
+            {
+                var photo = Piece("გამოფენის ფოტო", new Vector2(21.6f + (i % 3) * 0.95f, wall + 2.9f - (i / 3) * 0.9f), DecorArt.Photo(new Color32(240, 226, 190, 255)), -285);
+                photo.transform.localScale = Vector3.one * 1.8f;
+                if (i >= Data.rank) photo.color = new Color(1, 1, 1, 0.35f);
+            }
+            Standing("მოლეკულების თარო", new Vector2(14.4f, 1.1f), AlchemyArt.Rack, 1.2f);
+            Standing("მცენარეების კუთხე", new Vector2(24.3f, -4.8f), AcademyArt.BigPlant, 0.9f);
+            Standing("ქოთნის მცენარე", new Vector2(23.1f, -5.1f), DecorArt.Plant(0), 0.6f);
+            if (stage == 3) return;
+
+            // Stage 4: the golden instrument corner, the crystal display, the trophy alcove and warm string lights.
+            var brass = Standing("ოქროს სპექტროსკოპი", new Vector2(24.2f, 3.4f), LaboratoryArt.Device, 1.0f);
+            brass.color = new Color(1f, 0.85f, 0.45f);
+            var scope = Piece("ტელესკოპი", new Vector2(25.0f, 4.6f), DecorArt.Paint("telescope", 6, 16, px =>
+            {
+                var gold = new Color32(214, 170, 70, 255);
+                px.Fill(2, 6, 3, 15, gold); px.Fill(1, 12, 4, 15, new Color32(170, 128, 50, 255));
+                px.Dot(0, 0, gold); px.Dot(5, 0, gold); px.Fill(1, 1, 4, 2, gold); px.Fill(2, 3, 3, 5, gold);
+            }), -50 - 46);
+            scope.transform.localRotation = Quaternion.Euler(0, 0, -20);
+            Standing("კრისტალების ვიტრინა", new Vector2(16f, -1.2f), RoomArt.DisplayCase(2), 1.4f);
+            for (int i = 0; i < 3; i++)
+            {
+                var crystal = Piece("კრისტალი", new Vector2(15.55f + i * 0.45f, 0.25f), AlchemyArt.Specimen(i), -50 + 13);
+                LabAtmosphere.Instance?.AddGlow(stageRoot, new Vector2(15.55f + i * 0.45f, 0.4f), new Color(0.6f, 0.85f, 1f), 0.9f, false);
+            }
+            for (int i = 0; i < 6; i++)
+            {
+                var trophy = Piece("ჯილდო", new Vector2(21.6f + (i % 3) * 0.95f, wall + 1.3f - (i / 3) * 0.6f), DecorArt.Medal(new Color32(239, 194, 102, 255)), -285);
+                trophy.transform.localScale = Vector3.one * 2;
+                if (i >= Data.rank) trophy.color = new Color(0.4f, 0.35f, 0.3f, 0.45f); // the alcove fills one trophy per exhibition
+            }
+            Color[] bulbs = { new Color(1f, 0.85f, 0.5f), new Color(1f, 0.6f, 0.5f), new Color(0.7f, 0.9f, 1f) };
+            int n = 0;
+            for (float x = -8.4f; x <= game.Personal.RoomMaximum.x - game.Personal.RoomOrigin.x - 5.5f; x += 1.4f, n++)
+            {
+                var bulb = Piece("ნათურების გირლანდა", new Vector2(x, wall + 3.55f - 0.12f * (n % 2)), DecorArt.Square(), -284);
+                bulb.transform.localScale = Vector3.one * 3; bulb.color = bulbs[n % 3];
+                StagePieces.RemoveAt(StagePieces.Count - 1);
+                if (n % 2 == 0) LabAtmosphere.Instance?.AddGlow(stageRoot, new Vector2(x, wall + 3.5f), bulbs[n % 3], 0.9f, false);
+            }
+            StagePieces.Add("ნათურების გირლანდა");
         }
 
         /// <summary>A text line that may shrink to fit, but never below the 18 px minimum.</summary>
@@ -158,6 +295,7 @@ namespace ChemistryGame
         public void Refresh()
         {
             var found = Shelf();
+            if (Opening.Enabled) BuildStage(found);
             for (int i = 0; i < ShelfSlots; i++)
             {
                 bool on = i < found.Count;
@@ -423,8 +561,48 @@ namespace ChemistryGame
 
         // ------------------------------------------------------------------ the exhibition hall
 
-        /// <summary>Three spotlit cases per finished goal; the hall keeps showing them afterwards.</summary>
+        /// <summary>The redesign's hall (07 §7): 6 groups of 3 cases, one group per chapter, in three rows beside the central aisle.</summary>
+        public static Vector2 CasePoint(int chapter, int i) =>
+            new Vector2((chapter % 2 == 1 ? -6.6f : 6.6f) + (i - 1) * 1.6f, new[] { 1.4f, -1.1f, -3.6f }[Mathf.Clamp((chapter - 1) / 2, 0, 2)]);
+        private readonly SpriteRenderer[] cases = new SpriteRenderer[6 * Chapters.Needed];
+        /// <summary>Cases lit now, for checks.</summary>
+        public int LitCases => casesBuilt.Count * Chapters.Needed;
+
+        /// <summary>Three spotlit cases per finished goal; the hall keeps showing them afterwards. Unearned cases stand dark.</summary>
         public void BuildCases()
+        {
+            var hall = game.Areas.Room("exhibition");
+            if (cases[0] == null)
+                for (int c = 1; c <= 6; c++)
+                    for (int i = 0; i < Chapters.Needed; i++)
+                    {
+                        var at = CasePoint(c, i);
+                        var art = cases[(c - 1) * Chapters.Needed + i] = LaboratoryArt.Draw(hall, "ვიტრინა", at, RoomArt.DisplayCase(1), -50 - Mathf.RoundToInt(at.y * 10));
+                        art.color = new Color(0.35f, 0.33f, 0.4f);
+                        var box = art.gameObject.AddComponent<BoxCollider2D>(); box.size = new Vector2(1.2f, 0.5f); box.offset = new Vector2(0, 0.25f);
+                        AcademyArt.ContactShadow(hall, at, 1.5f);
+                    }
+            for (int chapter = 1; chapter <= 6; chapter++)
+            {
+                var pinned = Chapters.Pins(chapter);
+                if (pinned.Count < Chapters.Needed || casesBuilt.Contains(chapter)) continue;
+                casesBuilt.Add(chapter);
+                for (int i = 0; i < Chapters.Needed; i++)
+                {
+                    var art = cases[(chapter - 1) * Chapters.Needed + i];
+                    art.color = Color.white;
+                    LaboratoryArt.Draw(art.transform, "ნიმუში", new Vector2(0, 1.25f), Glassware.Get(GlassShape.Round, ExhibitColor(pinned[i]), 0.6f, 24), 1).sortingOrder = art.sortingOrder + 1;
+                    LabAtmosphere.Instance?.AddGlow(hall, CasePoint(chapter, i) + new Vector2(0, 1.4f), new Color(1f, 0.92f, 0.7f), 1.6f, false);
+                }
+                // A banner for each finished exhibition, along the back wall.
+                var banner = LaboratoryArt.Draw(hall, "გამოფენის ბანერი", new Vector2(new[] { -9.6f, -8.1f, -3.4f, -1.9f, 9.2f, 10.4f }[chapter - 1], SchoolAreas.BackWall + 2.3f), DecorArt.Banner(), -286);
+                banner.transform.localScale = new Vector3(0.45f, 0.7f, 1);
+            }
+            Physics2D.SyncTransforms();
+        }
+
+        /// <summary>The old flow's cases (before the redesign): three per finished goal above the old stands.</summary>
+        public void BuildOldCases()
         {
             var hall = game.Areas.Room("exhibition");
             for (int chapter = 1; chapter <= 2; chapter++)

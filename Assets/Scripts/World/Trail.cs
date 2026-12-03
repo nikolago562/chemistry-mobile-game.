@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ChemistryGame
@@ -5,7 +6,7 @@ namespace ChemistryGame
     /// <summary>
     /// Soft footprints from the player toward the one current target (Missions.Target). A target in another room is
     /// already a door point in this room, so the trail leads door to door. It replaces the classroom-only waypoint.
-    /// shortcut: a straight line, no pathfinding around furniture; upgrade with the Phase 6 grid A*.
+    /// The prints follow the grid A* route around furniture (re-planned twice a second), or a straight line when none exists.
     /// </summary>
     public sealed class Trail : MonoBehaviour
     {
@@ -16,6 +17,9 @@ namespace ChemistryGame
         private readonly SpriteRenderer[] prints = new SpriteRenderer[Count];
         private float pulseUntil, alpha;
         private static Sprite foot;
+        private readonly List<Vector2> line = new List<Vector2>();
+        private float replanAt;
+        private Vector2 plannedTo;
 
         /// <summary>Footprints drawn now, for checks.</summary>
         public int Visible { get; private set; }
@@ -55,28 +59,49 @@ namespace ChemistryGame
             Visible = 0;
             if (alpha <= 0.001f) { foreach (var p in prints) if (p.enabled) p.enabled = false; return; }
             Vector2 to = target ?? from;
-            Vector2 direction = (to - from).normalized;
-            Vector2 side = new Vector2(-direction.y, direction.x);
-            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90;
+            if (Time.unscaledTime > replanAt || (to - plannedTo).sqrMagnitude > 1)
+            {
+                replanAt = Time.unscaledTime + 0.5f; plannedTo = to;
+                line.Clear(); line.Add(from);
+                var route = target == null ? null : game.player.Route(to);
+                if (route != null) line.AddRange(route); else line.Add(to);
+            }
+            line[0] = from;
             // Footprints lie on the floor: under furniture in the lab (floor at -300), over the classroom planks.
             int order = game.Personal != null && game.Personal.Inside ? -297 : 4;
             float bright = Time.unscaledTime < pulseUntil ? 1 : 0.55f;
+            float total = 0;
+            for (int k = 1; k < line.Count; k++) total += Vector2.Distance(line[k - 1], line[k]);
             for (int i = 0; i < Count; i++)
             {
                 float along = 1.2f + i * Spacing;
                 var print = prints[i];
-                bool on = along < distance - 0.6f;
+                bool on = along < total - 0.6f;
                 if (print.enabled != on) print.enabled = on;
                 if (!on) continue;
                 Visible++;
-                var point = from + direction * along + side * (i % 2 == 0 ? 0.16f : -0.16f);
-                print.transform.position = point;
-                print.transform.rotation = Quaternion.Euler(0, 0, angle);
+                var (point, direction) = At(along);
+                var side = new Vector2(-direction.y, direction.x);
+                print.transform.position = point + side * (i % 2 == 0 ? 0.16f : -0.16f);
+                print.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90);
                 print.sortingOrder = order;
                 // A slow wave runs toward the target so the direction reads at a glance.
                 float wave = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4 - i * 0.7f);
                 print.color = new Color(1f, 0.93f, 0.62f, alpha * bright * (0.35f + 0.5f * wave));
             }
+        }
+
+        /// <summary>The point <paramref name="along"/> units down the planned line, and the way it heads there.</summary>
+        private (Vector2, Vector2) At(float along)
+        {
+            for (int k = 1; k < line.Count; k++)
+            {
+                float leg = Vector2.Distance(line[k - 1], line[k]);
+                var heading = leg > 0.001f ? (line[k] - line[k - 1]) / leg : Vector2.up;
+                if (along <= leg || k == line.Count - 1) return (line[k - 1] + heading * Mathf.Min(along, leg), heading);
+                along -= leg;
+            }
+            return (line[0], Vector2.up);
         }
 
         private void OnDestroy() { if (Instance == this) Instance = null; }

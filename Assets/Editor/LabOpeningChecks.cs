@@ -40,7 +40,7 @@ public static class LabOpeningChecks
         Opening.Enabled = true;
         GameSaveManager.DevOverride = false; // the real economy: no 10k dev coins
         errors.Clear(); log.Clear(); mixes.Clear(); smallText.Clear(); newSmallText.Clear();
-        beat = 0; maxOverlays = 0; kitIndex = 0; kitBuilt = false; page = 0; pagesDone = foldsDone = false; coinsAtShop = -1; bought = colourQueued = mixedThisOpen = sawHallway = heatDone = cardShot = discoveryShot = false;
+        beat = 0; roomStep = 0; shot = null; maxOverlays = 0; kitIndex = 0; kitBuilt = false; page = 0; pagesDone = foldsDone = false; coinsAtShop = -1; bought = colourQueued = mixedThisOpen = sawHallway = heatDone = cardShot = discoveryShot = false;
         previousOptions = EditorSettings.enterPlayModeOptions;
         previousDirectory = GameSaveManager.TestDirectory;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
@@ -312,12 +312,119 @@ public static class LabOpeningChecks
             sawHallway = true;
             return;
         }
-        foreach (var id in new[] { "storage", "greenhouse", "reading", "exhibition" })
+        if (roomStep == 0) foreach (var id in new[] { "storage", "greenhouse", "reading", "exhibition" })
             Ensure(GameObject.Find(SchoolAreas.PurposeOf(id)) != null, "Hallway door purpose for " + id);
-        Snapshot("opening-hallway");
+        if (roomStep == 0) Snapshot("opening-hallway");
+        if (!RoomsAndStages()) return;
         log.Add($"done in {EditorApplication.timeSinceStartup - started:0}s; coins at shop {coinsAtShop}, max overlays {maxOverlays}, toasts shown {game.HUD.Shown} queued {game.HUD.Queued}");
         if (smallText.Count > 0) { log.Add("warning: " + smallText.Count + " old-UI texts below 18 (fixed in Phase 5):"); log.AddRange(smallText.Select(t => "  " + t)); }
         Finish(null);
+    }
+
+    // ---------------------------------------------------------------- Phase 6: rooms, routes, lab stages, zones
+
+    private static int roomStep, shotWait;
+    private static string shot;
+    private static void Shot(string name) { shot = name; shotWait = 4; }
+    private static readonly string[] Rooms = { "hallway", "storage", "reading", "greenhouse", "exhibition", "classroom" };
+
+    /// <summary>One step per tick; true when every room and stage was walked.</summary>
+    private static bool RoomsAndStages()
+    {
+        // A room's picture waits a second, so the camera has arrived.
+        if (shot != null) { if (--shotWait > 0) return false; Snapshot(shot); shot = null; return false; }
+        int step = roomStep++;
+        if (step == 0)
+        {
+            GridPath.SelfTest();
+            var wall = UnityEngine.Object.FindAnyObjectByType<TrophyWall>(FindObjectsInactive.Include);
+            Ensure(wall != null && wall.Filled == Data.rank, "The hallway trophy wall shows one trophy per exhibition (" + wall?.Filled + " of rank " + Data.rank + ")");
+            Ensure(Opening.Instance.Stage.LitCases >= 3, "The first exhibition's cases are lit (" + Opening.Instance.Stage.LitCases + ")");
+            return false;
+        }
+        if (step <= Rooms.Length)
+        {
+            // Every room: arrive, then an A* route exists from the door to every interactable in it (07 §8).
+            string id = Rooms[step - 1];
+            if (id == "classroom") { game.Areas.Move("classroom"); Teleport(game.classroom.TransformPoint(SchoolLayout.HallwayDoor + new Vector2(0, 1.8f))); }
+            else { game.Areas.Move(id); }
+            Routes(id == "classroom" ? game.classroom : game.Areas.Room(id), id);
+            Shot("room-" + id);
+            return false;
+        }
+        int stageStep = step - Rooms.Length - 1; // 0..3: lab stages 1..4
+        if (stageStep < 4)
+        {
+            if (stageStep > 0)
+            {
+                // Expansions are stages 2–4: 300/600/900 coins at the chapter 3/4/5 ranks.
+                Data.rank = Mathf.Max(Data.rank, PersonalLab.ExpansionReputation[stageStep - 1]);
+                Data.chemCoins += PersonalLab.ExpansionPrices[stageStep - 1];
+                int coins = Data.chemCoins;
+                Ensure(game.Personal.Expand(), "Expansion to stage " + (stageStep + 1));
+                Ensure(Data.chemCoins == coins - PersonalLab.ExpansionPrices[stageStep - 1] && Data.labStage == stageStep + 1, "Stage " + (stageStep + 1) + " costs " + PersonalLab.ExpansionPrices[stageStep - 1]);
+            }
+            if (!game.Personal.Inside) game.Personal.Move(false);
+            var stage = Opening.Instance.Stage;
+            stage.Refresh();
+            string[] expected = { "მტვრიანი ყუთები", "მეორე მაგიდა", "მეზონინის თარო", "ოქროს სპექტროსკოპი" };
+            Ensure(stage.StagePieces.Contains(expected[stageStep]), "Stage " + (stageStep + 1) + " shows " + expected[stageStep] + ": " + string.Join(", ", stage.StagePieces));
+            Ensure(stageStep == 0 || !stage.StagePieces.Contains("მტვრიანი ყუთები"), "The dusty boxes go after stage 1");
+            // Zones: an owned item lands in its zone's slot; a wrong zone is refused.
+            foreach (var item in new[] { "plant", "research", "lamp", "storage" })
+                if (!Data.ownedLabItems.Contains(item)) Data.ownedLabItems.Add(item);
+            if (stageStep == 1)
+            {
+                Ensure(game.Personal.PlaceAnywhere("plant"), "A plant takes a cozy slot at stage 2");
+                Ensure(Data.labPlacements.Any(p => p.itemID == "plant" && p.row == (int)PersonalLab.Zone.Cozy), "The plant stands in the cozy zone");
+                Ensure(!game.Personal.Place("lamp", 0, (int)PersonalLab.Zone.Work), "A lamp is refused by a work slot");
+                Ensure(game.Personal.PlaceAnywhere("research"), "The research board hangs on a wall slot");
+                Ensure(game.Personal.PlaceAnywhere("storage"), "The materials store takes a storage slot");
+            }
+            if (stageStep == 3)
+            {
+                Ensure(game.Personal.Slots(PersonalLab.Zone.Work) == 4 && game.Personal.Slots(PersonalLab.Zone.Display) == 4, "Stage 4 has 4 work and 4 display slots");
+                Ensure(stage.StagePieces.Contains("ნათურების გირლანდა"), "String lights at stage 4");
+            }
+            Physics2D.SyncTransforms();
+            game.player.GetComponent<Rigidbody2D>().position = game.Personal.SpawnPosition;
+            Physics2D.SyncTransforms();
+            Routes(null, "lab stage " + (stageStep + 1));
+            Shot("lab-stage-" + (stageStep + 1));
+            return false;
+        }
+        if (stageStep == 4)
+        {
+            // The zone plan screen (05 §5.17): zones and slots, scanned for text size.
+            var workshop = game.Personal.Workshop;
+            workshop.Open();
+            var render = typeof(LabWorkshopUI).GetMethod("Render", BindingFlags.Instance | BindingFlags.NonPublic);
+            typeof(LabWorkshopUI).GetField("tab", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(workshop, "layout");
+            typeof(LabWorkshopUI).GetField("pickedZone", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(workshop, (int)PersonalLab.Zone.Cozy);
+            typeof(LabWorkshopUI).GetField("pickedSlot", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(workshop, 0);
+            render.Invoke(workshop, null);
+            ScanText();
+            Snapshot("lab-zones");
+            return false;
+        }
+        if (LabUI.AnyOpen) { LabUI.CloseTop(); return false; }
+        return true;
+    }
+
+    /// <summary>An A* route from where the player stands to every active interactable under <paramref name="room"/> (null: the player's lab).</summary>
+    private static void Routes(Transform room, string name)
+    {
+        Physics2D.SyncTransforms();
+        var origin = game.Personal.RoomOrigin;
+        var targets = room != null
+            ? room.GetComponentsInChildren<WorldInteractable>().Select(w => (Vector2)w.transform.position)
+                .Concat(room.GetComponentsInChildren<AreaDoor>().Select(d => (Vector2)d.transform.position)).ToList()
+            : UnityEngine.Object.FindObjectsByType<WorldInteractable>(FindObjectsSortMode.None).Select(w => (Vector2)w.transform.position)
+                .Concat(UnityEngine.Object.FindObjectsByType<PersonalEquipment>(FindObjectsSortMode.None).Select(e => (Vector2)e.transform.position))
+                .Where(p => Vector2.Distance(p, origin) < 40).ToList();
+        var missing = targets.Where(t => game.player.Route(t) == null).ToList();
+        log.Add($"routes in {name}: {targets.Count - missing.Count}/{targets.Count}");
+        Ensure(missing.Count == 0, "No walking route in " + name + " to " + string.Join(", ", missing));
     }
 
     private static Transform LastActive(string name) => UnityEngine.Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None)

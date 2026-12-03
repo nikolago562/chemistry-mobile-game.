@@ -4,7 +4,7 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 - **Scene:** `Assets/Scenes/MainLab.unity`.
 - **Language:** all player-facing text must be Georgian.
 
-> **Status (2026-12-03): on branch `redesign`, Phases 2, 3 (code) and 5 (code) are done. Phase 3's art, audio and device pass and Phase 4 (the student test) need the owner and are not done.**
+> **Status (2026-12-03): on branch `redesign`, Phases 2, 3 (code), 5 (code) and 6 (code) are done. Phase 3's art, audio and device pass and Phase 4 (the student test) need the owner and are not done.**
 > - The full design is in `Docs/redesign/00–11`.
 > - **Phase 2 and Phase 3 status are in the next sections.** **Work a whole phase at a time** (all of 2A–2D in one go, then straight into the next phase); don't split a phase into one-step sessions.
 > - Part A of this file lists every change the redesign requires.
@@ -84,11 +84,30 @@ Everything below runs only with `Opening.Enabled`; the old flow keeps the old wi
 - **Journal hub (≡)** in the redesign (`UI/JournalHub.cs`): Ideas, Collection, ID card, Map, Settings.
   - **Map:** rooms as cards, open ones coloured, locked ones grey with the rank they need; "მაჩვენე" sets the trail (`Opening.MapPin`), "სწრაფად" moves to the room (no fade yet).
   - **Settings:** music/ambience, effects, voice blips, reduce motion (no bounces, sparkles, confetti or window spring), left-handed (stick right, action button left), text size +0/+2/+4 (applies to screens opened after), save info and the one known licence. Camera shake has no setting because the game has none.
-- **Checks:** `LabOpeningChecks` also builds one find on each hero bench, opens the colour race from the colour lab at chapter 4, and visits the journal, map and settings (left-handed is asserted). It takes ~145 s. A race in the check (the demo bench opening before the pair was queued) was fixed.
+- **Checks:** `LabOpeningChecks` also builds one find on each hero bench, opens the colour race from the colour lab at chapter 4, and visits the journal, map and settings (left-handed is asserted). It takes ~145 s (~160 s with the Phase 6 steps). A race in the check (the demo bench opening before the pair was queued) was fixed.
 - `Docs/redesign/asset-log.csv` exists (header only) for the art provenance the release checklist needs.
 
+## Phase 6 — rooms, lab stages 2–4, zones, A* (code done; art and device pass left)
+- **Grid A*** (`World/GridPath.cs`): half-unit cells built on demand around start and goal, tested lazily with `Physics2D.OverlapBox` (body size + 0.1, triggers ignored), 8-way with no corner cutting, string-pulled to corners. A blocked goal moves to the nearest open cell within 2 units. `GridPath.SelfTest()` (wall with a gap / closed wall / open floor).
+  - Tap-to-walk follows the route (`PlayerController.Route`); the old sidesteps stay as the fallback for things that moved, and the route is re-planned after a sidestep.
+  - The footprint trail follows the same route, re-planned twice a second.
+- **Lab stages 2–4** (`LabStage.BuildStage`, rebuilt when stage, rank or mezzanine count changes). Stage = expansion level + 1, saved in `labStage`. Expansions cost **300/600/900** at ranks **2/3/4** in the redesign (old flow keeps 200/450/800).
+  - Stage 1: dusty boxes, a cobweb, a bare bulb (gone from stage 2).
+  - Stage 2: a second bench (opens the molecule bench), a reading nook (armchair, lamp, side table, rug), the periodic wall.
+  - Stage 3: the mezzanine shelf (finds 13–36), the display wall (one photo per exhibition), a molecule rack, a plant corner.
+  - Stage 4: a brass spectroscope and telescope, a crystal display, the trophy alcove (one per exhibition), string lights.
+- **Zones with slots** (`PersonalLab.Zone`, `ZoneSpots`, `ZoneOf`, `Spot`): in the redesign a placement's `row` is the zone and `column` the slot. Work 1→4, storage 1→3, cozy 0→3, display 1→4, wall 2→4. The workshop's layout tab lists zones; tapping a slot shows only items that fit.
+  - Deviations from 07: display has 1 slot at stage 1 (the bronze trophy needs a home); the wall zone stops at 4 slots (the back wall is full). Stage 2's room ends at x 17, stages 3–4 at x 25. Floor style stays in the style shop.
+- **Rooms (redesign only):**
+  - Hallway: each door has its colour and icon (storage mustard/crate, reading brown/book, greenhouse green/leaf, exhibition gold double door/star); a **trophy wall** (`TrophyWall`) fills one cup per exhibition.
+  - Exhibition hall: the old 4 stands are replaced by a curtained stage (right of the door) and **6 groups × 3 cases** (`LabStage.CasePoint`), dark until the chapter's exhibition, then lit with the exhibits and a banner. The centre aisle stays clear for the cutscene.
+  - Classroom: the teacher's corner (desk, mug, papers, plant; `SchoolLayout.TeacherCorner`) and a half-finished experiment bubbling alone (`SchoolLayout.HalfExperiment`).
+  - Storage: Ketevan's counter with a bell is the focal point and sells/gives the day's materials from its front.
+  - Greenhouse: stepping stones from the door.
+- **Checks (all three suites pass, run in the open Editor through the Unity MCP):** `LabOpeningChecks` now also: runs the A* self-test; asserts the trophy wall and lit cases; visits every room and asserts an A* route from the door to every interactable and door (`room-*.png`); expands the lab to stages 2, 3, 4 (prices, ranks, stage pieces, boxes gone, zone placement and refusal, slot counts) with routes and `lab-stage-1…4.png`; opens the zone plan (`lab-zones.png`, text scanned).
+- **Not done (needs the owner or an artist):** character art (24×36 base, signatures, animations, 64 px portraits, the remaining classmates), the hand-made room art (station silhouettes, curved greenhouse beds, the hall's art), re-paletting the procedural art to the 48-colour palette (needs `palette.png`), a 30% shorter hallway (07 leaves the length open until routes are tested with people; every hallway prop and NPC spot uses fixed x), the classroom back door, the brass door sign, Levani's spot, the map's fade for „სწრაფად", and FPS on a device. Room screenshots need the owner's review (`Logs/LabScreens/room-*.png`, `lab-stage-*.png`).
+
 **Parked for later phases:**
-- A* pathfinding → Phase 6.
 - Chapters 3–6 exhibit options, deleting XP / teacher quests / leaderboard code → Phase 7.
 
 **Open questions still standing:**
