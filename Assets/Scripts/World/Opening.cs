@@ -408,7 +408,7 @@ namespace ChemistryGame
                 int now = NewDiscoveries().Count();
                 if (now != seen) { seen = now; lastNew = Time.unscaledTime; }
                 if (now >= 2 && Free) break;
-                if (!hinted && Time.unscaledTime - lastNew > 60 && !Data.knowsChemistry) { hinted = true; game.HUD.Notify("მასწავლებელი: „ძმარი და სოდა სცადე — ხმაურიანი წყვილია!“"); }
+                if (!hinted && Time.unscaledTime - lastNew > 60 && !Data.knowsChemistry) { hinted = true; stage.Wiggle(); game.HUD.Notify("მასწავლებელი: „ძმარი და სოდა სცადე — ხმაურიანი წყვილია!“"); }
                 yield return null;
             }
             Advance(Beats.Shop);

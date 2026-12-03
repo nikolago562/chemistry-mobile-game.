@@ -1570,6 +1570,9 @@ public static class LabGameChecks
         camera.targetTexture = target;
         camera.aspect = 16f / 9f;
         camera.SendMessage("LateUpdate");
+        // Batch mode's screen is 640×480 (scale 0.5); let the scaler recompute for the 1280×720 texture, or every window renders at half size.
+        var scaler = canvas.GetComponent<CanvasScaler>();
+        typeof(CanvasScaler).GetMethod("Handle", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(scaler, null);
         Canvas.ForceUpdateCanvases();
         foreach (var window in UnityEngine.Object.FindObjectsByType<LabWindow>(FindObjectsSortMode.None))
         {
@@ -1590,6 +1593,7 @@ public static class LabGameChecks
         camera.targetTexture = null;
         camera.ResetAspect();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        typeof(CanvasScaler).GetMethod("Handle", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(scaler, null);
         UnityEngine.Object.Destroy(pixels); UnityEngine.Object.Destroy(target);
     }
     private static void Schedule(Action action, double delay) { next = action; due = EditorApplication.timeSinceStartup + delay; }

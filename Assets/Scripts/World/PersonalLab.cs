@@ -512,7 +512,7 @@ namespace ChemistryGame
             LabUI.Fill(label.rectTransform);
             return label;
         }
-        public static void Label(Transform parent, string text, Vector2 point, Color color)
+        public static RectTransform Label(Transform parent, string text, Vector2 point, Color color)
         {
             var go = new GameObject(text, typeof(RectTransform), typeof(Canvas)); go.transform.SetParent(parent, false);
             go.transform.localPosition = point; go.transform.localScale = Vector3.one / 65;
@@ -520,6 +520,7 @@ namespace ChemistryGame
             go.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace; go.GetComponent<Canvas>().sortingOrder = 12;
             var label = LabUI.Text(go.transform, LabUI.Prompt(text), 18, color); label.alignment = TMPro.TextAlignmentOptions.Center;
             LabUI.WorldLabel(label, color); LabUI.Fill(label.rectTransform);
+            return go.GetComponent<RectTransform>();
         }
     }
     public sealed class LabDoorway : MonoBehaviour

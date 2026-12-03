@@ -4,9 +4,9 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 - **Scene:** `Assets/Scenes/MainLab.unity`.
 - **Language:** all player-facing text must be Georgian.
 
-> **Status (2026-12-02): the owner approved the redesign; Phase 2 is in progress on branch `redesign`.**
+> **Status (2026-12-03): Phase 2 is done on branch `redesign` (owner's screenshot review pending); Phase 3 is started but uncommitted.**
 > - The full design is in `Docs/redesign/00–11`.
-> - **Phase 2 progress and the remaining steps are in the next section.** Work them one small step at a time.
+> - **Phase 2 and Phase 3 status are in the next sections.** **Work a whole phase at a time** (all of 2A–2D in one go, then straight into the next phase); don't split a phase into one-step sessions.
 > - Part A of this file lists every change the redesign requires.
 > - Part B describes the game as it is built today. Items marked **→ replace** or **→ remove** are scheduled to change.
 
@@ -46,19 +46,26 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 - **TMP ≥ 18 scan (2B.5)** in `LabOpeningChecks.ScanText`, every tick: fails on text under 18 (or auto-size min under 18) in the banner, the toast, the dialogue sheet, completion cards, the order board and the investigation; everything else is listed as a warning in the result file (66 today: mostly the old mix bench and ID card, plus the HUD's "ქიმქოინები" caption at 10 and the action button at 11).
   - Fixes it found: every window title now auto-sizes down to 18 (was 16), the window "×" is 18–24 (the shared button label stays 13–19 for old windows), and the investigation's two buttons are 18–24.
 
-### Left — do these in order, one step per session
+- **Step 2C (done):**
+  - Hallway doors show one-line purposes on the door (`SchoolAreas.PurposeOf`, the 02 beat 11 lines; the arrival toast uses the same line). Shown from the start of the redesign, not revealed at beat 11.
+  - The lab bench rocks for 3 s with the 60 s "try vinegar and soda" hint (`LabStage.Wiggle`).
+  - The ≡ journal button sits top-left in the redesign.
+  - `LabOpeningChecks` now also visits the hallway and asserts the four door purposes (`opening-hallway.png`), and takes `opening-bench.png`.
+- **Screenshot fix (the "bench renders small" mystery, 05 §7):** batch mode's screen is 640×480 (canvas scale 0.5) and `LabGameChecks.Snapshot` rendered into a 1280×720 texture without re-running the `CanvasScaler`, so every centred window came out half size. The snapshot now re-runs the scaler; in the game the card's own fit is 0.99. Not a game bug, so nothing carries into `BenchScene`.
 
-**Step 2C — Small gaps inside Phase 2**
-7. Hallway door signs with one-line purposes (02 beat 11).
-8. Bench "wiggle" hint after 60 s (today only the toast hint).
-9. Move the ≡ journal button to the top-left (today it sits under the coins).
+**Step 2D — Gate (owner):** review the beat screenshots `Logs/LabScreens/opening-*.png` (or play the opening in the Editor) before Phase 3 lands.
 
-**Step 2D — Gate**
-10. Record a playthrough for the owner's review. Phase 3 starts only after that.
+## Phase 3 — started, not committed
+Work in progress was written but **kept out of the Phase 2 commit** at the owner's request. A copy is in the session scratchpad (`phase3-backup`) and is restored to the working tree uncommitted:
+- `UI/BenchScene.cs` (full-screen bench frame) and the mixing bench on it in `MixBenchUI` (redesign only): 112 px jars in a sideways tray, a guess row that appears after two jars and mixes on the guess, the Heat tool button once the burner is owned.
+- Three heat-only results in `Mixing.cs` (`heat:` IDs, `Mixing.Find(a, b, heat)`): baking soda decomposes, sugar dissolves far more, salt barely changes.
+- `ChemFx.Reaction(..., scale)` fits the strip to the bench stage with text that still renders ≥ 18.
+- Six hair styles (`PlayerAppearance.HairSprite`, overlay on the player and the ID card) and a rank stamp on the ID card. The world overlay's height (15 sheet px) still needs a screenshot check.
+- `Editor/AssetQC.cs` (08 §2 checks 1, 2, 5) with a self-test; the palette rule waits for `Assets/Art/Redesign/palette.png`.
+- `LabOpeningChecks` additions for the bench (strict text scan), Heat, and the ID card hair.
+- Not started: art, audio, the device pass (FPS, notches, force-kill) — these need the owner or an artist.
 
-**Parked for later phases (do not do in Phase 2):**
-- Burner Heat button, the full-screen `BenchScene`, the 3 big guess buttons → Phase 3.
-- Hair styles and the ID-card art → Phase 3.
+**Parked for later phases:**
 - A* pathfinding → Phase 6.
 - Chapters 3–6 exhibit options, deleting XP / teacher quests / leaderboard code → Phase 7.
 - Settings screen and journal hub → Phase 5.

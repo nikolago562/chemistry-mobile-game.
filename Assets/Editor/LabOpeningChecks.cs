@@ -25,7 +25,7 @@ public static class LabOpeningChecks
     private static double started, beatSince, nextStep, mixedAt;
     private static int beat, maxOverlays, coinsAtShop = -1;
     private static readonly Queue<string[]> mixes = new Queue<string[]>();
-    private static bool bought, colourQueued, mixedThisOpen;
+    private static bool bought, colourQueued, mixedThisOpen, sawHallway;
     private const double BeatTimeout = 150, Step = 0.3;
 
     public static void Run()
@@ -34,7 +34,7 @@ public static class LabOpeningChecks
         Opening.Enabled = true;
         GameSaveManager.DevOverride = false; // the real economy: no 10k dev coins
         errors.Clear(); log.Clear(); mixes.Clear(); smallText.Clear(); newSmallText.Clear();
-        beat = 0; maxOverlays = 0; coinsAtShop = -1; bought = colourQueued = mixedThisOpen = false;
+        beat = 0; maxOverlays = 0; coinsAtShop = -1; bought = colourQueued = mixedThisOpen = sawHallway = false;
         previousOptions = EditorSettings.enterPlayModeOptions;
         previousDirectory = GameSaveManager.TestDirectory;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
@@ -90,7 +90,11 @@ public static class LabOpeningChecks
 
         // Whatever is on screen first, the way a player taps through it.
         if (game.Dialogue.IsOpen) { if (game.Dialogue.Choices.Count > 0) game.Dialogue.Choices[0].onClick.Invoke(); else game.Dialogue.Advance(); return; }
-        if (game.Profile.IsOpen) { Ensure(game.Profile.Confirm(), "The ID card prints"); return; }
+        if (game.Profile.IsOpen)
+        {
+            Ensure(game.Profile.Confirm(), "The ID card prints");
+            return;
+        }
         var stage = Opening.Instance.Stage;
         if (stage.InvestigationOpen) { Investigate(stage); return; }
         if (CompletionCard.IsOpen) { Press(LastActive("არჩევანი").GetComponentInChildren<Button>()); return; }
@@ -143,7 +147,10 @@ public static class LabOpeningChecks
         foreach (var text in LabUI.Root.GetComponentsInChildren<TMP_Text>())
         {
             if (string.IsNullOrWhiteSpace(text.text)) continue;
-            float size = text.enableAutoSizing ? Mathf.Min(text.fontSize, text.fontSizeMin) : text.fontSize;
+            // Rendered size: deliberate inner scaling counts (the 1.5× reaction strip), a window's pop-in does not.
+            var reference = text.GetComponentInParent<LabWindow>() is LabWindow w ? (Transform)w.Card : LabUI.Root;
+            float scale = text.transform.lossyScale.y / Mathf.Max(0.0001f, reference.lossyScale.y);
+            float size = (text.enableAutoSizing ? Mathf.Min(text.fontSize, text.fontSizeMin) : text.fontSize) * scale;
             if (size >= UiTokens.Minimum - 0.01f) continue;
             string where = string.Join("/", text.GetComponentsInParent<Transform>().Reverse().Skip(1).Take(3).Select(t => t.name));
             string line = $"{size:0} px \"{Clip(text.text)}\" in {where}";
@@ -170,6 +177,7 @@ public static class LabOpeningChecks
         mixedThisOpen = true;
         mixedAt = EditorApplication.timeSinceStartup;
         log.Add("mixed " + string.Join("+", pair) + ": " + bench.Feedback.Replace("\n", " "));
+        if (pair[0] == "vinegar") Snapshot("opening-bench");
     }
 
     private static void Investigate(LabStage stage)
@@ -192,7 +200,20 @@ public static class LabOpeningChecks
         Ensure(Data.exhibits.Count >= 3 || Chapters.Pins(1).Count() >= 3, "Three exhibits pinned for chapter 1");
         Ensure(Opening.Instance.Stage.ShelfCount >= 3, "The shelf shows the finds (" + Opening.Instance.Stage.ShelfCount + ")");
         Ensure(errors.Count == 0, "Runtime errors: " + string.Join("\n", errors));
-        Snapshot("opening-end");
+        if (!sawHallway) Snapshot("opening-end");
+        if (game.Lessons.Bench.IsOpen) { game.Lessons.Bench.Close(); return; }
+        if (!sawHallway)
+        {
+            // The school opens: each hallway door says what the room is for (02 beat 11).
+            game.Areas.Move("hallway");
+            game.player.GetComponent<Rigidbody2D>().position = SchoolAreas.Def("hallway").Origin + new Vector2(-2.25f, SchoolAreas.BackWall - 2.4f);
+            Physics2D.SyncTransforms();
+            sawHallway = true;
+            return;
+        }
+        foreach (var id in new[] { "storage", "greenhouse", "reading", "exhibition" })
+            Ensure(GameObject.Find(SchoolAreas.PurposeOf(id)) != null, "Hallway door purpose for " + id);
+        Snapshot("opening-hallway");
         log.Add($"done in {EditorApplication.timeSinceStartup - started:0}s; coins at shop {coinsAtShop}, max overlays {maxOverlays}, toasts shown {game.HUD.Shown} queued {game.HUD.Queued}");
         if (smallText.Count > 0) { log.Add("warning: " + smallText.Count + " old-UI texts below 18 (fixed in Phase 5):"); log.AddRange(smallText.Select(t => "  " + t)); }
         Finish(null);

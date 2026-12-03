@@ -102,6 +102,13 @@ namespace ChemistryGame
         public Transform Room(string id) => roots[id];
         public static AreaDef Def(string id) => Defs.FirstOrDefault(d => d.ID == id);
         public static string NameOf(string id) => id == "classroom" ? "ქიმიის კლასი" : id == "personal" ? "პირადი ლაბორატორია" : Def(id)?.Name ?? id;
+        /// <summary>The redesign's one-line door purposes (02 beat 11); the old flow keeps each area's own purpose.</summary>
+        private static readonly Dictionary<string, string> Signs = new Dictionary<string, string>
+        {
+            { "storage", "ნივთიერებები და ხელსაწყოები" }, { "greenhouse", "მცენარეები და ხსნარები" },
+            { "reading", "წიგნები და ახსნები" }, { "exhibition", "შენი ექსპონატები" },
+        };
+        public static string PurposeOf(string id) => Opening.Enabled && Signs.TryGetValue(id, out var line) ? line : Def(id)?.Purpose ?? "";
         public static bool Unlocked(string id) => (Def(id)?.Reputation ?? 0) <= LabProgress.ReputationLevel
             || Opening.Enabled && id == "exhibition" && Opening.Beat >= Opening.Beats.Exhibition;
 
@@ -152,7 +159,7 @@ namespace ChemistryGame
                 travelAfter = Time.unscaledTime + 1.5f; return false;
             }
             Move(to);
-            game.HUD.Notify(NameOf(to) + (to == "classroom" ? "" : " • " + Def(to).Purpose));
+            game.HUD.Notify(NameOf(to) + (to == "classroom" ? "" : " • " + PurposeOf(to)));
             return true;
         }
 
@@ -222,6 +229,9 @@ namespace ChemistryGame
                 PixelArt.Make(36, 66, (px, py) => new Color32(47, 53, 55, 255), new Vector2(0.5f, 0)), -289);
             LaboratoryArt.Draw(room, "კარი", new Vector2(x, BackWall), to == "classroom" ? LaboratoryArt.Door : LaboratoryArt.LabDoor, -288);
             PersonalLab.DoorSign(room, sign, new Vector2(x, BackWall + 3.3f), -287, 2.1f);
+            // shortcut: shown from the start of the redesign, not revealed at beat 11; gate it if playtests want the reveal.
+            if (Opening.Enabled && Signs.ContainsKey(to))
+                PersonalLab.Label(room, Signs[to], new Vector2(x, BackWall + 1.7f), LabUI.Paper).sizeDelta = new Vector2(150, 75); // two short lines on the door
             var go = new GameObject("კარი: " + sign, typeof(BoxCollider2D), typeof(AreaDoor));
             go.transform.SetParent(room, false); go.transform.localPosition = new Vector2(x, BackWall - 0.6f);
             var zone = go.GetComponent<BoxCollider2D>(); zone.isTrigger = true; zone.size = new Vector2(1.6f, 0.9f);

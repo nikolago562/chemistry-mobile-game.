@@ -139,13 +139,15 @@ namespace ChemistryGame
             drawer = LabUI.Button(LabUI.Root, "", () => { rail.gameObject.SetActive(!rail.gameObject.activeSelf); drawerOpen = rail.gameObject.activeSelf; }, 64).GetComponent<RectTransform>();
             drawer.name = "მენიუს ღილაკი";
             drawer.GetComponent<Image>().color = LabUI.Navy;
-            Anchor(drawer, new Vector2(1, 1), new Vector2(-16, -92), new Vector2(64, 64));
+            // The redesign keeps the top-right for coins only; the journal (≡) lives top-left (05 HUD).
+            bool left = Opening.Enabled;
+            Anchor(drawer, new Vector2(left ? 0 : 1, 1), new Vector2(left ? 16 : -16, left ? -16 : -92), new Vector2(64, 64));
             Compact(drawer);
             var lines = LabUI.Text(drawer, "≡", 34, Color.white);
             lines.alignment = TextAlignmentOptions.Center; LabUI.Fill(lines.rectTransform);
             var column = LabUI.Column(LabUI.Root, "მენიუ", 10);
             rail = (RectTransform)column.transform;
-            Anchor(rail, new Vector2(1, 1), new Vector2(-16, -164), new Vector2(96, RailMenus.Length * 106 - 10));
+            Anchor(rail, new Vector2(left ? 0 : 1, 1), new Vector2(left ? 16 : -16, left ? -88 : -164), new Vector2(96, RailMenus.Length * 106 - 10));
             foreach (var (kind, label, menu) in RailMenus)
             {
                 int m = menu;

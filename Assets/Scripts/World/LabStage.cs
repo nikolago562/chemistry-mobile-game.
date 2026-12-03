@@ -34,7 +34,8 @@ namespace ChemistryGame
         private readonly SpriteRenderer[] jars = new SpriteRenderer[ShelfSlots];
         private readonly SpriteRenderer[] pins = new SpriteRenderer[Chapters.Needed];
         private SpriteRenderer slot, note, dream;
-        private float popUntil, glowUntil, nextRefresh;
+        private float popUntil, glowUntil, wiggleUntil, nextRefresh;
+        private Transform benchArt;
         private readonly HashSet<int> casesBuilt = new HashSet<int>();
         private static GameSaveData Data => GameSaveManager.Instance.Data;
 
@@ -80,6 +81,7 @@ namespace ChemistryGame
         private void BuildBench()
         {
             var bench = Draw("შერევის მაგიდა", BenchLocal, CozyLabArt.Table, 0);
+            benchArt = bench.transform;
             AcademyArt.ContactShadow(root, BenchLocal, 3.3f, -298);
             Solid(BenchLocal, new Vector2(2.6f, 1.3f), new Vector2(0, 0.73f));
             LaboratoryArt.Draw(bench.transform, "კოლბა", new Vector2(-0.4f, 1.3f), Glassware.Get(GlassShape.Erlenmeyer, new Color32(150, 210, 230, 255), 0.4f, 24), 1);
@@ -139,6 +141,8 @@ namespace ChemistryGame
 
         public void PopShelf() { popUntil = Time.unscaledTime + 1; Refresh(); AmbientAudio.Instance?.Sparkle(); }
         public void GlowBoard() => glowUntil = Time.unscaledTime + 4;
+        /// <summary>The bench rocks for a moment: "try me" without an arrow (02 beat 6 hint).</summary>
+        public void Wiggle() => wiggleUntil = Time.unscaledTime + 3;
 
         private static List<MixResult> Shelf() => Data.collection
             .Select(id => Mixing.Results.FirstOrDefault(r => r.ID == id)).Where(r => r != null && r.Sign != MixSign.Nothing).ToList();
@@ -180,6 +184,7 @@ namespace ChemistryGame
             if (!inside) return;
             float t = Time.unscaledTime;
             if (jars[0].enabled) jars[0].transform.localScale = Vector3.one * (t < popUntil ? 1 + 0.4f * Mathf.Sin((popUntil - t) * Mathf.PI) : 1);
+            benchArt.localRotation = Quaternion.Euler(0, 0, t < wiggleUntil ? 3 * Mathf.Sin(t * 18) * Mathf.Clamp01(wiggleUntil - t) : 0);
             dream.color = t < glowUntil ? Color.Lerp(Color.white, UiTokens.Gold, 0.5f + 0.5f * Mathf.Sin(t * 6)) : Color.white;
             if (t < nextRefresh) return;
             nextRefresh = t + 0.5f;
