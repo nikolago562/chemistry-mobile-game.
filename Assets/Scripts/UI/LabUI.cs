@@ -356,10 +356,11 @@ namespace ChemistryGame
             var label = Text(header.transform, title, 26, Color.white);
             label.fontStyle = FontStyles.Bold;
             label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.enableAutoSizing = true; label.fontSizeMin = 16; label.fontSizeMax = 26;
+            label.enableAutoSizing = true; label.fontSizeMin = UiTokens.Minimum; label.fontSizeMax = 26;
             Size(label.gameObject, 40, -1, 1);
             var close = Button(header.transform, "×", window.Close, 40);
             close.GetComponent<Image>().color = Coral;
+            var cross = close.GetComponentInChildren<TMP_Text>(); cross.fontSizeMin = UiTokens.Minimum; cross.fontSizeMax = 24;
             // A thumb-sized hit area (about 48 dp) around the small × without making it look bigger.
             close.GetComponent<Image>().raycastPadding = new Vector4(-24, -24, -24, -24);
             close.gameObject.SetActive(closable);

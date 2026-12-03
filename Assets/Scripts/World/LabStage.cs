@@ -359,8 +359,14 @@ namespace ChemistryGame
             var row = LabUI.Row(investigation.Body, "ბოთლები", 18); row.childForceExpandWidth = true; LabUI.FlexibleHeight(row.gameObject);
             for (int i = 0; i < Bottles.Length; i++) Bottle(row.transform, i, Bottles[i].look, new Color32(214, 230, 236, 255), null);
             var run = LabUI.Button(investigation.Body, indicator ? "ინდიკატორის წვეთი" : "სოდის პაწაწინა", Test, 88);
-            run.GetComponent<Image>().color = UiTokens.Accent;
-            run.GetComponentInChildren<TMP_Text>().color = UiTokens.Ink;
+            Primary(run);
+        }
+
+        private static void Primary(Button button)
+        {
+            button.GetComponent<Image>().color = UiTokens.Accent;
+            var text = button.GetComponentInChildren<TMP_Text>();
+            text.color = UiTokens.Ink; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = UiTokens.Body;
         }
 
         public void Test()
@@ -394,8 +400,7 @@ namespace ChemistryGame
             Line(investigation.Body, "მჟავაა — ბ", UiTokens.Display, UiTokens.Ink, 60);
             Line(investigation.Body, guess + "ზუსტად. მჟავები სოდასთან შიშინებენ და ინდიკატორს აწითლებენ.", UiTokens.Body, UiTokens.Ink, 96);
             var done = LabUI.Button(investigation.Body, "ექსპონატად!", () => { var then = solvedAction; solvedAction = null; then?.Invoke(); investigation?.Close(); }, 88);
-            done.GetComponent<Image>().color = UiTokens.Accent;
-            done.GetComponentInChildren<TMP_Text>().color = UiTokens.Ink;
+            Primary(done);
         }
 
         // ------------------------------------------------------------------ the exhibition hall

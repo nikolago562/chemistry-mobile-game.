@@ -43,9 +43,10 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 - No blockers found. Layout fix: the chapter-1 exhibit cases were drawn over the hall's old stands; they now sit at y 2.9.
 - Not looked at yet: chapter-2 cases (x 5.5–9.5) may hit the glass cabinet at the hall's right; check when a chapter-2 exhibition is walked.
 
+- **TMP ≥ 18 scan (2B.5)** in `LabOpeningChecks.ScanText`, every tick: fails on text under 18 (or auto-size min under 18) in the banner, the toast, the dialogue sheet, completion cards, the order board and the investigation; everything else is listed as a warning in the result file (66 today: mostly the old mix bench and ID card, plus the HUD's "ქიმქოინები" caption at 10 and the action button at 11).
+  - Fixes it found: every window title now auto-sizes down to 18 (was 16), the window "×" is 18–24 (the shared button label stays 13–19 for old windows), and the investigation's two buttons are 18–24.
+
 ### Left — do these in order, one step per session
-**Step 2B — The opening check (rest)**
-5. Add the TMP ≥ 18 scan for the new UI (banner, toasts, sheet, cards) to `LabOpeningChecks`. Old windows only log a warning until Phase 5.
 
 **Step 2C — Small gaps inside Phase 2**
 7. Hallway door signs with one-line purposes (02 beat 11).

@@ -33,7 +33,7 @@ public static class LabOpeningChecks
         if (EditorApplication.isPlaying) throw new Exception("Stop Play mode first.");
         Opening.Enabled = true;
         GameSaveManager.DevOverride = false; // the real economy: no 10k dev coins
-        errors.Clear(); log.Clear(); mixes.Clear();
+        errors.Clear(); log.Clear(); mixes.Clear(); smallText.Clear(); newSmallText.Clear();
         beat = 0; maxOverlays = 0; coinsAtShop = -1; bought = colourQueued = mixedThisOpen = false;
         previousOptions = EditorSettings.enterPlayModeOptions;
         previousDirectory = GameSaveManager.TestDirectory;
@@ -84,6 +84,7 @@ public static class LabOpeningChecks
         var open = UnityEngine.Object.FindObjectsByType<LabWindow>(FindObjectsSortMode.None).Where(w => !(bool)closing.GetValue(w)).Select(w => w.name).ToList();
         Ensure(open.Count <= 1, "One overlay at a time at beat " + beat + ": " + string.Join(" + ", open));
         maxOverlays = Mathf.Max(maxOverlays, open.Count);
+        ScanText();
 
         if (beat == Opening.Beats.Done && Opening.Instance != null && !game.Dialogue.IsOpen && !CompletionCard.IsOpen) { Done(); return; }
 
@@ -126,6 +127,33 @@ public static class LabOpeningChecks
         }
     }
 
+    // The redesign's windows (05 §2: 18 ref-px minimum, auto-size only down to 18). Old windows only warn until Phase 5.
+    private static readonly string[] NewWindows = { "შეკვეთის დაფა", "რომელი სითხეა მჟავა?" };
+    private static readonly SortedSet<string> smallText = new SortedSet<string>(), newSmallText = new SortedSet<string>();
+
+    private static void ScanText()
+    {
+        var hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+        var strict = new List<Transform> { ((Component)typeof(GameHUD).GetField("toastCard", hidden).GetValue(game.HUD)).transform };
+        if (GoalBanner.Instance != null) strict.Add(GoalBanner.Instance.transform);
+        var sheet = (LabWindow)typeof(TeacherDialogueUI).GetField("window", hidden).GetValue(game.Dialogue);
+        if (sheet != null) strict.Add(sheet.transform);
+        foreach (var w in UnityEngine.Object.FindObjectsByType<LabWindow>(FindObjectsSortMode.None))
+            if (NewWindows.Contains(w.name) || w.GetComponentsInChildren<RectTransform>().Any(t => t.name == "არჩევანი")) strict.Add(w.transform); // a completion card
+        foreach (var text in LabUI.Root.GetComponentsInChildren<TMP_Text>())
+        {
+            if (string.IsNullOrWhiteSpace(text.text)) continue;
+            float size = text.enableAutoSizing ? Mathf.Min(text.fontSize, text.fontSizeMin) : text.fontSize;
+            if (size >= UiTokens.Minimum - 0.01f) continue;
+            string where = string.Join("/", text.GetComponentsInParent<Transform>().Reverse().Skip(1).Take(3).Select(t => t.name));
+            string line = $"{size:0} px \"{Clip(text.text)}\" in {where}";
+            if (strict.Any(root => text.transform.IsChildOf(root))) newSmallText.Add("beat " + beat + ": " + line);
+            else smallText.Add(line);
+        }
+    }
+
+    private static string Clip(string text) { text = text.Replace("\n", " "); return text.Length > 30 ? text.Substring(0, 30) + "…" : text; }
+
     private static void MixNext(MixBenchUI bench)
     {
         if (mixedThisOpen || mixes.Count == 0)
@@ -166,6 +194,7 @@ public static class LabOpeningChecks
         Ensure(errors.Count == 0, "Runtime errors: " + string.Join("\n", errors));
         Snapshot("opening-end");
         log.Add($"done in {EditorApplication.timeSinceStartup - started:0}s; coins at shop {coinsAtShop}, max overlays {maxOverlays}, toasts shown {game.HUD.Shown} queued {game.HUD.Queued}");
+        if (smallText.Count > 0) { log.Add("warning: " + smallText.Count + " old-UI texts below 18 (fixed in Phase 5):"); log.AddRange(smallText.Select(t => "  " + t)); }
         Finish(null);
     }
 
