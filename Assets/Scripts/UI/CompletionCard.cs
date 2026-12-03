@@ -55,8 +55,20 @@ namespace ChemistryGame
         }
 
         /// <summary>The discovery card: the name big, the formula and one line, the coins it paid.</summary>
-        public static LabWindow Discovery(string name, string formula, string line, int coins, Action done) =>
-            Show("აღმოჩენა!", formula + "\n" + line, "მშვენიერია!", done, null, null, name, coins > 0 ? "+" + coins + " ქიმქოინი" : null, new Color32(176, 122, 30, 255));
+        /// <param name="picture">The result's colour in a flask (05 §5.5's 360×200 picture); null for none.</param>
+        public static LabWindow Discovery(string name, string formula, string line, int coins, Action done, Color? picture = null)
+        {
+            var window = Show("აღმოჩენა!", (string.IsNullOrEmpty(formula) ? "" : formula + "\n") + line, "მშვენიერია!", done, null, null, name,
+                coins > 0 ? "+" + coins + " ქიმქოინი" : null, new Color32(176, 122, 30, 255));
+            if (picture != null)
+            {
+                var art = LabUI.Object(window.Body, "სურათი", typeof(Image)).GetComponent<Image>();
+                art.sprite = Glassware.Get(GlassShape.Erlenmeyer, picture.Value, 0.6f, 24); art.preserveAspect = true; art.raycastTarget = false;
+                LabUI.Size(art.gameObject, 200, 360, 0);
+                art.transform.SetSiblingIndex(1); // under "აღმოჩენა!", above the name
+            }
+            return window;
+        }
 
         /// <summary>The exhibition's ideas: up to 3 options, each with "show me".</summary>
         public static LabWindow Ideas(string title, Exhibit[] ideas, Action<Exhibit> show, Action done)

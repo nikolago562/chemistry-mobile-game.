@@ -23,12 +23,14 @@ namespace ChemistryGame
         public readonly string Makes;
         public readonly MixSign Sign;
         public readonly Color Color;
-        public MixResult(string a, string b, MixSign sign, Color32 color, string equation, string why, string makes = null)
+        /// <summary>Happens only with the burner lit (02 beat 7: "heat-only results become reachable").</summary>
+        public readonly bool Heated;
+        public MixResult(string a, string b, MixSign sign, Color32 color, string equation, string why, string makes = null, bool heated = false)
         {
-            A = a; B = b; Sign = sign; Color = color; Equation = equation; Why = why; Makes = makes;
-            ID = Mixing.Key(a, b);
+            A = a; B = b; Sign = sign; Color = color; Equation = equation; Why = why; Makes = makes; Heated = heated;
+            ID = heated ? "heat:" + Mixing.Key(a, b).Substring(4) : Mixing.Key(a, b);
         }
-        public string Title => Mixing.Get(A).Name + " + " + Mixing.Get(B).Name;
+        public string Title => (Heated ? "ცხელი: " : "") + Mixing.Get(A).Name + " + " + Mixing.Get(B).Name;
         public string Note => Mixing.SignName(Sign) + " • " + (Equation != "" ? Equation : Why);
     }
 
@@ -111,6 +113,10 @@ namespace ChemistryGame
             new MixResult("water", "soda", MixSign.Dissolves, new Color32(190, 222, 238, 255), "", "სოდა წყალში იხსნება ბუშტუკების გარეშე. ბუშტუკებს მჟავა სჭირდება."),
             // Second-generation mixes: jars the bench made react again.
             new MixResult("brine", "cabbage", MixSign.Nothing, new Color32(120, 70, 160, 255), "", "ინდიკატორი იისფერი რჩება: მარილიანი წყალი ნეიტრალურია. მჟავა და ფუძე მართლა გააბათილეს ერთმანეთი!"),
+            // With the burner lit (02 beat 7). Heat changes some pairs, and leaves others alone — both are worth finding.
+            new MixResult("water", "soda", MixSign.Gas, new Color32(214, 230, 240, 255), "2NaHCO3 → Na2CO3 + H2O + CO2↑", "გაცხელებისას სოდა იშლება და ნახშირორჟანგი გამოიყოფა — ამიტომაც აფუებს ცომს ღუმელში.", null, true),
+            new MixResult("water", "sugar", MixSign.Dissolves, new Color32(232, 214, 176, 255), "", "ცხელ წყალში შაქარი ბევრად სწრაფად და ბევრად მეტი იხსნება: ნაწილაკები უფრო სწრაფად მოძრაობენ.", "syrup", true),
+            new MixResult("water", "salt", MixSign.Dissolves, new Color32(188, 222, 238, 255), "", "მარილი ცხელ წყალშიც თითქმის იმდენივე იხსნება, რამდენიც ცივში — ყველა ნივთიერება ერთნაირად არ იქცევა!", "brine", true),
             new MixResult("syrup", "yeast", MixSign.Gas, new Color32(226, 206, 160, 255), "C12H22O11 + H2O → 4C2H5OH + 4CO2↑", "დუღილი: საფუარი შაქარს ჭამს და ნახშირორჟანგს გამოყოფს. ასე ფუვდება ცომი!"),
             new MixResult("cuoh2", "hcl", MixSign.Dissolves, new Color32(90, 190, 170, 255), "Cu(OH)2 + 2HCl → CuCl2 + 2H2O", "მყარი ნალექი მჟავაში გაქრა და მწვანე-ცისფერი ხსნარი დარჩა: ნალექი ფუძეა, მჟავა მას ხსნის."),
             new MixResult("cuoh2", "vinegar", MixSign.Dissolves, new Color32(100, 170, 210, 255), "Cu(OH)2 + 2CH3COOH → Cu(CH3COO)2 + 2H2O", "სუსტი მჟავაც ხსნის ცისფერ ნალექს, ოღონდ ნელა — ხსნარი ლურჯდება."),
@@ -142,12 +148,19 @@ namespace ChemistryGame
         /// <summary>Jars that a discovery count of exactly <paramref name="count"/> puts on the shelf.</summary>
         public static Reagent[] UnlockedAt(int count) => Unlocks.Where(u => u.after == count).Select(u => Get(u.id)).ToArray();
         /// <summary>The first known recipe for a product, for the "make it again" hint.</summary>
-        public static MixResult Recipe(string id) => Results.FirstOrDefault(x => x.Makes == id);
+        public static MixResult Recipe(string id) => Results.FirstOrDefault(x => x.Makes == id && !x.Heated);
         public static int Stock(string id) => Free(id) ? 99 : LabProgress.Has(id);
         /// <summary>Given with the lab coat, enough for the first few discoveries.</summary>
         public static readonly (string id, int count)[] StarterKit = { ("vinegar", 3), ("soda", 3), ("lemon", 2), ("salt", 2), ("sugar", 2), ("cabbage", 2) };
         public static string Key(string a, string b) => string.CompareOrdinal(a, b) <= 0 ? "mix:" + a + "+" + b : "mix:" + b + "+" + a;
         public static MixResult Find(string a, string b) { string key = Key(a, b); return Results.FirstOrDefault(r => r.ID == key); }
+        /// <summary>With the burner lit a heat-only result wins; otherwise heat changes nothing.</summary>
+        public static MixResult Find(string a, string b, bool heat)
+        {
+            if (!heat) return Find(a, b);
+            string key = "heat:" + Key(a, b).Substring(4);
+            return Results.FirstOrDefault(r => r.ID == key) ?? Find(a, b);
+        }
 
         /// <summary>Why an unlisted pair shows no change, from what kind of substances they are.</summary>
         public static string NoReaction(Reagent a, Reagent b)

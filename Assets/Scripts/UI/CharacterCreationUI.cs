@@ -40,6 +40,8 @@ namespace ChemistryGame
 
         private bool idCard;
         public bool KnowsChemistry { get; set; }
+        public int HairStyle { get; set; }
+        private Image hairPreview;
 
         private void Build(Action onReady, bool asCard)
         {
@@ -50,7 +52,8 @@ namespace ChemistryGame
             Hair = Mathf.Clamp(data.hairColor, 0, 3);
             Shirt = Mathf.Clamp(data.shirtColor, 0, 3);
             KnowsChemistry = data.knowsChemistry;
-            window = LabUI.Window(asCard ? "ლაბორატორიის ბარათი" : "აკადემიაში რეგისტრაცია", 1020, 650, false);
+            HairStyle = Mathf.Clamp(data.hairStyle, 0, PlayerAppearance.HairStyles.Length - 1);
+            window = LabUI.Window(asCard ? "ლაბორატორიის ბარათი" : "აკადემიაში რეგისტრაცია", 1020, asCard ? 716 : 650, false);
             var intro = LabUI.Text(window.Body, asCard ? "შენი ლაბორატორიის ბარათი: სახელი და გარეგნობა." : "კეთილი იყოს შენი მობრძანება ქიმიის აკადემიაში! შეავსე მოსწავლის ბარათი.", 20, LabUI.Muted);
             LabUI.Size(intro.gameObject, 30);
             var split = LabUI.Row(window.Body, "პერსონაჟის შექმნა", 26);
@@ -70,6 +73,14 @@ namespace ChemistryGame
             portrait.preserveAspect = true;
             portrait.raycastTarget = false;
             var pr = portrait.rectTransform; pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 0.5f); pr.sizeDelta = new Vector2(176, 176);
+            hairPreview = null;
+            if (asCard)
+            {
+                // The photo crops frame rows 8–23 at 11 UI px a pixel; the overlay starts at row 6, so 2 pixels above.
+                hairPreview = LabUI.Object(portrait.transform, "ვარცხნილობა", typeof(Image)).GetComponent<Image>();
+                hairPreview.raycastTarget = false;
+                var h = hairPreview.rectTransform; h.anchorMin = h.anchorMax = h.pivot = new Vector2(0.5f, 1); h.anchoredPosition = new Vector2(0, 22); h.sizeDelta = new Vector2(176, 132);
+            }
             var source = game.player.transform.Find("Sprite").GetComponent<SpriteRenderer>();
             previewMaterial = new Material(source.sharedMaterial);
             previewMaterial.SetFloat("_HasCoat", 0);
@@ -87,6 +98,17 @@ namespace ChemistryGame
                 : "კლასი: დამწყები ქიმიკოსი  •  № " + (1000 + UnityEngine.Random.Range(1, 9000)) + "\nხალათს პირველ დღეს კარადაში მიიღებ", idCard ? 18 : 14, LabUI.Muted);
             note.alignment = TextAlignmentOptions.Center;
             LabUI.Size(note.gameObject, 40);
+            if (idCard)
+            {
+                // The rank stamp, inked at an angle across the photo's corner; it changes with each exhibition.
+                var stamp = LabUI.Text(photo.transform, LabProgress.RankTitles[Mathf.Clamp(data.rank, 0, LabProgress.RankTitles.Length - 1)], UiTokens.Label, LabUI.Coral);
+                stamp.fontStyle = FontStyles.Bold | FontStyles.UpperCase; stamp.alignment = TextAlignmentOptions.Center; stamp.textWrappingMode = TextWrappingModes.NoWrap;
+                stamp.enableAutoSizing = true; stamp.fontSizeMin = UiTokens.Minimum; stamp.fontSizeMax = UiTokens.Label;
+                var s = stamp.rectTransform; s.anchorMin = s.anchorMax = s.pivot = new Vector2(1, 1); s.anchoredPosition = new Vector2(-10, -16); s.sizeDelta = new Vector2(200, 32);
+                s.localRotation = Quaternion.Euler(0, 0, -10);
+                var ring = LabUI.Panel(stamp.transform, "ბეჭდის ჩარჩო", new Color(LabUI.Coral.r, LabUI.Coral.g, LabUI.Coral.b, 0.18f));
+                LabUI.Fill(ring.rectTransform, -4); ring.transform.SetAsFirstSibling(); ring.raycastTarget = false;
+            }
 
             var settings = LabUI.Column(split.transform, "შენი არჩევანი", 10);
             LabUI.Size(settings.gameObject, 350, -1, 1);
@@ -113,6 +135,7 @@ namespace ChemistryGame
             });
             Choices(settings.transform, idCard ? "კანი" : "კანის ტონი", PlayerAppearance.Skin, () => Skin, value => Skin = value);
             Choices(settings.transform, "თმის ფერი", PlayerAppearance.Hair, () => Hair, value => Hair = value);
+            if (idCard) HairStyles(settings.transform);
             Choices(settings.transform, idCard ? "ხალათის ფერი" : "მაისურის ფერი", PlayerAppearance.Shirt, () => Shirt, value => Shirt = value);
             error = LabUI.Text(window.Body, "სახელი და გარეგნობა შენს პროგრესთან ერთად შეინახება.", 16, LabUI.Muted);
             LabUI.Size(error.gameObject, 30);
@@ -153,6 +176,34 @@ namespace ChemistryGame
                 refreshChoices.Add(() => mark.enabled = selected() == choice);
             }
         }
+        /// <summary>Six hair styles, each button showing its own shape in the chosen colour.</summary>
+        private void HairStyles(Transform parent)
+        {
+            var row = LabUI.Row(parent, "ვარცხნილობა", 8);
+            LabUI.Size(row.gameObject, 60);
+            var name = LabUI.Text(row.transform, "თმა", 19, LabUI.Ink); name.fontStyle = FontStyles.Bold; name.alignment = TextAlignmentOptions.MidlineLeft;
+            LabUI.Size(name.gameObject, 52, -1, 1);
+            for (int i = 0; i < PlayerAppearance.HairStyles.Length; i++)
+            {
+                int choice = i;
+                var button = LabUI.Button(row.transform, "", () => { HairStyle = choice; RefreshPreview(); Juice.Bounce(row.transform.GetChild(choice + 1)); }, 52);
+                LabUI.Size(button.gameObject, 52, 52, 0);
+                button.GetComponent<Image>().color = LabUI.Paper;
+                var shape = LabUI.Object(button.transform, "ფორმა", typeof(Image)).GetComponent<Image>();
+                shape.raycastTarget = false; shape.preserveAspect = true;
+                LabUI.Fill(shape.rectTransform, 6);
+                var mark = UIArt.Picture(button.transform, "არჩეული", UIArt.SelectRing, new Vector2(64, 64), LabUI.Gold);
+                var label = button.GetComponentInChildren<TMP_Text>();
+                label.text = choice == 0 ? "–" : "";
+                refreshChoices.Add(() =>
+                {
+                    mark.enabled = HairStyle == choice;
+                    shape.sprite = PlayerAppearance.HairSprite(choice); shape.enabled = shape.sprite != null;
+                    shape.color = PlayerAppearance.Hair[Hair];
+                });
+            }
+        }
+
         /// <summary>The turn buttons sit in the photo's lower corners.</summary>
         private static void Corner(Button button, int side)
         {
@@ -172,6 +223,12 @@ namespace ChemistryGame
             if (previewMaterial == null) return;
             PlayerAppearance.Apply(previewMaterial, Skin, Hair, Shirt);
             portrait.sprite = previewFrames[direction];
+            if (hairPreview != null)
+            {
+                hairPreview.sprite = PlayerAppearance.HairSprite(HairStyle);
+                hairPreview.enabled = hairPreview.sprite != null;
+                hairPreview.color = PlayerAppearance.Hair[Hair];
+            }
             foreach (var refresh in refreshChoices) refresh();
         }
         private string ToggleText => (KnowsChemistry ? "✓ " : "") + "ქიმია უკვე ვიცი";
@@ -198,7 +255,7 @@ namespace ChemistryGame
             save.Data.playerName = name;
             save.Data.skinTone = Skin; save.Data.hairColor = Hair; save.Data.shirtColor = Shirt;
             save.Data.profileCompleted = true;
-            if (idCard) save.Data.knowsChemistry = KnowsChemistry;
+            if (idCard) { save.Data.knowsChemistry = KnowsChemistry; save.Data.hairStyle = HairStyle; }
             save.Commit();
             window.CanClose = true;
             window.Close();

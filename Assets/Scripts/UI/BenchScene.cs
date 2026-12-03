@@ -1,0 +1,131 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ChemistryGame
+{
+    /// <summary>
+    /// The full-screen bench frame shared by the redesign's benches (04 §2): a top bar (← back, the name, tools, 📖),
+    /// a big stage, a guess row that appears only when needed, and a sideways tray of ≥ 96 px slots.
+    /// It is a LabWindow stretched over the whole screen with no dark backdrop, so the push-in, Back/Escape
+    /// and the one-overlay rule keep working. Placeholder look until the Phase 3 art lands.
+    /// </summary>
+    public sealed class BenchScene
+    {
+        public LabWindow Window;
+        /// <summary>Top bar; callers add tool buttons (Heat) before the book.</summary>
+        public RectTransform Tools, Stage, Guesses, Tray, TrayView;
+        public TMP_Text Headline, Detail;
+        public Button Book;
+
+        /// <summary>A full-screen page with a top bar (← and the name); returns the window and the bar's free row.</summary>
+        public static LabWindow Screen(string title, out RectTransform bar)
+        {
+            var window = LabUI.Window(title, 1280, 720);
+            window.GetComponent<Image>().color = Color.clear; // no backdrop: the page replaces the world
+            var card = window.Card;
+            card.anchorMin = Vector2.zero; card.anchorMax = Vector2.one; card.sizeDelta = Vector2.zero;
+            card.GetComponent<Image>().color = new Color32(0xE9, 0xDF, 0xC4, 255);
+            card.Find("სათაური").gameObject.SetActive(false);
+            var stack = card.GetComponent<VerticalLayoutGroup>();
+            stack.padding = new RectOffset(20, 20, 14, 14); stack.spacing = 8;
+            var top = LabUI.Row(window.Body, "ზედა ზოლი", 12);
+            top.childAlignment = TextAnchor.MiddleLeft;
+            LabUI.Size(top.gameObject, UiTokens.Icon);
+            var back = LabUI.Button(top.transform, "←", window.Close, UiTokens.Icon);
+            back.GetComponent<Image>().color = UiTokens.Paper;
+            Ink(back, UiTokens.Title, UiTokens.Title);
+            LabUI.Size(back.gameObject, UiTokens.Icon, UiTokens.Icon, 0);
+            var name = LabUI.Text(top.transform, title, UiTokens.Title, UiTokens.Ink);
+            name.fontStyle = FontStyles.Bold;
+            LabUI.Size(name.gameObject, UiTokens.Icon, -1, 1);
+            bar = (RectTransform)top.transform;
+            return window;
+        }
+
+        public static BenchScene Open(string title, Action book, string chip = null)
+        {
+            var scene = new BenchScene();
+            var window = Screen(title, out var bar);
+            scene.Window = window;
+            var top = bar;
+            var virtualLabel = LabUI.Text(top, "ვირტუალური ცდა", UiTokens.Minimum, LabUI.Muted);
+            virtualLabel.alignment = TextAlignmentOptions.Right;
+            LabUI.Size(virtualLabel.gameObject, UiTokens.Icon, 170, 0);
+            var tools = LabUI.Row(top, "ხელსაწყოები", 12);
+            LabUI.Size(tools.gameObject, UiTokens.Icon, -1, 0);
+            scene.Tools = (RectTransform)tools.transform;
+            if (book != null)
+            {
+                scene.Book = LabUI.Button(top, "წიგნი", book, UiTokens.Icon);
+                scene.Book.GetComponent<Image>().color = new Color32(120, 86, 160, 255);
+                Ink(scene.Book, UiTokens.Label, UiTokens.Title, Color.white);
+                LabUI.Size(scene.Book.gameObject, UiTokens.Icon, 200, 0);
+            }
+
+            // The stage: about 60% of the screen, with an optional model chip in its corner.
+            var stage = LabUI.Panel(window.Body, "სცენა", new Color32(0x2C, 0x45, 0x3B, 255));
+            LabUI.FlexibleHeight(stage.gameObject);
+            scene.Stage = stage.rectTransform;
+            if (chip != null)
+            {
+                var tag = LabUI.Text(stage.transform, chip, UiTokens.Minimum, UiTokens.Paper);
+                var r = tag.rectTransform; r.anchorMin = r.anchorMax = r.pivot = Vector2.one; r.anchoredPosition = new Vector2(-16, -12); r.sizeDelta = new Vector2(360, 60);
+                tag.alignment = TextAlignmentOptions.TopRight;
+            }
+
+            // One line for what happened, one for why.
+            var result = LabUI.Column(window.Body, "შედეგი", 2);
+            LabUI.Size(result.gameObject, 70);
+            scene.Headline = LabUI.Text(result.transform, "", UiTokens.Body, LabUI.Green);
+            scene.Headline.fontStyle = FontStyles.Bold; scene.Headline.alignment = TextAlignmentOptions.Center;
+            Shrink(scene.Headline, UiTokens.Body); LabUI.Size(scene.Headline.gameObject, 32);
+            scene.Detail = LabUI.Text(result.transform, "", UiTokens.Minimum, UiTokens.Ink);
+            scene.Detail.alignment = TextAlignmentOptions.Center;
+            Shrink(scene.Detail, UiTokens.Label); LabUI.Size(scene.Detail.gameObject, 36);
+
+            // The guess row (96 tall) — hidden until the bench asks for a guess.
+            var guesses = LabUI.Row(window.Body, "ვარაუდები", 10);
+            guesses.childForceExpandWidth = true;
+            LabUI.Size(guesses.gameObject, UiTokens.Primary);
+            scene.Guesses = (RectTransform)guesses.transform;
+            guesses.gameObject.AddComponent<CanvasGroup>(); // shown and hidden by alpha so the stage never jumps
+
+            // The tray: slots scroll sideways.
+            var view = LabUI.Object(window.Body, "უჯრა", typeof(Image), typeof(ScrollRect), typeof(RectMask2D));
+            view.GetComponent<Image>().color = new Color32(0xC9, 0xB2, 0x8A, 255);
+            LabUI.Size(view, 128);
+            var content = LabUI.Row(view.transform, "ქილები", 10);
+            content.padding = new RectOffset(10, 10, 8, 8);
+            content.childForceExpandWidth = false;
+            var rect = (RectTransform)content.transform;
+            rect.anchorMin = Vector2.zero; rect.anchorMax = new Vector2(0, 1); rect.pivot = new Vector2(0, 0.5f); rect.sizeDelta = Vector2.zero;
+            content.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var scroll = view.GetComponent<ScrollRect>();
+            scroll.content = rect; scroll.horizontal = true; scroll.vertical = false; scroll.viewport = (RectTransform)view.transform;
+            scene.Tray = rect;
+            scene.TrayView = (RectTransform)view.transform;
+            return scene;
+        }
+
+        /// <summary>A tool button in the top bar (e.g. Heat); <paramref name="on"/> paints it as switched on.</summary>
+        public Button Tool(string label, Action pressed, bool on)
+        {
+            var button = LabUI.Button(Tools, label, pressed, UiTokens.Icon);
+            button.GetComponent<Image>().color = on ? UiTokens.Accent : UiTokens.Paper;
+            Ink(button, UiTokens.Minimum, UiTokens.Label);
+            LabUI.Size(button.gameObject, UiTokens.Icon, 200, 0);
+            return button;
+        }
+
+        public static void Ink(Button button, float min, float max, Color? color = null)
+        {
+            var text = button.GetComponentInChildren<TMP_Text>();
+            text.color = color ?? UiTokens.Ink; text.fontStyle = FontStyles.Bold;
+            text.enableAutoSizing = true; text.fontSizeMin = min; text.fontSizeMax = max;
+        }
+
+        private static void Shrink(TMP_Text text, float max) { text.enableAutoSizing = true; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = max; }
+    }
+}

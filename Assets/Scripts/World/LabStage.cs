@@ -237,33 +237,47 @@ namespace ChemistryGame
         /// <summary>The order board (05 §5.7): exactly three tools in the opening, each with a one-line promise.</summary>
         public void Catalogue()
         {
-            var window = LabUI.Window("შეკვეთის დაფა", 1120, 560);
-            Line(window.Body, "შენ გაქვს " + Data.chemCoins + " ქიმქოინი", UiTokens.Label, LabUI.Muted, 30);
-            var row = LabUI.Row(window.Body, "ხელსაწყოები", 18);
-            row.childForceExpandWidth = true;
+            // Full screen (05 §5.7): the coins top-right, three 320×400 cards, the price on a Primary button.
+            var window = BenchScene.Screen("შეკვეთის დაფა", out var bar);
+            var coins = LabUI.Text(bar, Data.chemCoins + " ქიმქოინი", UiTokens.Title, UiTokens.Ink);
+            coins.fontStyle = FontStyles.Bold; coins.alignment = TextAlignmentOptions.Right;
+            LabUI.Size(coins.gameObject, UiTokens.Icon, 320, 0);
+            var row = LabUI.Row(window.Body, "ხელსაწყოები", 28);
+            row.childAlignment = TextAnchor.MiddleCenter;
+            row.childForceExpandWidth = false;
             LabUI.FlexibleHeight(row.gameObject);
             foreach (var tool in Tools)
             {
                 var card = LabUI.Card(row.transform, tool.id, UiTokens.Paper, 16);
-                LabUI.Size(card.gameObject, 360, 320, 1);
+                LabUI.Size(card.gameObject, 400, 320, 0);
                 var picture = LabUI.Object(card.transform, "სურათი", typeof(Image)).GetComponent<Image>();
                 picture.sprite = tool.id == "cabbage" ? Glassware.Get(GlassShape.Erlenmeyer, new Color32(120, 70, 160, 255), 0.55f, 24)
                     : tool.id == "magnifier" ? PixelArt.Globe() : LaboratoryArt.Device;
                 picture.preserveAspect = true; picture.raycastTarget = false;
-                LabUI.Size(picture.gameObject, 96);
-                var name = LabUI.Text(card.transform, tool.name, 28, UiTokens.Ink); name.fontStyle = FontStyles.Bold; name.alignment = TextAlignmentOptions.Center;
+                LabUI.Size(picture.gameObject, 150);
+                var name = LabUI.Text(card.transform, tool.name, UiTokens.Title, UiTokens.Ink); name.fontStyle = FontStyles.Bold; name.alignment = TextAlignmentOptions.Center;
+                name.enableAutoSizing = true; name.fontSizeMin = UiTokens.Label; name.fontSizeMax = UiTokens.Title;
+                LabUI.Size(name.gameObject, 44);
                 var promise = LabUI.Text(card.transform, tool.promise, UiTokens.Label, UiTokens.Ink); promise.alignment = TextAlignmentOptions.Center;
                 LabUI.Size(promise.gameObject, 56);
                 bool owned = Data.tools.Contains(tool.id);
                 int missing = tool.price - Data.chemCoins;
                 string label = owned ? "შენია ✓" : missing > 0 ? "კიდევ " + missing + " ქიმქოინი" : tool.price + " ქიმქოინი";
                 var pick = tool;
-                var buy = LabUI.Button(card.transform, label, () => { if (Buy(pick.id)) window.Close(); }, 80);
+                var buy = LabUI.Button(card.transform, label, () => Confirm(pick, window), UiTokens.Primary);
                 buy.GetComponent<Image>().color = owned ? LabUI.Soft : missing > 0 ? new Color32(214, 206, 186, 255) : UiTokens.Accent;
                 var text = buy.GetComponentInChildren<TMP_Text>(); text.color = UiTokens.Ink; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = UiTokens.Label;
             }
             if (Opening.Beat >= Opening.Beats.Done)
                 LabUI.Secondary(window.Body, "დეკორი და ოთახის მოწყობა", () => { window.Close(); game.Personal.Workshop.Open(); }, UiTokens.Secondary);
+        }
+
+        /// <summary>The purchase confirm (05 §5.8): only when the tool is affordable and costs 20 or more; "No" goes back to the board.</summary>
+        private void Confirm((string id, string name, int price, string promise) tool, LabWindow board)
+        {
+            if (Data.tools.Contains(tool.id) || Data.chemCoins < tool.price || tool.price < 20) { if (Buy(tool.id)) board.Close(); return; }
+            board.Close(); // one overlay at a time
+            CompletionCard.Show("იყიდი?", tool.name + " • " + tool.price + " ქიმქოინი\n" + tool.promise, "ვიყიდი", () => Buy(tool.id), "არა", Catalogue);
         }
 
         public bool Buy(string id)
@@ -282,8 +296,7 @@ namespace ChemistryGame
             Refresh();
             string line = id == "cabbage" ? "მაგიდაზე ახალი ქილა გამოჩნდა: სცადე ძმარზე ან სოდაზე!"
                 : id == "magnifier" ? "შეეხე აღმოჩენების თაროს და რეაქციას მოლეკულებად დაინახავ."
-                // shortcut: the Heat button arrives with the Phase 3 mixing BenchScene; until then the burner only stands on slot A.
-                : "სანთურა მაგიდის გვერდით დგას. მისი ცდები მალე გაიხსნება.";
+                : "მაგიდაზე „გაცხელება“ გამოჩნდა: აანთე სანთურა და ნახე, რა შეიცვლება.";
             CompletionCard.Show("ახალი: " + tool.name, line, "კარგი", null);
             return true;
         }

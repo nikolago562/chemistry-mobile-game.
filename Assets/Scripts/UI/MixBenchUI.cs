@@ -58,9 +58,16 @@ namespace ChemistryGame
         private readonly Dictionary<string, RectTransform> spots = new Dictionary<string, RectTransform>();
         private MixSign? guess;
         private Coroutine show;
+        /// <summary>The redesign's full-screen bench (04 §3); null in the old flow's window.</summary>
+        private BenchScene scene;
+        private Button heatButton;
+        /// <summary>The burner is lit: heat-only results can happen (02 beat 7).</summary>
+        public bool Heat { get; private set; }
         private string last = "";
 
         public bool IsOpen => window != null;
+        /// <summary>The redesign's full-screen bench is the scene itself, not an overlay (04 §2).</summary>
+        public bool FullScreen => scene != null;
         /// <summary>Everything the last action said, headline and explanation together.</summary>
         public string Feedback => last;
         public IReadOnlyList<string> Picked => picked;
@@ -72,6 +79,8 @@ namespace ChemistryGame
         {
             if (window != null) { LabUI.BringToFront(window); return; }
             picked.Clear(); guess = null; last = "";
+            if (Opening.Enabled) { OpenScene(); return; }
+            scene = null;
             window = LabUI.Window("შერევის მაგიდა", 1260, 712);
             window.Closed = () => { window = null; show = null; spots.Clear(); };
             next = NextGlow.On(window);
@@ -120,6 +129,30 @@ namespace ChemistryGame
             Beaker(null, null);
         }
 
+        private void OpenScene()
+        {
+            scene = BenchScene.Open("შერევის მაგიდა", Book);
+            window = scene.Window;
+            window.Closed = () => { window = null; show = null; scene = null; heatButton = null; spots.Clear(); };
+            next = NextGlow.On(window);
+            ordersRow = null; // orders live on the noticeboard in the redesign; a mix still fills them
+            book = scene.Book;
+            shelf = scene.Tray; shelfView = scene.TrayView;
+            guesses = scene.Guesses; spots["guess"] = scene.Guesses;
+            stage = scene.Stage;
+            headline = scene.Headline; detail = scene.Detail;
+            if (GameSaveManager.Instance.Data.tools.Contains("burner"))
+                heatButton = scene.Tool("გაცხელება", () => { Heat = !Heat; AudioManager.Instance?.Click(); Refresh(); Beaker(null, null); }, Heat);
+            pairText = LabUI.Text(stage, "", UiTokens.Title, LabUI.Gold); pairText.alignment = TextAlignmentOptions.Center; pairText.fontStyle = FontStyles.Bold;
+            pairText.enableAutoSizing = true; pairText.fontSizeMin = UiTokens.Minimum; pairText.fontSizeMax = UiTokens.Title;
+            Place(pairText.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(700, 44));
+            // No mix button: the guess is the last tap, then the reaction plays (04 §3).
+            mixButton = LabUI.Button(window.Body, "", Mix, 1); mixButton.gameObject.SetActive(false);
+            Say("შეეხე ორ ქილას — მერე გამოიცანი, რა მოხდება!", Heat ? "სანთურა ანთია." : "");
+            Refresh();
+            Beaker(null, null);
+        }
+
         public void Pick(string id)
         {
             if (window == null || Mixing.Get(id) == null || !Mixing.Known(Mixing.Get(id))) return;
@@ -155,7 +188,9 @@ namespace ChemistryGame
         public void Guess(MixSign sign)
         {
             if (window == null) return;
-            guess = sign; AudioManager.Instance?.Click(); Refresh();
+            guess = sign; AudioManager.Instance?.Click();
+            if (scene != null && picked.Count == 2) { Mix(); return; }
+            Refresh();
             // The old tiles are still children until the end of the frame, so count from the end.
             int tile = guesses.childCount - Mixing.SignNames.Length + (int)sign;
             if (tile >= 0 && tile < guesses.childCount) Juice.Bounce(guesses.GetChild(tile));
@@ -180,7 +215,7 @@ namespace ChemistryGame
             if (picked.Any(p => Mixing.Stock(p) == 0)) { Say("ინგრედიენტი გამოგელია.", "შეეხე ქილას, რომ იყიდო."); return; }
             foreach (string p in picked) if (!Mixing.Free(p)) LabProgress.Take(p, 1);
             var a = Mixing.Get(picked[0]); var b = Mixing.Get(picked[1]);
-            var result = Mixing.Find(a.ID, b.ID);
+            var result = Mixing.Find(a.ID, b.ID, scene != null && Heat);
             var sign = result?.Sign ?? MixSign.Nothing;
             var made = result?.Makes != null ? Mixing.Get(result.Makes) : null;
             bool newJar = made != null && made.Product && !Mixing.Known(made); // before the result is collected
@@ -243,8 +278,8 @@ namespace ChemistryGame
             foreach (var r in Mixing.Reagents) if (Mixing.Known(r) && (Allowed == null || Allowed.Contains(r.ID))) Jar(r);
             Ui.Clear(guesses);
             for (int i = 0; i < Mixing.SignNames.Length; i++) GuessTile((MixSign)i);
-            Ui.Clear(ordersRow);
-            if (OrdersOpen) foreach (var o in Orders.Today)
+            if (ordersRow != null) Ui.Clear(ordersRow);
+            if (ordersRow != null && OrdersOpen) foreach (var o in Orders.Today)
             {
                 bool done = Orders.Done(o);
                 var card = LabUI.Panel(ordersRow, o.Name, done ? new Color32(176, 222, 190, 255) : LabUI.Paper);
@@ -265,6 +300,14 @@ namespace ChemistryGame
             mixButton.interactable = ready;
             mixButton.GetComponentInChildren<TMP_Text>().text = picked.Count < 2 ? "აირჩიე 2 ქილა" : guess == null ? "რა მოხდება? გამოიცანი" : "შეურიე!";
             next.Target = picked.Count < 2 ? shelfView : guess == null ? (RectTransform)guesses : (RectTransform)mixButton.transform;
+            if (scene != null)
+            {
+                var row = guesses.GetComponent<CanvasGroup>();
+                row.alpha = picked.Count == 2 ? 1 : 0; row.interactable = row.blocksRaycasts = picked.Count == 2;
+                if (picked.Count == 2) next.Target = (RectTransform)guesses;
+                if (heatButton != null) heatButton.GetComponent<Image>().color = Heat ? UiTokens.Accent : UiTokens.Paper;
+                if (Heat) pairText.text = "გაცხელებული: " + pairText.text;
+            }
         }
 
         /// <summary>One jar on the shelf: its colour in a glass, the name and how many are left (or the price).</summary>
@@ -273,6 +316,7 @@ namespace ChemistryGame
             string id = r.ID;
             bool selected = picked.Contains(id), locked = Teaching && !FirstPair.Contains(id);
             var tile = LabUI.Button(shelf, "", () => Pick(id), 100);
+            if (scene != null) LabUI.Size(tile.gameObject, 112, 150, 0); // thumb-sized jars in the sideways tray
             tile.GetComponent<Image>().color = selected ? LabUI.Mint : locked ? new Color32(205, 205, 196, 255) : LabUI.Paper;
             spots[id] = (RectTransform)tile.transform;
             // Pastel pixel glassware: each jar keeps its own shape (flask, round flask or tube).
@@ -282,7 +326,7 @@ namespace ChemistryGame
             Place(glass.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(40, 50));
             var label = tile.GetComponentInChildren<TMP_Text>();
             label.text = r.Name; label.color = LabUI.Ink; label.fontStyle = FontStyles.Bold;
-            label.fontSizeMin = 11; label.fontSizeMax = 15; label.alignment = TextAlignmentOptions.Bottom;
+            label.fontSizeMin = scene != null ? UiTokens.Minimum : 11; label.fontSizeMax = scene != null ? UiTokens.Label : 15; label.alignment = TextAlignmentOptions.Bottom;
             label.rectTransform.offsetMin = new Vector2(4, 11); label.rectTransform.offsetMax = new Vector2(-4, -54);
             int stock = Mixing.Stock(id);
             var material = LabProgress.Material(id);
@@ -290,7 +334,8 @@ namespace ChemistryGame
             var badge = LabUI.Panel(tile.transform, "რაოდენობა", stock > 0 ? LabUI.Navy : LabUI.Coral);
             Place(badge.rectTransform, Vector2.one, new Vector2(-22, -16), new Vector2(42, 26));
             var count = LabUI.Text(badge.transform, badgeText, 12, Color.white); count.alignment = TextAlignmentOptions.Center; count.fontStyle = FontStyles.Bold;
-            count.enableAutoSizing = true; count.fontSizeMin = 10; count.fontSizeMax = 15;
+            count.enableAutoSizing = true; count.fontSizeMin = scene != null ? UiTokens.Minimum : 10; count.fontSizeMax = scene != null ? UiTokens.Minimum : 15;
+            if (scene != null) Place(badge.rectTransform, Vector2.one, new Vector2(-28, -18), new Vector2(54, 30));
             LabUI.Fill(count.rectTransform, 2);
         }
 
@@ -303,7 +348,7 @@ namespace ChemistryGame
             Place(icon.rectTransform, new Vector2(0, 0.5f), new Vector2(36, 4), new Vector2(46, 46));
             var label = tile.GetComponentInChildren<TMP_Text>();
             label.text = Mixing.SignNames[(int)sign]; label.color = guess == sign ? Color.white : LabUI.Ink;
-            label.alignment = TextAlignmentOptions.Left; label.fontSizeMin = 13; label.fontSizeMax = 19;
+            label.alignment = TextAlignmentOptions.Left; label.fontSizeMin = scene != null ? UiTokens.Minimum : 13; label.fontSizeMax = scene != null ? UiTokens.Label : 19;
             label.rectTransform.offsetMin = new Vector2(68, 12);
         }
 
@@ -343,8 +388,17 @@ namespace ChemistryGame
         /// <summary>A first discovery: watch the atoms regroup, then the gold card.</summary>
         private IEnumerator Discovered(MixResult result, int paid, Reagent jar)
         {
-            if (window != null) yield return ChemFx.Reaction(window.Card, result.Equation);
-            if (window != null) yield return NewCard(result, paid, jar);
+            // On the full-screen bench the strip fills the stage (up to 1.5×) and never covers the guess row or tray.
+            if (window != null) yield return scene != null ? ChemFx.Reaction(stage, result.Equation, Mathf.Clamp(stage.rect.height / 260f, 1.01f, 1.5f)) : ChemFx.Reaction(window.Card, result.Equation);
+            if (window == null) yield break;
+            if (scene == null) { yield return NewCard(result, paid, jar); yield break; }
+            // The full-screen bench: the strip played above the stage; now the shared discovery card (05 §5.5).
+            // The opening's foam has its own card from the teacher's script.
+            if (result.ID == Opening.Foam && Opening.Beat <= Opening.Beats.Demo) yield break;
+            bool seen = false;
+            CompletionCard.Discovery(result.Title, ChemFx.Pretty(result.Equation), result.Why + (jar != null ? "\nახალი ქილა თაროზე: " + jar.Name + "!" : ""),
+                paid, () => seen = true, result.Color);
+            yield return new WaitUntil(() => seen || window == null);
         }
 
         /// <summary>A gold card pops over the bench for every first discovery, then fades away.</summary>
@@ -357,8 +411,12 @@ namespace ChemistryGame
             Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 30), new Vector2(460, 210));
             var swatch = LabUI.Panel(card.transform, "ფერი", result.Color);
             Place(swatch.rectTransform, new Vector2(0, 0.5f), new Vector2(70, 0), new Vector2(92, 92));
-            var text = LabUI.Text(card.transform, "<size=30><b>ახალი აღმოჩენა!</b></size>\n<b>" + result.Title + "</b>\n" + Mixing.SignName(result.Sign) + "\n<size=17>" + (jar != null ? "<b>ახალი ქილა თაროზე: " + jar.Name + "!</b>" : "+" + paid + " ქიმქოინი" + (Opening.Enabled ? "" : "  •  +" + DiscoveryXP + " XP")) + "</size>", 21, LabUI.Ink);
-            text.enableAutoSizing = true; text.fontSizeMin = 12; text.fontSizeMax = 21;
+            string reward = jar != null ? "<b>ახალი ქილა თაროზე: " + jar.Name + "!</b>" : "+" + paid + " ქიმქოინი" + (Opening.Enabled ? "" : "  •  +" + DiscoveryXP + " XP");
+            var text = scene != null
+                ? LabUI.Text(card.transform, "<size=32><b>ახალი აღმოჩენა!</b></size>\n<b>" + result.Title + "</b>\n" + Mixing.SignName(result.Sign) + "\n" + reward, UiTokens.Body, LabUI.Ink)
+                : LabUI.Text(card.transform, "<size=30><b>ახალი აღმოჩენა!</b></size>\n<b>" + result.Title + "</b>\n" + Mixing.SignName(result.Sign) + "\n<size=17>" + reward + "</size>", 21, LabUI.Ink);
+            text.enableAutoSizing = true; text.fontSizeMin = scene != null ? UiTokens.Minimum : 12; text.fontSizeMax = scene != null ? UiTokens.Body : 21;
+            if (scene != null) Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 30), new Vector2(620, 260));
             LabUI.Fill(text.rectTransform, 14); text.rectTransform.offsetMin = new Vector2(132, 14);
             yield return Juice.Popup(window.Card, card.rectTransform);
         }

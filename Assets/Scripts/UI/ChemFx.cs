@@ -201,8 +201,11 @@ namespace ChemistryGame
         /// Plays the reaction over <paramref name="card"/>: the reactant molecules appear left of the arrow,
         /// shake, then every atom flies across and regroups into the products on the right. Non-blocking.
         /// </summary>
-        public static IEnumerator Reaction(RectTransform card, string formula)
+        /// <param name="scale">The full-screen bench plays the strip bigger (04 §2); its smallest text still renders at 18.</param>
+        private static float wordMin = 10;
+        public static IEnumerator Reaction(RectTransform card, string formula, float scale = 1)
         {
+            wordMin = scale > 1 ? Mathf.Ceil(UiTokens.Minimum / scale) : 10;
             if (card == null || string.IsNullOrEmpty(formula) || !formula.Contains("→")) yield break;
             var sides = formula.Split('→');
             var left = Tokens(sides[0]); var right = Tokens(sides[1]);
@@ -213,12 +216,14 @@ namespace ChemistryGame
             var root = panel.rectTransform;
             root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 0.5f);
             root.anchoredPosition = new Vector2(0, 40); root.sizeDelta = new Vector2(760, 260);
+            root.localScale = Vector3.one * scale;
+            if (scale != 1) root.anchoredPosition = Vector2.zero; // sized to its stage: centred in it
             var group = panel.gameObject.AddComponent<CanvasGroup>(); group.blocksRaycasts = false; group.interactable = false;
             LabUI.Shadow(panel);
             Label(root, "რეაქცია", 17, LabUI.Gold, new Vector2(0, 108), new Vector2(300, 28));
             var arrow = Label(root, "→", 46, LabUI.Gold, new Vector2(0, 20), new Vector2(80, 60));
             var equation = Label(root, Pretty(formula), 19, LabUI.Paper, new Vector2(0, -100), new Vector2(720, 34));
-            equation.enableAutoSizing = true; equation.fontSizeMin = 12; equation.fontSizeMax = 19;
+            equation.enableAutoSizing = true; equation.fontSizeMin = Mathf.Max(wordMin, 12); equation.fontSizeMax = 19;
 
             var reactants = Place(root, left, -1, true);
             var products = Place(root, right, 1, false);
@@ -328,7 +333,7 @@ namespace ChemistryGame
                     var rect = piece.Chip.rectTransform; rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
                     rect.anchoredPosition = centre; rect.sizeDelta = new Vector2(Mathf.Min(150, 26 + tk.Label.Length * 11), 40);
                     var word = Label(rect, tk.Label, 15, LabUI.Ink, Vector2.zero, rect.sizeDelta - new Vector2(8, 4));
-                    word.enableAutoSizing = true; word.fontSizeMin = 10; word.fontSizeMax = 15;
+                    word.enableAutoSizing = true; word.fontSizeMin = wordMin; word.fontSizeMax = Mathf.Max(15, wordMin);
                     if (!visible) piece.Chip.color = new Color(1, 1, 1, 0);
                 }
                 if (tk.Atoms != null) piece.Label = Label(root, tk.Label + (tk.Gas ? " ↑" : ""), 18, LabUI.Paper, centre + new Vector2(0, -52), new Vector2(150, 26));

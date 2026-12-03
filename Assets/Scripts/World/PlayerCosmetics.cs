@@ -7,7 +7,7 @@ namespace ChemistryGame
     public sealed class PlayerCosmetics : MonoBehaviour
     {
         private LabGame game;
-        private SpriteRenderer playerSprite, accessory, desk;
+        private SpriteRenderer playerSprite, accessory, desk, hair;
         private TMP_Text title;
         private Material clothing;
         private CosmeticItemSO accessoryItem;
@@ -21,6 +21,7 @@ namespace ChemistryGame
             shadow.sprite = PixelArt.Make(18, 6, (x, y) =>
                 Mathf.Pow((x - 8.5f) / 8f, 2) + Mathf.Pow((y - 2.5f) / 2.5f, 2) < 1
                     ? new Color(0.12f, 0.07f, 0.06f, 0.32f) : Color.clear);
+            hair = Renderer("ვარცხნილობა", playerSprite.transform, HairPoint, playerSprite.sortingOrder + 1);
             accessory = Renderer("სათვალე ან ქუდი", transform, Vector3.zero, 7);
             desk = Renderer("პირადი მაგიდის დეკორი", game.classroom, SchoolLayout.ElementBench + new Vector2(0, 1.5f), 7);
             var label = new GameObject("მოთამაშის წოდება", typeof(RectTransform), typeof(Canvas));
@@ -38,6 +39,9 @@ namespace ChemistryGame
             Refresh();
         }
 
+        /// <summary>The overlay's top-centre on the sprite (8 px per unit): 15 sheet pixels up, measured from the in-game screenshot.</summary>
+        private static readonly Vector3 HairPoint = new Vector3(0, 15 / 8f);
+
         private static SpriteRenderer Renderer(string name, Transform parent, Vector3 position, int order)
         {
             var go = new GameObject(name, typeof(SpriteRenderer));
@@ -52,6 +56,8 @@ namespace ChemistryGame
         {
             var data = GameSaveManager.Instance.Data;
             PlayerAppearance.Apply(clothing, data.skinTone, data.hairColor, data.shirtColor);
+            hair.sprite = PlayerAppearance.HairSprite(data.hairStyle);
+            hair.color = PlayerAppearance.Hair[Mathf.Clamp(data.hairColor, 0, PlayerAppearance.Hair.Length - 1)];
             var coat = game.cosmetics.FirstOrDefault(c => c.itemID == data.equippedLabCoatID);
             clothing.SetFloat("_HasCoat", coat != null ? 1 : 0);
             clothing.SetColor("_CoatColor", coat != null ? coat.color : Color.white);

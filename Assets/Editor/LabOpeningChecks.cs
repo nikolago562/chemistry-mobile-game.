@@ -25,7 +25,7 @@ public static class LabOpeningChecks
     private static double started, beatSince, nextStep, mixedAt;
     private static int beat, maxOverlays, coinsAtShop = -1;
     private static readonly Queue<string[]> mixes = new Queue<string[]>();
-    private static bool bought, colourQueued, mixedThisOpen, sawHallway;
+    private static bool bought, colourQueued, mixedThisOpen, sawHallway, heatDone, cardShot, discoveryShot;
     private const double BeatTimeout = 150, Step = 0.3;
 
     public static void Run()
@@ -34,7 +34,7 @@ public static class LabOpeningChecks
         Opening.Enabled = true;
         GameSaveManager.DevOverride = false; // the real economy: no 10k dev coins
         errors.Clear(); log.Clear(); mixes.Clear(); smallText.Clear(); newSmallText.Clear();
-        beat = 0; maxOverlays = 0; coinsAtShop = -1; bought = colourQueued = mixedThisOpen = sawHallway = false;
+        beat = 0; maxOverlays = 0; coinsAtShop = -1; bought = colourQueued = mixedThisOpen = sawHallway = heatDone = cardShot = discoveryShot = false;
         previousOptions = EditorSettings.enterPlayModeOptions;
         previousDirectory = GameSaveManager.TestDirectory;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
@@ -82,6 +82,7 @@ public static class LabOpeningChecks
         // The dialogue sheet is a LabWindow too, so this counts every overlay once; a closing window only fades out.
         var closing = typeof(LabWindow).GetField("closing", BindingFlags.Instance | BindingFlags.NonPublic);
         var open = UnityEngine.Object.FindObjectsByType<LabWindow>(FindObjectsSortMode.None).Where(w => !(bool)closing.GetValue(w)).Select(w => w.name).ToList();
+        if (game.Lessons.Bench.FullScreen) open.Remove("შერევის მაგიდა"); // the full-screen bench is the scene, not an overlay
         Ensure(open.Count <= 1, "One overlay at a time at beat " + beat + ": " + string.Join(" + ", open));
         maxOverlays = Mathf.Max(maxOverlays, open.Count);
         ScanText();
@@ -92,11 +93,14 @@ public static class LabOpeningChecks
         if (game.Dialogue.IsOpen) { if (game.Dialogue.Choices.Count > 0) game.Dialogue.Choices[0].onClick.Invoke(); else game.Dialogue.Advance(); return; }
         if (game.Profile.IsOpen)
         {
+            if (!cardShot) { cardShot = true; game.Profile.HairStyle = 2; game.Profile.SelectAppearance(1, 2, 0); Snapshot("opening-idcard"); return; }
             Ensure(game.Profile.Confirm(), "The ID card prints");
+            Ensure(Data.hairStyle == 2, "The hair style is saved");
             return;
         }
         var stage = Opening.Instance.Stage;
         if (stage.InvestigationOpen) { Investigate(stage); return; }
+        if (CompletionCard.IsOpen && game.Lessons.Bench.FullScreen && !discoveryShot) { discoveryShot = true; Snapshot("opening-discovery"); }
         if (CompletionCard.IsOpen) { Press(LastActive("არჩევანი").GetComponentInChildren<Button>()); return; }
         var bench = game.Lessons.Bench;
         if (bench.IsOpen) { MixNext(bench); return; }
@@ -123,16 +127,24 @@ public static class LabOpeningChecks
                 {
                     coinsAtShop = Data.chemCoins;
                     Ensure(Data.chemCoins >= 40, "At least 40 coins before the catalogue (have " + Data.chemCoins + ")");
-                    Ensure(stage.Buy("cabbage"), "Buying the cabbage indicator"); // its "new tool" card is pressed next tick
+                    // Through the real board: tap the price, then "ვიყიდი" on the confirm card (pressed next tick).
+                    stage.Catalogue();
+                    Snapshot("opening-catalogue");
+                    Press(LastActive("cabbage").GetComponentInChildren<Button>());
+                    Ensure(CompletionCard.IsOpen && CompletionCard.Title == "იყიდი?", "The purchase asks first");
                     bought = true;
                 }
-                else if (!colourQueued) { colourQueued = true; mixes.Enqueue(new[] { "cabbage", "vinegar" }); bench.Open(); }
+                else if (!colourQueued && !CompletionCard.IsOpen)
+                {
+                    Ensure(Data.tools.Contains("cabbage") && Data.chemCoins == coinsAtShop - 40, "The indicator was bought for 40");
+                    colourQueued = true; mixes.Enqueue(new[] { "cabbage", "vinegar" }); bench.Open();
+                }
                 break;
         }
     }
 
     // The redesign's windows (05 §2: 18 ref-px minimum, auto-size only down to 18). Old windows only warn until Phase 5.
-    private static readonly string[] NewWindows = { "შეკვეთის დაფა", "რომელი სითხეა მჟავა?" };
+    private static readonly string[] NewWindows = { "შეკვეთის დაფა", "რომელი სითხეა მჟავა?", "შერევის მაგიდა" };
     private static readonly SortedSet<string> smallText = new SortedSet<string>(), newSmallText = new SortedSet<string>();
 
     private static void ScanText()
@@ -166,14 +178,14 @@ public static class LabOpeningChecks
         if (mixedThisOpen || mixes.Count == 0)
         {
             // The demo closes its own bench; later beats close it once the result has shown.
-            if (beat != Opening.Beats.Demo && EditorApplication.timeSinceStartup - mixedAt > 2) bench.Close();
+            if (beat != Opening.Beats.Demo && EditorApplication.timeSinceStartup - mixedAt > 8) bench.Close(); // after the strip and the discovery card
             return;
         }
         var pair = mixes.Dequeue();
         foreach (var id in pair) bench.Pick(id);
         Ensure(bench.Picked.Count == 2, "Picked " + string.Join("+", pair) + " (got " + string.Join("+", bench.Picked) + ")");
-        bench.Guess(Mixing.Find(pair[0], pair[1])?.Sign ?? MixSign.Nothing);
-        bench.Mix();
+        bench.Guess(Mixing.Find(pair[0], pair[1], bench.Heat)?.Sign ?? MixSign.Nothing);
+        if (bench.Guessed != null) bench.Mix(); // the full-screen bench mixes on the guess itself
         mixedThisOpen = true;
         mixedAt = EditorApplication.timeSinceStartup;
         log.Add("mixed " + string.Join("+", pair) + ": " + bench.Feedback.Replace("\n", " "));
@@ -200,7 +212,27 @@ public static class LabOpeningChecks
         Ensure(Data.exhibits.Count >= 3 || Chapters.Pins(1).Count() >= 3, "Three exhibits pinned for chapter 1");
         Ensure(Opening.Instance.Stage.ShelfCount >= 3, "The shelf shows the finds (" + Opening.Instance.Stage.ShelfCount + ")");
         Ensure(errors.Count == 0, "Runtime errors: " + string.Join("\n", errors));
-        if (!sawHallway) Snapshot("opening-end");
+        if (!heatDone)
+        {
+            // The burner: buy it, light it on the bench, and heat-only chemistry happens (02 beat 7).
+            var bench = game.Lessons.Bench;
+            if (!Data.tools.Contains("burner")) { Snapshot("opening-end"); Ensure(Opening.Instance.Stage.Buy("burner"), "Buying the burner"); return; }
+            if (!bench.IsOpen) { bench.Open(); return; }
+            if (!bench.Heat)
+            {
+                var heat = (Button)typeof(MixBenchUI).GetField("heatButton", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(bench);
+                Ensure(heat != null, "The bench shows the Heat button once the burner is owned");
+                Press(heat);
+                Ensure(bench.Heat, "Heat lights");
+                return;
+            }
+            mixes.Enqueue(new[] { "water", "soda" });
+            MixNext(bench);
+            Ensure(LabProgress.Owns("heat:soda+water"), "Heated water + soda is a new discovery: " + bench.Feedback);
+            heatDone = true;
+            Snapshot("opening-heat");
+            return;
+        }
         if (game.Lessons.Bench.IsOpen) { game.Lessons.Bench.Close(); return; }
         if (!sawHallway)
         {

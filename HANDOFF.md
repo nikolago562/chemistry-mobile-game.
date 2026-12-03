@@ -4,7 +4,7 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 - **Scene:** `Assets/Scenes/MainLab.unity`.
 - **Language:** all player-facing text must be Georgian.
 
-> **Status (2026-12-03): Phase 2 is done on branch `redesign` (owner's screenshot review pending); Phase 3 is started but uncommitted.**
+> **Status (2026-12-03): Phase 2 is done on branch `redesign` (owner's screenshot review pending); Phase 3 code is done; its art, audio and device pass are left.**
 > - The full design is in `Docs/redesign/00–11`.
 > - **Phase 2 and Phase 3 status are in the next sections.** **Work a whole phase at a time** (all of 2A–2D in one go, then straight into the next phase); don't split a phase into one-step sessions.
 > - Part A of this file lists every change the redesign requires.
@@ -55,15 +55,20 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 
 **Step 2D — Gate (owner):** review the beat screenshots `Logs/LabScreens/opening-*.png` (or play the opening in the Editor) before Phase 3 lands.
 
-## Phase 3 — started, not committed
-Work in progress was written but **kept out of the Phase 2 commit** at the owner's request. A copy is in the session scratchpad (`phase3-backup`) and is restored to the working tree uncommitted:
-- `UI/BenchScene.cs` (full-screen bench frame) and the mixing bench on it in `MixBenchUI` (redesign only): 112 px jars in a sideways tray, a guess row that appears after two jars and mixes on the guess, the Heat tool button once the burner is owned.
-- Three heat-only results in `Mixing.cs` (`heat:` IDs, `Mixing.Find(a, b, heat)`): baking soda decomposes, sugar dissolves far more, salt barely changes.
-- `ChemFx.Reaction(..., scale)` fits the strip to the bench stage with text that still renders ≥ 18.
-- Six hair styles (`PlayerAppearance.HairSprite`, overlay on the player and the ID card) and a rank stamp on the ID card. The world overlay's height (15 sheet px) still needs a screenshot check.
-- `Editor/AssetQC.cs` (08 §2 checks 1, 2, 5) with a self-test; the palette rule waits for `Assets/Art/Redesign/palette.png`.
-- `LabOpeningChecks` additions for the bench (strict text scan), Heat, and the ID card hair.
-- Not started: art, audio, the device pass (FPS, notches, force-kill) — these need the owner or an artist.
+## Phase 3 — the vertical slice (code done; art, audio and device pass left)
+Everything below runs only with `Opening.Enabled`; the old flow keeps the old windows.
+- **`UI/BenchScene.cs`:** the full-screen bench frame (04 §2): ← back, name, "ვირტუალური ცდა", tool buttons, a book button, the stage, a guess row shown by alpha (the stage never jumps), a sideways tray. `BenchScene.Screen` is the plain full-screen page (used by the catalogue).
+- **Mixing bench on it** (`MixBenchUI.OpenScene`): 112 px jars, the guess row appears after two jars and **the guess itself mixes** (no mix button). `FullScreen` tells checks the bench is the scene, not an overlay. Orders are not shown on the bench (a mix still fills them).
+  - The six signs stay as six guess buttons (the design lists five; "dissolves" results exist, so it stays).
+  - The reaction strip plays inside the stage (`ChemFx.Reaction(..., scale)`, 1.01–1.5× by stage height, text still ≥ 18), then the shared **discovery card** (`CompletionCard.Discovery` with a flask picture). The opening's foam keeps its scripted card.
+- **Heat:** the burner adds a „გაცხელება" button; three heat-only results (`heat:` IDs, `Mixing.Find(a, b, heat)`): baking soda decomposes (gas), sugar dissolves far more, salt barely changes. The burner card line now says Heat appeared.
+- **Catalogue** (`LabStage.Catalogue`): full screen, coins top-right, three 320×400 cards with the price on a Primary button, and a **purchase confirm** card („იყიდი?" → „ვიყიდი" / „არა" back to the board).
+- **ID card:** six hair styles (`PlayerAppearance.HairSprite`, a tinted overlay at the sheet's 8 px/unit, on the player and the photo; saved in `hairStyle`) and a rank stamp on the photo. shortcut: one hair sprite for all eight facings until the character art.
+- **`Editor/AssetQC.cs`** (08 §2 checks 1, 2, 5 plus Point/uncompressed import) over `Assets/Art/Redesign`, with a self-test. The palette rule is skipped until `Assets/Art/Redesign/palette.png` (the 48-colour strip from the reference sheet) exists. Run `-executeMethod AssetQC.Run`; marker `ASSET_QC_PASSED`.
+- **`LabOpeningChecks`** now also buys through the board and confirm, checks the bench text strictly, lights Heat and expects `heat:soda+water`, picks hair style 2 on the ID card, and saves `opening-catalogue / -discovery / -bench / -heat / -idcard.png`.
+- **Screenshot caveat:** batch mode's screen is 4:3, so the strip is sized for a taller stage than the 16:9 screenshot shows and looks oversized there; on a 16:9 phone it fits (≈1.28×).
+- **Left in Phase 3 (needs the owner or an artist):** the reference sheet and palette, character/lab/bench art under `Assets/Art/Redesign/`, the Priority 1 sounds, and the device pass (60 FPS during the foam, notches, force-kill at each beat). `09` build checks 6, 7, 8 and 9 are open until then. Then Phase 4, the student test.
+- Not built (judged not needed yet): a separate `ExhibitionScene` (the cutscene lives in `Opening.Exhibition`), drag-and-drop on the bench (tap-to-select works), a bottom-sheet confirm (a centred card for now).
 
 **Parked for later phases:**
 - A* pathfinding → Phase 6.
@@ -73,7 +78,6 @@ Work in progress was written but **kept out of the Phase 2 commit** at the owner
 **Open questions still standing:**
 - The teacher's name (she says only „მასწავლებელი").
 - The genitive rule needs a teacher's review.
-- Burner purchase today only shows "coming soon".
 
 ## Repo state
 - **Branch:** `redesign` (from `life-sim-expansion`). Nothing is pushed.
