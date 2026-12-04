@@ -522,10 +522,10 @@ namespace ChemistryGame
         {
             if (game == null || game.Areas == null) return;
             // Schedule and quest-marker checks read the save and the clock (allocating strings);
-            // twice a second is plenty, movement below still runs every frame.
+            // once a second is plenty, movement below still runs every frame.
             if (Time.unscaledTime >= nextThink)
             {
-                nextThink = Time.unscaledTime + 0.5f + UnityEngine.Random.value * 0.1f;
+                nextThink = Time.unscaledTime + 1f + UnityEngine.Random.value * 0.2f;
                 Reposition(false);
                 if (area != "")
                 {

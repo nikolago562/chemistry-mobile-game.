@@ -4,7 +4,7 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 - **Scene:** `Assets/Scenes/MainLab.unity`.
 - **Language:** all player-facing text must be Georgian.
 
-> **Status (2026-12-03): on branch `redesign`, Phases 2, 3 (code), 5 (code), 6 (code) and 7 (code) are done. Phase 3's art, audio and device pass and Phase 4 (the student test) need the owner and are not done.**
+> **Status (2026-12-04): on branch `redesign`, Phases 2, 3 (code), 5 (code), 6 (code), 7 (code) and 8 (the part that needs no phone) are done. Phase 3's art and audio, Phase 4 (the student test) and Phase 8's phone matrix need the owner and are not done.**
 > - The full design is in `Docs/redesign/00–11`.
 > - **Phase 2 and Phase 3 status are in the next sections.** **Work a whole phase at a time** (all of 2A–2D in one go, then straight into the next phase); don't split a phase into one-step sessions.
 > - Part A of this file lists every change the redesign requires.
@@ -124,6 +124,37 @@ Everything below runs only with `Opening.Enabled`; the old flow keeps the old wi
 - **Checks:** `LabOpeningChecks` now continues after Phase 6 through chapters 2–6, the fair and the ending (~200 s). Mysteries, quizzes, the top five and the notes board are driven through their buttons; bench finds already covered by Phase 5 are recorded directly. It asserts ranks, the legend stamp, free play, the steam wheel, 18 lit cases, all 5 mysteries, olympiad 10/10. It also logs coins per chapter against the 03 §7.3 estimate.
   - **Coin log (scripted minimal path: 3 exhibits a chapter, no orders, no repeats):** earned 175 / 230 / 285 / 340 / 595 in chapters 2–6 against the estimate's 580 / 765 / 995 / 1270 / 1825 (which assumes ~70% of optional content and orders). Even the minimal path can afford each expansion in its chapter only with savings (coins at chapter 3 start: 343 vs 300). Re-run with real timings after a student test.
 - **Not done:** streaks still exist inside the old flow (A3 wants them gone; the redesign HUD already hides them), Mastery stays internal, the "orders top-up to 50%" tuning option, a story beat per classmate per chapter, Ketevan's tool shop (flame bench 80, spectroscope 60, molecule kit 90, colour lab 120, solutions 150 — the hero benches are free classroom stations today), hearts gate for mysteries (2 hearts), stamps beyond the legend, credits as a montage (a card for now).
+
+## Phase 8 — device and performance pass (no-phone part done; the matrix needs the owner's phones)
+- **`Editor/LabDeviceChecks.cs`** (new suite; run `LabOpeningChecks` first, then `LabDeviceChecks.Run`, result `Logs/device-checks-result.txt`, marker `LAB_DEVICE_CHECKS_PASSED`):
+  1. **Force-kill resume** (11 §9 "force-kill at each beat resumes"): `LabOpeningChecks` now copies the save on disk every 6 s to `Logs/resume/NNN.json` (33 points from beat 1 to the fair). Each one is loaded into a fresh Play session. The check asserts no errors, the same beat (the demo restarts by design), chapter, coins, finds and exhibits, a goal on the banner, and a sane player position.
+     - **Bug found and fixed:** resuming at beat 4+ threw in `ClassroomCamera.UpdateView`, because `LabGame.Awake` moved the player into the lab before the camera's own `Awake`. The camera reference is now fetched lazily.
+  2. **Layout** at 16:9, 20:9, 4:3 and a 19.5:9 phone with a left notch, rounded corners and a gesture bar (`SafeInset.Simulated`). Every safe-area element and an open card must sit inside the safe area. Pictures are in `Logs/LabScreens/device-*.png`.
+  3. **Cost per frame** in the lab, at the bench and in all six rooms: game-only garbage (profiler hierarchy, Editor excluded) and player-loop ms. The budget is ≤ 1 KB of garbage a frame standing still.
+     - **Before:** 2.4–4 KB a frame (12 KB with the Editor's own garbage).
+     - **After:** 0.4–0.9 KB.
+     - **Fixes:**
+       - `Focus.Current` is worked out once a frame, and ranks use the cached kind.
+       - `Focus` reads kind/objective every ~0.6 s, and not at all while a window is open.
+       - `Trail` reads the target 4× a second and re-plans A* only while the player moves.
+       - `PersonalDecor` updates shelves and watering twice a second.
+       - `AmbientAudio` reads Calm once a second.
+       - `ActTwo` reads its flags twice a second.
+       - `SchoolNPC` thinks once a second.
+     - Editor loop times: 1.5–2 ms in rooms, ~4 ms at the bench. These are for comparison only, not phone numbers.
+  4. **Offline:** no networking API anywhere in `Assets/Scripts`.
+- **Release APK** (`BuildChemistryLab.RunAndroid`, IL2CPP ARM64, no `CHEMLAB_DEV`): `Builds/Android/ChemistryLab.apk`, for the owner’s phone tests (33.4 MB on 2026-12-04).
+- **Not done (needs phones):** the 11 §9 matrix itself:
+  - boot < 10 s and ≥ 30 FPS on a low-end Android (2–3 GB);
+  - 60 FPS on a 2022 mid-range phone;
+  - a real notch phone and a 4:3 tablet;
+  - force-kill on the device;
+  - 30-minute battery drain;
+  - airplane mode.
+
+  Record the results in `Docs/redesign/` next to the playtest results. Other gaps:
+  - SchoolNPC's think still allocates ~250 B a frame on average, from schedule strings.
+  - The bench's loop time is the highest; profile it on a phone first.
 
 **Open questions still standing:**
 - The teacher's name (she says only „მასწავლებელი").

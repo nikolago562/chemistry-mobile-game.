@@ -18,8 +18,9 @@ namespace ChemistryGame
         private float pulseUntil, alpha;
         private static Sprite foot;
         private readonly List<Vector2> line = new List<Vector2>();
-        private float replanAt;
-        private Vector2 plannedTo;
+        private float replanAt, targetAt;
+        private Vector2 plannedTo, plannedFrom;
+        private Vector3? target;
 
         /// <summary>Footprints drawn now, for checks.</summary>
         public int Visible { get; private set; }
@@ -50,7 +51,8 @@ namespace ChemistryGame
 
         private void LateUpdate()
         {
-            var target = Missions.Target;
+            // The goal's target walks chapter and mission lists (garbage); a few times a second is plenty.
+            if (Time.unscaledTime >= targetAt) { targetAt = Time.unscaledTime + 0.25f; target = Missions.Target; }
             Vector2 from = game.player.transform.position;
             bool busy = LabUI.AnyOpen || game.Dialogue != null && game.Dialogue.IsOpen;
             float distance = target == null ? 0 : Vector2.Distance(from, target.Value);
@@ -59,9 +61,10 @@ namespace ChemistryGame
             Visible = 0;
             if (alpha <= 0.001f) { foreach (var p in prints) if (p.enabled) p.enabled = false; return; }
             Vector2 to = target ?? from;
-            if (Time.unscaledTime > replanAt || (to - plannedTo).sqrMagnitude > 1)
+            // Re-plan when the target moves, or every half second while the player walks (A* allocates; standing still needs none).
+            if (line.Count == 0 || (to - plannedTo).sqrMagnitude > 1 || Time.unscaledTime > replanAt && (from - plannedFrom).sqrMagnitude > 0.04f)
             {
-                replanAt = Time.unscaledTime + 0.5f; plannedTo = to;
+                replanAt = Time.unscaledTime + 0.5f; plannedTo = to; plannedFrom = from;
                 line.Clear(); line.Add(from);
                 var route = target == null ? null : game.player.Route(to);
                 if (route != null) line.AddRange(route); else line.Add(to);

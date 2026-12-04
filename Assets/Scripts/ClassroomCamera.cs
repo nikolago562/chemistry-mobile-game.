@@ -59,6 +59,7 @@ namespace ChemistryGame
 
         private void UpdateView(float blend)
         {
+            if (view == null) view = GetComponent<Camera>(); // LabGame.Awake can move rooms before this camera's Awake (resume from beat 4 on)
             bool focused = focus != null && focus.gameObject.activeInHierarchy;
             float wantedZoom = focused ? focusZoom : zoom;
             currentZoom = Mathf.Abs(currentZoom - wantedZoom) < 0.002f ? wantedZoom : Mathf.Lerp(currentZoom, wantedZoom, blend);

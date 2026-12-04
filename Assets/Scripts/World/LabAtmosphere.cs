@@ -359,12 +359,15 @@ namespace ChemistryGame
         /// <summary>A drop landing in liquid; <paramref name="pitch"/> 1 is the base note.</summary>
         public void Drop(float pitch = 1) { if (drops == null) return; drops.pitch = pitch; drops.PlayOneShot(plop); }
 
+        private float nextCalm, calmCached;
         private void Update()
         {
             string area = game.Areas != null ? game.Areas.Current : "classroom";
             bool personal = game.Personal != null && game.Personal.Inside;
             bool windows = area == "classroom" || area == "hallway" || area == "greenhouse" || area == "reading" || personal;
-            float calm = personal ? Mathf.Clamp01(PersonalDecor.Calm / 10f) : 0;
+            // Calm walks the placements and formats today's date; the birds only need it now and then.
+            if (Time.unscaledTime >= nextCalm) { nextCalm = Time.unscaledTime + 1; calmCached = personal ? Mathf.Clamp01(PersonalDecor.Calm / 10f) : 0; }
+            float calm = personal ? calmCached : 0;
             if (GameSaveManager.Instance.Data.profileCompleted && Time.unscaledTime >= phaseEnds) RingBell();
             // During an activity the world steps back and the cheerful activity tune takes over.
             bool activity = InActivity();

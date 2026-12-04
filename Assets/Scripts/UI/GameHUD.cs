@@ -463,15 +463,21 @@ namespace ChemistryGame
         private RectTransform rect;
         private Vector2 home;
         private Rect seen;
+        /// <summary>Checks only: a pretend screen (pixels) and its safe area, for notch and aspect layouts without a device.</summary>
+        public static Rect? Simulated;
+        public static Vector2 SimulatedScreen;
+        public static Rect Area => Simulated ?? Screen.safeArea;
+        public static Vector2 ScreenSize => Simulated != null ? SimulatedScreen : new Vector2(Screen.width, Screen.height);
         private void Start() { rect = (RectTransform)transform; home = rect.anchoredPosition; Apply(); }
-        private void Update() { if (Screen.safeArea != seen) Apply(); }
-        private void Apply()
+        private void Update() { if (Area != seen) Apply(); }
+        public void Apply()
         {
-            seen = Screen.safeArea;
+            seen = Area;
             var canvas = GetComponentInParent<Canvas>();
             float scale = canvas != null ? canvas.rootCanvas.scaleFactor : 1;
             if (scale <= 0) return;
-            float left = seen.xMin, right = Screen.width - seen.xMax, bottom = seen.yMin, top = Screen.height - seen.yMax;
+            var screen = ScreenSize;
+            float left = seen.xMin, right = screen.x - seen.xMax, bottom = seen.yMin, top = screen.y - seen.yMax;
             var a = rect.anchorMin;
             var shift = new Vector2(a.x < 0.5f ? left : a.x > 0.5f ? -right : 0, a.y < 0.5f ? bottom : a.y > 0.5f ? -top : 0) / scale;
             rect.anchoredPosition = home + shift;

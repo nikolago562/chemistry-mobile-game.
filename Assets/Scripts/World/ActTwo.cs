@@ -39,6 +39,7 @@ namespace ChemistryGame
         private LabGame game;
         private SpriteRenderer flame;
         private SpriteRenderer[] lids, tiles;
+        private float nextSlow;
         private bool testing;
         private static bool F(string flag) => Missions.Flag(flag);
         /// <summary>Elements (Z 1–12) built at the atom table.</summary>
@@ -208,12 +209,16 @@ namespace ChemistryGame
 
         private void Update()
         {
+            // Flags and the gallery list allocate; they change only when a box or element is solved.
+            bool slow = Time.unscaledTime >= nextSlow;
+            if (slow) nextSlow = Time.unscaledTime + 0.5f;
             for (int i = 0; i < lids.Length; i++)
             {
-                lids[i].enabled = !F("box_" + i);
+                if (slow) lids[i].enabled = !F("box_" + i);
                 lids[i].transform.localPosition = new Vector3(0, 3f + Mathf.Sin(Time.time * 3 + i) * 0.3f, 0);
             }
             flame.transform.localScale = Vector3.one * (0.5f + Mathf.Sin(Time.time * 18) * 0.04f);
+            if (!slow) return;
             if (!F("gallery")) { foreach (var t in tiles) t.enabled = false; return; }
             var built = Kits.Atoms.Finds.Take(12).Where(f => LabProgress.Owns(Kits.Atoms.Key(f))).ToList();
             for (int i = 0; i < tiles.Length; i++)

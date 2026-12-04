@@ -47,10 +47,15 @@ namespace ChemistryGame
         public bool IsObjective => Objective != null && Objective();
         public bool IsFocused => Selectable && Near && Current == this;
 
+        // Every Focus asks for Current each frame; work it out once per frame (and again when the tap target changes).
+        private static int currentFrame = -1;
+        private static Focus currentCached, currentTapped;
         public static Focus Current
         {
             get
             {
+                if (currentFrame == Time.frameCount && ReferenceEquals(currentTapped, Tapped)) return currentCached;
+                currentFrame = Time.frameCount; currentTapped = Tapped;
                 Focus current = null;
                 float best = float.MaxValue;
                 foreach (var f in all)
@@ -59,7 +64,7 @@ namespace ChemistryGame
                     float rank = f.Rank();
                     if (rank < best) { best = rank; current = f; }
                 }
-                return current;
+                return currentCached = current;
             }
         }
 
@@ -128,18 +133,20 @@ namespace ChemistryGame
         private float Rank()
         {
             if (ReferenceEquals(this, Tapped)) return -1;
-            var kind = Kind();
-            float tier = IsObjective ? 0 : kind == Glow.Door ? 200 : kind == Glow.Optional || kind == Glow.Done ? 300 : 100;
+            // The cached kind/objective (refreshed 5× a second in Update): calling the closures here allocated every frame.
+            var kind = cachedKind;
+            float tier = cachedObjective ? 0 : kind == Glow.Door ? 200 : kind == Glow.Optional || kind == Glow.Done ? 300 : 100;
             return tier + Distance();
         }
 
         private void Update()
         {
             if (ring == null) return;
-            // Kind and objective read the lesson and mission lists; the glow only needs them a few times a second.
-            if (Time.unscaledTime >= nextCheck)
+            // Kind and objective read the lesson and mission lists (garbage on every call, × dozens of objects): under twice a
+            // second is enough for a glow, and nothing glows while a window covers the world.
+            if (Time.unscaledTime >= nextCheck && !LabUI.AnyOpen)
             {
-                nextCheck = Time.unscaledTime + 0.2f + UnityEngine.Random.value * 0.05f;
+                nextCheck = Time.unscaledTime + 0.6f + UnityEngine.Random.value * 0.1f;
                 cachedKind = Kind();
                 cachedObjective = cachedKind != Glow.Hidden && IsObjective;
             }

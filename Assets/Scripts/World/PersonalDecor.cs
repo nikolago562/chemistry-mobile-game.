@@ -33,7 +33,8 @@ namespace ChemistryGame
         private readonly List<SpriteRenderer> pieces = new List<SpriteRenderer>();
         private SpriteRenderer glow;
         private int shownCount = -1;
-        private float nextPuff;
+        private float nextPuff, nextSlow;
+        private bool watered = true;
 
         public void Initialize(string itemID, SpriteRenderer renderer)
         {
@@ -62,6 +63,9 @@ namespace ChemistryGame
         {
             var data = GameSaveManager.Instance.Data;
             float t = Time.time;
+            // Shelves and the watering state read the save with LINQ and date strings: twice a second, not every frame.
+            bool slow = Time.unscaledTime >= nextSlow;
+            if (slow) nextSlow = Time.unscaledTime + 0.5f + Random.value * 0.1f;
             switch (id)
             {
                 case "aquarium":
@@ -102,15 +106,15 @@ namespace ChemistryGame
                     break;
                 case "plant":
                 case "ficus":
-                    bool watered = data.labPlantsWateredDay == LabProgress.Today;
+                    if (slow) watered = data.labPlantsWateredDay == LabProgress.Today;
                     art.color = watered ? Color.white : new Color(0.85f, 0.85f, 0.72f);
                     transform.localScale = new Vector3(1, (watered ? 1 : 0.96f) + Mathf.Sin(t * 1.2f + transform.position.x) * 0.012f, 1);
                     break;
-                case "display": Shelf(data.projects.Where(p => p.timesCompleted > 0).Select(p => (Color)ResearchProjects.Get(p.id).Color).ToList(), DecorArt.Jar(), 3, new Vector2(-0.6f, 0.45f), new Vector2(0.55f, 0.56f)); break;
-                case "samples": Shelf(LabProgress.Catalog.Where(c => (c.Kind == CollectionKind.Sample || c.Kind == CollectionKind.Mineral) && LabProgress.Owns(c.ID)).Select(c => c.Color).ToList(), DecorArt.Jar(), 4, new Vector2(-0.65f, 0.25f), new Vector2(0.42f, 0.62f)); break;
-                case "trophy": Shelf(LabProgress.Catalog.Where(c => (c.Kind == CollectionKind.Award || c.Kind == CollectionKind.Badge) && LabProgress.Owns(c.ID)).Select(c => c.Color).ToList(), DecorArt.Medal(new Color32(239, 194, 102, 255)), 4, new Vector2(-0.55f, 0.9f), new Vector2(0.36f, 0.56f)); break;
-                case "photos": Shelf(LabProgress.Items(CollectionKind.Photo).Where(c => LabProgress.Owns(c.ID)).Select(c => c.Color).ToList(), DecorArt.Photo(new Color32(255, 255, 255, 255)), 4, new Vector2(-0.68f, 0.7f), new Vector2(0.45f, 0.45f)); break;
-                case "research": Shelf(ResearchProjects.Active.Select(p => (Color)ResearchProjects.Get(p.id).Color).ToList(), DecorArt.Note(new Color32(255, 255, 255, 255)), 4, new Vector2(-0.6f, 0.95f), new Vector2(0.42f, 0.42f)); break;
+                case "display": if (slow) Shelf(data.projects.Where(p => p.timesCompleted > 0).Select(p => (Color)ResearchProjects.Get(p.id).Color).ToList(), DecorArt.Jar(), 3, new Vector2(-0.6f, 0.45f), new Vector2(0.55f, 0.56f)); break;
+                case "samples": if (slow) Shelf(LabProgress.Catalog.Where(c => (c.Kind == CollectionKind.Sample || c.Kind == CollectionKind.Mineral) && LabProgress.Owns(c.ID)).Select(c => c.Color).ToList(), DecorArt.Jar(), 4, new Vector2(-0.65f, 0.25f), new Vector2(0.42f, 0.62f)); break;
+                case "trophy": if (slow) Shelf(LabProgress.Catalog.Where(c => (c.Kind == CollectionKind.Award || c.Kind == CollectionKind.Badge) && LabProgress.Owns(c.ID)).Select(c => c.Color).ToList(), DecorArt.Medal(new Color32(239, 194, 102, 255)), 4, new Vector2(-0.55f, 0.9f), new Vector2(0.36f, 0.56f)); break;
+                case "photos": if (slow) Shelf(LabProgress.Items(CollectionKind.Photo).Where(c => LabProgress.Owns(c.ID)).Select(c => c.Color).ToList(), DecorArt.Photo(new Color32(255, 255, 255, 255)), 4, new Vector2(-0.68f, 0.7f), new Vector2(0.45f, 0.45f)); break;
+                case "research": if (slow) Shelf(ResearchProjects.Active.Select(p => (Color)ResearchProjects.Get(p.id).Color).ToList(), DecorArt.Note(new Color32(255, 255, 255, 255)), 4, new Vector2(-0.6f, 0.95f), new Vector2(0.42f, 0.42f)); break;
             }
         }
 

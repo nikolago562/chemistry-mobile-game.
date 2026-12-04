@@ -485,9 +485,9 @@ namespace ChemistryGame
             }
             var parent = (RectTransform)transform;
             // The card is centred, so keep it clear of the widest notch/rounded-corner inset on each axis.
-            var safe = Screen.safeArea;
-            float toCanvas = parent.rect.width / Mathf.Max(1, Screen.width);
-            var cut = 2 * toCanvas * new Vector2(Mathf.Max(safe.xMin, Screen.width - safe.xMax), Mathf.Max(safe.yMin, Screen.height - safe.yMax));
+            var safe = SafeInset.Area; var screen = SafeInset.ScreenSize;
+            float toCanvas = parent.rect.width / Mathf.Max(1, screen.x);
+            var cut = 2 * toCanvas * new Vector2(Mathf.Max(safe.xMin, screen.x - safe.xMax), Mathf.Max(safe.yMin, screen.y - safe.yMax));
             Vector2 size = parent.rect.size - new Vector2(34, 34) - cut;
             float fit = Mathf.Min(1, size.x / Card.sizeDelta.x, size.y / Card.sizeDelta.y);
             float t = Juice.Calm ? 1 : Mathf.Clamp01((Time.unscaledTime - opened) / 0.28f);

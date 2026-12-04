@@ -33,6 +33,10 @@ public static class LabOpeningChecks
     private static bool kitBuilt;
     private static bool bought, colourQueued, mixedThisOpen, sawHallway, heatDone, cardShot, discoveryShot;
     private const double BeatTimeout = 150, Step = 0.3;
+    // Force-kill points for LabDeviceChecks: the save on disk every few seconds is exactly what a killed game resumes from.
+    public const string ResumeDirectory = "Logs/resume";
+    private static int resumeIndex;
+    private static double nextResume;
 
     public static void Run()
     {
@@ -47,6 +51,9 @@ public static class LabOpeningChecks
         GameSaveManager.TestDirectory = Path.GetFullPath("Logs/opening-qa-profile");
         Directory.CreateDirectory(GameSaveManager.TestDirectory);
         foreach (var file in Directory.GetFiles(GameSaveManager.TestDirectory)) File.Delete(file);
+        if (Directory.Exists(ResumeDirectory)) Directory.Delete(ResumeDirectory, true);
+        Directory.CreateDirectory(ResumeDirectory);
+        resumeIndex = 0; nextResume = 0;
         EditorSceneManager.OpenScene("Assets/Scenes/MainLab.unity");
         Application.logMessageReceived += Observe;
         EditorApplication.update += Tick;
@@ -77,6 +84,11 @@ public static class LabOpeningChecks
         if (game == null) { game = UnityEngine.Object.FindAnyObjectByType<LabGame>(); Ensure(game != null && Opening.Instance != null, "Lab scene with the opening"); }
         Ensure(errors.Count == 0, "Runtime errors at beat " + beat + ": " + string.Join("\n", errors));
 
+        if (now >= nextResume && File.Exists(GameSaveManager.Instance.SavePath))
+        {
+            nextResume = now + 6;
+            File.Copy(GameSaveManager.Instance.SavePath, Path.Combine(ResumeDirectory, (resumeIndex++).ToString("000") + ".json"), true);
+        }
         if (Opening.Beat != beat)
         {
             log.Add($"beat {beat} → {Opening.Beat} after {now - beatSince:0.0}s, coins {Data.chemCoins}, banner \"{GoalBanner.Instance?.Goal}\" / \"{GoalBanner.Instance?.Step}\"");
