@@ -24,6 +24,7 @@ namespace ChemistryGame
         {
             var window = LabUI.Window(title, 1280, 720);
             window.GetComponent<Image>().color = Color.clear; // no backdrop: the page replaces the world
+            window.EnterSeconds = 0.25f; window.Spring = false;
             var card = window.Card;
             card.anchorMin = Vector2.zero; card.anchorMax = Vector2.one; card.sizeDelta = Vector2.zero;
             card.GetComponent<Image>().color = new Color32(0xE9, 0xDF, 0xC4, 255);
@@ -49,6 +50,7 @@ namespace ChemistryGame
         {
             var scene = new BenchScene();
             var window = Screen(title, out var bar);
+            window.PushIn();
             scene.Window = window;
             var top = bar;
             var tools = LabUI.Row(top, "ხელსაწყოები", 12);
@@ -70,10 +72,10 @@ namespace ChemistryGame
             var v = virtualLabel.rectTransform; v.anchorMin = v.anchorMax = v.pivot = Vector2.zero; v.anchoredPosition = new Vector2(16, 10); v.sizeDelta = new Vector2(220, 30);
             if (chip != null)
             {
-                var tag = LabUI.Button(stage.transform, chip, () => CompletionCard.Show(chip, chipWhy, "გასაგებია", null), 56);
+                var tag = LabUI.Button(stage.transform, chip, () => CompletionCard.Show(chip, chipWhy, "გასაგებია", null), UiTokens.Secondary);
                 tag.GetComponent<Image>().color = new Color(1, 1, 1, 0.16f);
                 Ink(tag, UiTokens.Minimum, UiTokens.Minimum, UiTokens.Paper);
-                var r = (RectTransform)tag.transform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(1, 0); r.anchoredPosition = new Vector2(-12, 10); r.sizeDelta = new Vector2(420, 56);
+                var r = (RectTransform)tag.transform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(1, 0); r.anchoredPosition = new Vector2(-12, 10); r.sizeDelta = new Vector2(420, UiTokens.Secondary);
             }
 
             // One line for what happened, one for why.
@@ -114,7 +116,7 @@ namespace ChemistryGame
         public Button Tool(string label, Action pressed, bool on)
         {
             var button = LabUI.Button(Tools, label, pressed, UiTokens.Icon);
-            button.GetComponent<Image>().color = on ? UiTokens.Accent : UiTokens.Paper;
+            button.GetComponent<Image>().color = on ? UiTokens.Sage : UiTokens.Paper;
             Ink(button, UiTokens.Minimum, UiTokens.Label);
             LabUI.Size(button.gameObject, UiTokens.Icon, 200, 0);
             return button;

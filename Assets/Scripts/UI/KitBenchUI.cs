@@ -141,8 +141,14 @@ namespace ChemistryGame
             ask.alignment = TextAlignmentOptions.TopRight;
             Place(ask.rectTransform, Vector2.one, new Vector2(-170, -40), new Vector2(300, 60));
             scene.Tool("გასუფთავება", Clear, false);
-            build = scene.Tool(kit.Action, Build, true);
-            LabUI.Size(build.gameObject, UiTokens.Icon, 260, 0);
+            // The one Primary sits in the bottom third (05 §2), in the row the mixing bench uses for guesses.
+            var actionRow = scene.Guesses.GetComponent<CanvasGroup>(); actionRow.alpha = 1; actionRow.interactable = actionRow.blocksRaycasts = true;
+            scene.Guesses.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            scene.Guesses.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            build = LabUI.Button(scene.Guesses, kit.Action, Build, UiTokens.Primary);
+            build.GetComponent<Image>().color = UiTokens.Accent;
+            BenchScene.Ink(build, UiTokens.Minimum, UiTokens.Body);
+            LabUI.Size(build.gameObject, UiTokens.Primary, 360, 0);
             headline = scene.Headline; detail = scene.Detail;
             headline.text = "შეეხე ნაწილებს ქვემოთ, მერე — „" + kit.Action + "“"; detail.text = kit.Hint;
             Refresh();
@@ -198,7 +204,7 @@ namespace ChemistryGame
             }
             else if (result.Boom && project != null) ResearchProjects.ExperimentResult(project, false);
             last = result.Head + "\n" + result.Why + (result.Find != null && !fresh ? " (უკვე აღმოჩენილია)" : "");
-            headline.text = result.Head; headline.color = result.Boom ? LabUI.Coral : LabUI.Green;
+            headline.text = result.Head; headline.color = result.Boom ? UiTokens.Ink : LabUI.Green; // a burst is funny, never an error
             detail.text = result.Why + (result.Find != null && !fresh ? "  (უკვე წიგნშია)" : "");
             shown = result.Boom ? null : result;
             if (kit.Lab) { if (result.Boom) StopLoop(); else Draw(); }
@@ -226,7 +232,7 @@ namespace ChemistryGame
                 : "წიგნი " + found + "/" + kit.Finds.Length, found, kit.Finds.Length);
             // The big button and the gold ring say what comes next: parts first, then the table's action.
             bool empty = counts.Sum() == 0;
-            build.interactable = !empty;
+            LabUI.Lock(build, empty, "ჯერ აირჩიე ნაწილები ქვემოთ.");
             build.GetComponentInChildren<TMP_Text>().text = empty ? "აირჩიე ნაწილები" : kit.Action;
             next.Target = empty ? (RectTransform)parts : (RectTransform)build.transform;
             recipe.text = Recipe();
@@ -268,7 +274,9 @@ namespace ChemistryGame
             var count = LabUI.Text(badge.transform, "×" + counts[i], 16, Color.white); count.alignment = TextAlignmentOptions.Center; count.fontStyle = FontStyles.Bold; LabUI.Fill(count.rectTransform, 2);
             if (counts[i] == 0) return;
             var minus = LabUI.Button(tile.transform, "−", () => Add(i, -1), 44);
-            minus.GetComponent<Image>().color = LabUI.Coral;
+            minus.GetComponent<Image>().color = UiTokens.Paper;
+            minus.GetComponentInChildren<TMP_Text>().color = UiTokens.Ink;
+            minus.GetComponent<Image>().raycastPadding = Vector4.one * -24; // drawn small on the tile, touched like an 88 icon
             Place((RectTransform)minus.transform, new Vector2(0, 1), narrow ? new Vector2(24, -24) : new Vector2(30, -26), narrow ? new Vector2(40, 40) : new Vector2(46, 44));
         }
 

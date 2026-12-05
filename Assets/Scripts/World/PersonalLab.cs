@@ -163,11 +163,14 @@ namespace ChemistryGame
             var depth = game.player.gameObject.AddComponent<PersonalLabDepth>(); depth.Initialize(this);
             BuildRoom();
             var portal = Portal(game.classroom, SchoolLayout.LabDoor, false);
+            EntryDoor = portal.transform;
             var door = LaboratoryArt.Draw(game.classroom, "პირადი ლაბორატორიის კარი", new Vector2(SchoolLayout.LabDoor.x, 11), LaboratoryArt.Door, 5);
             door.transform.localScale = new Vector3(1.5f, 1, 1);
             // Framed name plate on the door's upper panel (the door reaches the top of the wall).
             doorName = DoorSign(game.classroom, Opening.Enabled ? "საწყობი" : "ჩემი ლაბორატორია", new Vector2(SchoolLayout.LabDoor.x, 14.15f), 6, 2.8f);
         }
+        /// <summary>The classroom's back door into the lab (the HUD's lab key walks to it).</summary>
+        public Transform EntryDoor { get; private set; }
         private TMPro.TMP_Text doorName;
         /// <summary>The classroom's back-door sign: "storeroom" until the ID card, then "X's lab".</summary>
         public void SetDoorName(string text) { if (doorName != null) doorName.text = text; }

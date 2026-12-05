@@ -101,12 +101,12 @@ namespace ChemistryGame
             if (idCard)
             {
                 // The rank stamp, inked at an angle across the photo's corner; it changes with each exhibition.
-                var stamp = LabUI.Text(photo.transform, LabProgress.RankTitles[Mathf.Clamp(data.rank, 0, LabProgress.RankTitles.Length - 1)], UiTokens.Label, LabUI.Coral);
+                var stamp = LabUI.Text(photo.transform, LabProgress.RankTitles[Mathf.Clamp(data.rank, 0, LabProgress.RankTitles.Length - 1)], UiTokens.Label, RankInk);
                 stamp.fontStyle = FontStyles.Bold | FontStyles.UpperCase; stamp.alignment = TextAlignmentOptions.Center; stamp.textWrappingMode = TextWrappingModes.NoWrap;
                 stamp.enableAutoSizing = true; stamp.fontSizeMin = UiTokens.Minimum; stamp.fontSizeMax = UiTokens.Label;
                 var s = stamp.rectTransform; s.anchorMin = s.anchorMax = s.pivot = new Vector2(1, 1); s.anchoredPosition = new Vector2(-10, -16); s.sizeDelta = new Vector2(200, 32);
                 s.localRotation = Quaternion.Euler(0, 0, -10);
-                var ring = LabUI.Panel(stamp.transform, "ბეჭდის ჩარჩო", new Color(LabUI.Coral.r, LabUI.Coral.g, LabUI.Coral.b, 0.18f));
+                var ring = LabUI.Panel(stamp.transform, "ბეჭდის ჩარჩო", new Color(RankInk.r, RankInk.g, RankInk.b, 0.18f));
                 LabUI.Fill(ring.rectTransform, -4); ring.transform.SetAsFirstSibling(); ring.raycastTarget = false;
             }
 
@@ -144,8 +144,9 @@ namespace ChemistryGame
             {
                 // Turns off beginner hints only; the lab, the goal, the shop and Ana are the game, never skipped (02 §8).
                 Button toggle = null;
-                toggle = LabUI.Secondary(footer.transform, "", () => { KnowsChemistry = !KnowsChemistry; toggle.GetComponentInChildren<TMP_Text>().text = ToggleText; }, 56);
+                toggle = LabUI.Secondary(footer.transform, "", () => { KnowsChemistry = !KnowsChemistry; LabUI.Mark(toggle, KnowsChemistry ? LabIcon.Check : (LabIcon?)null); }, 56);
                 toggle.GetComponentInChildren<TMP_Text>().text = ToggleText;
+                LabUI.Mark(toggle, KnowsChemistry ? LabIcon.Check : (LabIcon?)null);
                 LabUI.Size(toggle.gameObject, 56, -1, 1);
             }
             else
@@ -231,7 +232,8 @@ namespace ChemistryGame
             }
             foreach (var refresh in refreshChoices) refresh();
         }
-        private string ToggleText => (KnowsChemistry ? "✓ " : "") + "ქიმია უკვე ვიცი";
+        private const string ToggleText = "ქიმია უკვე ვიცი";
+        private static readonly Color RankInk = new Color32(176, 122, 30, 255); // the rank is gold ink, coral stays for errors
         public void RollName()
         {
             NameInput.text = Georgian.DiceNames[UnityEngine.Random.Range(0, Georgian.DiceNames.Length)];

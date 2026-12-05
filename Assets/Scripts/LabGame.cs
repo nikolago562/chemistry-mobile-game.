@@ -143,7 +143,7 @@ namespace ChemistryGame
             if (kind != StationType.CosmeticShopStation && kind != StationType.TutorialStation)
             {
                 station.stationPrompt = "[E] " + name;
-                station.promptText = () => "[E] " + (kind == StationType.ReactionTable ? "შერევის მაგიდა" : name) + (!Curriculum.StationOpen(kind) ? " • დაკეტილია" : kind == StationType.QuizDesk ? " ★ არჩევითი" : "");
+                station.promptText = () => "[E] " + (kind == StationType.ReactionTable ? "შერევის მაგიდა" : name) + (!Curriculum.StationOpen(kind) ? " • დაკეტილია" : kind == StationType.QuizDesk ? " • არჩევითი" : "");
             }
             else if (kind == StationType.TutorialStation)
                 station.promptText = () => "[E] გაკვეთილები (არჩევითი)";

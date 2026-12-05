@@ -164,6 +164,10 @@ public static class LabDeviceChecks
                 typeof(LabWindow).GetField("opened", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(window, Time.unscaledTime - 1);
                 window.SendMessage("LateUpdate");
             }
+            typeof(GoalBanner).GetField("nextRefresh", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(GoalBanner.Instance, 0f);
+            GoalBanner.Instance.SendMessage("Update");
+            float bannerWidth = ((RectTransform)GoalBanner.Instance.transform).sizeDelta.x;
+            Ensure(bannerWidth == ((float)screen.w / screen.h < 1.5f ? 560 : 640), screen.name + ": the banner is 640 wide, 560 on 4:3 (got " + bannerWidth + ")");
             Canvas.ForceUpdateCanvases();
             var outside = new List<string>();
             foreach (var inset in UnityEngine.Object.FindObjectsByType<SafeInset>(FindObjectsSortMode.None))

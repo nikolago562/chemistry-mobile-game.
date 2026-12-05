@@ -36,10 +36,10 @@ namespace ChemistryGame
             row.childAlignment = TextAnchor.MiddleCenter;
             LabUI.Size(row.gameObject, 96);
             void Pick(Action act) { if (chosen) return; chosen = true; window.Close(); act?.Invoke(); }
-            var main = LabUI.Button(row.transform, primary, () => Pick(onPrimary), 88);
+            var main = LabUI.Button(row.transform, primary, () => Pick(onPrimary), UiTokens.Primary);
             main.GetComponent<Image>().color = UiTokens.Accent;
             Label(main, UiTokens.Ink);
-            LabUI.Size(main.gameObject, 88, 280, 0);
+            LabUI.Size(main.gameObject, UiTokens.Primary, 280, 0);
             if (secondary != null)
             {
                 var other = LabUI.Secondary(row.transform, secondary, () => Pick(onSecondary), 72);
@@ -51,6 +51,18 @@ namespace ChemistryGame
             window.Closed += () => { if (open == window) open = null; if (!chosen) { chosen = true; (onSecondary ?? onPrimary)?.Invoke(); } };
             open = window;
             AudioManager.Instance?.Milestone();
+            return window;
+        }
+
+        /// <summary>The same card as a bottom sheet (05 §5.8, ≤ 45% of the height): small choices such as a purchase confirm.</summary>
+        public static LabWindow Sheet(string title, string body, string primary, Action onPrimary, string secondary = null, Action onSecondary = null)
+        {
+            var window = Show(title, body, primary, onPrimary, secondary, onSecondary);
+            window.Docked = true;
+            var card = window.Card;
+            card.anchorMin = Vector2.zero; card.anchorMax = new Vector2(1, 0); card.pivot = new Vector2(0.5f, 0);
+            card.sizeDelta = new Vector2(-48, card.sizeDelta.y);
+            card.gameObject.AddComponent<SafeInset>();
             return window;
         }
 

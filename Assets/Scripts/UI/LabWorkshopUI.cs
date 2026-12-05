@@ -53,7 +53,7 @@ namespace ChemistryGame
             if (decorShop && !styleShop)
             {
                 var sets = string.Join(" • ", LabProgress.FurnitureSets.Select(s => LabProgress.Catalog.First(c => c.ID == "set:" + s.id).Name + " " +
-                    (LabProgress.Owns("set:" + s.id) ? "✓" : s.items.Count(i => GameSaveManager.Instance.Data.labPlacements.Any(p => p.itemID == i)) + "/3")));
+                    (LabProgress.Owns("set:" + s.id) ? "შენია" : s.items.Count(i => GameSaveManager.Instance.Data.labPlacements.Any(p => p.itemID == i)) + "/3")));
                 var line = LabUI.Text(window.Body, "ნაკრებები (სამივე დადგი: ქიმქოინები და სიმშვიდე): " + sets, 14, LabUI.Muted);
                 line.enableAutoSizing = true; line.fontSizeMin = UiTokens.Minimum; line.fontSizeMax = UiTokens.Minimum; LabUI.Size(line.gameObject, 40);
             }
@@ -240,7 +240,7 @@ namespace ChemistryGame
                 }
                 Render();
             }, 54);
-            button.interactable = !max;
+            LabUI.Lock(button, max, "ლაბორატორია უკვე სრულად გაფართოებულია.");
         }
     }
 }

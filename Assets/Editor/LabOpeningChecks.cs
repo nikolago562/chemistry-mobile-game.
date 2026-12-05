@@ -185,7 +185,8 @@ public static class LabOpeningChecks
         {
             if (string.IsNullOrWhiteSpace(text.text)) continue;
             // Rendered size: deliberate inner scaling counts (the 1.5× reaction strip), a window's pop-in does not.
-            var reference = text.GetComponentInParent<LabWindow>() is LabWindow w ? (Transform)w.Card : LabUI.Root;
+            var reference = text.GetComponentInParent<LabWindow>() is LabWindow w ? (Transform)w.Card
+                : text.GetComponentInParent<GoalBanner>() is GoalBanner banner ? banner.transform : LabUI.Root; // the banner's idle pulse is motion, not size
             float scale = text.transform.lossyScale.y / Mathf.Max(0.0001f, reference.lossyScale.y);
             float size = (text.enableAutoSizing ? Mathf.Min(text.fontSize, text.fontSizeMin) : text.fontSize) * scale;
             if (size >= UiTokens.Minimum - 0.01f) continue;
@@ -194,6 +195,38 @@ public static class LabOpeningChecks
             // Phase 5: the 18 ref-px minimum holds on every screen, old windows included.
             newSmallText.Add("beat " + beat + ": " + line);
         }
+        ScanLayout();
+    }
+
+    /// <summary>05 §2–3 on every screen visited: buttons ≥ 72 tall to the touch, one accent, no old banner, a ≤ 40% dim, a ≤ 180 dialogue sheet.</summary>
+    private static void ScanLayout()
+    {
+        var closing = typeof(LabWindow).GetField("closing", BindingFlags.Instance | BindingFlags.NonPublic);
+        foreach (var w in UnityEngine.Object.FindObjectsByType<LabWindow>(FindObjectsSortMode.None))
+        {
+            if ((bool)closing.GetValue(w) || w.name == "ლაბორატორიის ბარათი") continue; // the ID card is rebuilt in Phase 2
+            if (Time.unscaledTime - (float)typeof(LabWindow).GetField("opened", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(w) < 0.5f) continue; // still entering
+            string at = "beat " + beat + " in " + w.name + ": ";
+            var dim = w.GetComponent<Image>().color.a;
+            if (dim > 0.41f) newSmallText.Add(at + $"backdrop {dim:0.00} > 0.40");
+            foreach (var img in w.GetComponentsInChildren<Image>())
+                if (img.name == "სათაური" && img.color == LabUI.Green) newSmallText.Add(at + "old green banner");
+            int accents = 0;
+            foreach (var b in w.GetComponentsInChildren<Button>())
+            {
+                var image = b.GetComponent<Image>();
+                if (image != null && image.color == UiTokens.Accent) accents++;
+                var label = b.GetComponentInChildren<TMP_Text>();
+                if (label == null || string.IsNullOrWhiteSpace(label.text) || b.GetComponentInParent<ScrollRect>() != null && b.transform.parent.name == "ხილული არე") continue;
+                float scale = b.transform.lossyScale.y / Mathf.Max(0.0001f, w.Card.lossyScale.y);
+                float pad = image != null ? -(image.raycastPadding.y + image.raycastPadding.w) : 0;
+                float reach = (((RectTransform)b.transform).rect.height + pad) * scale;
+                if (reach < UiTokens.Secondary - 0.5f) newSmallText.Add(at + $"button \"{Clip(label.text)}\" reaches {reach:0} < 72");
+            }
+            if (accents > 1) newSmallText.Add(at + accents + " accent buttons");
+        }
+        var sheet = (LabWindow)typeof(TeacherDialogueUI).GetField("window", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(game.Dialogue);
+        if (sheet != null && sheet.Card.rect.height > 180.5f) newSmallText.Add("beat " + beat + $": dialogue sheet {sheet.Card.rect.height:0} > 180");
     }
 
     private static string Clip(string text) { text = text.Replace("\n", " "); return text.Length > 30 ? text.Substring(0, 30) + "…" : text; }
@@ -338,6 +371,8 @@ public static class LabOpeningChecks
         if (!ChaptersRun()) return;
         log.Add($"done in {EditorApplication.timeSinceStartup - started:0}s; coins at shop {coinsAtShop}, max overlays {maxOverlays}, toasts shown {game.HUD.Shown} queued {game.HUD.Queued}");
         if (smallText.Count > 0) { log.Add("warning: " + smallText.Count + " old-UI texts below 18 (fixed in Phase 5):"); log.AddRange(smallText.Select(t => "  " + t)); }
+        Ensure(game.HUD.Enqueued == game.HUD.Shown, "Every toast shown: " + game.HUD.Enqueued + " queued, " + game.HUD.Shown + " shown");
+        Ensure(newSmallText.Count == 0, newSmallText.Count + " interface rule breaks (05 §2-3):\n" + string.Join("\n", newSmallText.Take(80)));
         Finish(null);
     }
 

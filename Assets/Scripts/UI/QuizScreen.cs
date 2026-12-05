@@ -85,7 +85,7 @@ namespace ChemistryGame
             bool right = choice == q.Correct;
             if (right) score++;
             Ui.Clear(window.Body);
-            Line(right ? "სწორია!" : "არა — სწორია: " + q.Choices[q.Correct], UiTokens.Title, 60).color = right ? new Color32(45, 105, 82, 255) : LabUI.Coral;
+            Line(right ? "სწორია!" : "არა — სწორია: " + q.Choices[q.Correct], UiTokens.Title, 60).color = right ? new Color32(45, 105, 82, 255) : UiTokens.Ink; // a miss is a lesson, not an error
             Line(q.Why, UiTokens.Body, 110);
             index++;
             var next = LabUI.Button(window.Body, index < round.Count ? "შემდეგი" : "დასრულება", Show, UiTokens.Primary);
@@ -125,12 +125,13 @@ namespace ChemistryGame
                 foreach (var r in finds)
                 {
                     var id = r.ID;
-                    var b = LabUI.Button(scroll, (picked.Contains(id) ? "★ " : "") + r.Title, () =>
+                    var b = LabUI.Button(scroll, r.Title, () =>
                     {
                         if (!picked.Remove(id) && picked.Count < TopFiveCount) picked.Add(id);
                         Render();
                     }, UiTokens.Secondary);
                     b.GetComponent<Image>().color = picked.Contains(id) ? UiTokens.Gold : UiTokens.Paper;
+                    LabUI.Mark(b, picked.Contains(id) ? LabIcon.Star : (LabIcon?)null);
                     var t = b.GetComponentInChildren<TMP_Text>(); t.color = UiTokens.Ink; t.fontSizeMin = UiTokens.Minimum;
                 }
                 if (picked.Count == Mathf.Min(TopFiveCount, finds.Count) && picked.Count > 0)

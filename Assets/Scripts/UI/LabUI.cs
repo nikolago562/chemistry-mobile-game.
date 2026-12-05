@@ -35,7 +35,7 @@ namespace ChemistryGame
         private static void Prewarm(TMP_FontAsset font)
         {
             if (font == null) return;
-            var glyphs = new System.Text.StringBuilder("აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰ„“”–—•…→←↑↓★×÷±°·✓∞");
+            var glyphs = new System.Text.StringBuilder("აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰ„“”–—•…→←↑↓×÷±°·∞");
             for (char c = ' '; c <= '~'; c++) glyphs.Append(c);
             var assets = new HashSet<TMP_FontAsset> { font };
             foreach (var weight in font.fontWeightTable) { assets.Add(weight.regularTypeface); assets.Add(weight.italicTypeface); }
@@ -214,6 +214,9 @@ namespace ChemistryGame
         {
             var element = go.GetComponent<LayoutElement>();
             if (element == null) element = go.AddComponent<LayoutElement>();
+            // Redesign screens never get a button shorter than Secondary (05 §3.3), whatever height the caller asked for.
+            if (Opening.Enabled && height < UiTokens.Secondary && Root != null && go.transform.IsChildOf(Root) && go.GetComponent<Button>() != null)
+                height = UiTokens.Secondary;
             element.minHeight = height;
             element.preferredHeight = height;
             element.preferredWidth = width;
@@ -272,9 +275,38 @@ namespace ChemistryGame
             label.rectTransform.offsetMin = new Vector2(9, 12); // the lip takes the bottom 8 units
             Size(image.gameObject, height, -1, 1);
             image.gameObject.AddComponent<ButtonMotion>();
-            button.onClick.AddListener(() => { AudioManager.Instance?.Click(); Juice.Sparkle(image.transform, 5); pressed(); });
+            button.onClick.AddListener(() =>
+            {
+                var gate = button.GetComponent<LockReason>();
+                if (gate != null && gate.Reason != null) { LabGame.Instance?.HUD?.Notify(gate.Reason); return; }
+                AudioManager.Instance?.Click(); Juice.Sparkle(image.transform, 5); pressed();
+            });
             return button;
         }
+        /// <summary>A pixel icon at the button's left, for marks the font lacks (FiraGO has no ★ or ✓). Null hides it.</summary>
+        public static void Mark(Button button, LabIcon? icon)
+        {
+            var old = button.transform.Find("ნიშანი");
+            if (old != null) old.gameObject.SetActive(icon != null);
+            var label = button.GetComponentInChildren<TMP_Text>();
+            label.rectTransform.offsetMin = new Vector2(icon != null ? 52 : 9, label.rectTransform.offsetMin.y);
+            if (icon == null) return;
+            var image = old != null ? old.GetComponent<Image>() : Icon(button.transform, icon.Value, Color.white);
+            image.name = "ნიშანი";
+            image.sprite = LabIcons.Get(icon.Value);
+            var r = image.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, 0.5f); r.anchoredPosition = new Vector2(12, 2); r.sizeDelta = new Vector2(36, 36);
+        }
+
+        /// <summary>Disabled the redesign way (05 §3.3): 40% opacity, and a tap says why in one line instead of doing nothing.</summary>
+        public static void Lock(Button button, bool locked, string reason)
+        {
+            var group = button.GetComponent<CanvasGroup>(); if (group == null) group = button.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = locked ? 0.4f : 1;
+            button.interactable = true;
+            var gate = button.GetComponent<LockReason>(); if (gate == null) gate = button.gameObject.AddComponent<LockReason>();
+            gate.Reason = locked ? reason : null;
+        }
+
         public static Button Secondary(Transform parent, string text, Action pressed, float height = 48)
         {
             var button = Button(parent, text, pressed, height);
@@ -323,7 +355,8 @@ namespace ChemistryGame
         }
         public static LabWindow Window(string title, float width = 960, float height = 610, bool closable = true)
         {
-            var backdrop = Panel(Root, title, new Color(0.08f, 0.13f, 0.10f, 0.80f));
+            // The redesign dims the world 40%, never 80% (05 §5.5).
+            var backdrop = Panel(Root, title, Opening.Enabled ? new Color(UiTokens.Night.r, UiTokens.Night.g, UiTokens.Night.b, 0.4f) : new Color(0.08f, 0.13f, 0.10f, 0.80f));
             backdrop.raycastTarget = true;
             backdrop.sprite = null;
             Fill(backdrop.rectTransform);
@@ -343,6 +376,26 @@ namespace ChemistryGame
             window.Card = card.rectTransform;
             window.Fade = card.gameObject.AddComponent<CanvasGroup>();
             windows.Add(window);
+            if (Opening.Enabled)
+            {
+                // No green banner and no coral × (05 §1.2): ← back and the title in Ink, like the full-screen pages.
+                var top = Row(card.transform, "სათაური", 12);
+                Size(top.gameObject, UiTokens.Icon);
+                var back = Button(top.transform, "←", window.Close, UiTokens.Icon);
+                back.GetComponent<Image>().color = UiTokens.Paper;
+                var arrow = back.GetComponentInChildren<TMP_Text>(); arrow.color = UiTokens.Ink; arrow.fontSizeMin = UiTokens.Minimum; arrow.fontSizeMax = UiTokens.Title;
+                Size(back.gameObject, UiTokens.Icon, UiTokens.Icon, 0);
+                back.gameObject.SetActive(closable);
+                var name = Text(top.transform, title, UiTokens.Title, UiTokens.Ink);
+                name.fontStyle = FontStyles.Bold; name.textWrappingMode = TextWrappingModes.NoWrap;
+                name.enableAutoSizing = true; name.fontSizeMin = UiTokens.Minimum; name.fontSizeMax = UiTokens.Title;
+                Size(name.gameObject, UiTokens.Icon, -1, 1);
+                var content = Column(card.transform, "შიგთავსი", 14);
+                FlexibleHeight(content.gameObject);
+                window.Body = (RectTransform)content.transform;
+                AudioManager.Instance?.Open();
+                return window;
+            }
             var banner = Panel(card.transform, "სათაური", Green);
             Size(banner.gameObject, 56);
             var header = banner.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -449,6 +502,9 @@ namespace ChemistryGame
         public static void Forget(LabWindow window) => windows.Remove(window);
     }
 
+    /// <summary>Set by <see cref="LabUI.Lock"/>: while a reason is set, a tap shows it instead of acting.</summary>
+    public sealed class LockReason : MonoBehaviour { public string Reason; }
+
     public sealed class LabWindow : MonoBehaviour
     {
         public RectTransform Body;
@@ -456,6 +512,15 @@ namespace ChemistryGame
         public CanvasGroup Fade;
         public Action Closed;
         public bool CanClose = true;
+        /// <summary>Enter time; full-screen pages fade in (0.25 s), benches push in (0.4 s), cards spring (05 §3.4).</summary>
+        public float EnterSeconds = 0.28f;
+        public bool Spring = true;
+        /// <summary>A bottom sheet: full width at the bottom edge, slides up instead of scaling.</summary>
+        public bool Docked;
+        /// <summary>A bench push-in is playing: toasts wait for it (05 §5.2).</summary>
+        public static bool PushingIn => pushing > 0 && Time.unscaledTime < pushing;
+        private static float pushing;
+        public void PushIn() { EnterSeconds = 0.4f; Spring = false; pushing = Time.unscaledTime + EnterSeconds; }
         private bool closing;
         private float opened, lastScale = 1;
         private void Awake() => opened = Time.unscaledTime;
@@ -483,6 +548,14 @@ namespace ChemistryGame
                 GetComponent<CanvasGroup>().alpha = 1 - k;
                 return;
             }
+            if (Docked)
+            {
+                float k = Juice.Calm ? 1 : Mathf.Clamp01((Time.unscaledTime - opened) / 0.25f);
+                Card.anchoredPosition = new Vector2(0, -Card.rect.height * Mathf.Pow(1 - k, 3));
+                Card.localScale = Vector3.one; lastScale = 1;
+                if (Fade != null) Fade.alpha = 1;
+                return;
+            }
             var parent = (RectTransform)transform;
             // The card is centred, so keep it clear of the widest notch/rounded-corner inset on each axis.
             var safe = SafeInset.Area; var screen = SafeInset.ScreenSize;
@@ -490,11 +563,11 @@ namespace ChemistryGame
             var cut = 2 * toCanvas * new Vector2(Mathf.Max(safe.xMin, screen.x - safe.xMax), Mathf.Max(safe.yMin, screen.y - safe.yMax));
             Vector2 size = parent.rect.size - new Vector2(34, 34) - cut;
             float fit = Mathf.Min(1, size.x / Card.sizeDelta.x, size.y / Card.sizeDelta.y);
-            float t = Juice.Calm ? 1 : Mathf.Clamp01((Time.unscaledTime - opened) / 0.28f);
-            float spring = 1f + 2.70158f * Mathf.Pow(t - 1, 3) + 1.70158f * Mathf.Pow(t - 1, 2);
-            Card.localScale = Vector3.one * (fit * Mathf.LerpUnclamped(0.9f, 1, spring));
+            float t = Juice.Calm ? 1 : Mathf.Clamp01((Time.unscaledTime - opened) / EnterSeconds);
+            float ease = Spring ? 1f + 2.70158f * Mathf.Pow(t - 1, 3) + 1.70158f * Mathf.Pow(t - 1, 2) : 1 - Mathf.Pow(1 - t, 3);
+            Card.localScale = Vector3.one * (fit * Mathf.LerpUnclamped(Spring ? 0.9f : EnterSeconds > 0.3f ? 0.92f : 0.98f, 1, ease));
             lastScale = Card.localScale.x;
-            if (Fade != null) Fade.alpha = Mathf.Clamp01(t * 2);
+            if (Fade != null) Fade.alpha = Spring ? Mathf.Clamp01(t * 2) : ease;
         }
         private void OnDestroy() => LabUI.Forget(this);
     }

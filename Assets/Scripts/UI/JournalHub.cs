@@ -80,17 +80,20 @@ namespace ChemistryGame
                 {
                     var quick = LabUI.Button(row.transform, "სწრაფად", () => { window.Close(); Quick(room); }, UiTokens.Secondary);
                     BenchScene.Ink(quick, UiTokens.Minimum, UiTokens.Label);
-                    quick.GetComponent<Image>().color = UiTokens.Accent;
+                    quick.GetComponent<Image>().color = UiTokens.Paper;
                 }
             }
         }
 
-        /// <summary>The map's quick trip: straight to the room's door (lab first leaves it). shortcut: no fade yet; Phase 6 adds it with the rooms.</summary>
+        /// <summary>The map's quick trip: a 0.4 s fade, then straight to the room's door (lab first leaves it).</summary>
         private static void Quick(string room)
         {
-            if (Game.Personal.Inside) Game.Personal.Move(true);
-            if (Game.Areas.Current != room) Game.Areas.Move(room);
-            Game.HUD.Notify(SchoolAreas.NameOf(room));
+            Game.StartCoroutine(ScreenFade.Through(() =>
+            {
+                if (Game.Personal.Inside) Game.Personal.Move(true);
+                if (Game.Areas.Current != room) Game.Areas.Move(room);
+                Game.HUD.Notify(SchoolAreas.NameOf(room));
+            }));
         }
 
         // ------------------------------------------------------------------ settings
@@ -113,7 +116,7 @@ namespace ChemistryGame
             {
                 int step = i;
                 var b = LabUI.Button(sizes.transform, i == 0 ? "ჩვეული" : "+" + i * 2, () => { Data.textSize = step; Save(); window.Close(); Settings(); }, UiTokens.Secondary);
-                b.GetComponent<Image>().color = Data.textSize == i ? UiTokens.Accent : UiTokens.Paper;
+                b.GetComponent<Image>().color = Data.textSize == i ? UiTokens.Sage : UiTokens.Paper;
                 BenchScene.Ink(b, UiTokens.Minimum, UiTokens.Label);
                 LabUI.Size(b.gameObject, UiTokens.Secondary, 150, 0);
             }

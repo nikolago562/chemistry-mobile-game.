@@ -49,6 +49,8 @@ namespace ChemistryGame
             pad.anchoredPosition = HomeAt;
         }
         private RectTransform zone, pad, knob, action;
+        private Image icon;
+        private LabIcon shown = LabIcon.Hand;
         public static TouchControls Instance { get; private set; }
         /// <summary>The joystick and the action button, for the tutorial pointer.</summary>
         public RectTransform Pad => pad;
@@ -90,10 +92,11 @@ namespace ChemistryGame
             action.anchorMin = action.anchorMax = new Vector2(1, 0);
             action.anchoredPosition = new Vector2(-130, 130);
             Round(action, "რგოლი", 124, new Color(1, 1, 1, 0.35f), true).anchoredPosition = Vector2.zero;
-            var hand = LabUI.Text(action, "გამოყენება", 17, Color.white);
-            hand.alignment = TMPro.TextAlignmentOptions.Center; hand.fontStyle = TMPro.FontStyles.Bold;
-            hand.enableAutoSizing = true; hand.fontSizeMin = UiTokens.Minimum; hand.fontSizeMax = UiTokens.Minimum;
-            LabUI.Fill(hand.rectTransform, 10);
+            // The interactable's icon, not the word (05 §5.1); the word stays as the object's name for screen readers.
+            icon = LabUI.Icon(action, LabIcon.Hand, Color.white);
+            icon.name = "გამოყენება";
+            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = Vector2.one * 0.5f;
+            icon.rectTransform.sizeDelta = Vector2.one * 64;
             var image = action.GetComponent<Image>();
             image.raycastTarget = true;
             var button = action.gameObject.AddComponent<Button>();
@@ -172,6 +175,13 @@ namespace ChemistryGame
             bool usable = free && focus != null && focus.IsFocused;
             actionGroup.alpha = Mathf.MoveTowards(actionGroup.alpha, usable ? 1 : 0, Time.unscaledDeltaTime * 6);
             actionGroup.blocksRaycasts = actionGroup.interactable = usable;
+            if (usable)
+            {
+                var kind = focus.ShownKind;
+                var want = kind == Glow.Equipment ? LabIcon.Flask : kind == Glow.Reward ? LabIcon.Coin : kind == Glow.Done ? LabIcon.Check
+                    : kind == Glow.Optional ? LabIcon.Star : LabIcon.Hand;
+                if (want != shown) { shown = want; icon.sprite = LabIcons.Get(want); }
+            }
         }
     }
 }

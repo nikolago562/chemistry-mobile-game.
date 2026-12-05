@@ -115,12 +115,66 @@ namespace ChemistryGame
                 toast.fontSizeMin = UiTokens.Minimum; toast.fontSizeMax = UiTokens.Label;
                 toast.textWrappingMode = TextWrappingModes.NoWrap; toast.overflowMode = TextOverflowModes.Ellipsis;
                 LabUI.Fill(toast.rectTransform, 10);
+                // Full size: the old ×0.78 shrink put HUD text under 18 (05 §3.1).
+                statsRect.localScale = Vector3.one;
+                Anchor(statsRect, new Vector2(1, 1), new Vector2(-16 - UiTokens.Icon - 12, -14), new Vector2(220, 68));
+                drawer.localScale = Vector3.one;
+                Anchor(drawer, new Vector2(0, 1), new Vector2(16, -14), Vector2.one * UiTokens.Icon);
+                LabKey();
                 GoalBanner.Create(game);
             }
             GameSaveManager.Instance.Changed += Refresh;
             game.Tutorial.Changed += Refresh;
             displayedCoins = GameSaveManager.Instance.Data.chemCoins;
             Refresh();
+        }
+
+        private Button labKey;
+        private bool homeward;
+        private int homeSteps;
+        /// <summary>The lab key (05 §5.1): 88×88 beside the coins; it walks the trail home door by door and never teleports.</summary>
+        private void LabKey()
+        {
+            labKey = LabUI.Button(LabUI.Root, "", GoHome, UiTokens.Icon);
+            labKey.name = "ლაბორატორიის გასაღები";
+            labKey.GetComponent<Image>().color = UiTokens.Paper;
+            Anchor((RectTransform)labKey.transform, new Vector2(1, 1), new Vector2(-16, -14), Vector2.one * UiTokens.Icon);
+            labKey.GetComponentInChildren<TMP_Text>().text = "";
+            var icon = LabUI.Icon(labKey.transform, LabIcon.Key, Color.white);
+            Anchor(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 3), Vector2.one * 48);
+            labKey.gameObject.AddComponent<HudFade>().Initialize(game);
+            labKey.gameObject.AddComponent<SafeInset>();
+        }
+
+        public void GoHome()
+        {
+            if (game.Personal.Inside) { Notify("შენს ლაბორატორიაში ხარ."); return; }
+            Opening.MapPin = "lab";
+            Trail.Instance?.Pulse();
+            homeward = true; homeSteps = 0;
+        }
+
+        /// <summary>One door at a time toward the lab; a stick touch, a window or arriving ends it.</summary>
+        private void WalkHome()
+        {
+            if (!homeward) return;
+            var player = game.player;
+            if (game.Personal.Inside || PlayerController.ReadMovement() != Vector2.zero || homeSteps > 8) { homeward = false; return; }
+            if (LabUI.AnyOpen || player.Walking) return;
+            var door = HomeDoor();
+            if (door == null) { homeward = false; return; }
+            player.WalkTo(door.position);
+            homeSteps++;
+        }
+
+        private Transform HomeDoor()
+        {
+            string here = game.Areas.Current;
+            if (here == "classroom") return game.Personal.EntryDoor;
+            string to = here == "hallway" ? "classroom" : "hallway";
+            foreach (var door in FindObjectsByType<AreaDoor>(FindObjectsSortMode.None))
+                if (door.To == to && door.isActiveAndEnabled) return door.transform;
+            return null;
         }
 
         /// <summary>Menus a phone player can't reach with keys, as big buttons on the right edge (the keys still work).</summary>
@@ -220,7 +274,7 @@ namespace ChemistryGame
             displayedCoins = Mathf.MoveTowards(displayedCoins, targetCoins, Time.unscaledDeltaTime * Mathf.Max(25, Mathf.Abs(targetCoins - displayedCoins) * 8));
             int roundedCoins = Mathf.RoundToInt(displayedCoins);
             if (visibleCoins != roundedCoins) { visibleCoins = roundedCoins; coins.SetText("{0}", roundedCoins); }
-            if (Opening.Enabled) { UpdateQueue(); return; }
+            if (Opening.Enabled) { UpdateQueue(); WalkHome(); return; }
             toastCard.gameObject.SetActive(Time.unscaledTime < toastUntil);
             // Mission and lesson lookups run five times a second; only the card's position follows every frame.
             if (Time.unscaledTime >= nextWaypoint)
@@ -328,14 +382,15 @@ namespace ChemistryGame
         /// <summary>Messages waiting, and how many were shown (no notification is ever dropped).</summary>
         public int Queued => queued.Count;
         public int Shown { get; private set; }
+        public int Enqueued { get; private set; }
         public string Showing => toastCard.gameObject.activeSelf ? toast.text : "";
 
         /// <summary>One toast at a time for 2.5 s, held while a dialogue or a card is up; coin gains within 1 s merge.</summary>
         private void UpdateQueue()
         {
             float now = Time.unscaledTime;
-            if (coinGain != 0 && now - coinGainAt > 1) { queued.Enqueue("+" + coinGain + " ქიმქოინი"); coinGain = 0; }
-            bool paused = game.Dialogue != null && game.Dialogue.IsOpen || CompletionCard.IsOpen;
+            if (coinGain != 0 && now - coinGainAt > 1) { queued.Enqueue("+" + coinGain + " ქიმქოინი"); Enqueued++; coinGain = 0; }
+            bool paused = game.Dialogue != null && game.Dialogue.IsOpen || CompletionCard.IsOpen || LabWindow.PushingIn;
             if (paused) toastUntil += Time.unscaledDeltaTime;
             else if (now >= toastUntil && queued.Count > 0)
             {
@@ -359,7 +414,7 @@ namespace ChemistryGame
         public void Notify(string message)
         {
             if (string.IsNullOrEmpty(message)) return;
-            if (Opening.Enabled) { queued.Enqueue(message); return; }
+            if (Opening.Enabled) { queued.Enqueue(message); Enqueued++; return; }
             toastCard.transform.SetAsLastSibling();
             toast.text = message;
             toastUntil = Time.unscaledTime + 5;
@@ -378,6 +433,8 @@ namespace ChemistryGame
                 if (drawer.gameObject.activeSelf != journal) drawer.gameObject.SetActive(journal);
                 if (!journal && rail.gameObject.activeSelf) rail.gameObject.SetActive(false);
                 if (statsRect.gameObject.activeSelf != Opening.ShowCoins) statsRect.gameObject.SetActive(Opening.ShowCoins);
+                bool key = Opening.ShowCoins && Opening.LabOpen;
+                if (labKey.gameObject.activeSelf != key) labKey.gameObject.SetActive(key);
                 streak.transform.parent.gameObject.SetActive(false);
                 combo.transform.parent.gameObject.SetActive(false);
                 statsRect.sizeDelta = new Vector2(220, statsRect.sizeDelta.y);

@@ -14,6 +14,7 @@ namespace ChemistryGame
         private LabGame game;
         private TMP_Text goal, step, pips;
         private Image[] dots;
+        private Image star;
         private RectTransform rect;
         private CanvasGroup group;
         private float nextRefresh;
@@ -47,6 +48,11 @@ namespace ChemistryGame
             var p = banner.pips.rectTransform;
             p.anchorMin = p.anchorMax = p.pivot = new Vector2(1, 1);
             p.anchoredPosition = new Vector2(-20, -12); p.sizeDelta = new Vector2(56, 40);
+            // Free play shows a star; FiraGO has no ★ glyph, so it is the pixel icon.
+            banner.star = LabUI.Icon(card.transform, LabIcon.Star, Color.white);
+            var st = banner.star.rectTransform; st.anchorMin = st.anchorMax = st.pivot = new Vector2(1, 1);
+            st.anchoredPosition = new Vector2(-20, -12); st.sizeDelta = new Vector2(40, 40);
+            banner.star.enabled = false;
             banner.dots = new Image[Chapters.Needed];
             for (int i = 0; i < banner.dots.Length; i++)
             {
@@ -109,7 +115,13 @@ namespace ChemistryGame
             if (goal.text != title) goal.text = title;
             string line = Opening.StepText;
             if (step.text != line) step.text = line;
-            string marks = data.chapter > Chapters.Last ? "★" : count + "/" + Chapters.Needed;
+            bool free = data.chapter > Chapters.Last;
+            if (star.enabled != free) star.enabled = free;
+            string marks = free ? "" : count + "/" + Chapters.Needed;
+            // 05 §5.1: 640 wide, 560 on a 4:3 tablet.
+            var root = ((RectTransform)LabUI.Root).rect;
+            float width = root.width / Mathf.Max(1, root.height) < 1.5f ? 560 : 640;
+            if (rect.sizeDelta.x != width) rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
             if (pips.text != marks) pips.text = marks;
             for (int i = 0; i < dots.Length; i++) dots[i].color = i < count ? UiTokens.Sage : new Color(UiTokens.Ink.r, UiTokens.Ink.g, UiTokens.Ink.b, 0.2f);
         }

@@ -40,7 +40,7 @@ namespace ChemistryGame
             rect.anchorMin = rect.anchorMax = parent.pivot;
             rect.anchoredPosition = (min + max) / 2;
             rect.sizeDelta = max - min + Vector2.one * (18 + 6 * s);
-            ring.color = new Color(1f, 0.6f, 0.12f, 0.8f + 0.2f * s);
+            ring.color = new Color(UiTokens.Sage.r, UiTokens.Sage.g, UiTokens.Sage.b, 0.8f + 0.2f * s); // Sage: orange belongs to the one primary
             if (rect.GetSiblingIndex() != parent.childCount - 1) rect.SetAsLastSibling();
         }
 

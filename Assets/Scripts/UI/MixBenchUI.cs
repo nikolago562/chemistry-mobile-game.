@@ -309,7 +309,7 @@ namespace ChemistryGame
                 var row = guesses.GetComponent<CanvasGroup>();
                 row.alpha = picked.Count == 2 ? 1 : 0; row.interactable = row.blocksRaycasts = picked.Count == 2;
                 if (picked.Count == 2) next.Target = (RectTransform)guesses;
-                if (heatButton != null) heatButton.GetComponent<Image>().color = Heat ? UiTokens.Accent : UiTokens.Paper;
+                if (heatButton != null) heatButton.GetComponent<Image>().color = Heat ? UiTokens.Sage : UiTokens.Paper; // "on" is a state (Sage), not the screen's action
                 if (Heat) pairText.text = "გაცხელებული: " + pairText.text;
             }
         }
@@ -335,7 +335,7 @@ namespace ChemistryGame
             int stock = Mixing.Stock(id);
             var material = LabProgress.Material(id);
             string badgeText = Mixing.Free(id) ? "∞" : stock > 0 ? "×" + stock : r.Product ? "×0" : material != null && material.Price > 0 ? material.Price.ToString() : "სათბ.";
-            var badge = LabUI.Panel(tile.transform, "რაოდენობა", stock > 0 ? LabUI.Navy : LabUI.Coral);
+            var badge = LabUI.Panel(tile.transform, "რაოდენობა", stock > 0 ? LabUI.Navy : new Color32(150, 156, 140, 255));
             Place(badge.rectTransform, Vector2.one, new Vector2(-22, -16), new Vector2(42, 26));
             var count = LabUI.Text(badge.transform, badgeText, 12, Color.white); count.alignment = TextAlignmentOptions.Center; count.fontStyle = FontStyles.Bold;
             count.enableAutoSizing = true; count.fontSizeMin = scene != null ? UiTokens.Minimum : 10; count.fontSizeMax = scene != null ? UiTokens.Minimum : 15;
@@ -345,7 +345,7 @@ namespace ChemistryGame
 
         private void GuessTile(MixSign sign)
         {
-            var tile = LabUI.Button(guesses, "", () => Guess(sign), 88);
+            var tile = LabUI.Button(guesses, "", () => Guess(sign), scene != null ? UiTokens.Primary : 88);
             tile.GetComponent<Image>().color = guess == sign ? LabUI.Green : LabUI.Paper;
             var icon = LabUI.Object(tile.transform, "ნიშანი", typeof(Image)).GetComponent<Image>();
             icon.sprite = SignSprite(sign); icon.preserveAspect = true; icon.raycastTarget = false;

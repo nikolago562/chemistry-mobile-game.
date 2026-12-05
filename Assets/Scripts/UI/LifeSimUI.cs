@@ -592,7 +592,7 @@ namespace ChemistryGame
                 game.HUD.Notify("მიიღე: " + string.Join(", ", got.Select(m => m.Name)));
                 RenderStorage();
             }, 48);
-            pickup.interactable = !picked;
+            LabUI.Lock(pickup, picked, "დღევანდელი მასალები უკვე აიღე — ახალი დღე ახალს მოიტანს.");
             var content = LabUI.Scroll(window.Body);
             foreach (var m in LabProgress.Materials.Where(m => m.Price > 0))
             {

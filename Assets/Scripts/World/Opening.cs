@@ -39,7 +39,6 @@ namespace ChemistryGame
         private LabStage stage;
         private StandIn labTeacher, hallTeacher, ana, luka;
         private TMPro.TMP_Text bubble;
-        private Image fade, barTop, barBottom;
         private bool cutscene, anaWantsColour;
         private float lastProgress, nextProgressCheck, shopSince = -1;
         private long progressMark = -1;
@@ -72,7 +71,6 @@ namespace ChemistryGame
             DefineChapters();
             Missions.Guide = Target;
             BuildStandIns();
-            BuildOverlay();
             PersonalLab.Label(game.Dialogue.Teacher.transform, "bubble", new Vector2(0, 3.6f), LabUI.Paper);
             bubble = game.Dialogue.Teacher.transform.Find("bubble").GetComponentInChildren<TMPro.TMP_Text>();
             bubble.text = "";
@@ -752,45 +750,8 @@ namespace ChemistryGame
         /// <summary>True once the ending has played this session (checks).</summary>
         public static bool Ended { get; private set; }
 
-        private void BuildOverlay()
-        {
-            Image Bar(string name, Vector2 anchor)
-            {
-                var image = LabUI.Panel(LabUI.Root, name, Color.black);
-                image.sprite = null;
-                var r = image.rectTransform;
-                r.anchorMin = new Vector2(0, anchor.y); r.anchorMax = new Vector2(1, anchor.y); r.pivot = new Vector2(0.5f, anchor.y);
-                r.sizeDelta = new Vector2(0, 60); r.anchoredPosition = Vector2.zero;
-                image.gameObject.SetActive(false);
-                return image;
-            }
-            barTop = Bar("კინოს ზოლი", new Vector2(0, 1));
-            barBottom = Bar("კინოს ზოლი", new Vector2(0, 0));
-            fade = LabUI.Panel(LabUI.Root, "ჩაბნელება", new Color(0, 0, 0, 0));
-            fade.sprite = null;
-            LabUI.Fill(fade.rectTransform);
-            fade.gameObject.SetActive(false);
-        }
-
-        private void Letterbox(bool on)
-        {
-            barTop.gameObject.SetActive(on); barBottom.gameObject.SetActive(on);
-            if (on) { barTop.transform.SetAsLastSibling(); barBottom.transform.SetAsLastSibling(); }
-        }
-
-        private IEnumerator Fade(float to)
-        {
-            fade.gameObject.SetActive(true);
-            fade.transform.SetAsLastSibling();
-            float from = fade.color.a;
-            for (float t = 0; t < 0.4f; t += Time.unscaledDeltaTime)
-            {
-                fade.color = new Color(0, 0, 0, Mathf.Lerp(from, to, t / 0.4f));
-                yield return null;
-            }
-            fade.color = new Color(0, 0, 0, to);
-            fade.gameObject.SetActive(to > 0);
-        }
+        private static void Letterbox(bool on) => ScreenFade.Letterbox(on);
+        private static IEnumerator Fade(float to) => ScreenFade.To(to);
 
         // ------------------------------------------------------------------ stand-ins and per frame
 

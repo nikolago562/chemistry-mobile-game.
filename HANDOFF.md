@@ -10,6 +10,14 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 > - Part A of this file lists every change the redesign requires.
 > - Part B describes the game as it is built today. Items marked **→ replace** or **→ remove** are scheduled to change.
 
+## Remaining-work plan Phase 1 (interface foundation) — done 2026-12-05
+Compiles; `LabOpeningChecks` (now with the strict interface scan: text ≥ 18, buttons reach ≥ 72, one accent, no old banner, dim ≤ 0.4, sheet ≤ 180, every toast shown) and `LabDeviceChecks` (now asserts the banner is 560 on 4:3) both pass. `LabGameChecks` was started but not waited for; the expansion suite was not run. The owner prefers light verification: one quick suite per phase, not every long suite.
+
+Notes from the first version of this section:
+Plan: `C:\Users\user\.claude\plans\c-users-user-downloads-qimia-concurrent-valley-of-4bfb7644-73dd-47b2-b61e-8076409262e6.md` (8 phases; art, audio, student test and phone matrix excluded).
+- **Done in code (unverified):** redesign windows have ← + Ink title instead of green banner/×, 40% dim (`LabUI.Window`); buttons in redesign screens never below 72 (`LabUI.Size`); `LabUI.Lock` (disabled = 40% + reason toast) and `LabUI.Mark` (pixel icon, since FiraGO has no ★/✓); new icons Star, Hand, Key; ★/✓ removed from text; one-accent and coral fixes (catalogue, map, settings, Heat, NextGlow ring, quiz, investigation, ID stamp, kit burst/−); kit action moved to a bottom Primary; guess tiles 96; HUD full size (no ×0.78), ≡ 88, **lab key** (walks home door by door, `GameHUD.GoHome`), action button shows an icon; `UI/ScreenFade.cs` (Opening uses it; map „სწრაფად" fades); bench push-in 0.4 s with toasts paused; `CompletionCard.Sheet` bottom sheet for the purchase confirm; banner 560 wide on 4:3.
+- **Left for Phase 1:** compile in the Editor and fix errors; make `LabOpeningChecks` strict (18 px scan actually failing, accent/button/banner/backdrop/sheet scans, `Notify` enqueued = shown) and the 4:3 banner assert in `LabDeviceChecks`; run all four suites; review screenshots (new 88 px window header may crowd small windows); commit. Moved to Phase 2: ID card sizes (rebuilt there). Moved to Phase 6: the bought item flying to its slot.
+
 ## Phase 2 progress (branch `redesign`)
 
 **Everything new runs only while `Opening.Enabled` is true** (the default on this branch). With it off, the old flow (coach, coat, Act 1) runs unchanged. Both old check suites switch it off at start, so they keep guarding the old game.

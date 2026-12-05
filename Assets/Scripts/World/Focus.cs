@@ -44,6 +44,8 @@ namespace ChemistryGame
         private bool wasFocused, cachedObjective;
         private Glow cachedKind = Glow.Hidden;
 
+        /// <summary>The glow kind as last read (for the action button's icon).</summary>
+        public Glow ShownKind => cachedKind;
         public bool IsObjective => Objective != null && Objective();
         public bool IsFocused => Selectable && Near && Current == this;
 

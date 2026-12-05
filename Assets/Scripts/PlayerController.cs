@@ -109,6 +109,9 @@ namespace ChemistryGame
             return ahead;
         }
         private void StopWalk() { walkTo = null; walkFocus = null; Focus.Tapped = null; route = null; }
+        public bool Walking => walkTo != null;
+        /// <summary>Walks to a point along an A* route, like a tap on the floor (the HUD's lab key uses it).</summary>
+        public void WalkTo(Vector2 point) { walkFocus = null; walkTo = point; stuck = 0; detours = 0; detourUntil = 0; route = Route(point); }
 
         /// <summary>The A* corners (in body positions) from here to <paramref name="goal"/>, or null to walk straight.</summary>
         public List<Vector2> Route(Vector2 goal)

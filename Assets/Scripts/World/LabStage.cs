@@ -420,10 +420,12 @@ namespace ChemistryGame
                 LabUI.Size(promise.gameObject, 56);
                 bool owned = Data.tools.Contains(tool.id);
                 int missing = tool.price - Data.chemCoins;
-                string label = owned ? "შენია ✓" : missing > 0 ? "კიდევ " + missing + " ქიმქოინი" : tool.price + " ქიმქოინი";
+                string label = owned ? "შენია" : missing > 0 ? "კიდევ " + missing + " ქიმქოინი" : tool.price + " ქიმქოინი";
                 var pick = tool;
                 var buy = LabUI.Button(card.transform, label, () => Confirm(pick, window), UiTokens.Primary);
-                buy.GetComponent<Image>().color = owned ? LabUI.Soft : missing > 0 ? new Color32(214, 206, 186, 255) : UiTokens.Accent;
+                // Three prices, no single action: affordable ones are Sage, so the screen keeps one accent at most (05 §2).
+                buy.GetComponent<Image>().color = owned ? LabUI.Soft : missing > 0 ? new Color32(214, 206, 186, 255) : UiTokens.Sage;
+                if (owned) LabUI.Mark(buy, LabIcon.Check);
                 var text = buy.GetComponentInChildren<TMP_Text>(); text.color = UiTokens.Ink; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = UiTokens.Label;
             }
             if (Opening.Beat >= Opening.Beats.Done)
@@ -435,7 +437,7 @@ namespace ChemistryGame
         {
             if (Data.tools.Contains(tool.id) || Data.chemCoins < tool.price || tool.price < 20) { if (Buy(tool.id)) board.Close(); return; }
             board.Close(); // one overlay at a time
-            CompletionCard.Show("იყიდი?", tool.name + " • " + tool.price + " ქიმქოინი\n" + tool.promise, "ვიყიდი", () => Buy(tool.id), "არა", Catalogue);
+            CompletionCard.Sheet("იყიდი?", tool.name + " • " + tool.price + " ქიმქოინი\n" + tool.promise, "ვიყიდი", () => Buy(tool.id), "არა", Catalogue);
         }
 
         public bool Buy(string id)
@@ -557,13 +559,13 @@ namespace ChemistryGame
                 Line(investigation.Body, mystery.Test, UiTokens.Body, UiTokens.Ink, 40);
                 var setups = LabUI.Row(investigation.Body, "ბოთლები", 18); setups.childForceExpandWidth = true; LabUI.FlexibleHeight(setups.gameObject);
                 for (int i = 0; i < Bottles.Length; i++) Bottle(setups.transform, i, Look(i), new Color32(214, 230, 236, 255), null);
-                Primary(LabUI.Button(investigation.Body, "ცდა!", Test, 88));
+                Primary(LabUI.Button(investigation.Body, "ცდა!", Test, UiTokens.Primary));
                 return;
             }
             Line(investigation.Body, indicator ? "თითოეულ ბოთლს კომბოსტოს ინდიკატორის წვეთი დაამატე." : "მასწავლებელი პაწაწინა სოდას გასესხებს: მჟავა სოდასთან შიშინებს.", UiTokens.Body, UiTokens.Ink, 40);
             var row = LabUI.Row(investigation.Body, "ბოთლები", 18); row.childForceExpandWidth = true; LabUI.FlexibleHeight(row.gameObject);
             for (int i = 0; i < Bottles.Length; i++) Bottle(row.transform, i, Bottles[i].look, new Color32(214, 230, 236, 255), null);
-            var run = LabUI.Button(investigation.Body, indicator ? "ინდიკატორის წვეთი" : "სოდის პაწაწინა", Test, 88);
+            var run = LabUI.Button(investigation.Body, indicator ? "ინდიკატორის წვეთი" : "სოდის პაწაწინა", Test, UiTokens.Primary);
             Primary(run);
         }
 
@@ -597,7 +599,7 @@ namespace ChemistryGame
             if (investigation == null || !Tested) return;
             if (bottle != Answer)
             {
-                Line(investigation.Body, "კიდევ დახედე შედეგებს — რომელმა შეიცვალა ფერი ან იშიშინა?", UiTokens.Label, LabUI.Coral, 32);
+                Line(investigation.Body, "კიდევ დახედე შედეგებს — რომელმა შეიცვალა ფერი ან იშიშინა?", UiTokens.Label, UiTokens.Ink, 32);
                 return;
             }
             Ui.Clear(investigation.Body);
@@ -605,7 +607,7 @@ namespace ChemistryGame
             string guess = Predicted == Answer ? "" : "ვარაუდი შეცდა — ესაა მეცნიერება! ცდამ სიმართლე გვითხრა.\n";
             Line(investigation.Body, mystery != null ? Bottles[Answer].letter + " — " + Look(Answer) : "მჟავაა — ბ", UiTokens.Display, UiTokens.Ink, 60);
             Line(investigation.Body, guess + (mystery != null ? mystery.Conclusion : "ზუსტად. მჟავები სოდასთან შიშინებენ და ინდიკატორს აწითლებენ."), UiTokens.Body, UiTokens.Ink, 96);
-            var done = LabUI.Button(investigation.Body, mystery != null ? "ექსპონატად! +" + mystery.Coins + " ქიმქოინი" : "ექსპონატად!", () => { var then = solvedAction; solvedAction = null; then?.Invoke(); investigation?.Close(); }, 88);
+            var done = LabUI.Button(investigation.Body, mystery != null ? "ექსპონატად! +" + mystery.Coins + " ქიმქოინი" : "ექსპონატად!", () => { var then = solvedAction; solvedAction = null; then?.Invoke(); investigation?.Close(); }, UiTokens.Primary);
             Primary(done);
         }
 

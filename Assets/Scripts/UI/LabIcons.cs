@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ChemistryGame
 {
-    public enum LabIcon { Atom, Flask, Coin, Book, Coat, Trophy, Quest, Flame, Lock, Check }
+    public enum LabIcon { Atom, Flask, Coin, Book, Coat, Trophy, Quest, Flame, Lock, Check, Star, Hand, Key }
     public static class LabIcons
     {
         // Hand-authored 16px sprites share an ink outline and shaded reagent palette.
@@ -97,6 +97,21 @@ namespace ChemistryGame
                     "..........#wmt#.", ".........#wmt#..", "..##....#wmt#...", ".#wm#..#wmt#....",
                     ".#wmm##wmt#.....", "..#wmmmmt#......", "...#wmmmt#......", "....#mmt#.......",
                     ".....###........", "................", "................", "................" };
+                case LabIcon.Star: return new[] {
+                    "................", ".......##.......", "......#yg#......", "......#yg#......",
+                    ".....#yygg#.....", "######yygg######", "#wyyyyyyggggggb#", ".#wyyyyyggggbb#.",
+                    "..#wyyyyggggb#..", "...#yyyygggb#...", "..#yyyyg#gggb#..", "..#yyg#..#ggb#..",
+                    ".#yyg#....#gbb#.", ".#yg#......#bb#.", ".###........###.", "................" };
+                case LabIcon.Hand: return new[] {
+                    "................", "...##.##.##.##..", "..#ww#ww#ww#ws#.", "..#ww#ww#ww#ws#.",
+                    "..#ww#ww#ww#ws#.", "..#wwwwwwwwwws#.", "#ww##wwwwwwwws#.", "#wwwwwwwwwwwws#.",
+                    ".#wwwwwwwwwwss#.", "..#wwwwwwwwss#..", "...#wwwwwwss#...", "....#wwwwss#....",
+                    "....#wwwwss#....", "....########....", "................", "................" };
+                case LabIcon.Key: return new[] {
+                    "................", "....######......", "...#yyyygg#.....", "..#yg####gb#....",
+                    "..#yg#..#gb#....", "..#yg####gb#....", "...#yggggb#.....", "....##gb##......",
+                    ".....#gb#.......", ".....#gb###.....", ".....#gbbbb#....", ".....#gb###.....",
+                    ".....#gb##......", ".....#gbbb#.....", ".....######.....", "................" };
                 default: return new string[0];
             }
         }
