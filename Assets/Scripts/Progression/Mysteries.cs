@@ -21,6 +21,8 @@ namespace ChemistryGame
         public int Answer, Truth, Coins;
         public string Flag => "mystery:" + ID;
         public bool Solved => Missions.Flag(Flag);
+        /// <summary>Friends share their mystery at two hearts (03 §9); Levani is a mentor and asks no hearts.</summary>
+        public bool Open => Solved || OwnerID == "levani" || Classmates.Level(Classmates.State(OwnerID)) >= 1;
     }
 
     public static class Mysteries

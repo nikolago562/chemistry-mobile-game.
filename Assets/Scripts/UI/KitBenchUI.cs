@@ -96,6 +96,8 @@ namespace ChemistryGame
 
         /// <summary>The redesign's full-screen bench (04 §2); null in the old flow's window.</summary>
         private BenchScene scene;
+        // shortcut: an owned bench keeps its last setup until the game is closed; save it if players ask for more.
+        private readonly Dictionary<Kit, int[]> setups = new Dictionary<Kit, int[]>();
         public bool FullScreen => scene != null;
         /// <summary>The stage drawings are laid out for 420×330; on the full-screen bench they sit in a box of that size, scaled to fit.</summary>
         private static readonly Vector2 StageBox = new Vector2(420, 330);
@@ -123,13 +125,16 @@ namespace ChemistryGame
             string finds = CollectionScreen.TabOf(kit);
             scene = BenchScene.Open(title, finds != null ? () => CollectionScreen.Open(finds) : (System.Action)Book, chip, why);
             if (GameSaveManager.Instance.Data.chapter >= FoldChapter)
-                foreach (var mode in Folds(kit)) { var m = mode; scene.Tool(m.Title, () => Open(m), false); }
+                foreach (var mode in Folds(kit).Where(f => f != LabKits.Spectro || Benches.Open("spectroscope"))) { var m = mode; scene.Tool(m.Title, () => Open(m), false); }
             // A folded kit leads back to its bench.
             var hero = HeroOf(kit);
             if (hero != null) scene.Tool(hero.Title, () => Open(hero), false);
             else if (FromMixing(kit)) scene.Tool("შერევის მაგიდა", () => { window.Close(); game.Lessons.Bench.Open(); }, false);
             window = scene.Window;
-            window.Closed = () => { StopAllCoroutines(); window = null; anim = null; loop = null; scene = null; };
+            string bench = Benches.Of(kit);
+            bool own = bench != null && Benches.Owned(bench);
+            if (own) scene.Stage.GetComponent<Image>().color = Benches.StageTint(bench);
+            window.Closed = () => { if (own) setups[kit] = (int[])counts.Clone(); StopAllCoroutines(); window = null; anim = null; loop = null; scene = null; };
             next = NextGlow.On(window);
             book = scene.Book;
             parts = scene.Tray;

@@ -26,9 +26,9 @@ namespace ChemistryGame
     {
         public const int ExpansionPrice = 250;
         public static readonly LabEquipment[] Catalog = {
-            new LabEquipment("molecule", "მოლეკულების აწყობა", "შეაერთე ატომები და ააწყვე წყალი, ჟანგბადი და სხვა მოლეკულები.", 40, LabUI.Mint),
-            new LabEquipment("solution", "ხსნარების სადგური", "შეცვალე გახსნილი ნივთიერების რაოდენობა და ხსნარის მოცულობა. დააკვირდი კონცენტრაციის ცვლილებას.", 55, LabUI.Green),
-            new LabEquipment("ph", "მჟავებისა და ფუძეების მაგიდა", "შეურიე მჟავასა და ფუძის ხსნარები და დააკვირდი ნეიტრალიზაციას.", 70, LabUI.Coral),
+            new LabEquipment("molecule", "მოლეკულების აწყობა", "შეაერთე ატომები და ააწყვე წყალი, ჟანგბადი და სხვა მოლეკულები.", 90, LabUI.Mint),
+            new LabEquipment("solution", "ხსნარების სადგური", "შეცვალე გახსნილი ნივთიერების რაოდენობა და ხსნარის მოცულობა. დააკვირდი კონცენტრაციის ცვლილებას.", 150, LabUI.Green),
+            new LabEquipment("ph", "მჟავებისა და ფუძეების მაგიდა", "შეურიე მჟავასა და ფუძის ხსნარები და დააკვირდი ნეიტრალიზაციას.", 120, LabUI.Coral),
             new LabEquipment("atom", "ატომების სახელოსნო", "დაამატე პროტონები, ნეიტრონები და ელექტრონები. შექმენი ატომები და იონები.", 90, LabUI.Gold),
             new LabEquipment("membrane", "მემბრანული ტრანსპორტი", "გახსენი არხი და დააკვირდი დიფუზიას. ტუმბოს საშუალებით ნაწილაკები გრადიენტის საწინააღმდეგოდ გადაიტანე.", 110, LabUI.Mint),
             new LabEquipment("chromatography", "ფერების დეტექტივი", "აირჩიე გამხსნელი, გამოთქვი ვარაუდი და ქაღალდზე პიგმენტები ერთმანეთისგან განაცალკევე.", 120, LabUI.Coral),
@@ -36,11 +36,11 @@ namespace ChemistryGame
             // New hands-on activities.
             new LabEquipment("balance", "დაბალანსების დაფა", "კოეფიციენტები შეცვალე და დააკვირდი, როგორ თანაბრდება ატომების სასწორი.", 50, LabUI.Mint),
             new LabEquipment("thermo", "თერმოსტატი", "ტემპერატურა ზუსტ ზოლში შეინარჩუნე: კრისტალების ზრდა და ორთქლით გამოხდა.", 60, LabUI.Coral),
-            new LabEquipment("analysis", "ანალიზის სადგური", "ალის ფერი, pH, ხსნადობა და ძმრის ტესტი: ამოიცანი უცნობი ნიმუშები.", 65, LabUI.Gold),
+            new LabEquipment("analysis", "ანალიზის სადგური", "ალის ფერი, pH, ხსნადობა და ძმრის ტესტი: ამოიცანი უცნობი ნიმუშები.", 80, LabUI.Gold),
             new LabEquipment("valve", "დოზირების სარქველი", "მართე სარქველი და მანომეტრი, ფერი ან წნევა მიზნამდე მიიყვანე.", 55, LabUI.Green),
             new LabEquipment("particles", "ნაწილაკების დამჭერი", "დაიჭირე ელექტრონები და ნახე, როგორ მუშაობს ბატარეა.", 75, LabUI.Mint, false, 1),
             new LabEquipment("compare", "რეაქციების შედარების მაგიდა", "იწინასწარმეტყველე, რომელი რეაქციაა სწრაფი, მერე დააკვირდი ბუშტუკებს.", 70, LabUI.Coral, false, 1),
-            new LabEquipment("spectroscope", "სპექტროსკოპი", "ელემენტის სინათლე ფერად ხაზებად დაშალე და ამოიცანი მისი თითის ანაბეჭდით.", 160, LabUI.Gold, false, 4),
+            new LabEquipment("spectroscope", "სპექტროსკოპი", "ელემენტის სინათლე ფერად ხაზებად დაშალე და ამოიცანი მისი თითის ანაბეჭდით.", 60, LabUI.Gold),
             // Decorations.
             new LabEquipment("research", "კვლევების დაფა", "აჩვენებს დაუსრულებელ პროექტებს და ხსნის კვლევების დაფას.", 0, LabUI.Green, true),
             new LabEquipment("plant", "ოთახის მცენარე", "ყოველდღე მორწყე. მცენარეები ოთახს ამშვიდებს.", 0, LabUI.Green, true),
@@ -492,7 +492,7 @@ namespace ChemistryGame
             var edge = LaboratoryArt.Draw(go.transform, "კედლის კიდე", new Vector2(0, -size.y * 0.5f), CozyLabArt.SideWall, -289);
             edge.transform.localScale = new Vector3(size.x, size.y * 4, 1);
         }
-        private void BuildEquipment()
+        public void BuildEquipment()
         {
             if (equipmentRoot != null) { equipmentRoot.gameObject.SetActive(false); Destroy(equipmentRoot.gameObject); }
             equipmentRoot = new GameObject("შენი აღჭურვილობა").transform; equipmentRoot.SetParent(Room, false);
@@ -502,6 +502,7 @@ namespace ChemistryGame
                 if (item.Decor) { BuildDecor(item, placement); continue; }
                 var at = Spot(placement.column, placement.row);
                 var art = LaboratoryArt.Draw(equipmentRoot, item.Name, at, CozyLabArt.Table, 4);
+                if (Benches.Is(item.ID)) art.color = Benches.TableTint(item.ID);
                 AcademyArt.ContactShadow(equipmentRoot, at, 3.3f, FloorShade);
                 art.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = -50 - Mathf.RoundToInt((at.y + 0.65f) * 10);
                 // Cover the full footprint up to the countertop's back edge (sprite is 1.5 units tall).

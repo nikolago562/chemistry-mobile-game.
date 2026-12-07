@@ -10,6 +10,16 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 > - Part A of this file lists every change the redesign requires.
 > - Part B describes the game as it is built today. Items marked **→ replace** or **→ remove** are scheduled to change.
 
+## Remaining-work plan Phase 6 — progression content (7 Dec 2026)
+- **`Progression/Benches.cs`**: flame 80 (lent ch. 2), molecules 90 (ch. 3), colour lab 120 (ch. 5), solutions 150 (ch. 5), spectroscope 60 (ch. 6). Prices are in `PersonalLab.Catalog`. The classroom gate is `LabGame.OpenBench`; the lent flame bench is the storage burner after the three salts; the spectroscope is a mode of the flame bench. The atom table is always open.
+- **Owning**: opens early, stands in the lab, `KitFind.Own` finds (molecules 3, colour lab 2, solutions 2, spectroscope 2, flame 1), a colour (the catalogue's „ფერის შეცვლა"), and the last setup kept until the game closes.
+- **Shop**: Ketevan's „ხელსაწყოები" opens the catalogue; `LabStage.BuyBench` is the purchase moment. Near a chapter's end the teacher mentions the next lent bench (`Benches.Hint`).
+- **Mysteries need two hearts** (`Mystery.Open`, friendship level 1 = 10 points, per 03 §9; the plan's "level 2" would be three hearts). Levani's needs none. Locked ones sort last.
+- **Stories**: six beats each, one per chapter (`Classmates.ChapterReady`); nine new scenes.
+- **Orders**: `Orders.Rich` (off) pays 30 instead of 12.
+- Checked: `LabOpeningChecks` passes, with new asserts (every chapter doable on lent benches and without hearts, owner finds, buying). Not checked: buying through Ketevan by hand, the colour change, a phone. The old suites (`LabGameChecks`, `LabExpansionChecks`) now disagree with the new prices; they go in Phase 8.
+- New Georgian lines need the native proof-read.
+
 ## Remaining-work plan Phase 5 — guidance and hints (7 Dec 2026)
 - **`Opening.IdleSeconds`** counts standing in the world doing nothing; walking, an open window, a talk or progress restarts it.
 - **Opening, from beat 6** (`Opening.Hesitate`): 5 s the trail brightens and the bench rocks or the teacher hops, 10 s `GhostHand` on the joystick or action button, 15 s the teacher's bubble. Off with „ქიმია უკვე ვიცი".

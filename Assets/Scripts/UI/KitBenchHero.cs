@@ -26,6 +26,7 @@ namespace ChemistryGame
             tube = 0; rainbow = false;
             tubes = Enumerable.Range(0, 6).Select(_ => new int[kit.Parts.Length]).ToArray();
             if (kit == Kits.Potions) counts = tubes[0];
+            if (setups.TryGetValue(kit, out var kept)) System.Array.Copy(kept, counts, counts.Length);
             if (kit == LabKits.Analysis) counts[6] = 1; // the burner is already lit
             if (kit == LabKits.Spectro) unknown = UnityEngine.Random.Range(0, 5);
             if (kit == Kits.Atoms) ElementCard();

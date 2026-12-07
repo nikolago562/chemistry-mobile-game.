@@ -61,12 +61,12 @@ namespace ChemistryGame
             }
         }
 
-        /// <summary>The trophy flies from the middle of the screen to the lab key.</summary>
-        public static IEnumerator FlyTrophy(Transform to)
+        /// <summary>A trophy or a new bench flies from the middle of the screen to the lab key.</summary>
+        public static IEnumerator FlyHome(Sprite sprite, Transform to)
         {
             if (Juice.Calm) yield break;
             var art = LabUI.Object(LabUI.Root, "თასი", typeof(Image)).GetComponent<Image>();
-            art.sprite = DecorArt.Decor("fair_trophy"); art.preserveAspect = true; art.raycastTarget = false;
+            art.sprite = sprite; art.preserveAspect = true; art.raycastTarget = false;
             art.rectTransform.sizeDelta = Vector2.one * 160;
             yield return new WaitForSecondsRealtime(0.5f);
             Vector2 end = LabUI.Root.InverseTransformPoint(to.position);

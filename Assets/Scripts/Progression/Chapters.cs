@@ -11,6 +11,11 @@ namespace ChemistryGame
         public string ID, Title;
         public Func<string> Step;
         public Func<bool> Done = () => false;
+        /// <summary>The lent bench it is made on, or null.</summary>
+        public string Bench;
+        /// <summary>A friend's mystery waits for two hearts; null for everything open to all.</summary>
+        public Func<bool> Locked;
+        public bool IsLocked => Locked != null && Locked();
         public Func<Vector3?> Target = () => null;
         /// <summary>Activities started from the lab's notes board (mysteries, quizzes, the top five); null for world activities.</summary>
         public Action Start;
@@ -79,7 +84,7 @@ namespace ChemistryGame
         }
 
         /// <summary>The nearest open option, the chosen idea first.</summary>
-        public static Exhibit Next => Current?.Options.Where(o => !Pinned(o.ID) && !o.Done()).OrderBy(o => o.ID == Focus ? 0 : 1).FirstOrDefault();
+        public static Exhibit Next => Current?.Options.Where(o => !Pinned(o.ID) && !o.Done()).OrderBy(o => o.IsLocked ? 2 : o.ID == Focus ? 0 : 1).FirstOrDefault();
 
         /// <summary>Unscripted chapters: pins the first finished option and returns it (once), or null.</summary>
         public static Exhibit Settle()
@@ -92,6 +97,6 @@ namespace ChemistryGame
         }
 
         /// <summary>Unfinished options of the current goal, for the Ideas cards (at most 3).</summary>
-        public static Exhibit[] Ideas => Current == null || Ready ? new Exhibit[0] : Current.Options.Where(o => !Pinned(o.ID) && !o.Done()).Take(3).ToArray();
+        public static Exhibit[] Ideas => Current == null || Ready ? new Exhibit[0] : Current.Options.Where(o => !Pinned(o.ID) && !o.Done()).OrderBy(o => o.IsLocked ? 1 : 0).Take(3).ToArray();
     }
 }

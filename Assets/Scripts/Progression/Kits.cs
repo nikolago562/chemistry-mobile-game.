@@ -17,6 +17,8 @@ namespace ChemistryGame
         public string ID, Title, Formula, Why;
         public Color Color;
         public int[] Counts;
+        /// <summary>Only the player's own bench makes it: an extra, never needed by a chapter.</summary>
+        public bool Own;
     }
 
     public sealed class KitResult
@@ -50,6 +52,8 @@ namespace ChemistryGame
             new KitFind { ID = id, Title = title, Formula = formula, Color = color, Why = why, Counts = counts.Length > 0 ? counts : null };
 
         // ------------------------------------------------------------ atom forge: protons, neutrons, electrons
+
+        private static KitFind Mine(KitFind find) { find.Own = true; return find; }
 
         private static readonly Color32 Proton = new Color32(224, 96, 90, 255), Neutron = new Color32(170, 176, 186, 255), Electron = new Color32(90, 170, 240, 255);
         public static readonly string[] Symbols = { "", "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na", "Mg" };
@@ -125,6 +129,9 @@ namespace ChemistryGame
                 F("CH3OH", "მეთანოლი", "CH3OH", new Color32(200, 220, 250, 255), "მარტივი სპირტი — საწვავად იყენებენ, დალევა არ შეიძლება!", 4, 1, 0, 1, 0, 0),
                 F("C2H5OH", "ეთანოლი", "C2H5OH", new Color32(230, 230, 200, 255), "სპირტი, რომლითაც ხელებს ვიწმენდთ.", 6, 2, 0, 1, 0, 0),
                 F("C6H12O6", "გლუკოზა", "C6H12O6", new Color32(250, 240, 200, 255), "შაქარი, რომელსაც მცენარეები მზის სინათლით ამზადებენ. დიდი მოლეკულაა!", 12, 6, 0, 6, 0, 0),
+                Mine(F("C2H4", "ეთილენი", "C2H4", new Color32(190, 230, 170, 255), "ამ აირს მწიფე ბანანი გამოყოფს — და სხვა ხილსაც ამწიფებს.", 4, 2, 0, 0, 0, 0)),
+                Mine(F("C2H2", "აცეტილენი", "C2H2", new Color32(250, 190, 120, 255), "სამმაგი ბმა ნახშირბადებს შორის: მისი ალით ლითონს ადუღებენ.", 2, 2, 0, 0, 0, 0)),
+                Mine(F("H2CO3", "ნახშირმჟავა", "H2CO3", new Color32(200, 225, 240, 255), "გაზიანი წყლის სიმჟავე: ბუშტუკებთან ერთად ისევ CO2-ად იშლება.", 2, 1, 0, 3, 0, 0)),
             },
             Judge = JudgeMolecule,
         };
@@ -134,6 +141,7 @@ namespace ChemistryGame
         private static KitResult JudgeMolecule(int[] v)
         {
             var find = Molecules.Match(v);
+            if (find != null && find.Own && !Benches.Owned("molecule")) return new KitResult { Head = find.Title + " — თითქმის!", Why = "ასეთ მოლეკულას საკუთარი ნაკრები სჭირდება. ნახე ქეთევანთან!" };
             if (find != null) return new KitResult { Find = find, Head = find.Title + "!", Why = find.Formula + " • " + find.Why };
             int atoms = v.Sum();
             if (atoms == 0) return new KitResult { Head = "ჯერ ატომები დაამატე.", Why = "შეეხე ატომებს მარცხნივ." };
@@ -160,6 +168,8 @@ namespace ChemistryGame
                 F("blue", "ლურჯი ნაყენი", "pH 8", new Color32(80, 110, 220, 255), "ოდნავ ტუტე, როგორც საცხობი სოდა."),
                 F("green", "მწვანე ნაყენი", "pH 9–11", new Color32(60, 170, 110, 255), "ტუტე: ბევრი ჰიდროქსიდის იონი."),
                 F("yellow", "ყვითელი ნაყენი", "pH 12–14", new Color32(230, 210, 60, 255), "ძალიან ტუტე — ინდიკატორი სულ სხვა ფერს იღებს."),
+                Mine(F("seven", "ზუსტი შვიდიანი", "pH 7.0", new Color32(150, 110, 200, 255), "წყალბადისა და ჰიდროქსიდის იონები თანაბრად შეხვდა: მხოლოდ მარილი და წყალი დარჩა.")),
+                Mine(F("ink", "კომბოსტოს მელანი", "ანტოციანი", new Color32(80, 30, 110, 255), "ბევრი პიგმენტი ცოტა წყალში — ასეთი მელნით წერაც შეიძლება.")),
             },
             Judge = JudgePotion,
         };
@@ -185,6 +195,8 @@ namespace ChemistryGame
                 F("bluecrystals", "ლურჯი კრისტალები", "CuSO4 · 5H2O", new Color32(40, 110, 230, 255), "ცივ წყალს ამდენი ვერ ეტევა: ზედმეტი სპილენძის სულფატი ლამაზ ლურჯ კრისტალებად გამოიყო."),
                 F("steam", "ორთქლი", "H2O (აირი)", new Color32(230, 236, 240, 255), "100 °C-ზე წყალი დუღს და ორთქლად იქცევა — მატერიის სხვა მდგომარეობა."),
                 F("mixture", "ფერადი ნარევი", "რამდენიმე ნივთიერება", new Color32(170, 200, 200, 255), "ერთ წყალში რამდენიმე ნივთიერებაც იხსნება — ეს ნარევია."),
+                Mine(F("candy", "ნაბათი", "ზენაჯერი სიროფი", new Color32(250, 225, 170, 255), "ცხელმა წყალმა უამრავი შაქარი დაიტია; გაცივებისას ის დიდ ტკბილ კრისტალებად იზრდება.")),
+                Mine(F("emerald", "ზურმუხტისფერი ხსნარი", "CuSO4 + NaCl", new Color32(60, 170, 130, 255), "ქლორის იონები სპილენძს შემოეხვია და ლურჯი ფერი გაამწვანა.")),
             },
             Judge = JudgeSolution,
         };
@@ -203,6 +215,11 @@ namespace ChemistryGame
                 return new KitResult { Head = "მშრალი ფხვნილია.", Why = "გასახსნელად წყალი სჭირდება." };
             }
             if (solutes == 0) return h == 2 ? Solution("steam") : new KitResult { Head = "უბრალოდ წყალია.", Why = h == 1 ? "თბილია, მაგრამ ჯერ არ დუღს — კიდევ გაათბე." : "დაამატე მარილი, შაქარი ან სპილენძის სულფატი." };
+            if (Benches.Owned("solution"))
+            {
+                if (s > 0 && c > 0 && g == 0) return Solution("emerald");
+                if (solutes == 1 && h > 0 && g >= 6 * w && g <= Capacity(2, w, h)) return Solution("candy");
+            }
             if (solutes > 1) return Solution("mixture");
             if (s > 0)
             {
@@ -226,6 +243,11 @@ namespace ChemistryGame
             if (v[2] == 0) return new KitResult { Head = "უფერო სითხეა.", Why = "დაამატე კომბოსტოს წვენი — მის გარეშე pH-ს ვერ დაინახავ." };
             double ph = PotionPH(v);
             var find = Potions.Finds[PotionBand(ph)];
+            if (Benches.Owned("ph"))
+            {
+                if (v[0] > 0 && v[0] == v[1]) find = Potions.Finds.First(f => f.ID == "seven");
+                else if (v[0] + v[1] == 0 && v[2] == Potions.Parts[2].Max) find = Potions.Finds.First(f => f.ID == "ink");
+            }
             return new KitResult { Find = find, Head = find.Title + "!", Why = "pH ≈ " + ph.ToString("0.0") + " • " + find.Why };
         }
     }

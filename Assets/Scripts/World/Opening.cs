@@ -141,7 +141,7 @@ namespace ChemistryGame
                         Build("co2", "ნახშირორჟანგი", "ააწყვე ნახშირორჟანგი — სოდის შიშინის აირი: CO2", Kits.Molecules, "CO2"),
                         Build("methane", "მეთანის ოთხკუთხედი", "ააწყვე მეთანი: CH4", Kits.Molecules, "CH4"),
                         Many("five_molecules", "ფორმულის თამაში", "ააწყვე ხუთი სხვადასხვა მოლეკულა", Kits.Molecules, 5),
-                        new Exhibit { ID = "triple_bond", Title = "სამმაგი ბმა", Step = () => "ააწყვე მოლეკულა სამმაგი ბმით (N2 ან HCN)",
+                        new Exhibit { ID = "triple_bond", Bench = "molecule", Title = "სამმაგი ბმა", Step = () => "ააწყვე მოლეკულა სამმაგი ბმით (N2 ან HCN)",
                             Done = () => Has(Kits.Molecules, "N2") || Has(Kits.Molecules, "HCN"), Target = () => Station(StationType.MoleculeTable) },
                         Solve("nika_breath"),
                     },
@@ -164,13 +164,13 @@ namespace ChemistryGame
                 {
                     Number = 5, Goal = "სათბური და კრისტალები", Reward = 250, Rank = 4, Options = new[]
                     {
-                        new Exhibit { ID = "my_crystal", Title = "ჩემი კრისტალი", Step = () => "ხსნარების ქვაბში გაზარდე კრისტალი",
+                        new Exhibit { ID = "my_crystal", Bench = "solution", Title = "ჩემი კრისტალი", Step = () => "ხსნარების ქვაბში გაზარდე კრისტალი",
                             Done = () => Has(Kits.Solutions, "saltcrystals") || Has(Kits.Solutions, "bluecrystals"), Target = () => Station(StationType.SolutionStation) },
-                        new Exhibit { ID = "saturated", Title = "ნაჯერი ხსნარი", Step = () => "იპოვე, რამდენი იხსნება ცივში და ცხელში: ნაჯერი ხსნარი და სიროფი",
+                        new Exhibit { ID = "saturated", Bench = "solution", Title = "ნაჯერი ხსნარი", Step = () => "იპოვე, რამდენი იხსნება ცივში და ცხელში: ნაჯერი ხსნარი და სიროფი",
                             Done = () => Has(Kits.Solutions, "saturated") && Has(Kits.Solutions, "syrup"), Target = () => Station(StationType.SolutionStation) },
                         Many("ph_rainbow", "pH-ის ცისარტყელა", "pH ნაყენებით ექვსი სხვადასხვა ფერი მიიღე", Kits.Potions, 6),
                         Many("colour_race", "ფერების რბოლა", "ფერების ლაბორატორიის „ფერების რბოლაში“ დაყავი ანას მელანი", LabKits.Paper, 1),
-                        new Exhibit { ID = "steam_wheel", Title = "სათბურის ორთქლის ბორბალი", Step = () => "ხსნარების მაგიდის თერმოსტატზე წყალი ადუღე — ორთქლი ბორბალს დაატრიალებს",
+                        new Exhibit { ID = "steam_wheel", Bench = "solution", Title = "სათბურის ორთქლის ბორბალი", Step = () => "ხსნარების მაგიდის თერმოსტატზე წყალი ადუღე — ორთქლი ბორბალს დაატრიალებს",
                             Done = () => Has(LabKits.Thermo, "boil"), Target = () => Station(StationType.SolutionStation),
                             Pinned = () => { if (!Data.ownedLabItems.Contains("steam_wheel")) { Data.ownedLabItems.Add("steam_wheel"); game.Personal.PlaceAnywhere("steam_wheel"); } } },
                         Solve("yellow_basil"),
@@ -207,16 +207,19 @@ namespace ChemistryGame
             : kit == Kits.Molecules ? Station(StationType.MoleculeTable) : kit == Kits.Solutions || kit == LabKits.Thermo ? Station(StationType.SolutionStation)
             : Station(StationType.AcidBaseStation);
         private Exhibit Build(string id, string title, string step, Kit kit, string find) =>
-            new Exhibit { ID = id, Title = title, Step = () => step, Done = () => Has(kit, find), Target = () => KitPoint(kit, false) };
+            new Exhibit { ID = id, Title = title, Bench = Benches.Of(kit), Step = () => step, Done = () => Has(kit, find), Target = () => KitPoint(kit, false) };
         private Exhibit Many(string id, string title, string step, Kit kit, int needed, bool lab = false) =>
-            new Exhibit { ID = id, Title = title, Step = () => step + (needed > 1 ? ": " + Mathf.Min(Finds(kit), needed) + "/" + needed : ""), Done = () => Finds(kit) >= needed, Target = () => KitPoint(kit, lab) };
+            new Exhibit { ID = id, Title = title, Bench = Benches.Of(kit), Step = () => step + (needed > 1 ? ": " + Mathf.Min(Finds(kit), needed) + "/" + needed : ""), Done = () => Finds(kit) >= needed, Target = () => KitPoint(kit, lab) };
         private Exhibit Board(string id, string title, string step, Action start) =>
             new Exhibit { ID = id, Title = title, Step = () => step, Done = () => Missions.Flag(id), Target = () => Lab(stage.NotesPoint), Start = start };
         private Exhibit Solve(string id)
         {
             var m = Mysteries.Get(id);
-            return new Exhibit { ID = m.ID, Title = m.Title, Step = () => m.Owner + "ს გამოკვლევა: ჩანაწერების დაფა ლაბორატორიაში", Done = () => m.Solved,
-                Target = () => Lab(stage.NotesPoint), Start = () => stage.Investigate(m) };
+            return new Exhibit { ID = m.ID, Title = m.Title, Done = () => m.Solved, Locked = m.OwnerID == "levani" ? null : (Func<bool>)(() => !m.Open),
+                Step = () => m.Open ? m.Owner + "ს გამოკვლევა: ჩანაწერების დაფა ლაბორატორიაში" : "ჯერ დაუმეგობრდი: " + m.Owner + " (2 გული)",
+                // shortcut: the hall, where everyone passes; lead to the classmate's own room if players ask.
+                Target = () => m.Open ? Lab(stage.NotesPoint) : Route("hallway", SchoolAreas.Def("hallway").Origin),
+                Start = () => { if (m.Open) stage.Investigate(m); } };
         }
 
         /// <summary>The mixing results of each reaction type (04 §3): decomposition, neutralisation, exchange, displacement.</summary>
@@ -325,7 +328,7 @@ namespace ChemistryGame
                     case Beats.Shop when Data.tools.Count == 0: return "შეკვეთის დაფაზე ახალ ხელსაწყოს იყიდი.";
                 }
                 string step = StepText;
-                return string.IsNullOrEmpty(step) ? "თავისუფლად იკვლიე — ყველაფერი შენს ლაბორატორიაში ინახება." : step + ".";
+                return string.IsNullOrEmpty(step) ? "თავისუფლად იკვლიე — ყველაფერი შენს ლაბორატორიაში ინახება." : step + "." + (Benches.Hint != null ? " " + Benches.Hint : "");
             }
         }
 
@@ -747,7 +750,7 @@ namespace ChemistryGame
                 yield return null;
             }
             Letterbox(false);
-            if (chapter == 1) yield return ExhibitionScene.FlyTrophy(game.HUD.LabKeyButton);
+            if (chapter == 1) yield return ExhibitionScene.FlyHome(DecorArt.Decor("fair_trophy"), game.HUD.LabKeyButton);
             ana.Hide(); luka.Hide();
             game.HUD.Refresh();
         }

@@ -16,11 +16,12 @@ namespace ChemistryGame
         {
             public string ID, Name, Formula, Why, Hint;
             public Color Color;
+            public bool Own;
             public bool Owned => LabProgress.Owns(ID);
         }
 
         private static IEnumerable<Entry> Finds(params Kit[] kits) => kits.SelectMany(k => k.Finds.Select(f => new Entry
-            { ID = k.Key(f), Name = f.Title, Formula = f.Formula, Why = f.Why, Color = f.Color, Hint = "სცადე: " + k.Title }));
+            { ID = k.Key(f), Name = f.Title, Formula = f.Formula, Why = f.Why, Color = f.Color, Own = f.Own, Hint = (f.Own ? "საკუთარი მაგიდა სჭირდება: " : "სცადე: ") + k.Title }));
 
         /// <summary>Tab id, its name, the teacher's topic behind „ახსნა" (null for none) and its finds.</summary>
         private static readonly (string id, string name, string topic, System.Func<IEnumerable<Entry>> all)[] Tabs =
@@ -105,6 +106,7 @@ namespace ChemistryGame
                 LabUI.Size(frame, 130);
                 Picture(frame.transform, e, 120);
                 Line(card, e.Owned ? e.Name : "???", UiTokens.Title, true);
+                if (e.Own) Line(card, "<b>საკუთარი</b>", UiTokens.Label, false);
                 if (!e.Owned) { Line(card, e.Hint, UiTokens.Body, false); return; }
                 if (!string.IsNullOrEmpty(e.Formula)) Line(card, e.Formula, UiTokens.Body, false);
                 Line(card, e.Why, UiTokens.Label, false);

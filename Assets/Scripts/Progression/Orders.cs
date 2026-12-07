@@ -15,7 +15,10 @@ namespace ChemistryGame
     /// </summary>
     public static class Orders
     {
-        public const int Pay = 12, Friendship = 3, PerDay = 3;
+        public const int Friendship = 3, PerDay = 3, BasePay = 12, RichPay = 30;
+        /// <summary>Tuning option (03 §7): orders as about half of a chapter's income. Off until a playtest asks for it.</summary>
+        public static bool Rich = false;
+        public static int Pay => Rich ? RichPay : BasePay;
 
         private static readonly (string npc, MixSign wants, string text)[] Wishes =
         {

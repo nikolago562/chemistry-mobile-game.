@@ -136,6 +136,9 @@ namespace ChemistryGame
             flame.transform.localScale = Vector3.one * 0.5f;
             WorldInteractable.Create(storage, BurnerPoint + new Vector2(0, -0.3f), new Vector2(2f, 1.2f), 2.4f, () => "[E] მარილის შეტანა ალში",
                 TestSalt, () => !testing && Live(Flames) && SaltsSolved < Salts.Length, Glow.Equipment, () => Here("storage", BurnerPoint));
+            // After the three salts the stand is the school's flame bench, lent from chapter 2.
+            WorldInteractable.Create(storage, BurnerPoint + new Vector2(0, -0.3f), new Vector2(2f, 1.2f), 2.4f, () => "[E] " + LabKits.Analysis.Title,
+                () => game.Lessons.Tables.Open(LabKits.Analysis), () => Opening.Enabled && !testing && SaltsSolved == Salts.Length && Benches.Open("analysis"));
 
             var gallery = LaboratoryArt.Draw(hallway, "ელემენტების ვიტრინა", GalleryPoint, RoomArt.DisplayCase(1), 6);
             tiles = new SpriteRenderer[GalleryNeeds];

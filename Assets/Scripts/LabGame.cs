@@ -346,6 +346,13 @@ namespace ChemistryGame
                 case 9: Lessons.ToggleMap(); break;
             }
         }
+        /// <summary>A classroom bench: open once it is lent or owned.</summary>
+        private void OpenBench(Kit kit)
+        {
+            string id = Benches.Of(kit);
+            if (Benches.Open(id)) Lessons.Tables.Open(kit); else Benches.Explain(this, id);
+        }
+
         public void Interact(InteractableStation station)
         {
             if (station.stationType != StationType.TeacherNPC) Visuals.SetDesk(station.transform.position);
@@ -359,9 +366,9 @@ namespace ChemistryGame
                 case StationType.ReactionTable: Lessons.Bench.Open(); break;
                 // Hands-on tables open their toy straight away; lessons are a button inside.
                 case StationType.AtomTable: Lessons.Tables.Open(Kits.Atoms); break;
-                case StationType.MoleculeTable: Lessons.Tables.Open(Kits.Molecules); break;
-                case StationType.AcidBaseStation: Lessons.Tables.Open(Kits.Potions); break;
-                case StationType.SolutionStation: Lessons.Tables.Open(Kits.Solutions); break;
+                case StationType.MoleculeTable: OpenBench(Kits.Molecules); break;
+                case StationType.AcidBaseStation: OpenBench(Kits.Potions); break;
+                case StationType.SolutionStation: OpenBench(Kits.Solutions); break;
                 case StationType.ElementStation:
                     Lessons.OpenStation(station.stationType, station.name);
                     break;

@@ -55,6 +55,7 @@ namespace ChemistryGame
                     new StoryBeat(15, "", "ახალი იდეა მაქვს: ლიმონი. მისი წვენი ელექტროლიტია და მასში იონები მოძრაობს.", "თუ ლიმონებს მოიტან, ერთად ვცადოთ."),
                     new StoryBeat(30, "mineral:pyrite", "ნათურა აინთო! ოთხი ლიმონი მიმდევრობით შევაერთე.", "ეს პირიტი ჩემი იღბლიანი ქვაა. შენ გაჩუქებ, დახმარებისთვის მადლობა."),
                     new StoryBeat(55, "", "ბაზრობაზე ლიმონის საათს წარვადგენ. ლუკა ამაზე იცინის, მაგრამ ვნახოთ.", "კარგია, რომ ლაბორატორიაში მეგობარი მყავს."),
+                    new StoryBeat(60, "", "მთელი დღეა, ლიმონის საათი უშეცდომოდ მუშაობს. ბაზრობა აღარ მაშინებს!", "ლუკამაც აღიარა, რომ კარგია. შენ რომ არა, ისევ ერთნაირ ფირფიტებს ვაწვალებდი."),
                 },
                 Requests = new[]
                 {
@@ -78,6 +79,7 @@ namespace ChemistryGame
                     new StoryBeat(15, "", "ბაბუას ყუთში ერთ ნიმუშს წარწერა წაშლილი აქვს. არ ვიცი, რა არის.", "ძმარზე შიშინებს. იქნებ კალციტია? უცნობი ნიმუშის კვლევით შეგვიძლია შევამოწმოთ."),
                     new StoryBeat(30, "mineral:amethyst", "კალციტი ყოფილა! ძმარში ნახშირორჟანგი გამოიყო.", "ეს ამეთვისტო ჩემი საყვარელი ქვაა. მინდა, შენთან იყოს."),
                     new StoryBeat(55, "mineral:malachite", "გადავწყვიტე, ბაზრობაზე ბაბუას კოლექცია გამოვფინო. ცოტა ვღელავ.", "მადლობა, რომ ყოველთვის მისმენ. ეს მალაქიტი შენთვისაა."),
+                    new StoryBeat(60, "", "ბაბუა ბაზრობაზე მოვა და თავის კოლექციას პირველად ნახავს ვიტრინაში.", "ყველა ქვას წარწერა გავუკეთე. ერთზე შენი სახელიც წერია — შენ ხომ დამეხმარე."),
                 },
                 Requests = new[]
                 {
@@ -101,6 +103,7 @@ namespace ChemistryGame
                     new StoryBeat(15, "", "გუშინ ქაფი ამომივიდა, მაგრამ სასაცილო იყო და სულაც არ იყო საშიში.", "ქეთევანმა მაჩვენა, როგორ დავასუფთავო. თურმე შეცდომაზეც ვსწავლობთ."),
                     new StoryBeat(30, "", "პირველად თვითონ ჩავატარე ნეიტრალიზაცია. pH შვიდი გამოვიდა!", "მადლობა, რომ არასდროს დამცინე."),
                     new StoryBeat(55, "", "ბაზრობისთვის უსაფრთხოების სტენდს ვამზადებ. მინდა, სხვებსაც აღარ ეშინოდეთ.", "შენ დამეხმარე, რომ უფრო თამამი გავმხდარიყავი."),
+                    new StoryBeat(60, "", "დღეს პირველკლასელებს ცდა ვაჩვენე. ხელები სულ არ მიკანკალებდა!", "ერთმა მკითხა, როგორ არ გეშინიაო. ვუთხარი: მეშინოდა, მაგრამ კარგი მეგობარი მყავს."),
                 },
                 Requests = new[]
                 {
@@ -124,6 +127,7 @@ namespace ChemistryGame
                     new StoryBeat(15, "fact:colour", "ფოიერვერკის ფერებს ლითონები იძლევა: სტრონციუმი წითელს, სპილენძი მწვანე-ცისფერს.", "ოდესმე ფერადი ალი მინდა ვნახო. რა თქმა უნდა, მასწავლებელთან ერთად."),
                     new StoryBeat(30, "", "ფერცვალებადი ხსნარი გავაკეთე. ძალიან ლამაზი გამოვიდა.", "წითელი, იისფერი, ლურჯი, მწვანე... ყველა ფერი ერთ ჭიქაში."),
                     new StoryBeat(55, "", "ბაზრობისთვის ბუნებრივი საღებავების პალიტრის გაკეთება მინდა. დამეხმარები?", "შენთან ერთად მუშაობა ძალიან მომწონს."),
+                    new StoryBeat(60, "", "პალიტრა მზადაა: კომბოსტოს იისფერი, ჭარხლის წითელი, კურკუმის ყვითელი.", "ბაზრობის აბრა ამ საღებავებით დავხატე. შენი ლაბორატორიაც იქ არის!"),
                 },
                 Requests = new[]
                 {
@@ -147,6 +151,7 @@ namespace ChemistryGame
                     new StoryBeat(15, "", "გუშინ ჩემი ცდა ყველას თვალწინ ჩავარდა.", "არავის ვეუბნები, მაგრამ ზოგჯერ ძალიან ვღელავ, რომ პირველი ვერ ვიქნები."),
                     new StoryBeat(30, "", "იცი, შენთან შეჯიბრი საინტერესოა. მარტო რომ ვმუშაობ, ნაკლებს ვსწავლობ.", "მოდი, ბაზრობამდე ერთმანეთის პროექტები შევამოწმოთ."),
                     new StoryBeat(55, "award:competition", "კლასის შეჯიბრში ორივემ ერთნაირი ქულა ავიღეთ. ორი გამარჯვებული. მომწონს.", "ეს ჯილდო ორივესია. თუმცა მომავალ კვირას მაინც გაჯობებ!"),
+                    new StoryBeat(60, "", "წელს ბაზრობაზე გამარჯვებაზე აღარ ვფიქრობ. კარგი, ცოტას მაინც ვფიქრობ.", "თუ შენ მოიგებ, პირველი მე დაგიკრავ ტაშს. ოღონდ არავის უთხრა!"),
                 },
                 Requests = new[]
                 {
@@ -170,6 +175,7 @@ namespace ChemistryGame
                     new StoryBeat(15, "", "ოცი წელია, ამ სკოლაში ვმუშაობ. ერთხელ ერთმა მოსწავლემ ჭერამდე ქაფი ააყენა.", "ახლა ის ქიმიის პროფესორია. ამიტომ შეცდომების ნუ შეგეშინდება."),
                     new StoryBeat(30, "", "შენი ლაბორატორია ერთ-ერთი ყველაზე მოწესრიგებულია. ინსპექციაზე ამას მასწავლებელსაც ვეტყვი.", "მადლობა, რომ წესრიგს იცავ."),
                     new StoryBeat(55, "mineral:fluorite", "ეს ფლუორიტი ჩემი პირველი კოლექციიდანაა. ულტრაიისფერ შუქზე ანათებს.", "შენგან კარგი მეცნიერი დადგება. დარწმუნებული ვარ."),
+                    new StoryBeat(60, "", "ბაზრობის წინ სათავსო სულ ცარიელდება. წელს ყველა შენს ცდებს იმეორებს!", "ოც წელიწადში ბევრი მოსწავლე მინახავს. შენნაირი ცნობისმოყვარე — ცოტა."),
                 },
                 Requests = new[]
                 {
@@ -191,6 +197,9 @@ namespace ChemistryGame
                     new StoryBeat(0, "", "გამარჯობა, ახალგაზრდა კოლეგა! მე პროფესორი ლევანი ვარ, მოგზაური მკვლევარი.", "ხუთშაბათობით და პარასკევობით აქ ვარ და იშვიათ ნიმუშებს ვყიდი."),
                     new StoryBeat(10, "fact:helium", "იცი, რომ ჰელიუმი ჯერ მზის სპექტრში აღმოაჩინეს და მხოლოდ მერე დედამიწაზე?", "ეს ფაქტი შენს კოლექციას დაამატე."),
                     new StoryBeat(30, "", "ამ სკოლაში შენზე ბევრს ლაპარაკობენ. შენი ნაშრომები მომწონს.", "ერთ დღეს შეიძლება ექსპედიციაშიც წაგიყვანო."),
+                    new StoryBeat(35, "", "ექსპედიციიდან ახალი ამბავი მაქვს: მღვიმის კედლები თეთრი კრისტალებით იყო დაფარული.", "კალციტი წვეთ-წვეთ იზრდება. ერთ სანტიმეტრს ასობით წელი სჭირდება."),
+                    new StoryBeat(40, "", "მთაში ერთი და იგივე ყვავილი სხვადასხვა ნიადაგზე სხვადასხვა ფერისაა.", "შენს სათბურშიც დააკვირდი: ნიადაგი მცენარეს ბევრ რამეს კარნახობს."),
+                    new StoryBeat(45, "", "ბაზრობის ჟიურიში დამპატიჟეს. ნუ გეშინია, მკაცრი არ ვარ.", "რაც უნდა მოხდეს, შემდეგ ექსპედიციაში ერთი ადგილი შენთვის მაქვს."),
                 },
                 Requests = new RequestDef[0]
             },
@@ -223,8 +232,11 @@ namespace ChemistryGame
             return "სტუმრად მოვედი, " + name + "! შენი „" + item.Name + "“ ძალიან მომწონს.";
         }
 
+        /// <summary>One story beat a chapter: the first in chapter 1, the sixth in chapter 6.</summary>
+        private static bool ChapterReady(NpcProgress state) => !Opening.Enabled || Data.chapter > state.story;
+
         public static bool StoryReady(ClassmateDef def, NpcProgress state) =>
-            state.story < def.Story.Length && state.lastStoryDay != LabProgress.Today && state.friendship >= def.Story[state.story].Friendship;
+            state.story < def.Story.Length && ChapterReady(state) && state.lastStoryDay != LabProgress.Today && state.friendship >= def.Story[state.story].Friendship;
 
         public static int Progress(RequestDef request, NpcProgress state)
         {
@@ -274,6 +286,7 @@ namespace ChemistryGame
             if (def.Requests.Length > 0)
                 options.Add((RequestDone(def, state) ? "თხოვნა შევასრულე" : state.requestID != "" ? "შენი თხოვნა" : "რამე ხომ არ გჭირდება?", () => Requests(game, npc)));
             if (def.ID == "ketevan") options.Add(("ნიმუში მჭირდება", () => Sample(game, npc)));
+            if (def.ID == "ketevan" && Opening.Enabled && Opening.Beat >= Opening.Beats.Done) options.Add(("ხელსაწყოები", () => { dialogue.End(); LabStage.Instance.Catalogue(); }));
             if (def.ID == "levani") options.Add(("რას ყიდით?", () => Shop(game, npc)));
             if (Opening.Enabled) options.Add(("ჩვენი მეგობრობა", () => { dialogue.End(); FriendCard(def); }));
             options.Add(("ნახვამდის", () => dialogue.Line(dialogue.End, "კარგი, მერე ვილაპარაკოთ!")));
@@ -288,7 +301,7 @@ namespace ChemistryGame
             var request = Request(def, state);
             if (request != null) lines.Add("თხოვნა: " + request.Ask);
             var mystery = Mysteries.All.FirstOrDefault(m => m.Owner == def.Name && !m.Solved);
-            if (mystery != null) lines.Add("საიდუმლო: " + mystery.Title);
+            if (mystery != null) lines.Add("საიდუმლო: " + mystery.Title + (mystery.Open ? "" : " (2 გულზე გაგიმხელს)"));
             lines.Add(StoryReady(def, state) ? "ახალი ამბავი აქვს შენთვის!" : state.story < def.Story.Length ? "რაც უფრო დაუმეგობრდები, მით მეტს მოგიყვება." : "ყველა ამბავი უკვე მოგიყვა.");
             var window = CompletionCard.Show(def.Name, string.Join("\n", lines), "კარგი", null);
             var face = LabUI.Object(window.Body, "პორტრეტი", typeof(UnityEngine.UI.Image)).GetComponent<UnityEngine.UI.Image>();
@@ -327,6 +340,7 @@ namespace ChemistryGame
             string line = def.SmallTalk[UnityEngine.Random.Range(0, def.SmallTalk.Length)];
             string later = state.story < def.Story.Length ? "" : "";
             if (state.story < def.Story.Length && state.lastStoryDay == LabProgress.Today) later = "ხვალ მოდი, კიდევ რაღაცას მოგიყვები.";
+            else if (state.story < def.Story.Length && !ChapterReady(state)) later = "შემდეგი გამოფენის მერე კიდევ რაღაცას მოგიყვები.";
             else if (state.story < def.Story.Length) later = "როცა უკეთ გავიცნობთ ერთმანეთს, მეტს მოგიყვები.";
             dialogue.Line(() => Menu(game, npc), later.Length > 0 ? new[] { line, later } : new[] { line });
         }

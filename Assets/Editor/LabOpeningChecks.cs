@@ -508,11 +508,36 @@ public static class LabOpeningChecks
     private static int coinsAtChapterStart;
 
     /// <summary>One step per tick; true once the ending played and free play began.</summary>
+    /// <summary>Nobody gets stuck: every chapter can be done on lent benches with no coins and no hearts; owner finds are only extras.</summary>
+    private static void Lending()
+    {
+        foreach (var c in Chapters.All)
+        {
+            foreach (var o in c.Options.Where(o => o.Bench != null)) Ensure(Benches.Lend(o.Bench) <= c.Number, o.ID + " is made on a bench lent by chapter " + c.Number);
+            if (!c.Scripted && c.Options.Length > 0) Ensure(c.Options.Count(o => o.Locked == null) >= Chapters.Needed, "Chapter " + c.Number + " has three options without hearts");
+        }
+        foreach (var b in Benches.All) Ensure(Benches.Owned(b.id) || Benches.Open(b.id) == Data.chapter >= b.lend, b.id + " is lent from chapter " + b.lend);
+        var acetylene = new[] { 2, 2, 0, 0, 0, 0 };
+        Ensure(Kits.Molecules.Judge(acetylene).Find == null, "An owner's find needs the owned bench");
+        Data.ownedLabItems.Add("molecule");
+        Ensure(Kits.Molecules.Judge(acetylene).Find?.ID == "C2H2" && Benches.Open("molecule"), "The owned bench opens early and makes it");
+        Data.ownedLabItems.Remove("molecule");
+        var item = PersonalLab.Catalog.First(c => c.ID == "ph");
+        int coins = Data.chemCoins;
+        Data.chemCoins = item.Price;
+        Ensure(Opening.Instance.Stage.BuyBench(item) && Data.chemCoins == 0 && Benches.Open("ph"), "Ketevan sells the colour lab");
+        Snapshot("bench-bought");
+        Data.chemCoins = coins;
+        foreach (var d in Classmates.All) Ensure(d.Story.Length == 6, d.ID + " has a story beat for each chapter");
+        coinLog.Add($"orders, 3 a day for 3 days a chapter: +{9 * Orders.BasePay} now, +{9 * Orders.RichPay} with Orders.Rich");
+    }
+
     private static bool ChaptersRun()
     {
         int chapter = Data.chapter;
         if (chapter != loggedChapter)
         {
+            if (loggedChapter == 0) Lending();
             if (loggedChapter > 0)
                 coinLog.Add($"chapter {loggedChapter} → rank {Data.rank} ({LabProgress.RankTitles[Data.rank]}): coins {Data.chemCoins}, earned in the scripted run {Data.chemCoins - coinsAtChapterStart}, 03 §7.3 estimate ≈{Simulated[loggedChapter]}");
             loggedChapter = chapter; coinsAtChapterStart = Data.chemCoins;
@@ -547,6 +572,13 @@ public static class LabOpeningChecks
     private static void Board(string id)
     {
         if (!game.Personal.Inside) game.Personal.Move(false);
+        var mystery = Mysteries.Get(id);
+        if (mystery != null && !mystery.Open)
+        {
+            Ensure(Chapters.Current.Options.First(o => o.ID == id).IsLocked, id + " waits for two hearts");
+            Classmates.State(mystery.OwnerID).friendship = Classmates.FriendshipSteps[1];
+            Ensure(mystery.Open, id + " opens at two hearts");
+        }
         Ensure(LabStage.BoardTasks.Any(t => t.ID == id), "The notes board offers " + id + ": " + string.Join(", ", LabStage.BoardTasks.Select(t => t.ID)));
         Opening.Instance.Stage.OpenNotes();
         if (id == "olympiad") Snapshot("notes-board");

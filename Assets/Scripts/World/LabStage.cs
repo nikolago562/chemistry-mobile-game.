@@ -49,7 +49,7 @@ namespace ChemistryGame
         private SpriteRenderer notes;
         /// <summary>Open board activities of the current goal (mysteries, quizzes, the top five, the big investigation).</summary>
         public static Exhibit[] BoardTasks => Chapters.Current == null ? new Exhibit[0]
-            : Chapters.Current.Options.Where(o => o.Start != null && !o.Done() && !Chapters.Pinned(o.ID)).ToArray();
+            : Chapters.Current.Options.Where(o => o.Start != null && !o.Done() && !Chapters.Pinned(o.ID)).OrderBy(o => o.IsLocked ? 1 : 0).ToArray();
 
         /// <summary>Lists the board's tasks; each starts with one tap.</summary>
         public void OpenNotes() => CompletionCard.Ideas("ჩანაწერების დაფა", BoardTasks.Take(3).ToArray(), task => task.Start(), null, "დაწყება");
@@ -441,10 +441,21 @@ namespace ChemistryGame
                         : t.id == "magnifier" ? PixelArt.Globe() : LaboratoryArt.Device, Color.white, t.price, Data.tools.Contains(t.id), null, () => Buy(t.id));
                 }
             if (full && tab != "room")
-                foreach (var item in PersonalLab.Catalog.Where(c => c.Decor == (tab == "decor")))
+                foreach (var item in PersonalLab.Catalog.Where(c => c.Decor == (tab == "decor")).OrderBy(c => Benches.Is(c.ID) ? 0 : 1))
                 {
                     var c = item;
                     bool owned = Data.ownedLabItems.Contains(c.ID);
+                    if (Benches.Is(c.ID))
+                    {
+                        // An owned bench's button changes its colour; the picture wears it.
+                        ShopCard(shelf, c.ID, c.Name, Benches.All.First(b => b.id == c.ID).promise, BenchArt(c), owned ? Benches.TableTint(c.ID) : Color.white, c.Price, owned, null, "ფერის შეცვლა",
+                            () =>
+                            {
+                                if (!owned) { Confirm(c.Name, c.Price, Benches.All.First(b => b.id == c.ID).promise, false, () => BuyBench(c), window, () => Catalogue(tab)); return; }
+                                Benches.NextTrim(c.ID); lab.BuildEquipment(); window.Close(); Catalogue(tab);
+                            });
+                        continue;
+                    }
                     Card(c.ID, c.Name, c.Description, c.Decor ? DecorArt.Decor(c.ID) : LabIcons.Get(LabIcon.Flask), Color.white, c.Price, owned,
                         owned ? null : !string.IsNullOrEmpty(c.Unlock) ? "იხსნება: " + c.Unlock
                             : LabProgress.ReputationLevel < c.ReputationLevel ? "საჭირო წოდება: " + LabProgress.RankTitles[c.ReputationLevel] : null,
@@ -504,6 +515,26 @@ namespace ChemistryGame
             board.Close(); // one overlay at a time
             if (price < 20) { if (buy() && !CompletionCard.IsOpen) back(); return; }
             CompletionCard.Sheet("იყიდი?", name + " • " + price + " ქიმქოინი\n" + promise, "ვიყიდი", () => buy(), "არა", back);
+        }
+
+        private static Sprite BenchArt(LabEquipment item) => item.ID == "molecule" ? PixelArt.Globe() : item.ID == "spectroscope" ? LaboratoryArt.Device
+            : Glassware.Get(Glassware.ShapeFor(item.ID), item.Color, 0.5f, 24);
+
+        /// <summary>A hero bench is a moment: its own card with Ketevan's word, then it flies home to the lab.</summary>
+        public bool BuyBench(LabEquipment item)
+        {
+            if (!game.Personal.Buy(item.ID)) return false;
+            bool placed = game.Personal.PlaceAnywhere(item.ID);
+            GameSaveManager.Instance.Commit();
+            var card = CompletionCard.Show("ახალი ხელსაწყო!", Benches.All.First(b => b.id == item.ID).promise + "\nქეთევანი: „კარგ ხელშია! გაუფრთხილდი და გაერთე.“"
+                + (placed ? "" : "\nადგილი დაკავებულია — დადგი „მოწყობიდან“."), "მშვენიერია!", () => StartCoroutine(ExhibitionScene.FlyHome(BenchArt(item), game.HUD.LabKeyButton)),
+                null, null, item.Name, null, new Color32(176, 122, 30, 255));
+            var art = LabUI.Object(card.Body, "სურათი", typeof(Image)).GetComponent<Image>();
+            art.sprite = BenchArt(item); art.preserveAspect = true; art.raycastTarget = false;
+            LabUI.Size(art.gameObject, 140);
+            art.transform.SetSiblingIndex(1);
+            Juice.Confetti(card.Card);
+            return true;
         }
 
         public bool Buy(string id)

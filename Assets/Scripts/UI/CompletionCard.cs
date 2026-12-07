@@ -85,7 +85,8 @@ namespace ChemistryGame
         /// <summary>The exhibition's ideas: up to 3 options, each with "show me".</summary>
         public static LabWindow Ideas(string title, Exhibit[] ideas, Action<Exhibit> show, Action done, string action = "მაჩვენე")
         {
-            var window = Show(title, ideas.Length == 0 ? "ყველაფერი გაკეთებულია — თავისუფლად იკვლიე!" : "", "კარგი", done);
+            var window = Show(title, ideas.Length == 0 ? "ყველაფერი გაკეთებულია — თავისუფლად იკვლიე!" : ideas.Length < 3 ? Benches.Hint : "", // three cards leave no room for a line
+                 "კარგი", done);
             window.Card.sizeDelta = new Vector2(1232, window.Card.sizeDelta.y); // full-width cards (05 §5.10)
             var body = window.Body;
             foreach (var idea in ideas)
@@ -104,6 +105,7 @@ namespace ChemistryGame
                 button.GetComponent<Image>().color = UiTokens.Sage;
                 Label(button, UiTokens.Ink);
                 LabUI.Size(button.gameObject, 72, 180, 0);
+                if (idea.IsLocked && action == "დაწყება") LabUI.Lock(button, true, idea.Step());
                 card.transform.SetSiblingIndex(body.childCount - 2);
             }
             return window;
