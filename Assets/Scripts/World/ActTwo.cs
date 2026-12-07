@@ -15,7 +15,7 @@ namespace ChemistryGame
         public static Mission FirstAtoms, Boxes, Flames, Gallery;
         // Room-local positions in open floor (storage props sit along the walls).
         public static readonly Vector2[] BoxPoints = { new Vector2(-2.6f, 0.6f), new Vector2(0, 0.6f), new Vector2(2.6f, 0.6f) };
-        public static readonly Vector2 BurnerPoint = new Vector2(0, -2.4f), GalleryPoint = new Vector2(-1.6f, SchoolLayout.HallFront + 1.0f);
+        public static readonly Vector2 BurnerPoint = new Vector2(0, -2.4f), GalleryPoint = new Vector2(-1.2f, SchoolLayout.HallFront + 1.0f);
 
         /// <summary>Mystery samples: what you see, the right element, the three choices and the line that names it.</summary>
         public static readonly (string look, string answer, string[] options, string why)[] Samples =

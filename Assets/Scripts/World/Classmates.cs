@@ -205,12 +205,16 @@ namespace ChemistryGame
             },
         };
 
+        /// <summary>Levani is in the exhibition hall on his days once it is open; otherwise he waits by the hallway noticeboard.</summary>
+        public static bool Here(ClassmateDef def) => !def.Visitor || SchoolCalendar.ResearcherVisiting && SchoolAreas.Unlocked("exhibition");
+
         public static ClassmateDef Get(string id) => All.FirstOrDefault(c => c.ID == id);
         private static GameSaveData Data => GameSaveManager.Instance.Data;
         public static NpcProgress State(string id)
         {
-            var state = Data.npcs.FirstOrDefault(n => n.id == id);
-            if (state == null) { state = new NpcProgress { id = id }; Data.npcs.Add(state); }
+            foreach (var known in Data.npcs) if (known.id == id) return known; // every classmate asks each second: no closures
+            var state = new NpcProgress { id = id };
+            Data.npcs.Add(state);
             return state;
         }
         public static readonly string[] FriendshipNames = { "უცნობი", "ნაცნობი", "მეგობარი", "ახლო მეგობარი", "საუკეთესო მეგობარი" };
@@ -220,9 +224,19 @@ namespace ChemistryGame
         /// <summary>Today's visitor to the player's lab while they are inside it: one friend (level 2+), picked by the day; null without friends.</summary>
         public static ClassmateDef LabVisitor()
         {
-            var friends = All.Where(d => !d.Visitor && d.ID != "ketevan" && Level(State(d.ID)) >= 2).ToList();
-            return friends.Count == 0 ? null : friends[LabProgress.Today.Sum(c => c) % friends.Count];
+            // Seven classmates ask within the same second; one answer serves them all.
+            float age = Time.unscaledTime - visitorAt;
+            if (age >= 0 && age < 1) return visitor;
+            visitorAt = Time.unscaledTime;
+            friends.Clear();
+            foreach (var d in All) if (!d.Visitor && d.ID != "ketevan" && Level(State(d.ID)) >= 2) friends.Add(d);
+            int day = 0;
+            foreach (char c in LabProgress.Today) day += c;
+            return visitor = friends.Count == 0 ? null : friends[day % friends.Count];
         }
+        private static readonly List<ClassmateDef> friends = new List<ClassmateDef>();
+        private static ClassmateDef visitor;
+        private static float visitorAt = -1;
         /// <summary>What a visiting friend says about the lab: one placed piece, named.</summary>
         public static string LabComment(ClassmateDef def, string name)
         {
@@ -236,7 +250,7 @@ namespace ChemistryGame
         private static bool ChapterReady(NpcProgress state) => !Opening.Enabled || Data.chapter > state.story;
 
         public static bool StoryReady(ClassmateDef def, NpcProgress state) =>
-            state.story < def.Story.Length && ChapterReady(state) && state.lastStoryDay != LabProgress.Today && state.friendship >= def.Story[state.story].Friendship;
+            state.story < def.Story.Length && ChapterReady(state) && state.friendship >= def.Story[state.story].Friendship && state.lastStoryDay != LabProgress.Today;
 
         public static int Progress(RequestDef request, NpcProgress state)
         {
@@ -249,7 +263,11 @@ namespace ChemistryGame
                 default: return 0;
             }
         }
-        public static RequestDef Request(ClassmateDef def, NpcProgress state) => def.Requests.FirstOrDefault(r => r.ID == state.requestID);
+        public static RequestDef Request(ClassmateDef def, NpcProgress state) 
+        {
+            foreach (var r in def.Requests) if (r.ID == state.requestID) return r;
+            return null;
+        }
         public static bool RequestDone(ClassmateDef def, NpcProgress state)
         {
             var request = Request(def, state);
@@ -271,6 +289,7 @@ namespace ChemistryGame
             string greeting = SchoolCalendar.Part == DayPart.Morning ? "დილა მშვიდობისა" : SchoolCalendar.Part == DayPart.Afternoon ? "გამარჯობა" : "საღამო მშვიდობისა";
             dialogue.Converse(npc, def.Name + " • " + FriendshipNames[Level(state)], () =>
                 dialogue.Line(() => Menu(game, npc), npc.Visiting ? LabComment(def, name)
+                    : !Here(def) ? greeting + "! ექსპედიციისთვის ვემზადები. დარბაზში მალე დავბრუნდები — ხუთშაბათს და პარასკევს."
                     : Level(state) >= 2 ? greeting + ", " + name + "! რა კარგია, რომ მოხვედი." : greeting + "! " + Activity(def) + "."));
         }
 
@@ -287,7 +306,7 @@ namespace ChemistryGame
                 options.Add((RequestDone(def, state) ? "თხოვნა შევასრულე" : state.requestID != "" ? "შენი თხოვნა" : "რამე ხომ არ გჭირდება?", () => Requests(game, npc)));
             if (def.ID == "ketevan") options.Add(("ნიმუში მჭირდება", () => Sample(game, npc)));
             if (def.ID == "ketevan" && Opening.Enabled && Opening.Beat >= Opening.Beats.Done) options.Add(("ხელსაწყოები", () => { dialogue.End(); LabStage.Instance.Catalogue(); }));
-            if (def.ID == "levani") options.Add(("რას ყიდით?", () => Shop(game, npc)));
+            if (def.ID == "levani" && Here(def)) options.Add(("რას ყიდით?", () => Shop(game, npc)));
             if (Opening.Enabled) options.Add(("ჩვენი მეგობრობა", () => { dialogue.End(); FriendCard(def); }));
             options.Add(("ნახვამდის", () => dialogue.Line(dialogue.End, "კარგი, მერე ვილაპარაკოთ!")));
             dialogue.Offer("რაზე ვილაპარაკოთ?", options.ToArray());
@@ -464,6 +483,8 @@ namespace ChemistryGame
         public bool Present => area != "";
         /// <summary>Visiting the player's personal lab right now.</summary>
         public bool Visiting => area == PersonalLab.Area;
+        private static readonly ContactFilter2D Solids = new ContactFilter2D { useTriggers = false };
+        private static readonly Collider2D[] Hit = new Collider2D[1];
         private static readonly EmoteKind[] Chatter = { EmoteKind.Note, EmoteKind.Idea, EmoteKind.Question, EmoteKind.Heart, EmoteKind.Wow };
         /// <summary>Turns to someone and stays put for a moment (a partner in a chat).</summary>
         public void Face(Vector2 direction)
@@ -537,7 +558,7 @@ namespace ChemistryGame
         private (string area, Vector2 point) Slot()
         {
             if (game.Personal != null && game.Personal.Inside && Classmates.LabVisitor() == Def) return (PersonalLab.Area, new Vector2(0, -1));
-            if (Def.Visitor && !SchoolCalendar.ResearcherVisiting) return ("", Vector2.zero);
+            if (Def.Visitor && !Classmates.Here(Def)) return ("hallway", new Vector2(SchoolLayout.HallBoardX, 1.6f));
             return Def.Schedule[(int)SchoolCalendar.Part];
         }
 
@@ -618,7 +639,9 @@ namespace ChemistryGame
             if (wait > 0) return;
             wait = UnityEngine.Random.Range(3f, 7f);
             // A classmate close by: turn to each other and chat in bubbles.
-            var partner = game.Classmates.FirstOrDefault(o => o != this && o.Present && !o.Talking && Vector2.Distance(o.transform.position, world) < 3.5f);
+            SchoolNPC partner = null;
+            foreach (var o in game.Classmates)
+                if (o != this && o.Present && !o.Talking && Vector2.Distance(o.transform.position, world) < 3.5f) { partner = o; break; }
             if (partner != null && UnityEngine.Random.value < 0.35f)
             {
                 var to = ((Vector2)partner.transform.position - world).normalized;
@@ -644,8 +667,7 @@ namespace ChemistryGame
             }
             var candidate = anchor + UnityEngine.Random.insideUnitCircle * 1.6f;
             var candidateWorld = game.Areas.World(area, candidate);
-            bool blocked = Physics2D.OverlapBoxAll(candidateWorld + new Vector2(0, 0.1f), new Vector2(0.8f, 0.5f), 0).Any(c => !c.isTrigger);
-            if (!blocked) target = candidate;
+            if (Physics2D.OverlapBox(candidateWorld + new Vector2(0, 0.1f), new Vector2(0.8f, 0.5f), 0, Solids, Hit) == 0) target = candidate;
         }
 
         public void Talk() => Classmates.Talk(game, this);

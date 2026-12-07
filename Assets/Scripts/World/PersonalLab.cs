@@ -167,7 +167,7 @@ namespace ChemistryGame
             var door = LaboratoryArt.Draw(game.classroom, "პირადი ლაბორატორიის კარი", new Vector2(SchoolLayout.LabDoor.x, 11), LaboratoryArt.Door, 5);
             door.transform.localScale = new Vector3(1.5f, 1, 1);
             // Framed name plate on the door's upper panel (the door reaches the top of the wall).
-            doorName = DoorSign(game.classroom, Opening.Enabled ? "საწყობი" : "ჩემი ლაბორატორია", new Vector2(SchoolLayout.LabDoor.x, 14.15f), 6, 2.8f);
+            doorName = DoorSign(game.classroom, Opening.Enabled ? "საწყობი" : "ჩემი ლაბორატორია", new Vector2(SchoolLayout.LabDoor.x, 14.15f), 6, 2.8f, Opening.Enabled);
         }
         /// <summary>The classroom's back door into the lab (the HUD's lab key walks to it).</summary>
         public Transform EntryDoor { get; private set; }
@@ -559,9 +559,9 @@ namespace ChemistryGame
             zone.GetComponent<PersonalEquipment>().Initialize(this, item);
         }
         public LabGame Game => game;
-        private static Sprite signPlate;
+        private static Sprite signPlate, brassPlate;
         /// <summary>A small wooden-framed plaque with lettering, like a room sign above a door.</summary>
-        public static TMPro.TMP_Text DoorSign(Transform parent, string text, Vector2 point, int order, float width = 3.6f)
+        public static TMPro.TMP_Text DoorSign(Transform parent, string text, Vector2 point, int order, float width = 3.6f, bool brass = false)
         {
             signPlate ??= PixelArt.Make(48, 14, (x, y) =>
             {
@@ -572,14 +572,24 @@ namespace ChemistryGame
                 if ((x == 4 || x == 43) && (y == 4 || y == 9)) return new Color32(214, 190, 128, 255);
                 return y >= 10 ? new Color32(48, 84, 69, 255) : new Color32(36, 66, 54, 255);
             });
+            // The player's own door: polished brass, engraved, a screw in each corner.
+            brassPlate ??= PixelArt.Make(48, 14, (x, y) =>
+            {
+                if ((x == 0 || x == 47) && (y == 0 || y == 13)) return Color.clear;
+                if (x == 0 || x == 47 || y == 0 || y == 13) return new Color32(92, 62, 24, 255);
+                if ((x == 3 || x == 44) && (y == 3 || y == 10)) return new Color32(120, 84, 36, 255);
+                if (y == 12 || x == 1) return new Color32(255, 232, 160, 255);
+                if (y == 1 || x == 46) return new Color32(176, 122, 50, 255);
+                return (x + y) % 24 < 3 ? new Color32(248, 214, 136, 255) : new Color32(232, 186, 96, 255);
+            });
             // Native plate is 3 x 0.875 units; stretch only horizontally so the frame stays crisp.
-            var plate = LaboratoryArt.Draw(parent, "კარის აბრა", point, signPlate, order);
+            var plate = LaboratoryArt.Draw(parent, "კარის აბრა", point, brass ? brassPlate : signPlate, order);
             plate.transform.localScale = new Vector3(width / 3f, 1, 1);
             var go = new GameObject(text, typeof(RectTransform), typeof(Canvas)); go.transform.SetParent(parent, false);
             go.transform.localPosition = point; go.transform.localScale = Vector3.one / 64;
             go.GetComponent<RectTransform>().sizeDelta = new Vector2(width * 64 - 36, 40);
             go.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace; go.GetComponent<Canvas>().sortingOrder = order + 1;
-            var label = LabUI.Text(go.transform, text, 24, LabUI.Paper);
+            var label = LabUI.Text(go.transform, text, 24, brass ? new Color32(64, 40, 12, 255) : LabUI.Paper);
             label.alignment = TMPro.TextAlignmentOptions.Center;
             label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
             label.enableAutoSizing = true; label.fontSizeMin = 10; label.fontSizeMax = 24;

@@ -10,6 +10,13 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 > - Part A of this file lists every change the redesign requires.
 > - Part B describes the game as it is built today. Items marked **→ replace** or **→ remove** are scheduled to change.
 
+## Remaining-work plan Phase 7 — school and world (7 Dec 2026)
+- **Hallway** is 16 wide (was 22, −27%; the width is a whole number, so not exactly 30%). Doors, the noticeboard and trophy-wall gaps and the plants are in `SchoolLayout` (`HallDoors`, `HallBoardX`, `HallTrophyX`, `HallPlants`).
+- **The lab door** wears a brass plate (`PersonalLab.DoorSign(..., brass: true)`); the back door stays the lab entrance.
+- **Levani** is in the exhibition hall on Thursday and Friday once it is open; otherwise he waits at the hallway noticeboard with a "back soon" line and sells nothing (`Classmates.Here`).
+- **`SchoolNPC`**: no LINQ or array-returning physics calls while thinking; the lab visitor is worked out once a second for everyone.
+- Checked: `LabOpeningChecks` passes, every hallway door and spot reachable (8/8). Not checked: the garbage numbers (`LabDeviceChecks` not run), the brass sign up close, a phone.
+
 ## Remaining-work plan Phase 6 — progression content (7 Dec 2026)
 - **`Progression/Benches.cs`**: flame 80 (lent ch. 2), molecules 90 (ch. 3), colour lab 120 (ch. 5), solutions 150 (ch. 5), spectroscope 60 (ch. 6). Prices are in `PersonalLab.Catalog`. The classroom gate is `LabGame.OpenBench`; the lent flame bench is the storage burner after the three salts; the spectroscope is a mode of the flame bench. The atom table is always open.
 - **Owning**: opens early, stands in the lab, `KitFind.Own` finds (molecules 3, colour lab 2, solutions 2, spectroscope 2, flame 1), a colour (the catalogue's „ფერის შეცვლა"), and the last setup kept until the game closes.

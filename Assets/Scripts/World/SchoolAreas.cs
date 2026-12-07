@@ -100,7 +100,11 @@ namespace ChemistryGame
         private readonly Dictionary<string, Transform> roots = new Dictionary<string, Transform>();
 
         public Transform Room(string id) => roots[id];
-        public static AreaDef Def(string id) => Defs.FirstOrDefault(d => d.ID == id);
+        public static AreaDef Def(string id)
+        {
+            foreach (var d in Defs) if (d.ID == id) return d;
+            return null;
+        }
         public static string NameOf(string id) => id == "classroom" ? "ქიმიის კლასი" : id == "personal" ? "პირადი ლაბორატორია" : Def(id)?.Name ?? id;
         /// <summary>The redesign's one-line door purposes (02 beat 11); the old flow keeps each area's own purpose.</summary>
         private static readonly Dictionary<string, string> Signs = new Dictionary<string, string>
@@ -252,7 +256,7 @@ namespace ChemistryGame
             {
                 // Each hallway door has its own colour and icon (07 §3); the exhibition's is a gold double door.
                 leaf.color = look.colour;
-                if (to == "exhibition") leaf.transform.localScale = new Vector3(1.6f, 1, 1);
+                if (to == "exhibition") leaf.transform.localScale = new Vector3(1.2f, 1, 1); // as wide as the wall has room
                 var icon = LaboratoryArt.Draw(room, "კარის ნიშანი", new Vector2(x, BackWall + 0.45f), DoorIcon(look.icon), -286);
                 icon.transform.localScale = Vector3.one * 1.5f;
             }
@@ -291,21 +295,21 @@ namespace ChemistryGame
             foreach (var door in HallwayDoors) Door(room, door.x, door.to, NameOf(door.to));
             // Compact hallway: five doors share the back wall, so the noticeboard hangs small between two of them
             // and the trophy case, benches and plants stand along the front.
-            var board = LaboratoryArt.Draw(room, "განცხადებების დაფა", new Vector2(-2.25f, BackWall + 1.6f), DecorArt.Noticeboard(), -287);
-            board.transform.localScale = Vector3.one * 0.68f;
-            WorldInteractable.Create(room, new Vector2(-2.25f, BackWall - 1.2f), new Vector2(1.8f, 1.6f), 2.2f, () => "[E] განცხადებების დაფა", () => game.Journal.Open());
-            Prop(room, "ჯილდოების ვიტრინა", new Vector2(3.2f, SchoolLayout.HallFront + 1.0f), DecorArt.TrophyCase(), new Vector2(1.6f, 0.8f));
-            WorldInteractable.Create(room, new Vector2(3.2f, SchoolLayout.HallFront + 0.55f), new Vector2(2.4f, 1.0f), 2.9f, () => "[E] სკოლის ჯილდოები", () => game.Collection.Open(CollectionKind.Award));
-            Prop(room, "სკამი", new Vector2(-6.5f, SchoolLayout.HallFront + 0.9f), DecorArt.Bench(), new Vector2(1.6f, 0.5f));
-            Prop(room, "სკამი", new Vector2(7.2f, SchoolLayout.HallFront + 0.9f), DecorArt.Bench(), new Vector2(1.6f, 0.5f));
-            Prop(room, "ქოთნის მცენარე", new Vector2(2.25f, 4.4f), DecorArt.Plant(0), new Vector2(0.7f, 0.4f));
-            Prop(room, "ქოთნის მცენარე", new Vector2(-6.75f, 4.4f), DecorArt.Plant(1), new Vector2(0.7f, 0.4f));
-            LaboratoryArt.Draw(room, "ვენტილაცია", new Vector2(6.75f, BackWall + 3.4f), DecorArt.VentGrille(), -287);
-            LabAtmosphere.Instance?.AddFan(room, new Vector2(6.75f, BackWall + 3.4f));
-            LabAtmosphere.Instance?.AddSafetyLight(room, new Vector2(-10.4f, BackWall + 4.3f));
+            var board = LaboratoryArt.Draw(room, "განცხადებების დაფა", new Vector2(SchoolLayout.HallBoardX, BackWall + 1.6f), DecorArt.Noticeboard(), -287);
+            board.transform.localScale = Vector3.one * 0.64f;
+            WorldInteractable.Create(room, new Vector2(SchoolLayout.HallBoardX, BackWall - 1.2f), new Vector2(1.8f, 1.6f), 2.2f, () => "[E] განცხადებების დაფა", () => game.Journal.Open());
+            Prop(room, "ჯილდოების ვიტრინა", new Vector2(2.4f, SchoolLayout.HallFront + 1.0f), DecorArt.TrophyCase(), new Vector2(1.6f, 0.8f));
+            WorldInteractable.Create(room, new Vector2(2.4f, SchoolLayout.HallFront + 0.55f), new Vector2(2.4f, 1.0f), 2.9f, () => "[E] სკოლის ჯილდოები", () => game.Collection.Open(CollectionKind.Award));
+            Prop(room, "სკამი", new Vector2(-4.4f, SchoolLayout.HallFront + 0.9f), DecorArt.Bench(), new Vector2(1.6f, 0.5f));
+            Prop(room, "სკამი", new Vector2(5.2f, SchoolLayout.HallFront + 0.9f), DecorArt.Bench(), new Vector2(1.6f, 0.5f));
+            Prop(room, "ქოთნის მცენარე", new Vector2(SchoolLayout.HallPlants[1], 4.4f), DecorArt.Plant(0), new Vector2(0.7f, 0.4f));
+            Prop(room, "ქოთნის მცენარე", new Vector2(SchoolLayout.HallPlants[0], 4.4f), DecorArt.Plant(1), new Vector2(0.7f, 0.4f));
+            LaboratoryArt.Draw(room, "ვენტილაცია", new Vector2(SchoolLayout.HallTrophyX, BackWall + 3.4f), DecorArt.VentGrille(), -287);
+            LabAtmosphere.Instance?.AddFan(room, new Vector2(SchoolLayout.HallTrophyX, BackWall + 3.4f));
+            LabAtmosphere.Instance?.AddSafetyLight(room, new Vector2(-7.5f, BackWall + 4.3f));
             LabAtmosphere.Instance?.AddDust(room, new Vector2(0, 1), new Vector2(SchoolLayout.HallHalfWidth * 2 - 2, 6));
             Seasonal(room, new Vector2(0, BackWall + 3.5f), SchoolLayout.HallHalfWidth * 2 - 2);
-            if (Opening.Enabled) room.gameObject.AddComponent<TrophyWall>().Initialize(room, new Vector2(6.45f, BackWall + 1.0f));
+            if (Opening.Enabled) room.gameObject.AddComponent<TrophyWall>().Initialize(room, new Vector2(SchoolLayout.HallTrophyX, BackWall + 1.0f));
         }
 
         // ---------------- storage room ----------------

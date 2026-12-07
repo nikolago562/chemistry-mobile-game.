@@ -366,10 +366,10 @@ namespace ChemistryGame
             {
                 case "hallway":
                     Runner(new Vector2(0, 0.9f), new Vector2(SchoolLayout.HallHalfWidth * 2 - 3, 2.0f), new Color(0.62f, 0.36f, 0.32f));
-                    foreach (float x in new[] { -6.75f, 2.25f, -10.4f, 10.4f }) Lamp(new Vector2(x, backWall + 2.3f), 1);
-                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(-10.1f, SchoolLayout.HallFront + 0.9f), AcademyArt.BigPlant, 0.9f).transform);
-                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(10.1f, SchoolLayout.HallFront + 0.9f), AcademyArt.BigPlant, 0.9f).transform);
-                    Loose("წიგნები", new Vector2(-8.4f, SchoolLayout.HallFront + 0.8f), BookStack);
+                    foreach (float x in SchoolLayout.HallPlants) Lamp(new Vector2(x, backWall + 2.3f), 1);
+                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(-7.2f, SchoolLayout.HallFront + 0.9f), AcademyArt.BigPlant, 0.9f).transform);
+                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(7.2f, SchoolLayout.HallFront + 0.9f), AcademyArt.BigPlant, 0.9f).transform);
+                    Loose("წიგნები", new Vector2(-6, SchoolLayout.HallFront + 0.8f), BookStack);
                     break;
                 case "storage":
                     Wall("ნიშანი", new Vector2(-6, backWall + 3.0f), Sign(0));

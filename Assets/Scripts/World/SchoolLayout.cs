@@ -69,12 +69,16 @@ namespace ChemistryGame
         public static readonly Vector2 ShopShelf = new Vector2(58.6f, -3.25f), SupplyCabinet = new Vector2(58.6f, -2.6f);
 
         // ---------- hallway (local to the hallway room) ----------
-        public const int HallHalfWidth = 11;
+        public const int HallHalfWidth = 8;
         public const float HallFront = -3.2f;
         /// <summary>Doors on the hallway's back wall, left to right.</summary>
         public static readonly (string to, float x)[] HallDoors =
-            { ("classroom", -9), ("storage", -4.5f), ("reading", 0), ("greenhouse", 4.5f), ("exhibition", 9) };
-        /// <summary>Maps an old hallway point (30 x 11) into the compact one (22 x 8).</summary>
+            { ("classroom", -6.7f), ("storage", -4.3f), ("reading", -0.2f), ("greenhouse", 2.2f), ("exhibition", 6.6f) };
+        /// <summary>The wall's two wide gaps between doors: the noticeboard and the trophy wall.</summary>
+        public const float HallBoardX = -2.25f, HallTrophyX = 4.3f;
+        /// <summary>Narrow gaps between two doors, for a potted plant each.</summary>
+        public static readonly float[] HallPlants = { -5.5f, 1f };
+        /// <summary>Maps an old hallway point (30 x 11) into the compact one.</summary>
         public static Vector2 Hall(float x, float y) => new Vector2(x * (HallHalfWidth / 15f), y);
     }
 }
