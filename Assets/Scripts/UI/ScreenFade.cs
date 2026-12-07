@@ -10,6 +10,8 @@ namespace ChemistryGame
         private static Image fade, barTop, barBottom;
         public const float Seconds = 0.4f;
         public static bool Busy { get; private set; }
+        /// <summary>The letterbox is on: the HUD steps aside.</summary>
+        public static bool Cinema => barTop != null && barTop.gameObject.activeSelf;
 
         private static void Build()
         {
@@ -36,6 +38,7 @@ namespace ChemistryGame
         {
             Build();
             barTop.gameObject.SetActive(on); barBottom.gameObject.SetActive(on);
+            LabGame.Instance.HUD.Refresh();
             if (on) { barTop.transform.SetAsLastSibling(); barBottom.transform.SetAsLastSibling(); }
         }
 

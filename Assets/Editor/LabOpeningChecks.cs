@@ -126,6 +126,7 @@ public static class LabOpeningChecks
         if (stage.InvestigationOpen) { Investigate(stage); return; }
         if (QuizScreen.IsOpen) { DriveQuiz(); return; }
         if (CompletionCard.IsOpen && game.Lessons.Bench.FullScreen && !discoveryShot) { discoveryShot = true; Snapshot("opening-discovery"); }
+        if (CompletionCard.IsOpen && CompletionCard.Title == "ახალი წოდება!" && !rankShot) { rankShot = true; Snapshot("rank-flip"); nextStep = now + 2; return; }
         if (CompletionCard.IsOpen) { Press(LastActive("არჩევანი").GetComponentInChildren<Button>()); return; }
         var bench = game.Lessons.Bench;
         if (bench.IsOpen) { MixNext(bench); return; }
@@ -252,10 +253,12 @@ public static class LabOpeningChecks
         if (pair[0] == "vinegar") Snapshot("opening-bench");
     }
 
+    private static bool varyShot, rankShot;
     private static void Investigate(LabStage stage)
     {
         if (stage.Predicted < 0) stage.Predict(0); // a wrong guess first: the check must still be solvable
         else if (!stage.Tested) stage.Test();
+        else if (stage.NeedsVary) { if (!varyShot) { varyShot = true; Snapshot("opening-vary"); } else stage.Vary(0); }
         else
         {
             var done = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None).FirstOrDefault(b => b.GetComponentInChildren<TMP_Text>()?.text.StartsWith("ექსპონატად!") == true);
@@ -516,7 +519,8 @@ public static class LabOpeningChecks
         }
         if (chapter > Chapters.Last)
         {
-            Ensure(Opening.Ended, "The ending played");
+            if (!Opening.Ended) { if (!ScreenFade.Busy) Snapshot("credits"); return false; } // the credits; a stuck one hits the beat timeout
+            Ensure(Stamps.All.Length == 12 && Stamps.All.Count(s => s.earned()) >= 8, "The ID card shows its stamps (" + Stamps.All.Count(s => s.earned()) + ")");
             Ensure(Data.rank == LabProgress.RankTitles.Length - 1, "School Legend after the fair (rank " + Data.rank + ")");
             Ensure(Data.stamps.Contains("legend"), "The legend stamp is on the ID card");
             Ensure(GoalBanner.Instance.Goal == "თავისუფალი კვლევა", "Free play on the banner: \"" + GoalBanner.Instance.Goal + "\"");

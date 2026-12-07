@@ -30,9 +30,9 @@ namespace ChemistryGame
 
         private static GameSaveData Data => GameSaveManager.Instance.Data;
         public static int Beat => GameSaveManager.Instance != null && GameSaveManager.Instance.Data != null ? GameSaveManager.Instance.Data.openingBeat : 0;
-        public static bool ShowCoins => !Enabled || Beat >= Beats.ToLab;
-        public static bool ShowJournal => !Enabled || Beat >= Beats.Goal;
-        public static bool ShowBanner => Enabled && GameSaveManager.Instance != null && Data.chapter >= 1;
+        public static bool ShowCoins => !ScreenFade.Cinema && (!Enabled || Beat >= Beats.ToLab);
+        public static bool ShowJournal => !ScreenFade.Cinema && (!Enabled || Beat >= Beats.Goal);
+        public static bool ShowBanner => !ScreenFade.Cinema && Enabled && GameSaveManager.Instance != null && Data.chapter >= 1;
         public static bool LabOpen => !Enabled || Beat >= Beats.ToLab;
 
         private LabGame game;
@@ -40,6 +40,8 @@ namespace ChemistryGame
         private StandIn labTeacher, hallTeacher, ana, luka;
         private TMPro.TMP_Text bubble;
         private bool cutscene, anaWantsColour;
+        /// <summary>The exhibition's speeches were skipped.</summary>
+        private bool skipped;
         private float lastProgress, nextProgressCheck, shopSince = -1;
         private long progressMark = -1;
 
@@ -367,10 +369,11 @@ namespace ChemistryGame
         {
             // Backing out of a key line offers it once more (05 §5.3), then lets it go.
             bool heard = false;
-            for (int offer = 0; offer < 2 && !heard; offer++)
+            for (int offer = 0; offer < 2 && !heard && !skipped; offer++)
             {
                 if (offer > 0) yield return new WaitForSeconds(1.5f);
                 yield return new WaitUntil(() => Free);
+                if (skipped) yield break;
                 game.Dialogue.Converse(who, title, () => game.Dialogue.Line(() => { heard = true; game.Dialogue.End(); }, lines));
                 yield return new WaitUntil(() => !game.Dialogue.IsOpen);
             }
@@ -684,7 +687,7 @@ namespace ChemistryGame
             cutscene = true;
             yield return Fade(1);
             if (game.Personal.Inside) game.Personal.Move(true);
-            if (game.Areas.Current != "exhibition") game.Areas.Move("exhibition");
+            game.Areas.Move("exhibition"); // always: Current can still say "exhibition" after a trip straight home to the lab
             var hall = SchoolAreas.Def("exhibition").Origin;
             var body = game.player.GetComponent<Rigidbody2D>();
             body.position = hall + new Vector2(0, -2.6f) - game.player.GetComponent<BoxCollider2D>().offset;
@@ -697,6 +700,8 @@ namespace ChemistryGame
             Letterbox(true);
             yield return Fade(0);
             cutscene = false;
+            // Skippable after the first exhibition ever (05 §5.16).
+            var skip = chapter > 1 ? ExhibitionScene.Skip(() => { skipped = true; game.Dialogue.End(); }) : null;
             if (chapter == 1) yield return Talk(luka, "ლუკა", "არაუშავს… ახალბედისთვის.");
             string before = LabProgress.RankTitles[Mathf.Clamp(Data.rank, 0, LabProgress.RankTitles.Length - 1)];
             Data.rank = Mathf.Max(Data.rank, Mathf.Min(Chapters.All.FirstOrDefault(c => c.Number == chapter)?.Rank ?? chapter, LabProgress.RankTitles.Length - 1));
@@ -705,6 +710,8 @@ namespace ChemistryGame
             if (chapter == Chapters.Last) yield return Talk(hallTeacher, "ჟიური", JudgeLines());
             yield return Talk(hallTeacher, "მასწავლებელი", chapter == 1 ? "ჩვენს სკოლას ახალი ლაბორანტი ჰყავს!"
                 : promoted ? "ყოჩაღ! გამოფენა ყველას მოეწონა. ახალი წოდება: " + after + "!" : "ყოჩაღ! ეს გამოფენა ყველაზე ლამაზი იყო. სათბური შენი წყალობით ყვავის!");
+            if (skip != null) Destroy(skip);
+            skipped = false;
             if (chapter == Chapters.Last && !Data.stamps.Contains("legend")) Data.stamps.Add("legend");
             int reward = Chapters.All.FirstOrDefault(c => c.Number == chapter)?.Reward ?? 0;
             Data.chemCoins += reward;
@@ -715,10 +722,16 @@ namespace ChemistryGame
             }
             GameSaveManager.Instance.Commit();
             bool closed = false;
-            CompletionCard.Show(promoted ? "ახალი წოდება!" : "გამოფენა დასრულდა!", (promoted ? before + "  →  " + after : "წოდება: " + after) + (chapter == 1 ? "\nბრინჯაოს თასი შენს ლაბორატორიაშია." : ""), "მშვენიერია!", () => closed = true,
-                null, null, after, "+" + reward + " ქიმქოინი", new Color32(176, 122, 30, 255));
-            yield return new WaitUntil(() => closed);
+            var card = CompletionCard.Show(promoted ? "ახალი წოდება!" : "გამოფენა დასრულდა!", chapter == 1 ? "ბრინჯაოს თასი შენს ლაბორატორიაშია." : "", "მშვენიერია!", () => closed = true,
+                null, null, null, "+" + reward + " ქიმქოინი", new Color32(176, 122, 30, 255));
+            ExhibitionScene.FlipRank(card, before, after);
+            for (float clap = 0; !closed; clap -= Time.unscaledDeltaTime)
+            {
+                if (clap <= 0) { clap = 0.4f; ana.Pulse(); if (UnityEngine.Random.value < 0.2f) Emotes.Show(ana.transform, EmoteKind.Heart); }
+                yield return null;
+            }
             Letterbox(false);
+            if (chapter == 1) yield return ExhibitionScene.FlyTrophy(game.HUD.LabKeyButton);
             ana.Hide(); luka.Hide();
             game.HUD.Refresh();
         }
@@ -741,14 +754,11 @@ namespace ChemistryGame
         /// <summary>The ending (03 §3.6): the legend's stamp, credits over the player's own exhibits, then free play.</summary>
         private IEnumerator Ending()
         {
-            var lines = new List<string>();
-            for (int c = 1; c <= Chapters.Last; c++)
-            {
-                var pins = Chapters.Pins(c).Select(LabStage.ExhibitName).ToList();
-                if (pins.Count > 0) lines.Add("<b>" + Chapters.GoalTitle(c) + "</b>: " + string.Join(", ", pins));
-            }
+            cutscene = true;
+            yield return ExhibitionScene.Credits();
+            cutscene = false;
             bool closed = false;
-            CompletionCard.Show("სკოლის ლეგენდა", string.Join("\n", lines) + "\n\nშენი ლაბორატორია. შენი აღმოჩენები.\nკვლევა გრძელდება!", "გავაგრძელოთ", () => closed = true,
+            CompletionCard.Show("სკოლის ლეგენდა", "შენი ლაბორატორია. შენი აღმოჩენები.\nკვლევა გრძელდება!", "გავაგრძელოთ", () => closed = true,
                 null, null, LabProgress.RankTitles[LabProgress.RankTitles.Length - 1], null, new Color32(176, 122, 30, 255));
             yield return new WaitUntil(() => closed);
             Ended = true;
@@ -762,14 +772,38 @@ namespace ChemistryGame
 
         // ------------------------------------------------------------------ stand-ins and per frame
 
+        private StandIn Guest(string name, string id, SpriteRenderer fallback)
+        {
+            var npc = game.Classmates.FirstOrDefault(n => n.Def.ID == id);
+            return StandIn.Create(name, id, npc != null ? npc.Voice : 1, npc != null ? npc.transform.Find("Sprite").GetComponent<SpriteRenderer>() : fallback);
+        }
+
+        /// <summary>A solved mystery: its owner gains a heart at once, then drops in to say what it means to them (04 §9).</summary>
+        public void Thank(Mystery m)
+        {
+            var state = Classmates.State(m.OwnerID);
+            state.friendship = Mathf.Max(state.friendship, Classmates.FriendshipSteps[Mathf.Min(Classmates.Level(state) + 1, Classmates.FriendshipSteps.Length - 1)]);
+            StartCoroutine(Thanks(m));
+        }
+
+        private IEnumerator Thanks(Mystery m)
+        {
+            yield return new WaitUntil(() => Free);
+            var guest = Guest(m.Owner, m.OwnerID, null);
+            guest.Show(game.Personal.Inside ? (Vector2)game.Personal.SpawnPosition + new Vector2(-1.4f, -0.2f) : (Vector2)game.player.transform.position + new Vector2(1.4f, 0));
+            Emotes.Show(guest.transform, EmoteKind.Heart);
+            yield return Talk(guest, m.Owner, m.Thanks);
+            Destroy(guest.gameObject);
+            game.HUD.Notify("+1 გული: " + m.Owner);
+        }
+
         private void BuildStandIns()
         {
             var teacherArt = game.Dialogue.Teacher.transform.Find("Sprite")?.GetComponent<SpriteRenderer>() ?? game.Dialogue.Teacher.GetComponentInChildren<SpriteRenderer>();
-            SpriteRenderer Art(string id) => game.Classmates.FirstOrDefault(n => n.Def.ID == id)?.transform.Find("Sprite")?.GetComponent<SpriteRenderer>() ?? teacherArt;
             labTeacher = StandIn.Create("მასწავლებელი", "teacher", 1f, teacherArt);
             hallTeacher = StandIn.Create("მასწავლებელი", "teacher", 1f, teacherArt);
-            ana = StandIn.Create("ანა", "ana", game.Classmates.FirstOrDefault(n => n.Def.ID == "ana")?.Voice ?? 1.2f, Art("ana"));
-            luka = StandIn.Create("ლუკა", "luka", game.Classmates.FirstOrDefault(n => n.Def.ID == "luka")?.Voice ?? 0.9f, Art("luka"));
+            ana = Guest("ანა", "ana", teacherArt);
+            luka = Guest("ლუკა", "luka", teacherArt);
         }
 
         private void Update()

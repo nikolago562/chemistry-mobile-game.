@@ -10,6 +10,15 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 > - Part A of this file lists every change the redesign requires.
 > - Part B describes the game as it is built today. Items marked **→ replace** or **→ remove** are scheduled to change.
 
+## Remaining-work plan Phase 4 — investigations, exhibitions, stamps (7 Dec 2026)
+- **Investigations** run full screen on `BenchScene` (`LabStage.Begin/Page/Setups`): Predict → Run → Vary → Conclude. `Mystery` holds `Vary`, `Statements` (each wrong one has its own reply), `Truth`, `OwnerID`, `Thanks`. The opening's acid test is `Mysteries.Acid`, so there is one code path. Nika's breath and the acid test have no Vary step (04 §9).
+- **Solving** gives the owner one friendship level; `Opening.Thank` brings them in as a guest to say one line.
+- **`UI/ExhibitionScene.cs`**: skip button (from the second exhibition), rank card flip, trophy flight, credits over the hall's cases. The flow itself stays in `Opening.Exhibition`. `ScreenFade.Cinema` hides the HUD while the letterbox is on.
+- **`Progression/Stamps.cs`**: twelve stamps, computed from the save; empty slots show on the ID card. No pop-ups.
+- Fixed: an exhibition after a trip straight home played in the classroom (`Areas.Current` was stale).
+- Checked: `LabOpeningChecks` passes. Not checked: the skip button by hand, the trophy flight, a phone. All new Georgian lines need the native proof-read.
+- Tip: if the Editor is unfocused, `delayCall` may fire minutes late; call `LabOpeningChecks.Run()` directly.
+
 ## Remaining-work plan Phase 3 (six benches with drag) — done 2026-12-07
 - **Shared** (`UI/BenchDrag.cs`, `BenchScene`): pull a tray tile up to drag it onto the stage (sideways still scrolls; tap still adds). The guess row lies over the stage's lower edge, so the stage is taller. ⚙ opens settings. The reaction strip plays up to 2× where it fits. The `NextGlow` ring waits 5 s in the opening, 30 s later.
 - **Hands-on stages** are in `UI/KitBenchHero.cs`; judging stays in `Kits`/`LabKits`:

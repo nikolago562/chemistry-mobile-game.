@@ -121,21 +121,19 @@ namespace ChemistryGame
             LabUI.Text(copy.transform, LabProgress.RankTitles[Mathf.Clamp(data.rank, 0, LabProgress.RankTitles.Length - 1)], UiTokens.Title, RankInk).fontStyle = FontStyles.Bold;
             LabUI.Text(copy.transform, "პირველი აღმოჩენა: სპილოს კბილის პასტა", UiTokens.Body, UiTokens.Ink);
             var stamps = LabUI.Object(copy.transform, "ბეჭდები", typeof(GridLayoutGroup)).GetComponent<GridLayoutGroup>();
-            stamps.cellSize = new Vector2(240, 48); stamps.spacing = new Vector2(16, 14);
-            foreach (var id in data.stamps)
-                if (StampNames.TryGetValue(id, out var label)) Stamp(stamps.transform, label);
+            stamps.cellSize = new Vector2(240, 44); stamps.spacing = new Vector2(14, 8);
+            foreach (var (label, earned) in Stamps.All) Stamp(stamps.transform, label, earned());
             var change = LabUI.Button(window.Body, "შეცვლა", () => { window.Close(); OpenIdCard(() => game.Personal.SetDoorName(Opening.LabTitle)); }, UiTokens.Primary);
             change.GetComponent<Image>().color = UiTokens.Accent;
             BenchScene.Ink(change, UiTokens.Minimum, UiTokens.Body);
             RefreshPreview();
         }
-        // shortcut: the two stamps the game gives today; Phase 4 brings the full table of twelve.
-        private static readonly Dictionary<string, string> StampNames = new Dictionary<string, string> { { "researcher", "მკვლევარი" }, { "legend", "სკოლის ლეგენდა" } };
 
-        private static void Stamp(Transform parent, string label)
+        private static void Stamp(Transform parent, string label, bool earned)
         {
-            var ring = LabUI.Panel(parent, "ბეჭედი", new Color(RankInk.r, RankInk.g, RankInk.b, 0.18f));
-            ring.transform.localRotation = Quaternion.Euler(0, 0, -4);
+            var ring = LabUI.Panel(parent, "ბეჭედი", earned ? new Color(RankInk.r, RankInk.g, RankInk.b, 0.18f) : new Color(0, 0, 0, 0.06f));
+            if (!earned) return;
+            ring.transform.localRotation = Quaternion.Euler(0, 0, -3);
             var text = LabUI.Text(ring.transform, label, UiTokens.Label, RankInk);
             text.fontStyle = FontStyles.Bold; text.alignment = TextAlignmentOptions.Center;
             LabUI.Fill(text.rectTransform, 4);

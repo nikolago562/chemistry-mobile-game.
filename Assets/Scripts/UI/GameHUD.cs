@@ -133,6 +133,7 @@ namespace ChemistryGame
         private bool homeward;
         private int homeSteps;
         /// <summary>The lab key (05 §5.1): 88×88 beside the coins; it walks the trail home door by door and never teleports.</summary>
+        public Transform LabKeyButton => labKey.transform;
         private void LabKey()
         {
             labKey = LabUI.Button(LabUI.Root, "", GoHome, UiTokens.Icon);
