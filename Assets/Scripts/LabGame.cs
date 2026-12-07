@@ -22,16 +22,12 @@ namespace ChemistryGame
         public PlayerController player;
         public Transform classroom;
         public AudioClip[] sounds;
-        public TutorialManager Tutorial { get; private set; }
         public CharacterCreationUI Profile { get; private set; }
         public PersonalLab Personal { get; private set; }
-        public ChemMinigameUI Quiz { get; private set; }
-        public ChemChallengeUI Challenges { get; private set; }
         public GameHUD HUD { get; private set; }
         public FormulaNotebookUI Notebook { get; private set; }
         public PeriodicTableUI Periodic { get; private set; }
         public CosmeticShopUI Shop { get; private set; }
-        public LabBoardUI Boards { get; private set; }
         public VisualExperiment Visuals { get; private set; }
         public TeacherDialogueUI Dialogue { get; private set; }
         public static LabGame Instance { get; private set; }
@@ -41,11 +37,12 @@ namespace ChemistryGame
         public CollectionUI Collection { get; private set; }
         public JournalUI Journal { get; private set; }
         public SafeMishaps Mishaps { get; private set; }
-        public TeacherGuide Guide { get; private set; }
-        public CurriculumUI Lessons { get; private set; }
-        public ActOne ActOne { get; private set; }
+        private MixBenchUI bench;
+        public MixBenchUI Bench => bench != null ? bench : bench = gameObject.AddComponent<MixBenchUI>();
+        private KitBenchUI tables;
+        public KitBenchUI Tables { get { if (tables == null) { tables = gameObject.AddComponent<KitBenchUI>(); tables.Initialize(this); } return tables; } }
         public ActTwo ActTwo { get; private set; }
-        /// <summary>The redesigned opening and goal layer (null when Opening.Enabled is off).</summary>
+        /// <summary>The redesigned opening and goal layer .</summary>
         public Opening Story { get; private set; }
         public readonly System.Collections.Generic.List<SchoolNPC> Classmates = new System.Collections.Generic.List<SchoolNPC>();
 
@@ -64,20 +61,11 @@ namespace ChemistryGame
             LabUI.Initialize(interfaceFont, visualTheme);
             Profile = gameObject.AddComponent<CharacterCreationUI>();
             Profile.Initialize(this);
-            Guide = gameObject.AddComponent<TeacherGuide>();
-            Guide.Initialize(this);
-            Tutorial = gameObject.AddComponent<TutorialManager>();
-            Tutorial.Initialize(this);
             Notebook = gameObject.AddComponent<FormulaNotebookUI>();
             Periodic = gameObject.AddComponent<PeriodicTableUI>(); Periodic.Initialize(this);
             Shop = gameObject.AddComponent<CosmeticShopUI>(); Shop.Initialize(this);
-            Boards = gameObject.AddComponent<LabBoardUI>(); Boards.Initialize(this);
-            Quiz = gameObject.AddComponent<ChemMinigameUI>(); Quiz.Initialize(this);
-            Challenges = gameObject.AddComponent<ChemChallengeUI>(); Challenges.Initialize(this);
             HUD = gameObject.AddComponent<GameHUD>(); HUD.Initialize(this);
             TouchControls.Create();
-            // The redesign has no forced coach: hints wait for hesitation (02 R2/R3).
-            if (!Opening.Enabled) Coach.Create(this);
             Visuals = gameObject.AddComponent<VisualExperiment>();
             Visuals.Initialize(classroom.TransformPoint(SchoolLayout.TeacherBench + new Vector2(0.9f, 1.95f)));
             var furnishings = GetComponent<ChemistryClassroom>();
@@ -88,14 +76,11 @@ namespace ChemistryGame
             Research = gameObject.AddComponent<ResearchUI>(); Research.Initialize(this);
             Collection = gameObject.AddComponent<CollectionUI>(); Collection.Initialize(this);
             Journal = gameObject.AddComponent<JournalUI>(); Journal.Initialize(this);
-            Lessons = gameObject.AddComponent<CurriculumUI>(); Lessons.Initialize(this);
             player.gameObject.AddComponent<PlayerCosmetics>().Initialize(this);
-            if (Opening.Enabled ? GameSaveManager.Instance.Data.openingBeat <= Opening.Beats.Demo : !GameSaveManager.Instance.Data.tutorialCompleted)
+            if (Opening.Beat <= Opening.Beats.Demo)
                 player.transform.localPosition = SchoolLayout.PlayerStart;
 
             CreateStation("დამცავი აღჭურვილობის კარადა", lockerPosition, StationType.CosmeticShopStation, "[E] დამცავი აღჭურვილობა", true);
-            CreateStation("მასწავლებლის მაგიდა", teacherDeskPosition, StationType.TutorialStation);
-            // Each bench teaches one part of the curriculum; the advanced desk opens last.
             CreateStation("ატომების მაგიდა", SchoolLayout.AtomBench + SchoolLayout.Use, StationType.AtomTable);
             CreateStation("ელემენტების სადგური", SchoolLayout.ElementBench + SchoolLayout.Use, StationType.ElementStation);
             CreateStation("რეაქციების მაგიდა", SchoolLayout.MixBench + SchoolLayout.Use, StationType.ReactionTable);
@@ -112,12 +97,10 @@ namespace ChemistryGame
             Areas.Initialize(this);
             Mishaps = gameObject.AddComponent<SafeMishaps>();
             Mishaps.Initialize(this);
-            ActOne = gameObject.AddComponent<ActOne>();
-            ActOne.Initialize(this);
             ActTwo = gameObject.AddComponent<ActTwo>();
             ActTwo.Initialize(this);
             foreach (var classmate in ChemistryGame.Classmates.All) Classmates.Add(SchoolNPC.Spawn(this, classmate));
-            if (Opening.Enabled) { Story = gameObject.AddComponent<Opening>(); Story.Initialize(this); }
+            Story = gameObject.AddComponent<Opening>(); Story.Initialize(this);
             WelcomeBack();
 
             if (!string.IsNullOrEmpty(GameSaveManager.Instance.Status)) HUD.Notify(GameSaveManager.Instance.Status);
@@ -140,13 +123,8 @@ namespace ChemistryGame
             station.stationPrompt = prompt;
             station.supplyCloset = closet;
             if (!closet && !stationPoints.ContainsKey(kind)) stationPoints[kind] = go.transform.position;
-            if (kind != StationType.CosmeticShopStation && kind != StationType.TutorialStation)
-            {
-                station.stationPrompt = "[E] " + name;
-                station.promptText = () => "[E] " + (kind == StationType.ReactionTable ? "შერევის მაგიდა" : name) + (!Curriculum.StationOpen(kind) ? " • დაკეტილია" : kind == StationType.QuizDesk ? " • არჩევითი" : "");
-            }
-            else if (kind == StationType.TutorialStation)
-                station.promptText = () => "[E] გაკვეთილები (არჩევითი)";
+            if (kind != StationType.CosmeticShopStation)
+                station.stationPrompt = "[E] " + (kind == StationType.ReactionTable ? "შერევის მაგიდა" : name) + (kind == StationType.QuizDesk ? " • არჩევითი" : "");
             if (closet)
             {
                 var art = new GameObject("კარადა", typeof(SpriteRenderer));
@@ -264,7 +242,7 @@ namespace ChemistryGame
         private void WelcomeBack()
         {
             var data = GameSaveManager.Instance.Data;
-            if (!data.tutorialCompleted || Opening.Enabled && data.openingBeat < Opening.Beats.Done) return;
+            if (data.openingBeat < Opening.Beats.Done) return;
             string today = LabProgress.Today;
             if (data.lastVisitDay == today) return;
             bool returning = data.lastVisitDay != "";
@@ -305,37 +283,16 @@ namespace ChemistryGame
             if (Input.GetKeyDown(KeyCode.Tab)) OpenMenu(0);
             if (Input.GetKeyDown(KeyCode.N)) OpenMenu(1);
             if (Input.GetKeyDown(KeyCode.B)) OpenMenu(2);
-            if (Input.GetKeyDown(KeyCode.M)) OpenMenu(9);
-            if (GameSaveManager.FreshStartEachLaunch) PlaytestKeys();
         }
 
-        /// <summary>Playtest only (save wiped each launch): F1–F8 jump to a chapter's first lesson, F9 skips the current lesson.</summary>
-        private void PlaytestKeys()
-        {
-            Lesson target = null;
-            for (int c = 0; c < Curriculum.Chapters.Length; c++)
-                if (Input.GetKeyDown(KeyCode.F1 + c)) target = Curriculum.Of(c + 1)[0];
-            if (Input.GetKeyDown(KeyCode.F9) && Curriculum.Next != null) target = Curriculum.Lessons.ElementAtOrDefault(System.Array.IndexOf(Curriculum.Lessons, Curriculum.Next) + 1);
-            if (target == null && !Input.GetKeyDown(KeyCode.F9)) return;
-            if (Tutorial.Step != TutorialManager.TutorialStep.Completed) { HUD.Notify("ჯერ შესავალი დაასრულე (ხალათი და მასწავლებელი), მერე გადადი თავებზე."); return; }
-            for (int k = 0; k < 10 && LabUI.AnyOpen; k++) LabUI.CloseTop();
-            Curriculum.SkipTo(target);
-            HUD.Notify("სატესტო გადასვლა • " + Curriculum.NextAction);
-        }
         public void OpenMenu(int menu)
         {
             if (!GameSaveManager.Instance.Data.profileCompleted) return;
-            if (Tutorial.Step != TutorialManager.TutorialStep.Completed && menu != 1)
-            {
-                HUD.Notify("ჯერ მასწავლებელთან პირველი ცდა დაასრულე.");
-                return;
-            }
             switch (menu)
             {
                 case 0: Periodic.Toggle(); break;
                 case 1: Notebook.Toggle(); break;
                 case 2: Shop.Toggle(); break;
-                case 4: Boards.OpenQuests(); break;
                 case 5:
                     if (Personal.Inside) Personal.Workshop.Toggle();
                     else HUD.Notify("პირად ლაბორატორიაში შესასვლელად კლასის ზედა კართან მიდი.");
@@ -343,14 +300,13 @@ namespace ChemistryGame
                 case 6: Research.Toggle(); break;
                 case 7: Collection.Toggle(); break;
                 case 8: Journal.Toggle(); break;
-                case 9: Lessons.ToggleMap(); break;
             }
         }
         /// <summary>A classroom bench: open once it is lent or owned.</summary>
         private void OpenBench(Kit kit)
         {
             string id = Benches.Of(kit);
-            if (Benches.Open(id)) Lessons.Tables.Open(kit); else Benches.Explain(this, id);
+            if (Benches.Open(id)) Tables.Open(kit); else Benches.Explain(this, id);
         }
 
         public void Interact(InteractableStation station)
@@ -358,22 +314,15 @@ namespace ChemistryGame
             if (station.stationType != StationType.TeacherNPC) Visuals.SetDesk(station.transform.position);
             switch (station.stationType)
             {
-                case StationType.TutorialStation:
-                    Lessons.OpenMap();
-                    break;
-                case StationType.QuizDesk:
-                case StationType.VisualExperimentDesk: Challenges.Open(); break;
-                case StationType.ReactionTable: Lessons.Bench.Open(); break;
-                // Hands-on tables open their toy straight away; lessons are a button inside.
-                case StationType.AtomTable: Lessons.Tables.Open(Kits.Atoms); break;
+                case StationType.QuizDesk: QuizScreen.Open("ვიქტორინა", QuizScreen.Olympiad, _ => { }); break;
+                case StationType.ReactionTable: Bench.Open(); break;
+                // Hands-on tables open their toy straight away.
+                case StationType.AtomTable: Tables.Open(Kits.Atoms); break;
                 case StationType.MoleculeTable: OpenBench(Kits.Molecules); break;
                 case StationType.AcidBaseStation: OpenBench(Kits.Potions); break;
                 case StationType.SolutionStation: OpenBench(Kits.Solutions); break;
-                case StationType.ElementStation:
-                    Lessons.OpenStation(station.stationType, station.name);
-                    break;
+                case StationType.ElementStation: Periodic.Open(); break;
                 case StationType.CosmeticShopStation: OpenMenu(2); break;
-                case StationType.LeaderboardBoard: OpenMenu(3); break;
                 case StationType.TeacherNPC:
                     Dialogue.Teacher.Attend(Dialogue.Talk); break;
                 case StationType.Classmate: station.GetComponentInParent<SchoolNPC>()?.Talk(); break;

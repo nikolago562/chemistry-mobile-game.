@@ -41,7 +41,6 @@ public static class LabOpeningChecks
     public static void Run()
     {
         if (EditorApplication.isPlaying) throw new Exception("Stop Play mode first.");
-        Opening.Enabled = true;
         GameSaveManager.DevOverride = false; // the real economy: no 10k dev coins
         errors.Clear(); log.Clear(); mixes.Clear(); smallText.Clear(); newSmallText.Clear();
         beat = 0; roomStep = 0; roomsDone = false; shot = null; loggedChapter = 0; coinLog.Clear(); maxOverlays = 0; kitIndex = 0; kitBuilt = false; page = 0; pagesDone = foldsDone = false; coinsAtShop = -1; bought = colourQueued = mixedThisOpen = sawHallway = heatDone = cardShot = discoveryShot = false;
@@ -96,14 +95,14 @@ public static class LabOpeningChecks
             Snapshot("opening-" + beat.ToString("00"));
         }
         Ensure(now - beatSince < BeatTimeout, "Stuck at beat " + beat + "; windows: " + string.Join(", ", UnityEngine.Object.FindObjectsByType<LabWindow>(FindObjectsSortMode.None).Select(w => w.name))
-            + "; dialogue " + game.Dialogue.IsOpen + " \"" + game.Dialogue.Page + "\"; bench " + game.Lessons.Bench.IsOpen + "; card " + CompletionCard.IsOpen
+            + "; dialogue " + game.Dialogue.IsOpen + " \"" + game.Dialogue.Page + "\"; bench " + game.Bench.IsOpen + "; card " + CompletionCard.IsOpen
             + "; player " + game.player.transform.position + " teacher " + game.Dialogue.Teacher.transform.position + " in area " + game.Areas.InArea + "\n" + string.Join("\n", log));
 
         // The dialogue sheet is a LabWindow too, so this counts every overlay once; a closing window only fades out.
         var closing = typeof(LabWindow).GetField("closing", BindingFlags.Instance | BindingFlags.NonPublic);
         var open = UnityEngine.Object.FindObjectsByType<LabWindow>(FindObjectsSortMode.None).Where(w => !(bool)closing.GetValue(w)).Select(w => w.name).ToList();
-        if (game.Lessons.Bench.FullScreen) open.Remove("შერევის მაგიდა"); // the full-screen bench is the scene, not an overlay
-        if (game.Lessons.Tables.FullScreen) open.Remove(game.Lessons.Tables.Current.Title);
+        if (game.Bench.FullScreen) open.Remove("შერევის მაგიდა"); // the full-screen bench is the scene, not an overlay
+        if (game.Tables.FullScreen) open.Remove(game.Tables.Current.Title);
         Ensure(open.Count <= 1, "One overlay at a time at beat " + beat + ": " + string.Join(" + ", open));
         maxOverlays = Mathf.Max(maxOverlays, open.Count);
         ScanText();
@@ -125,10 +124,10 @@ public static class LabOpeningChecks
         var stage = Opening.Instance.Stage;
         if (stage.InvestigationOpen) { Investigate(stage); return; }
         if (QuizScreen.IsOpen) { DriveQuiz(); return; }
-        if (CompletionCard.IsOpen && game.Lessons.Bench.FullScreen && !discoveryShot) { discoveryShot = true; Snapshot("opening-discovery"); }
+        if (CompletionCard.IsOpen && game.Bench.FullScreen && !discoveryShot) { discoveryShot = true; Snapshot("opening-discovery"); }
         if (CompletionCard.IsOpen && CompletionCard.Title == "ახალი წოდება!" && !rankShot) { rankShot = true; Snapshot("rank-flip"); nextStep = now + 2; return; }
         if (CompletionCard.IsOpen) { Press(LastActive("არჩევანი").GetComponentInChildren<Button>()); return; }
-        var bench = game.Lessons.Bench;
+        var bench = game.Bench;
         if (bench.IsOpen) { MixNext(bench); return; }
         mixedThisOpen = false;
 
@@ -282,7 +281,7 @@ public static class LabOpeningChecks
         if (!heatDone)
         {
             // The burner: buy it, light it on the bench, and heat-only chemistry happens (02 beat 7).
-            var bench = game.Lessons.Bench;
+            var bench = game.Bench;
             if (!Data.tools.Contains("burner")) { Snapshot("opening-end"); Ensure(Opening.Instance.Stage.Buy("burner"), "Buying the burner"); return; }
             if (!bench.IsOpen) { bench.Open(); return; }
             if (!bench.Heat)
@@ -300,11 +299,11 @@ public static class LabOpeningChecks
             Snapshot("opening-heat");
             return;
         }
-        if (game.Lessons.Bench.IsOpen) { game.Lessons.Bench.Close(); return; }
+        if (game.Bench.IsOpen) { game.Bench.Close(); return; }
         if (kitIndex < HeroKits.Length)
         {
             // Benches 2–6 (04 §4–8) on the full-screen frame: build each one's first find from its recipe.
-            var tables = game.Lessons.Tables;
+            var tables = game.Tables;
             var kit = HeroKits[kitIndex];
             var recipe = HeroRecipes[kitIndex];
             var find = kit.Judge(recipe).Find;
@@ -348,12 +347,12 @@ public static class LabOpeningChecks
             if (LabUI.AnyOpen) { LabUI.CloseTop(); return; }
             int chapter = Data.chapter;
             Data.chapter = KitBenchUI.FoldChapter;
-            game.Lessons.Tables.Open(Kits.Potions);
+            game.Tables.Open(Kits.Potions);
             Data.chapter = chapter;
             var mode = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None).FirstOrDefault(b => b.GetComponentInChildren<TMP_Text>()?.text == LabKits.Paper.Title);
             Ensure(mode != null, "The colour lab offers the colour race mode in chapter 4");
             Press(mode);
-            Ensure(game.Lessons.Tables.Current == LabKits.Paper && game.Lessons.Tables.FullScreen, "The colour race opens full screen");
+            Ensure(game.Tables.Current == LabKits.Paper && game.Tables.FullScreen, "The colour race opens full screen");
             Snapshot("opening-fold-paper");
             foldsDone = true;
             return;
@@ -402,6 +401,7 @@ public static class LabOpeningChecks
         if (smallText.Count > 0) { log.Add("warning: " + smallText.Count + " old-UI texts below 18 (fixed in Phase 5):"); log.AddRange(smallText.Select(t => "  " + t)); }
         Ensure(game.HUD.Enqueued == game.HUD.Shown, "Every toast shown: " + game.HUD.Enqueued + " queued, " + game.HUD.Shown + " shown");
         Ensure(newSmallText.Count == 0, newSmallText.Count + " interface rule breaks (05 §2-3):\n" + string.Join("\n", newSmallText.Take(80)));
+        Core();
         Finish(null);
     }
 
@@ -486,7 +486,6 @@ public static class LabOpeningChecks
             var workshop = game.Personal.Workshop;
             workshop.Open();
             var render = typeof(LabWorkshopUI).GetMethod("Render", BindingFlags.Instance | BindingFlags.NonPublic);
-            typeof(LabWorkshopUI).GetField("tab", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(workshop, "layout");
             typeof(LabWorkshopUI).GetField("pickedZone", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(workshop, (int)PersonalLab.Zone.Cozy);
             typeof(LabWorkshopUI).GetField("pickedSlot", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(workshop, 0);
             render.Invoke(workshop, null);
@@ -654,9 +653,120 @@ public static class LabOpeningChecks
         Physics2D.SyncTransforms();
     }
 
-    private static void Snapshot(string name) =>
-        typeof(LabGameChecks).GetMethod("Snapshot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { name });
+    // ---------------------------------------------------------------- kept from the old suites
+    /// <summary>Banks, routes, research, the fair, room styles, shop and save recovery, on the finished save. Corrupts the save, so it runs last.</summary>
+    private static void Core()
+    {
+        var save = GameSaveManager.Instance;
+        foreach (var q in ChemistryChallenges.General)
+            Ensure(q.Choices.Length >= 2 && q.Choices.Distinct().Count() == q.Choices.Length && q.Correct >= 0 && q.Correct < q.Choices.Length && q.Explanation != "", "Question " + q.ID);
+        Ensure(ChemistryChallenges.General.Select(q => q.ID).Distinct().Count() == ChemistryChallenges.General.Length && ChemistryChallenges.General.Length >= 10, "Question IDs are unique");
+        foreach (var source in game.questions)
+        {
+            var q = ChemistryChallenges.Equation(source);
+            var sides = q.Choices[q.Correct].Split('→');
+            if (sides.Length != 2) continue;
+            var left = ChemistryChallenges.Atoms(sides[0]); var right = ChemistryChallenges.Atoms(sides[1]);
+            Ensure(left.Count == right.Count && left.All(e => right.TryGetValue(e.Key, out int n) && n == e.Value), "Equation " + q.ID + " balances");
+        }
 
+        // Research end to end: materials, a wrong guess, the overnight wait, one hand-in, the fair.
+        foreach (var project in ResearchProjects.All)
+            Ensure(project.Stages.Count(st => st.Kind == StageKind.Predict) == 1 && project.Stages.Count(st => st.Kind == StageKind.Vary) == 1
+                && project.Stages.All(st => st.Kind != StageKind.Vary || st.Results.Length == st.Options.Length), "Project " + project.ID + " predicts once and varies once");
+        save.Data.chemCoins += 500;
+        var state = ResearchProjects.State("crystals");
+        Ensure(state == null || !state.completed, "Crystals are untouched before the core checks");
+        Ensure(ResearchProjects.Accept("crystals"), "Accept a research project");
+        state = ResearchProjects.State("crystals");
+        save.Data.materials.RemoveAll(m => m.key == "alum" || m.key == "tapwater");
+        Ensure(!ResearchProjects.TryAdvance(state, out _) && state.stage == 0, "Missing materials block gathering");
+        LabProgress.Give("alum", 2); LabProgress.Give("tapwater", 1);
+        Ensure(ResearchProjects.TryAdvance(state, out _) && ResearchProjects.TryAdvance(state, out _) && state.stage == 2, "Gathering consumes materials");
+        if (!save.Data.ownedLabItems.Contains("thermo")) Ensure(game.Personal.Buy("thermo"), "Buy the thermostat");
+        if (!save.Data.labPlacements.Any(p => p.itemID == "thermo")) Ensure(game.Personal.PlaceAnywhere("thermo"), "Place the thermostat");
+        Ensure(ResearchProjects.TryAdvance(state, out _) && ResearchProjects.Stage(state).Kind == StageKind.Predict && ResearchProjects.Choose(state, 1), "Equipment, then a guess");
+        ResearchProjects.ExperimentResult("crystals", true);
+        Ensure(ResearchProjects.Choose(state, 0) && !ResearchProjects.TryAdvance(state, out _) && state.readyDay != "", "Crystals grow overnight");
+        SchoolCalendar.Override = SchoolCalendar.Now.Date.AddDays(1).AddHours(9);
+        Ensure(ResearchProjects.TryAdvance(state, out _) && ResearchProjects.Answer(state, 1) && ResearchProjects.Submittable == state, "The next day the project is ready to hand in");
+        int coins = save.Data.chemCoins;
+        Ensure(ResearchProjects.Submit(state) != null && save.Data.chemCoins > coins, "Handing in pays");
+        coins = save.Data.chemCoins;
+        Ensure(ResearchProjects.Submit(state) == null && save.Data.chemCoins == coins, "A project is handed in once");
+        var entry = ResearchProjects.EnterFair("crystals");
+        Ensure(entry != null && ResearchProjects.EnterFair("crystals") == null, "One fair entry a week");
+        SchoolCalendar.Override = SchoolCalendar.Now.Date.AddDays(8).AddHours(9);
+        Ensure(ResearchProjects.SettleFairs() != null && entry.settled, "The fair settles after the week");
+        SchoolCalendar.Override = null;
+
+        // Looks: bought once, photo mode, cosmetics.
+        save.Data.chemCoins = 1000;
+        save.Data.labStyles.Clear();
+        Ensure(game.Personal.Restyle("floor", CozyLabArt.Floors[1]) && game.Personal.Restyle("floor", CozyLabArt.Floors[0]) && game.Personal.Restyle("floor", CozyLabArt.Floors[1])
+            && save.Data.chemCoins == 1000 - CozyLabArt.Floors[1].Price, "A floor style is bought once");
+        game.Personal.Move(false);
+        game.Personal.PhotoMode();
+        Ensure(game.Personal.InPhotoMode && LabUI.Root.GetComponent<CanvasGroup>().alpha == 0, "Photo mode hides the interface");
+        game.Personal.LeavePhotoMode();
+        Ensure(LabUI.Root.GetComponent<CanvasGroup>().alpha == 1, "Leaving photo mode brings it back");
+        save.Data.chemCoins = 100; save.Data.unlockedCosmeticIDs.Remove("coat_yellow");
+        var coat = game.cosmetics.First(c => c.itemID == "coat_yellow");
+        Ensure(save.PurchaseAndEquip(coat) && save.PurchaseAndEquip(coat) && save.Data.chemCoins == 50, "A coat is paid for once");
+        Ensure(!save.PurchaseAndEquip(game.cosmetics.First(c => c.itemID == "weekly_crown")), "An exclusive cannot be bought");
+
+        // The save file: reload, .bak recovery, and a v3 save starts fresh with a backup.
+        save.Commit();
+        save.Load();
+        Ensure(save.Data.chemCoins == 50 && save.Data.equippedLabCoatID == "coat_yellow" && save.Data.projects.Any(p => p.id == "crystals" && p.completed), "JSON reload");
+        File.WriteAllText(save.SavePath, "{broken");
+        save.Load();
+        Ensure(save.Data.unlockedCosmeticIDs.Contains("coat_yellow"), "Backup recovery");
+        File.WriteAllText(save.SavePath, JsonUtility.ToJson(new GameSaveData { version = 3, chemCoins = 77 }));
+        string backup = Path.Combine(GameSaveManager.TestDirectory, "save_v3_backup.json");
+        save.Load();
+        Ensure(save.Data.version == GameSaveData.Current && save.Data.chemCoins == 0 && File.Exists(backup) && File.ReadAllText(backup).Contains("\"chemCoins\":77"), "A v3 save starts fresh and is kept");
+        log.Add("core checks passed");
+    }
+
+    private static void Snapshot(string name)
+    {
+        if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+        var camera = Camera.main;
+        var canvas = LabUI.Root.GetComponent<Canvas>();
+        var target = new RenderTexture(1280, 720, 24);
+        canvas.renderMode = RenderMode.ScreenSpaceCamera;
+        canvas.worldCamera = camera;
+        canvas.planeDistance = 0.5f;
+        camera.targetTexture = target;
+        camera.aspect = 16f / 9f;
+        camera.SendMessage("LateUpdate");
+        // Batch mode's screen is 640×480 (scale 0.5); let the scaler recompute for the 1280×720 texture, or every window renders at half size.
+        var scaler = canvas.GetComponent<CanvasScaler>();
+        typeof(CanvasScaler).GetMethod("Handle", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(scaler, null);
+        Canvas.ForceUpdateCanvases();
+        foreach (var window in UnityEngine.Object.FindObjectsByType<LabWindow>(FindObjectsSortMode.None))
+        {
+            // Capture windows fully faded in, even when opened in this same frame.
+            typeof(LabWindow).GetField("opened", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(window, Time.unscaledTime - 1);
+            window.SendMessage("LateUpdate");
+        }
+        foreach (var glow in UnityEngine.Object.FindObjectsByType<NextGlow>(FindObjectsSortMode.None)) glow.SendMessage("LateUpdate");
+        foreach (var picture in Camera.allCameras) if (picture != camera && picture.targetTexture != null) picture.Render(); // the teacher's picture-in-picture
+        camera.Render();
+        var previous = RenderTexture.active;
+        RenderTexture.active = target;
+        var pixels = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+        pixels.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+        Directory.CreateDirectory("Logs/LabScreens");
+        File.WriteAllBytes("Logs/LabScreens/" + name + ".png", pixels.EncodeToPNG());
+        RenderTexture.active = previous;
+        camera.targetTexture = null;
+        camera.ResetAspect();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        typeof(CanvasScaler).GetMethod("Handle", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(scaler, null);
+        UnityEngine.Object.Destroy(pixels); UnityEngine.Object.Destroy(target);
+    }
     private static void Finish(string failure)
     {
         Application.logMessageReceived -= Observe;

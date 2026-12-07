@@ -247,7 +247,7 @@ namespace ChemistryGame
         }
 
         /// <summary>One story beat a chapter: the first in chapter 1, the sixth in chapter 6.</summary>
-        private static bool ChapterReady(NpcProgress state) => !Opening.Enabled || Data.chapter > state.story;
+        private static bool ChapterReady(NpcProgress state) => Data.chapter > state.story;
 
         public static bool StoryReady(ClassmateDef def, NpcProgress state) =>
             state.story < def.Story.Length && ChapterReady(state) && state.friendship >= def.Story[state.story].Friendship && state.lastStoryDay != LabProgress.Today;
@@ -305,9 +305,9 @@ namespace ChemistryGame
             if (def.Requests.Length > 0)
                 options.Add((RequestDone(def, state) ? "თხოვნა შევასრულე" : state.requestID != "" ? "შენი თხოვნა" : "რამე ხომ არ გჭირდება?", () => Requests(game, npc)));
             if (def.ID == "ketevan") options.Add(("ნიმუში მჭირდება", () => Sample(game, npc)));
-            if (def.ID == "ketevan" && Opening.Enabled && Opening.Beat >= Opening.Beats.Done) options.Add(("ხელსაწყოები", () => { dialogue.End(); LabStage.Instance.Catalogue(); }));
+            if (def.ID == "ketevan" && Opening.Beat >= Opening.Beats.Done) options.Add(("ხელსაწყოები", () => { dialogue.End(); LabStage.Instance.Catalogue(); }));
             if (def.ID == "levani" && Here(def)) options.Add(("რას ყიდით?", () => Shop(game, npc)));
-            if (Opening.Enabled) options.Add(("ჩვენი მეგობრობა", () => { dialogue.End(); FriendCard(def); }));
+            options.Add(("ჩვენი მეგობრობა", () => { dialogue.End(); FriendCard(def); }));
             options.Add(("ნახვამდის", () => dialogue.Line(dialogue.End, "კარგი, მერე ვილაპარაკოთ!")));
             dialogue.Offer("რაზე ვილაპარაკოთ?", options.ToArray());
         }

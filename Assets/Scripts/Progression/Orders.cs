@@ -78,7 +78,7 @@ namespace ChemistryGame
             Data.chemCoins += Pay;
             Classmates.State(order.Npc).friendship += Friendship;
             LabProgress.AddReputation(1);
-            GameSaveManager.Instance.Touch();
+            GameSaveManager.Instance.Commit();
             return order;
         }
 

@@ -215,7 +215,7 @@ namespace ChemistryGame
             var element = go.GetComponent<LayoutElement>();
             if (element == null) element = go.AddComponent<LayoutElement>();
             // Redesign screens never get a button shorter than Secondary (05 §3.3), whatever height the caller asked for.
-            if (Opening.Enabled && height < UiTokens.Secondary && Root != null && go.transform.IsChildOf(Root) && go.GetComponent<Button>() != null)
+            if (height < UiTokens.Secondary && Root != null && go.transform.IsChildOf(Root) && go.GetComponent<Button>() != null)
                 height = UiTokens.Secondary;
             element.minHeight = height;
             element.preferredHeight = height;
@@ -356,7 +356,7 @@ namespace ChemistryGame
         public static LabWindow Window(string title, float width = 960, float height = 610, bool closable = true)
         {
             // The redesign dims the world 40%, never 80% (05 §5.5).
-            var backdrop = Panel(Root, title, Opening.Enabled ? new Color(UiTokens.Night.r, UiTokens.Night.g, UiTokens.Night.b, 0.4f) : new Color(0.08f, 0.13f, 0.10f, 0.80f));
+            var backdrop = Panel(Root, title, new Color(UiTokens.Night.r, UiTokens.Night.g, UiTokens.Night.b, 0.4f));
             backdrop.raycastTarget = true;
             backdrop.sprite = null;
             Fill(backdrop.rectTransform);
@@ -376,53 +376,21 @@ namespace ChemistryGame
             window.Card = card.rectTransform;
             window.Fade = card.gameObject.AddComponent<CanvasGroup>();
             windows.Add(window);
-            if (Opening.Enabled)
-            {
-                // No green banner and no coral × (05 §1.2): ← back and the title in Ink, like the full-screen pages.
-                var top = Row(card.transform, "სათაური", 12);
-                Size(top.gameObject, UiTokens.Icon);
-                var back = Button(top.transform, "←", window.Close, UiTokens.Icon);
-                back.GetComponent<Image>().color = UiTokens.Paper;
-                var arrow = back.GetComponentInChildren<TMP_Text>(); arrow.color = UiTokens.Ink; arrow.fontSizeMin = UiTokens.Minimum; arrow.fontSizeMax = UiTokens.Title;
-                Size(back.gameObject, UiTokens.Icon, UiTokens.Icon, 0);
-                back.gameObject.SetActive(closable);
-                var name = Text(top.transform, title, UiTokens.Title, UiTokens.Ink);
-                name.fontStyle = FontStyles.Bold; name.alignment = TextAlignmentOptions.MidlineLeft; name.textWrappingMode = TextWrappingModes.NoWrap;
-                name.enableAutoSizing = true; name.fontSizeMin = UiTokens.Minimum; name.fontSizeMax = UiTokens.Title;
-                Size(name.gameObject, UiTokens.Icon, -1, 1);
-                var content = Column(card.transform, "შიგთავსი", 14);
-                FlexibleHeight(content.gameObject);
-                window.Body = (RectTransform)content.transform;
-                AudioManager.Instance?.Open();
-                return window;
-            }
-            var banner = Panel(card.transform, "სათაური", Green);
-            Size(banner.gameObject, 56);
-            var header = banner.gameObject.AddComponent<HorizontalLayoutGroup>();
-            header.padding = new RectOffset(10, 8, 6, 8);
-            header.spacing = 12;
-            header.childAlignment = TextAnchor.MiddleLeft;
-            header.childControlWidth = header.childControlHeight = true;
-            header.childForceExpandWidth = header.childForceExpandHeight = false;
-            var mark = Panel(header.transform, "ლაბორატორიის ნიშანი", Gold);
-            Size(mark.gameObject, 40, 40);
-            var atom = Icon(mark.transform, LabIcon.Atom, Color.white);
-            Fill(atom.rectTransform, 6);
-            var label = Text(header.transform, title, 26, Color.white);
-            label.fontStyle = FontStyles.Bold;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.enableAutoSizing = true; label.fontSizeMin = UiTokens.Minimum; label.fontSizeMax = 26;
-            Size(label.gameObject, 40, -1, 1);
-            var close = Button(header.transform, "×", window.Close, 40);
-            close.GetComponent<Image>().color = Coral;
-            var cross = close.GetComponentInChildren<TMP_Text>(); cross.fontSizeMin = UiTokens.Minimum; cross.fontSizeMax = 24;
-            // A thumb-sized hit area (about 48 dp) around the small × without making it look bigger.
-            close.GetComponent<Image>().raycastPadding = new Vector4(-24, -24, -24, -24);
-            close.gameObject.SetActive(closable);
-            Size(close.gameObject, 40, 44, 0);
-            var body = Column(card.transform, "შიგთავსი", 14);
-            FlexibleHeight(body.gameObject);
-            window.Body = (RectTransform)body.transform;
+            // No green banner and no coral × (05 §1.2): ← back and the title in Ink, like the full-screen pages.
+            var top = Row(card.transform, "სათაური", 12);
+            Size(top.gameObject, UiTokens.Icon);
+            var back = Button(top.transform, "←", window.Close, UiTokens.Icon);
+            back.GetComponent<Image>().color = UiTokens.Paper;
+            var arrow = back.GetComponentInChildren<TMP_Text>(); arrow.color = UiTokens.Ink; arrow.fontSizeMin = UiTokens.Minimum; arrow.fontSizeMax = UiTokens.Title;
+            Size(back.gameObject, UiTokens.Icon, UiTokens.Icon, 0);
+            back.gameObject.SetActive(closable);
+            var name = Text(top.transform, title, UiTokens.Title, UiTokens.Ink);
+            name.fontStyle = FontStyles.Bold; name.alignment = TextAlignmentOptions.MidlineLeft; name.textWrappingMode = TextWrappingModes.NoWrap;
+            name.enableAutoSizing = true; name.fontSizeMin = UiTokens.Minimum; name.fontSizeMax = UiTokens.Title;
+            Size(name.gameObject, UiTokens.Icon, -1, 1);
+            var content = Column(card.transform, "შიგთავსი", 14);
+            FlexibleHeight(content.gameObject);
+            window.Body = (RectTransform)content.transform;
             AudioManager.Instance?.Open();
             return window;
         }

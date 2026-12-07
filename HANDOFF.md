@@ -10,6 +10,16 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 > - Part A of this file lists every change the redesign requires.
 > - Part B describes the game as it is built today. Items marked **→ replace** or **→ remove** are scheduled to change.
 
+## Remaining-work plan Phase 8 — the old flow is deleted (7 Dec 2026)
+**The eight-phase plan is finished.** Where Parts A and B below describe missions, the coach, lessons, the learning map, streaks, combos or the grid, that is history.
+- **Gone:** `Opening.Enabled`, `Coach`, `ActOne`, `TeacherGuide`, `LabBoardUI`, `ChemChallengeUI`, `ChemMinigameUI`, `TutorialManager`, `Curriculum`, `CurriculumUI`, the old bench windows, the mission card, waypoint and menu rail, streak and combo, daily goals, grid placement, the Workshop's shop tabs, the old character form, and the two old suites. `git tag before-phase-8` is the last commit with them.
+- **Moved:** `game.Bench` and `game.Tables` (were `game.Lessons.*`). `Missions` is only story flags and the one target. `ActTwo` is only its props.
+- **The quiz desk** opens `QuizScreen` after the opening; right answers count for the classmates' "solve N" requests, which nothing else could finish. **The element station** opens the periodic table, which shows group, period and type from the start. **The notebook** has only its three reference pages.
+- **Fixed:** the teacher had no way to take a finished research project, which chapter 6's investigation exhibit needs; she now offers „კვლევის ჩაბარება".
+- **Removed because nothing could earn them:** the rank, tidy-lab and chapter badges, the competition and exam awards, and the inspection and competition calendar days. The other badges stay in the collection; the ID card shows stamps.
+- **Save:** unused fields are dropped; old files load and ignore them.
+- Checked: `LabOpeningChecks` passes with the moved checks (`Core`: question banks, research, the fair, buy-once, photo mode, save recovery). Not checked: `LabDeviceChecks`, the teacher's hand-in by hand, the quiz desk by hand, a phone.
+
 ## Remaining-work plan Phase 7 — school and world (7 Dec 2026)
 - **Hallway** is 16 wide (was 22, −27%; the width is a whole number, so not exactly 30%). Doors, the noticeboard and trophy-wall gaps and the plants are in `SchoolLayout` (`HallDoors`, `HallBoardX`, `HallTrophyX`, `HallPlants`).
 - **The lab door** wears a brass plate (`PersonalLab.DoorSign(..., brass: true)`); the back door stays the lab entrance.
@@ -237,16 +247,14 @@ Everything below runs only with `Opening.Enabled`; the old flow keeps the old wi
 - Redesign work from Phase 2 on goes on a new branch, `redesign`.
 - **Editor path:** `D:/unity/editors/6000.6.9f1/Editor/Unity.exe`.
 
-## How to verify (Editor must be closed)
+## How to verify
+- **In the open Editor**, not in Play mode: call `LabOpeningChecks.Run()` (about 4½ minutes). It plays the whole game on a throwaway save.
+- **With the Editor closed:**
 ```bash
-"/d/unity/editors/6000.6.9f1/Editor/Unity.exe" -batchmode -projectPath "D:/UnityGame/chemistry game" -executeMethod LabGameChecks.Run -logFile <log>
+"/d/unity/editors/6000.6.9f1/Editor/Unity.exe" -batchmode -projectPath "D:/UnityGame/chemistry game" -executeMethod LabOpeningChecks.Run -logFile <log>
 ```
-- **Pass markers:** look for `CURRICULUM_CHECKS_PASSED`, `LIFE_SIM_CHECKS_PASSED` and `LAB_PLAYMODE_CHECKS_PASSED`.
-- **Outputs:** the result is also written to `Logs/lab-checks-result.txt`; screenshots go to `Logs/LabScreens/`.
-- **Expansion suite:**
-  - Use `-executeMethod LabExpansionChecks.RunInMainLab`, not `.Run`. `.Run` fails with "Lab scene" and hangs.
-  - It never exits by itself, so wrap it in `timeout 580` and look for `LAB_EXPANSION_CHECKS_PASSED`.
-  - Kill any leftover Unity process afterwards.
+- **Pass:** `LAB_OPENING_CHECKS_PASSED` in the log, `PASS` in `Logs/opening-checks-result.txt`. Screens go to `Logs/LabScreens/`.
+- **`LabDeviceChecks.Run`** adds screen shapes, resumes from the saves the first suite left in `Logs/resume`, and garbage numbers.
 
 ---
 

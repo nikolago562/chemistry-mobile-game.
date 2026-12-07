@@ -24,7 +24,7 @@ namespace ChemistryGame
         public static bool Is(string id) => All.Any(b => b.id == id);
         public static int Lend(string id) => All.FirstOrDefault(b => b.id == id).lend;
         public static bool Owned(string id) => GameSaveManager.Instance != null && Data != null && Data.ownedLabItems.Contains(id);
-        public static bool Open(string id) => !Opening.Enabled || !Is(id) || Owned(id) || Data.chapter >= Lend(id);
+        public static bool Open(string id) => !Is(id) || Owned(id) || Data.chapter >= Lend(id);
         public static string Name(string id) => PersonalLab.Catalog.First(c => c.ID == id).Name;
 
         /// <summary>The bench a table is played on: folded tables belong to their hero bench. Null for the ones that are always open.</summary>

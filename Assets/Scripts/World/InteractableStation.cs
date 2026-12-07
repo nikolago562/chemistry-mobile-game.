@@ -48,44 +48,28 @@ namespace ChemistryGame
         private void Update()
         {
             if (game == null) return;
-            bool allowed = game.Tutorial.Allows(this);
-            focus.Near = inRange && allowed;
+            focus.Near = inRange;
             bool focused = focus.IsFocused;
             prompt.alpha = Mathf.MoveTowards(prompt.alpha, focused && !LabUI.AnyOpen ? 1 : 0, Time.deltaTime * 8);
             if (promptText != null && focused) label.text = LabUI.Prompt(promptText());
-            if (supplyCloset && game.Tutorial.Step == TutorialManager.TutorialStep.CollectCoat && inRange && allowed && !LabUI.AnyOpen)
-            {
-                game.Tutorial.CollectCoat();
-                return;
-            }
             if (focused && !LabUI.AnyOpen && TouchControls.Interact)
                 game.Interact(this);
         }
         private Glow Kind()
         {
-            if (game == null || !game.Tutorial.Allows(this)) return Glow.Hidden;
             switch (stationType)
             {
                 case StationType.TeacherNPC:
-                case StationType.TutorialStation:
                 case StationType.Classmate: return Glow.Teacher;
-                case StationType.CosmeticShopStation: return supplyCloset && !GameSaveManager.Instance.Data.starterCoatCollected ? Glow.Equipment : Glow.Reward;
-                case StationType.LeaderboardBoard: return Curriculum.Complete ? Glow.Reward : Glow.Hidden;
-                case StationType.QuizDesk:
-                case StationType.VisualExperimentDesk: return Curriculum.TierOpen(1) ? Glow.Reward : Glow.Hidden;
-                default: return Curriculum.StationOpen(stationType) ? Glow.Equipment : Glow.Hidden;
+                case StationType.CosmeticShopStation: return Glow.Reward;
+                // Optional corners stay quiet until the opening is over.
+                case StationType.QuizDesk: return Opening.Beat >= Opening.Beats.Done ? Glow.Reward : Glow.Hidden;
+                case StationType.ElementStation: return Opening.Beat >= Opening.Beats.Done ? Glow.Equipment : Glow.Hidden;
+                default: return Glow.Equipment;
             }
         }
-        /// <summary>The closet during the coat step, the desk for the first experiment, then whichever station holds the next lesson.</summary>
-        private bool Objective()
-        {
-            if (game == null) return false;
-            // A running mission owns the objective: only its target glows.
-            if (Missions.Steering) return stationType != StationType.TeacherNPC && Missions.IsTarget(transform.position);
-            var step = game.Tutorial.Step;
-            if (supplyCloset) return step == TutorialManager.TutorialStep.CollectCoat;
-            return step == TutorialManager.TutorialStep.Completed && stationType == StationType.ReactionTable;
-        }
+        /// <summary>The current goal's station glows.</summary>
+        private bool Objective() => stationType != StationType.TeacherNPC && Missions.IsTarget(transform.position);
         private void OnTriggerEnter2D(Collider2D other)
         {
             if (other.GetComponentInParent<PlayerController>() != null) inRange = true;

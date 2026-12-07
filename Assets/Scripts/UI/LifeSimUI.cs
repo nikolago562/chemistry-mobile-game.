@@ -174,7 +174,7 @@ namespace ChemistryGame
                     if (current.Kind == StageKind.Wait && !ResearchProjects.Ready(s))
                     {
                         status.text += "\nსანამ ელოდები • " + Orders.Objective;
-                        Button(actions.transform, "შერევის მაგიდა", () => { window.Close(); game.Lessons.Bench.Open(); }, true);
+                        Button(actions.transform, "შერევის მაგიდა", () => { window.Close(); game.Bench.Open(); }, true);
                     }
                     if (current.Kind == StageKind.Equipment && game.Personal.Inside)
                         Button(actions.transform, "ლაბორატორიის მოწყობა", () => { window.Close(); game.Personal.Workshop.Open(); }, true);
@@ -183,7 +183,7 @@ namespace ChemistryGame
                     Button(actions.transform, "ცდის დაწყება", () =>
                     {
                         if (!game.Personal.Inside) { status.text = "ცდა შენს პირად ლაბორატორიაში ჩაატარე: ზედა კარი კლასში."; status.color = LabUI.Coral; return; }
-                        window.Close(); game.Lessons.Tables.Open(LabKits.For(current.Target), p.ID);
+                        window.Close(); game.Tables.Open(LabKits.For(current.Target), p.ID);
                     });
                     break;
                 case StageKind.Predict:
@@ -534,13 +534,12 @@ namespace ChemistryGame
         private void Progress(Transform content)
         {
             var data = LabProgress.Data;
-            Ui.Line(content, "ლაბორატორიის რეპუტაცია: " + LabProgress.ReputationTitle + " (" + data.reputation + ")", 20, LabUI.Green, 30, true);
-            LabUI.Progress(content, LabProgress.ReputationProgress, LabUI.Mint, 10);
+            Ui.Line(content, "წოდება: " + LabProgress.ReputationTitle, 20, LabUI.Green, 30, true);
             int next = LabProgress.ReputationLevel + 1;
-            if (next < LabProgress.ReputationSteps.Length)
+            if (next < LabProgress.RankTitles.Length)
             {
                 var opens = LabProgress.UnlocksAt(next);
-                Ui.Line(content, "შემდეგი წოდება „" + LabProgress.ReputationTitles[next] + "“ (" + LabProgress.ReputationSteps[next] + " რეპუტაცია)" +
+                Ui.Line(content, "შემდეგი წოდება „" + LabProgress.RankTitles[next] + "“" +
                     (opens.Count > 0 ? " გახსნის: " + string.Join(", ", opens) + "." : "."), 16, LabUI.Ink, 48);
             }
             Ui.Line(content, "პროექტების ოსტატობა", 18, LabUI.Ink, 28, true);
@@ -675,19 +674,6 @@ namespace ChemistryGame
             }, 42);
             souvenir.interactable = !LabProgress.Owns(seasonal);
             LabUI.Size(souvenir.gameObject, 42, -1, 1);
-            string competition = "competition:" + SchoolCalendar.Week;
-            if (SchoolCalendar.IsCompetitionDay)
-            {
-                bool claimed = data.claimedEvents.Contains(competition);
-                var claim = LabUI.Button(actions.transform, claimed ? "შეჯიბრი მოგებულია" : "შეჯიბრი: " + Mathf.Min(5, data.dailyQuizzesSolved) + "/5", () =>
-                {
-                    if (data.dailyQuizzesSolved < 5 || data.claimedEvents.Contains(competition)) return;
-                    data.claimedEvents.Add(competition); data.chemCoins += 40; LabProgress.AddReputation(10); LabProgress.Collect("award:competition");
-                    GameSaveManager.Instance.Commit(); Open();
-                }, 42);
-                claim.interactable = !claimed && data.dailyQuizzesSolved >= 5;
-                LabUI.Size(claim.gameObject, 42, -1, 1);
-            }
             var fair = LabUI.Secondary(window.Body, "სამეცნიერო ბაზრობის ცხრილი", OpenFair, 44);
             LabUI.Size(fair.gameObject, 44);
         }
@@ -697,7 +683,7 @@ namespace ChemistryGame
 
         public void OpenFair()
         {
-            if (!ResearchProjects.FairOpen) { game.HUD.Notify(Curriculum.LockedText + " " + ResearchProjects.FairLocked); return; }
+            if (!ResearchProjects.FairOpen) { game.HUD.Notify(ResearchProjects.FairLocked); return; }
             if (window != null) window.Close();
             window = LabUI.Window("სამეცნიერო ბაზრობა • კვირა " + SchoolCalendar.Week, 980, 620);
             window.Closed = () => window = null;

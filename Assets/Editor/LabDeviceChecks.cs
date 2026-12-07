@@ -46,7 +46,6 @@ public static class LabDeviceChecks
     {
         if (EditorApplication.isPlaying) throw new Exception("Stop Play mode first.");
         errors.Clear(); log.Clear(); resumes.Clear();
-        Opening.Enabled = true;
         JournalHub.SkipContinue = true;
         GameSaveManager.DevOverride = false;
         previousOptions = EditorSettings.enterPlayModeOptions;
@@ -263,8 +262,8 @@ public static class LabDeviceChecks
         var game = Game;
         string id = Spots[spot];
         current = "perf " + id;
-        if (game.Lessons.Bench.IsOpen) game.Lessons.Bench.Close();
-        if (id == "lab" || id == "bench") { if (!game.Personal.Inside) game.Personal.Move(false); if (id == "bench") game.Lessons.Bench.Open(); }
+        if (game.Bench.IsOpen) game.Bench.Close();
+        if (id == "lab" || id == "bench") { if (!game.Personal.Inside) game.Personal.Move(false); if (id == "bench") game.Bench.Open(); }
         else
         {
             if (game.Personal.Inside) game.Personal.Move(true);

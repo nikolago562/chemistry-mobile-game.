@@ -15,8 +15,6 @@ namespace ChemistryGame
     /// </summary>
     public sealed class Opening : MonoBehaviour
     {
-        /// <summary>The redesign flag. The old flow (coach, coat, Act 1) runs when this is off.</summary>
-        public static bool Enabled = true;
         public static Opening Instance { get; private set; }
 
         public static class Beats
@@ -30,10 +28,10 @@ namespace ChemistryGame
 
         private static GameSaveData Data => GameSaveManager.Instance.Data;
         public static int Beat => GameSaveManager.Instance != null && GameSaveManager.Instance.Data != null ? GameSaveManager.Instance.Data.openingBeat : 0;
-        public static bool ShowCoins => !ScreenFade.Cinema && (!Enabled || Beat >= Beats.ToLab);
-        public static bool ShowJournal => !ScreenFade.Cinema && (!Enabled || Beat >= Beats.Goal);
-        public static bool ShowBanner => !ScreenFade.Cinema && Enabled && GameSaveManager.Instance != null && Data.chapter >= 1;
-        public static bool LabOpen => !Enabled || Beat >= Beats.ToLab;
+        public static bool ShowCoins => !ScreenFade.Cinema && Beat >= Beats.ToLab;
+        public static bool ShowJournal => !ScreenFade.Cinema && Beat >= Beats.Goal;
+        public static bool ShowBanner => !ScreenFade.Cinema && GameSaveManager.Instance != null && Data.chapter >= 1;
+        public static bool LabOpen => Beat >= Beats.ToLab;
 
         private LabGame game;
         private LabStage stage;
@@ -52,9 +50,9 @@ namespace ChemistryGame
         /// <summary>A brand-new v4 save starts playing at once: no form, no coat closet (02 R1).</summary>
         public static void Prepare(GameSaveData data)
         {
-            if (!Enabled || data.openingBeat > 0 || data.profileCompleted) return;
+            if (data.openingBeat > 0) return;
             data.openingBeat = Beats.Classroom;
-            data.profileCompleted = data.tutorialCompleted = data.starterCoatCollected = true;
+            data.profileCompleted = true;
             if (!data.unlockedCosmeticIDs.Contains("coat_white")) data.unlockedCosmeticIDs.Add("coat_white");
             data.equippedLabCoatID = "coat_white";
             // A neutral look until the ID card; the real one is chosen at minute 4.
@@ -297,7 +295,7 @@ namespace ChemistryGame
         {
             get
             {
-                if (!Enabled || Instance == null) return "";
+                if (Instance == null) return "";
                 switch (Beat)
                 {
                     case Beats.Goal:
@@ -421,7 +419,7 @@ namespace ChemistryGame
             if (LabProgress.Has("peroxide") < 1) LabProgress.Give("peroxide", 1);
             if (LabProgress.Has("yeast") < 1) LabProgress.Give("yeast", 1);
             GameSaveManager.Instance.Commit();
-            var bench = game.Lessons.Bench;
+            var bench = game.Bench;
             yield return Talk(game.Dialogue.Teacher, "მასწავლებელი", "ეს წყალბადის ზეჟანგია. ჩაასხი კოლბაში.", "ახლა — საფუარი. რას ფიქრობ, რა მოხდება?");
             MixBenchUI.Allowed = new[] { "peroxide", "yeast" };
             while (!LabProgress.Owns(Foam))
@@ -536,7 +534,7 @@ namespace ChemistryGame
                     string jar = MixBenchUI.JarToTry();
                     string line = !LabProgress.Owns(Mixing.Key("vinegar", "soda")) ? "ძმარი და სოდა სცადე — ხმაურიანი წყვილია!" : jar != null ? "ეს ქილა სცადე: " + Mixing.Get(jar).Name + "!" : "სხვა წყვილი სცადე!";
                     Say(line);
-                    game.Lessons.Bench.Hint("მასწავლებელი: „" + line + "“");
+                    game.Bench.Hint("მასწავლებელი: „" + line + "“");
                 }
                 yield return null;
             }

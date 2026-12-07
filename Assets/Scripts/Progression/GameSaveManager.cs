@@ -22,32 +22,14 @@ namespace ChemistryGame
         public List<string> ownedLabItems = new List<string>();
         public List<LabPlacement> labPlacements = new List<LabPlacement>();
         public int chemCoins;
-        public int currentDailyStreak;
-        public string lastPlayedDate = "";
         public int totalQuizzesSolved;
         public List<string> unlockedElements = new List<string>();
         public List<string> unlockedCosmeticIDs = new List<string>();
         public string equippedHatOrGogglesID = "";
         public string equippedLabCoatID = "";
         public string equippedDeskDecorID = "";
-        public bool tutorialCompleted;
-        public bool starterCoatCollected;
-        public int dailyQuizzesSolved;
-        public string dailyCounterDate = "";
-        public List<string> claimedDailyQuests = new List<string>();
-        public int bestCombo;
         public string researchDay = "";
         public List<string> researchClaims = new List<string>();
-        public string teacherQuestID = "";
-        public int teacherQuestStart;
-        public int teacherQuestBest;
-        public int teacherQuestsCompleted;
-        public string teacherQuestDay = "";
-        public string examRewardDay = "";
-        /// <summary>Questions already answered right on the first try; repeats pay RepeatCoin up to RepeatCoinCap a day.</summary>
-        public List<string> answeredQuestions = new List<string>();
-        public int dailyRepeatCoins;
-        public bool teacherMet;
 
         // ---- Long-term life-sim progress (all optional; older saves load with defaults) ----
         public int reputation;
@@ -76,14 +58,8 @@ namespace ChemistryGame
         public string readingDay = "";
         public int pendingSpills;
         public string lastVisitDay = "";
-        public List<string> guideLessons = new List<string>();
 
-        // ---- Beginner curriculum (optional; older saves start at the first lesson) ----
-        public List<LessonRecord> lessons = new List<LessonRecord>();
-        public List<string> lessonMistakes = new List<string>();
-        public List<string> notebookPages = new List<string>();
-        /// <summary>Mission progress: finished missions and the world flags their steps check.</summary>
-        public List<string> missionsDone = new List<string>();
+        /// <summary>Story flags (see Missions).</summary>
         public List<string> missionFlags = new List<string>();
 
         // ---- Redesign (v4): the opening, chapters and exhibitions ----
@@ -157,10 +133,6 @@ namespace ChemistryGame
     {
         public static GameSaveManager Instance { get; private set; }
         public GameSaveData Data { get; private set; }
-        public int Combo { get; private set; }
-        // A small bonus, not a ladder: a long streak used to triple every payout.
-        public float ComboMultiplier => Combo >= 3 ? 1.5f : 1f;
-        public const int RepeatCoin = 1, RepeatCoinCap = 30;
         public event Action Changed;
 #if UNITY_EDITOR
         public static string TestDirectory;
@@ -170,12 +142,11 @@ namespace ChemistryGame
 #endif
         public string SavePath => Path.Combine(StorageDirectory, "chem-lab.json");
         public string Status { get; private set; } = "";
-        private string lastCheckedDay;
         private DateTime lastCheckedDate;
 
         /// <summary>
         /// Dev playtest mode (Editor only, off by default so Editor playtests are honest): every Play starts a
-        /// brand-new player with PlaytestCoins and the F1–F9 keys work. Toggle it in "Chemistry Lab/Dev playtest mode".
+        /// brand-new player with PlaytestCoins. Toggle it in "Chemistry Lab/Dev playtest mode".
         /// </summary>
 #if UNITY_EDITOR
         public static bool? DevOverride;
@@ -197,18 +168,16 @@ namespace ChemistryGame
             const bool testing = false;
 #endif
             Load(FreshStartEachLaunch && !testing);
-            RefreshCalendar(Today);
             Commit();
         }
 
         /// <summary>
         /// Developer restart (the HUD button in the Editor and CHEMLAB_DEV builds): erases the save, starts a
-        /// brand-new player with PlaytestCoins and reloads the scene, so it begins at character creation.
+        /// brand-new player with PlaytestCoins and reloads the scene, back to the opening.
         /// </summary>
         public void StartOver()
         {
             Data = new GameSaveData { chemCoins = StartCoins };
-            Combo = 0;
             Commit();
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
@@ -229,7 +198,6 @@ namespace ChemistryGame
             }
             Data.unlockedElements ??= new List<string>();
             Data.unlockedCosmeticIDs ??= new List<string>();
-            Data.claimedDailyQuests ??= new List<string>();
             Data.ownedLabItems ??= new List<string>();
             Data.labPlacements ??= new List<LabPlacement>();
             Data.mastery ??= new List<KeyValue>();
@@ -240,14 +208,7 @@ namespace ChemistryGame
             Data.collection ??= new List<string>();
             Data.fairEntries ??= new List<FairEntry>();
             Data.claimedEvents ??= new List<string>();
-            Data.guideLessons ??= new List<string>();
-            Data.lessons ??= new List<LessonRecord>();
-            Data.lessons.RemoveAll(r => r == null);
-            Data.lessonMistakes ??= new List<string>();
-            Data.notebookPages ??= new List<string>();
-            Data.missionsDone ??= new List<string>();
             Data.missionFlags ??= new List<string>();
-            Data.answeredQuestions ??= new List<string>();
             Data.exhibits ??= new List<string>();
             Data.slots ??= new List<string>();
             Data.tools ??= new List<string>();
@@ -264,7 +225,6 @@ namespace ChemistryGame
             Data.labStyles ??= new List<string>();
             Data.chemCoins = Mathf.Max(0, Data.chemCoins);
             Data.totalQuizzesSolved = Mathf.Max(0, Data.totalQuizzesSolved);
-            Data.currentDailyStreak = Mathf.Max(0, Data.currentDailyStreak);
         }
 
         private static GameSaveData Read(string path)
@@ -290,95 +250,13 @@ namespace ChemistryGame
             var today = Today;
             if (today == lastCheckedDate) return;
             lastCheckedDate = today;
-            if (lastCheckedDay == Iso(today)) return;
-            RefreshCalendar(today);
             Commit();
         }
 
         /// <summary>The game's day: the same clock as SchoolCalendar (play time in the redesign, and its test override).</summary>
         public static DateTime Today => SchoolCalendar.Now.Date;
         public static string Iso(DateTime day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        private static bool Parse(string text, out DateTime day) =>
-            DateTime.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day);
         public static DateTime WeekStart(DateTime day) => day.Date.AddDays(-(((int)day.DayOfWeek + 6) % 7));
-
-        public void RefreshCalendar(DateTime today)
-        {
-            lastCheckedDay = Iso(today);
-            if (Data.dailyCounterDate != lastCheckedDay)
-            {
-                Data.dailyCounterDate = lastCheckedDay;
-                Data.dailyQuizzesSolved = 0;
-                Data.dailyRepeatCoins = 0;
-                Data.claimedDailyQuests.Clear();
-            }
-        }
-
-        /// <summary>
-        /// Pays a correct answer. The first right answer to a question pays its reward (with the combo bonus);
-        /// repeats pay RepeatCoin, at most RepeatCoinCap a day. A right answer after a mistake (<paramref name="firstTry"/> false)
-        /// pays nothing and keeps the full reward for a later first-try answer; it still counts for goals, streak and mastery.
-        /// </summary>
-        public int RecordCorrect(ChemistryQuestionSO question, DateTime today, bool firstTry = true)
-        {
-            RefreshCalendar(today.Date);
-            Combo++;
-            Data.bestCombo = Mathf.Max(Data.bestCombo, Combo);
-            string id = question.questionID;
-            int reward = 0;
-            if (!firstTry) reward = 0;
-            else if (string.IsNullOrEmpty(id) || !Data.answeredQuestions.Contains(id))
-            {
-                reward = Mathf.RoundToInt(question.coinReward * ComboMultiplier);
-                if (!string.IsNullOrEmpty(id)) Data.answeredQuestions.Add(id);
-            }
-            else if (Data.dailyRepeatCoins < RepeatCoinCap) { reward = RepeatCoin; Data.dailyRepeatCoins += reward; }
-            Data.chemCoins += reward;
-            Data.totalQuizzesSolved++;
-            Data.dailyQuizzesSolved++;
-            foreach (string symbol in question.involvedElements)
-                if (!Data.unlockedElements.Contains(symbol)) Data.unlockedElements.Add(symbol);
-            LabProgress.OnReactionSolved(question);
-            TouchStreak(today);
-            Commit();
-            return reward;
-        }
-
-        /// <summary>Beginner lessons pay small rewards and count toward the streak, but not toward combos.</summary>
-        public void RecordLesson(int coins)
-        {
-            var today = Today;
-            RefreshCalendar(today);
-            Data.chemCoins += Mathf.Max(0, coins);
-            Data.dailyQuizzesSolved++;
-            TouchStreak(today);
-            Commit();
-        }
-
-        /// <summary>Activity outside lessons and quizzes (practice, discoveries, orders): keeps the streak. XP is gone (03 §2).</summary>
-        public void Touch()
-        {
-            var today = Today;
-            RefreshCalendar(today);
-            TouchStreak(today);
-            Commit();
-        }
-
-        private void TouchStreak(DateTime today)
-        {
-            string date = Iso(today);
-            if (Data.lastPlayedDate == date) return;
-            Data.currentDailyStreak = Parse(Data.lastPlayedDate, out var previous) && previous.Date.AddDays(1) == today.Date
-                ? Data.currentDailyStreak + 1 : 1;
-            Data.lastPlayedDate = date;
-        }
-
-        public void RecordWrong()
-        {
-            Combo = 0;
-            Emotes.Player(EmoteKind.Sweat);
-            Changed?.Invoke();
-        }
 
         public void UnlockCosmetic(string id)
         {
@@ -400,17 +278,6 @@ namespace ChemistryGame
                 case CosmeticCategory.PersonalDeskDecor: Data.equippedDeskDecorID = item.itemID; break;
                 default: Data.equippedHatOrGogglesID = item.itemID; break;
             }
-            Commit();
-            return true;
-        }
-
-        public bool ClaimQuest(int goal, int reward)
-        {
-            RefreshCalendar(Today);
-            string id = goal.ToString(CultureInfo.InvariantCulture);
-            if (Data.dailyQuizzesSolved < goal || Data.claimedDailyQuests.Contains(id)) return false;
-            Data.claimedDailyQuests.Add(id);
-            Data.chemCoins += reward;
             Commit();
             return true;
         }

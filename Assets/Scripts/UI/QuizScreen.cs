@@ -83,7 +83,7 @@ namespace ChemistryGame
             if (window == null || index >= round.Count) return;
             var q = round[index];
             bool right = choice == q.Correct;
-            if (right) score++;
+            if (right) { score++; GameSaveManager.Instance.Data.totalQuizzesSolved++; } // classmates ask for solved questions
             Ui.Clear(window.Body);
             Line(right ? "სწორია!" : "არა — სწორია: " + q.Choices[q.Correct], UiTokens.Title, 60).color = right ? new Color32(45, 105, 82, 255) : UiTokens.Ink; // a miss is a lesson, not an error
             Line(q.Why, UiTokens.Body, 110);

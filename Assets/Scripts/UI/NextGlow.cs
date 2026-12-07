@@ -43,12 +43,12 @@ namespace ChemistryGame
             float idle = Time.unscaledTime - touched;
             // A faded-out target (the guess row while a reaction plays) or a card on top is nothing to point at.
             var faded = target != null ? target.GetComponentInParent<CanvasGroup>() : null;
-            bool show = target != null && target.gameObject.activeInHierarchy && (faded == null || faded.alpha > 0.5f) && (!Opening.Enabled || !CompletionCard.IsOpen && idle > (beginner ? 5 : 30));
+            bool show = target != null && target.gameObject.activeInHierarchy && (faded == null || faded.alpha > 0.5f) && !CompletionCard.IsOpen && idle > (beginner ? 5 : 30);
             ring.enabled = show;
             if (idle < 5) given = 0;
             if (!show) return;
             // Still stuck in the opening (02 §6): a hand shows it once, then one line says it.
-            if (Opening.Enabled && beginner && given == 0 && idle > 10)
+            if (beginner && given == 0 && idle > 10)
             {
                 given = 1;
                 var tile = target.GetComponentInChildren<Button>();

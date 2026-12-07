@@ -46,7 +46,7 @@ namespace ChemistryGame
         /// <summary>The big button: the colour race asks for a guess first; everything else builds at once.</summary>
         private void Act()
         {
-            if (kit == LabKits.Paper && scene != null && AskWinner()) return;
+            if (kit == LabKits.Paper && AskWinner()) return;
             Build();
         }
 

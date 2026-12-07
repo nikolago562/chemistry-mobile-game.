@@ -24,7 +24,6 @@ namespace ChemistryGame
 
     public sealed class PersonalLab : MonoBehaviour
     {
-        public const int ExpansionPrice = 250;
         public static readonly LabEquipment[] Catalog = {
             new LabEquipment("molecule", "მოლეკულების აწყობა", "შეაერთე ატომები და ააწყვე წყალი, ჟანგბადი და სხვა მოლეკულები.", 90, LabUI.Mint),
             new LabEquipment("solution", "ხსნარების სადგური", "შეცვალე გახსნილი ნივთიერების რაოდენობა და ხსნარის მოცულობა. დააკვირდი კონცენტრაციის ცვლილებას.", 150, LabUI.Green),
@@ -66,12 +65,10 @@ namespace ChemistryGame
             new LabEquipment("glow_jar", "მანათობელი ქილა", "ფერცვალებადი ხსნარის სუვენირი.", 0, LabUI.Mint, true, 0, "პროექტი: ფერცვალებადი ხსნარი"),
             new LabEquipment("mineral_case", "მინერალების ყუთი", "იშვიათი მინერალების ვიტრინა.", 0, LabUI.Gold, true, 0, "პროფესორი ლევანი (ხუთშაბათი, პარასკევი)"),
             new LabEquipment("fair_trophy", "ბაზრობის თასი", "სამეცნიერო ბაზრობის პირველი ადგილი.", 0, LabUI.Gold, true, 0, "სამეცნიერო ბაზრობის გამარჯვება"),
-            new LabEquipment("steam_wheel", "ორთქლის ბორბალი", "შენი პირველი ორთქლის მანქანა.", 0, LabUI.Mint, true, 0, "მისია: ორთქლის მანქანა"),
+            new LabEquipment("steam_wheel", "ორთქლის ბორბალი", "შენი პირველი ორთქლის მანქანა.", 0, LabUI.Mint, true, 0, "ექსპონატი: ორთქლის ბორბალი"),
         };
-        private static readonly int[] OldPrices = { 200, 450, 800 }, OldReputation = { 0, 2, 3 }, StagePrices = { 300, 600, 900 }, StageRanks = { 2, 3, 4 };
-        /// <summary>The redesign's expansions are lab stages 2–4 (07 §1): 300/600/900, opened by the chapter 3/4/5 ranks.</summary>
-        public static int[] ExpansionPrices => Opening.Enabled ? StagePrices : OldPrices;
-        public static int[] ExpansionReputation => Opening.Enabled ? StageRanks : OldReputation;
+        /// <summary>Expansions are lab stages 2–4 (07 §1), opened by the chapter 3/4/5 ranks.</summary>
+        public static readonly int[] ExpansionPrices = { 300, 600, 900 }, ExpansionReputation = { 2, 3, 4 };
         public static readonly int[] LevelColumns = { 4, 6, 8, 8 }, LevelRows = { 3, 4, 4, 5 };
         public int Level => Mathf.Clamp(GameSaveManager.Instance.Data.labExpansionLevel, 0, 3);
         /// <summary>The redesign's lab stage, 1–4 (07 §1): the storeroom, a working lab, the researcher's lab, the legend's lab.</summary>
@@ -104,10 +101,9 @@ namespace ChemistryGame
         }
         /// <summary>How many slots <paramref name="zone"/> has at the current stage.</summary>
         public int Slots(Zone zone) => ZoneSpots[(int)zone].Count(s => s.stage <= Stage);
-        /// <summary>Where a placement stands, local to the room: a zone slot in the redesign (row = zone, column = slot), a grid cell before.</summary>
+        /// <summary>Where a placement stands, local to the room: row = zone, column = slot.</summary>
         public Vector2 Spot(int column, int row)
         {
-            if (!Opening.Enabled) return Cell(column, row);
             var spot = ZoneSpots[row][column];
             return new Vector2(spot.x, row == (int)Zone.Wall ? BackWallY + spot.y : spot.y);
         }
@@ -127,8 +123,6 @@ namespace ChemistryGame
         public Vector2 SpawnPosition => RoomOrigin + new Vector2(0, BackWallY - 2.5f);
         public Vector2 RoomMinimum => RoomOrigin + new Vector2(-10, -7);
         public Vector2 RoomMaximum => RoomOrigin + new Vector2(Columns * 4 - 5, BackWallY + 5);
-        public int UsableSlots => Columns * Rows - 2;
-        public bool IsEntranceCell(int column, int row) => row == Rows - 1 && (column == 1 || column == 2);
         public Transform Room { get; private set; }
         /// <summary>The shop and room-plan stand, in world space (a mission target).</summary>
         public Vector3 PlanStand { get; private set; }
@@ -145,21 +139,9 @@ namespace ChemistryGame
             var data = GameSaveManager.Instance.Data;
             var ids = new HashSet<string>(); var cells = new HashSet<Vector2Int>();
             data.labPlacements.RemoveAll(p => p == null || !Catalog.Any(c => c.ID == p.itemID) ||
-                !data.ownedLabItems.Contains(p.itemID) || (Opening.Enabled ? !ValidSlot(p.itemID, p.column, p.row) : p.column < 0 || p.column >= Columns || p.row < 0 || p.row >= Rows) ||
+                !data.ownedLabItems.Contains(p.itemID) || !ValidSlot(p.itemID, p.column, p.row) ||
                 !ids.Add(p.itemID) || !cells.Add(new Vector2Int(p.column, p.row)));
-            if (Opening.Enabled) data.labStage = Stage;
-            // Keep owned furniture when clearing the new entrance landing in existing saves.
-            bool relocated = false;
-            foreach (var placement in data.labPlacements.Where(p => !Opening.Enabled && IsEntranceCell(p.column, p.row)))
-            {
-                var free = Enumerable.Range(0, Columns * Rows)
-                    .Select(i => new Vector2Int(i % Columns, i / Columns))
-                    .Where(c => !IsEntranceCell(c.x, c.y) && !data.labPlacements.Any(p => p.column == c.x && p.row == c.y))
-                    .OrderBy(c => Mathf.Abs(c.x - placement.column) + Mathf.Abs(c.y - placement.row))
-                    .ThenBy(c => Mathf.Abs(c.y - placement.row)).First();
-                placement.column = free.x; placement.row = free.y; relocated = true;
-            }
-            if (relocated) GameSaveManager.Instance.Commit();
+            data.labStage = Stage;
             var depth = game.player.gameObject.AddComponent<PersonalLabDepth>(); depth.Initialize(this);
             BuildRoom();
             var portal = Portal(game.classroom, SchoolLayout.LabDoor, false);
@@ -167,7 +149,7 @@ namespace ChemistryGame
             var door = LaboratoryArt.Draw(game.classroom, "პირადი ლაბორატორიის კარი", new Vector2(SchoolLayout.LabDoor.x, 11), LaboratoryArt.Door, 5);
             door.transform.localScale = new Vector3(1.5f, 1, 1);
             // Framed name plate on the door's upper panel (the door reaches the top of the wall).
-            doorName = DoorSign(game.classroom, Opening.Enabled ? "საწყობი" : "ჩემი ლაბორატორია", new Vector2(SchoolLayout.LabDoor.x, 14.15f), 6, 2.8f, Opening.Enabled);
+            doorName = DoorSign(game.classroom, "საწყობი", new Vector2(SchoolLayout.LabDoor.x, 14.15f), 6, 2.8f, true);
         }
         /// <summary>The classroom's back door into the lab (the HUD's lab key walks to it).</summary>
         public Transform EntryDoor { get; private set; }
@@ -175,8 +157,6 @@ namespace ChemistryGame
         /// <summary>The classroom's back-door sign: "storeroom" until the ID card, then "X's lab".</summary>
         public void SetDoorName(string text) { if (doorName != null) doorName.text = text; }
         public string DoorName => doorName != null ? doorName.text : "";
-        /// <summary>Cells the lab's fixed stage-1 pieces stand on (row 1: board, bench, slot A, shelf) are not for furniture.</summary>
-        public bool IsReserved(int column, int row) => IsEntranceCell(column, row) || Opening.Enabled && row == 1;
         private GameObject Portal(Transform parent, Vector2 point, bool exit)
         {
             var go = new GameObject(exit ? "კლასში დაბრუნება" : "პირად ლაბორატორიაში შესვლა", typeof(BoxCollider2D), typeof(LabDoorway));
@@ -187,22 +167,13 @@ namespace ChemistryGame
                 (x, y) => x < 2 || x > 37 || y == 0 || y == 5 ? new Color32(105, 81, 53, 255) : new Color32(182, 155, 105, 255)), exit ? -295 : 3);
             return go;
         }
-        /// <summary>Wakes the lab room for the teacher's picture-in-picture while the player is elsewhere.</summary>
-        public void Peek(Vector3? at)
-        {
-            if (Room != null) Room.gameObject.SetActive(Inside || at != null && Vector2.Distance(RoomOrigin, at.Value) < 30);
-        }
-
         public bool Travel(bool exit)
         {
             if (Time.unscaledTime < travelAfter || LabUI.AnyOpen || !GameSaveManager.Instance.Data.profileCompleted) return false;
             if (exit != Inside) return false;
-            if (!exit && !GameSaveManager.Instance.Data.tutorialCompleted)
-            { game.HUD.Notify("ჯერ მასწავლებელთან პირველი ცდა დაასრულე. შემდეგ საკუთარი ლაბორატორია გელოდება!"); return false; }
             if (!exit && !Opening.LabOpen)
             { game.HUD.Notify("ჯერ მასწავლებელთან მიდი — რაღაც საინტერესოს გაჩვენებს!"); travelAfter = Time.unscaledTime + 1.5f; return false; }
             Move(exit);
-            if (!Opening.Enabled) game.HUD.Notify(Inside ? "შენს ლაბორატორიაში ხარ! გეგმის დაფასთან ხელსაწყოებს იყიდი და დადგამ." : "კლასში დაბრუნდი!");
             return true;
         }
 
@@ -320,7 +291,7 @@ namespace ChemistryGame
         {
             var save = GameSaveManager.Instance;
             if (!save.Data.ownedLabItems.Contains(id)) return false;
-            if (Opening.Enabled ? !ValidSlot(id, column, row) : column < 0 || column >= Columns || row < 0 || row >= Rows || IsReserved(column, row)) return false;
+            if (!ValidSlot(id, column, row)) return false;
             var occupant = save.Data.labPlacements.FirstOrDefault(p => p.column == column && p.row == row && p.itemID != id);
             var point = RoomOrigin + Spot(column, row);
             var feet = game.player.GetComponent<Rigidbody2D>().position + game.player.GetComponent<BoxCollider2D>().offset;
@@ -337,28 +308,15 @@ namespace ChemistryGame
             save.Data.labPlacements.Add(new LabPlacement { itemID = id, column = column, row = row });
             save.Commit(); BuildEquipment(); return true;
         }
-        /// <summary>The first placed piece of equipment (not decor), in world space, or null.</summary>
-        public Vector3? EquipmentPoint()
-        {
-            var placed = GameSaveManager.Instance.Data.labPlacements.FirstOrDefault(p => Catalog.Any(c => c.ID == p.itemID && !c.Decor));
-            return placed == null || equipmentRoot == null ? (Vector3?)null : equipmentRoot.TransformPoint(Spot(placed.column, placed.row));
-        }
-        /// <summary>Puts an earned item in the first free cell, so the reward is already standing in the lab.</summary>
+        /// <summary>Puts an earned item in the first free slot of its zone, so the reward is already standing in the lab.</summary>
         public bool PlaceAnywhere(string id)
         {
             var data = GameSaveManager.Instance.Data;
-            if (Opening.Enabled)
-            {
-                var item = Catalog.FirstOrDefault(c => c.ID == id);
-                if (item == null) return false;
-                int zone = (int)ZoneOf(item);
-                for (int slot = 0; slot < Slots((Zone)zone); slot++)
-                    if (!data.labPlacements.Any(p => p.column == slot && p.row == zone) && Place(id, slot, zone)) return true;
-                return false;
-            }
-            for (int row = 0; row < Rows; row++)
-                for (int column = 0; column < Columns; column++)
-                    if (!IsReserved(column, row) && !data.labPlacements.Any(p => p.column == column && p.row == row) && Place(id, column, row)) return true;
+            var item = Catalog.FirstOrDefault(c => c.ID == id);
+            if (item == null) return false;
+            int zone = (int)ZoneOf(item);
+            for (int slot = 0; slot < Slots((Zone)zone); slot++)
+                if (!data.labPlacements.Any(p => p.column == slot && p.row == zone) && Place(id, slot, zone)) return true;
             return false;
         }
         public void Store(string id)
@@ -366,7 +324,6 @@ namespace ChemistryGame
             var save = GameSaveManager.Instance;
             save.Data.labPlacements.RemoveAll(p => p.itemID == id); save.Commit(); BuildEquipment();
         }
-        public static Vector2 Cell(int col, int row) => new Vector2(-6 + col * 4, -3 + row * 4);
         private Transform equipmentRoot;
         /// <summary>Sorting order for things lying on the floor: above the tiles (-300) and rugs (-299), under all furniture.</summary>
         private const int FloorShade = -298;
@@ -406,8 +363,8 @@ namespace ChemistryGame
             // Optional support is furniture: the notebook on a lectern, the shop and room plan on a clipboard stand.
             Furniture(new Vector2(-8, BackWallY - 1.7f), DecorArt.Lectern(), "[E] რვეული", () => game.Notebook.Open(), Glow.Optional);
             // In the redesign the stand is the order board: the opening's three tools first.
-            Furniture(new Vector2(right - 0.2f, BackWallY - 1.7f), DecorArt.PlanStand(), Opening.Enabled ? "[E] შეკვეთის დაფა" : "[E] აღჭურვილობა და მოწყობა",
-                () => { if (Opening.Enabled && LabStage.Instance != null) LabStage.Instance.Catalogue(); else Workshop.Open(); }, Glow.Reward);
+            Furniture(new Vector2(right - 0.2f, BackWallY - 1.7f), DecorArt.PlanStand(), "[E] შეკვეთის დაფა",
+                () => LabStage.Instance?.Catalogue(), Glow.Reward);
             PlanStand = Room.TransformPoint(new Vector2(right - 0.2f, BackWallY - 1.7f));
             BuildEquipment();
             Room.gameObject.SetActive(Inside);
@@ -530,7 +487,7 @@ namespace ChemistryGame
         {
             var point = Spot(placement.column, placement.row);
             var sprite = DecorArt.Decor(item.ID);
-            if (Opening.Enabled && placement.row == (int)Zone.Wall)
+            if (placement.row == (int)Zone.Wall)
             {
                 // Wall slots hang on the back wall: no footprint, used from the floor below.
                 var hung = LaboratoryArt.Draw(equipmentRoot, item.Name, point, sprite, -286);
@@ -652,7 +609,7 @@ namespace ChemistryGame
             Missions.Set("lab_bench_used");
             LabProgress.CountStat("activity:any"); LabProgress.CountStat("activity:" + item.ID);
             // Every lab table is a build-and-discover bench; a waiting research project rides along.
-            game.Lessons.Tables.Open(LabKits.For(waiting != null ? ResearchProjects.Stage(waiting).Target : item.ID), waiting?.id);
+            game.Tables.Open(LabKits.For(waiting != null ? ResearchProjects.Stage(waiting).Target : item.ID), waiting?.id);
         }
         private void OnTriggerEnter2D(Collider2D other) { if (other.GetComponentInParent<PlayerController>() != null) near = true; }
         private void OnTriggerExit2D(Collider2D other) { if (other.GetComponentInParent<PlayerController>() != null) near = false; }

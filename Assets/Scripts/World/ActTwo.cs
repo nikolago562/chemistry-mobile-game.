@@ -5,14 +5,9 @@ using UnityEngine;
 
 namespace ChemistryGame
 {
-    /// <summary>
-    /// Act 2, "Tiny building blocks": first atoms at the atom table, three mystery samples in the
-    /// storage room, flame colours at the storage burner and the showpiece element gallery in the
-    /// hallway (Mariam gives a rare mineral). Runs after Act 1 in the same mission list.
-    /// </summary>
+    /// <summary>Chapter 2 props: three mystery samples and the flame stand in the storage room, and the element gallery in the hallway.</summary>
     public sealed class ActTwo : MonoBehaviour
     {
-        public static Mission FirstAtoms, Boxes, Flames, Gallery;
         // Room-local positions in open floor (storage props sit along the walls).
         public static readonly Vector2[] BoxPoints = { new Vector2(-2.6f, 0.6f), new Vector2(0, 0.6f), new Vector2(2.6f, 0.6f) };
         public static readonly Vector2 BurnerPoint = new Vector2(0, -2.4f), GalleryPoint = new Vector2(-1.2f, SchoolLayout.HallFront + 1.0f);
@@ -51,60 +46,10 @@ namespace ChemistryGame
         {
             game = lab;
             BuildProps();
-            DefineMissions();
-            Missions.Refresh();
         }
 
-        // Inside the room: the spot itself; elsewhere: the classroom door out to the hallway.
-        private Vector3 Spot(string area, Vector2 local) =>
-            game.Areas.Current == area ? (Vector3)(SchoolAreas.Def(area).Origin + local) : game.classroom.TransformPoint(SchoolAreas.ClassroomDoor + new Vector2(0, 1f));
-
-        private void DefineMissions()
-        {
-            Vector3? atomTable() => game.StationPoint(StationType.AtomTable);
-            FirstAtoms = new Mission
-            {
-                ID = "first_atoms", Title = "პირველი ატომები", Coins = 15,
-                Steps = new[]
-                {
-                    new MissionStep { Text = () => "ატომების მაგიდაზე ააწყვე პირველი ატომი.", Done = () => ElementsBuilt >= 1, Target = atomTable },
-                    new MissionStep { Text = () => "ააწყვე სამი სხვადასხვა ელემენტი: " + Mathf.Min(ElementsBuilt, 3) + "/3", Done = () => ElementsBuilt >= 3, Target = atomTable },
-                },
-            };
-            Boxes = new Mission
-            {
-                ID = "mystery_boxes", Title = "იდუმალი ყუთები", Coins = 20,
-                Steps = new[]
-                {
-                    new MissionStep { Text = () => "სათავსოში სამი იდუმალი ყუთია. გახსენი და ამოიცანი: " + BoxesSolved + "/3", Done = () => BoxesSolved == Samples.Length,
-                        Target = () => Spot("storage", BoxPoints[Enumerable.Range(0, Samples.Length).First(i => !F("box_" + i))]) },
-                },
-            };
-            Flames = new Mission
-            {
-                ID = "flame_colours", Title = "ალის ფერები", Coins = 20,
-                Steps = new[]
-                {
-                    new MissionStep { Text = () => "სათავსოს სანთურაზე სამი მარილი გამოცადე: " + SaltsSolved + "/3", Done = () => SaltsSolved == Salts.Length,
-                        Target = () => Spot("storage", BurnerPoint) },
-                },
-            };
-            Gallery = new Mission
-            {
-                ID = "element_gallery", Title = "ელემენტების გალერეა", Coins = 30, Reputation = 2,
-                Steps = new[]
-                {
-                    new MissionStep { Text = () => "ატომების მაგიდაზე აღმოაჩინე " + GalleryNeeds + " ელემენტი: " + Mathf.Min(ElementsBuilt, GalleryNeeds) + "/" + GalleryNeeds,
-                        Done = () => ElementsBuilt >= GalleryNeeds, Target = atomTable },
-                    new MissionStep { Text = () => "დერეფნის ცარიელ ვიტრინაში გამოფინე შენი ელემენტები.", Done = () => F("gallery"), Target = () => Spot("hallway", GalleryPoint + new Vector2(0, -0.6f)) },
-                },
-            };
-            // In the redesign these are chapter 2's exhibit options (Opening.DefineChapters), not a fixed order.
-            if (!Opening.Enabled) Missions.All = Missions.All.Concat(new[] { FirstAtoms, Boxes, Flames, Gallery }).ToArray();
-        }
-
-        /// <summary>Whether a mission's props are usable: in the redesign from chapter 2 on, in any order, and they stay open afterwards.</summary>
-        private static bool Live(Mission mission) => Opening.Enabled ? GameSaveManager.Instance.Data.chapter >= 2 : Missions.Current == mission;
+        /// <summary>The props open with chapter 2, in any order, and stay open.</summary>
+        private static bool Live => GameSaveManager.Instance.Data.chapter >= 2;
 
         // ---------------------------------------------------------------- props
 
@@ -124,7 +69,7 @@ namespace ChemistryGame
                 lids[i].transform.localScale = new Vector3(9, 9, 1);
                 lids[i].color = DecorArt.Gold;
                 WorldInteractable.Create(storage, BoxPoints[i] + new Vector2(0, -0.3f), new Vector2(1.6f, 1.2f), 2.2f, () => "[E] ყუთის გახსნა",
-                    () => OpenBox(box), () => Live(Boxes) && !F("box_" + box), Glow.Equipment, () => Here("storage", BoxPoints[box]));
+                    () => OpenBox(box), () => Live && !F("box_" + box), Glow.Equipment, () => Here("storage", BoxPoints[box]));
             }
 
             var stand = LaboratoryArt.Draw(storage, "სანთურას მაგიდა", BurnerPoint, DecorArt.Paint("a2_stand", 20, 10, p =>
@@ -135,10 +80,10 @@ namespace ChemistryGame
             flame = LaboratoryArt.Draw(stand.transform, "ალი", new Vector2(0, 0.95f), PixelArt.Flame(), 8);
             flame.transform.localScale = Vector3.one * 0.5f;
             WorldInteractable.Create(storage, BurnerPoint + new Vector2(0, -0.3f), new Vector2(2f, 1.2f), 2.4f, () => "[E] მარილის შეტანა ალში",
-                TestSalt, () => !testing && Live(Flames) && SaltsSolved < Salts.Length, Glow.Equipment, () => Here("storage", BurnerPoint));
+                TestSalt, () => !testing && Live && SaltsSolved < Salts.Length, Glow.Equipment, () => Here("storage", BurnerPoint));
             // After the three salts the stand is the school's flame bench, lent from chapter 2.
             WorldInteractable.Create(storage, BurnerPoint + new Vector2(0, -0.3f), new Vector2(2f, 1.2f), 2.4f, () => "[E] " + LabKits.Analysis.Title,
-                () => game.Lessons.Tables.Open(LabKits.Analysis), () => Opening.Enabled && !testing && SaltsSolved == Salts.Length && Benches.Open("analysis"));
+                () => game.Tables.Open(LabKits.Analysis), () => !testing && SaltsSolved == Salts.Length && Benches.Open("analysis"));
 
             var gallery = LaboratoryArt.Draw(hallway, "ელემენტების ვიტრინა", GalleryPoint, RoomArt.DisplayCase(1), 6);
             tiles = new SpriteRenderer[GalleryNeeds];
@@ -148,7 +93,7 @@ namespace ChemistryGame
                 tiles[i].transform.localScale = new Vector3(5, 5, 1);
             }
             WorldInteractable.Create(hallway, GalleryPoint + new Vector2(0, -0.6f), new Vector2(2f, 1.2f), 2.8f, () => "[E] ელემენტების გამოფენა",
-                FillGallery, () => Live(Gallery) && ElementsBuilt >= GalleryNeeds && !F("gallery"), Glow.Equipment, () => Here("hallway", GalleryPoint + new Vector2(0, -0.6f)));
+                FillGallery, () => Live && ElementsBuilt >= GalleryNeeds && !F("gallery"), Glow.Equipment, () => Here("hallway", GalleryPoint + new Vector2(0, -0.6f)));
         }
 
         // ---------------------------------------------------------------- actions

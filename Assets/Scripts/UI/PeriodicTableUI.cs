@@ -12,8 +12,6 @@ namespace ChemistryGame
         private LabWindow window;
         private TMP_Text detail, elementName, symbol;
         private Image symbolCard;
-        private Button discover;
-        private ElementCollectionSO.Element selected;
         public void Initialize(LabGame lab) => game = lab;
         public void Toggle() { if (window != null) window.Close(); else Open(); }
         public void Open()
@@ -63,49 +61,26 @@ namespace ChemistryGame
             elementName.alignment = TextAlignmentOptions.Center;
             LabUI.Size(elementName.gameObject, 52);
             detail = LabUI.Text(LabUI.Scroll(sidebar.transform), "", 17, LabUI.Muted);
-            discover = LabUI.Button(sidebar.transform, "აღმოჩენა", Discover);
             Select(game.elements.elements[0]);
-            var note = LabUI.Text(window.Body, Curriculum.Done("c3_groups") ? "აირჩიე უჯრა — გახსენი ახალი ელემენტი ან გაიგე მისი ჯგუფი, პერიოდი და ამბავი."
-                : "ცხრილი თანდათან იხსნება: ელემენტების თავში ისწავლი სიმბოლოებს, ლითონებს, ჯგუფებსა და პერიოდებს.", 16, LabUI.Muted);
+            var note = LabUI.Text(window.Body, "ატომების მაგიდაზე აწყობილი ელემენტები აქ ფერადად ინთება.", UiTokens.Minimum, LabUI.Muted);
             LabUI.Size(note.gameObject, 24);
         }
         private void Select(ElementCollectionSO.Element element)
         {
-            selected = element;
             bool unlocked = GameSaveManager.Instance.Data.unlockedElements.Contains(element.symbol);
             symbolCard.color = unlocked ? element.color : LabUI.Navy;
             symbol.text = unlocked ? element.symbol : "?";
             elementName.text = unlocked ? element.georgianName : "უცნობი ელემენტი";
             detail.text = "ატომური ნომერი " + element.atomicNumber + Placement(element) + "\n\n" + (unlocked ? element.fact
-                : Curriculum.Done("c3_symbols") ? "შეასრულე აღმოჩენის დავალება. ეს უჯრა შენს კოლექციაში ფერადად აინთება."
-                : "ახალი ელემენტების აღმოჩენა გაიხსნება გაკვეთილის „" + Curriculum.Get("c3_symbols").Title + "“ შემდეგ.");
-            discover.gameObject.SetActive(!unlocked && Curriculum.Done("c3_symbols"));
+                : "ააწყვე ეს ატომი ატომების მაგიდაზე — და უჯრა აინთება.");
         }
         private static readonly string[] Nonmetals = { "H", "He", "C", "N", "O", "F", "Ne", "P", "S", "Cl", "Ar", "Se", "Br", "Kr", "I", "Xe", "Rn", "Ts", "Og" };
         private static readonly string[] Metalloids = { "B", "Si", "Ge", "As", "Sb", "Te", "At" };
-        /// <summary>Group, period and metal type appear only after the lessons that teach them.</summary>
         private static string Placement(ElementCollectionSO.Element e)
         {
-            string text = "";
-            if (Curriculum.Done("c3_groups"))
-                text += e.row >= 7 ? "\n" + (e.row == 7 ? "ლანთანოიდი" : "აქტინოიდი") + " • პერიოდი " + (e.row == 7 ? 6 : 7)
-                    : "\nჯგუფი " + (e.column + 1) + " • პერიოდი " + (e.row + 1);
-            if (Curriculum.Done("c3_metals"))
-                text += "\n" + (Array.IndexOf(Nonmetals, e.symbol) >= 0 ? "არალითონი" : Array.IndexOf(Metalloids, e.symbol) >= 0 ? "ნახევრადლითონი" : "ლითონი");
-            return text;
-        }
-        private void Discover()
-        {
-            if (selected == null) return;
-            if (!Curriculum.Done("c3_symbols")) { game.HUD.Notify(Curriculum.LockedText); return; }
-            if (game.Quiz.IsOpen)
-            {
-                game.HUD.Notify("ჯერ დაასრულე ან დახურე მიმდინარე ცდა.");
-                return;
-            }
-            var question = selected.discoveryQuestion;
-            window.Close();
-            game.Quiz.Open(selected: question);
+            string place = e.row >= 7 ? (e.row == 7 ? "ლანთანოიდი" : "აქტინოიდი") + " • პერიოდი " + (e.row == 7 ? 6 : 7)
+                : "ჯგუფი " + (e.column + 1) + " • პერიოდი " + (e.row + 1);
+            return "\n" + place + "\n" + (Array.IndexOf(Nonmetals, e.symbol) >= 0 ? "არალითონი" : Array.IndexOf(Metalloids, e.symbol) >= 0 ? "ნახევრადლითონი" : "ლითონი");
         }
     }
 }

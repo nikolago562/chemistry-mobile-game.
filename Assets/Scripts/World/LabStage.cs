@@ -27,7 +27,6 @@ namespace ChemistryGame
         /// <summary>07 §1.1–1.4.</summary>
         public static readonly string[] StageNames = { "მტვრიანი საწყობი", "მოქმედი ლაბორატორია", "მკვლევრის ლაბორატორია", "ლეგენდის ლაბორატორია" };
 
-        // Row 1 of the room's grid is reserved for these (PersonalLab.IsReserved).
         private static readonly Vector2 NotesLocal = new Vector2(-4.1f, 1.1f);
         private static readonly Vector2 BenchLocal = new Vector2(-2, 1), SlotLocal = new Vector2(0.7f, 1.1f),
             ShelfLocal = new Vector2(6, 1.2f), DreamLocal = new Vector2(-6, 1.3f);
@@ -77,7 +76,7 @@ namespace ChemistryGame
                 () => game.Personal.Inside && BoardTasks.Length > 0, Glow.Reward, () => Missions.IsTarget(NotesPoint));
             slot = Draw("ადგილი A", SlotLocal, Glassware.Get(GlassShape.Round, UiTokens.Gold, 0.4f, 24), 0);
             slot.enabled = false;
-            if (Opening.Enabled) BuildCases(); else BuildOldCases();
+            BuildCases();
             Refresh();
         }
 
@@ -147,7 +146,7 @@ namespace ChemistryGame
             var bench = Standing("მეორე მაგიდა", new Vector2(12, 1), CozyLabArt.Table, 2.6f);
             LaboratoryArt.Draw(bench.transform, "მოლეკულის მოდელი", new Vector2(0, 1.25f), PixelArt.Globe(), 1);
             WorldInteractable.Create(stageRoot, new Vector2(12, 0.5f), new Vector2(3.1f, 2f), 3.4f, () => "[E] მოლეკულების მაგიდა",
-                () => game.Lessons.Tables.Open(Kits.Molecules), () => game.Personal.Inside, Glow.Equipment);
+                () => game.Tables.Open(Kits.Molecules), () => game.Personal.Inside, Glow.Equipment);
             var rug = Piece("კითხვის ხალიჩა", new Vector2(13.8f, 5.9f), DecorArt.Rug(), -299);
             rug.color = new Color(0.9f, 0.8f, 0.7f);
             Standing("სავარძელი", new Vector2(13.6f, 6.3f), DecorArt.Sofa(), 2.2f);
@@ -243,7 +242,7 @@ namespace ChemistryGame
             LaboratoryArt.Draw(bench.transform, "კოლბა", new Vector2(-0.4f, 1.3f), Glassware.Get(GlassShape.Erlenmeyer, new Color32(150, 210, 230, 255), 0.4f, 24), 1);
             LaboratoryArt.Draw(bench.transform, "სინჯარა", new Vector2(0.45f, 1.25f), Glassware.Get(GlassShape.Tube, new Color32(240, 200, 120, 255), 0.5f, 24), 1);
             WorldInteractable.Create(root, BenchLocal + new Vector2(0, -0.5f), new Vector2(3.1f, 2f), 3.4f, () => "[E] შერევის მაგიდა",
-                () => game.Lessons.Bench.Open(), () => game.Personal.Inside && Opening.Beat >= Opening.Beats.Goal, Glow.Equipment,
+                () => game.Bench.Open(), () => game.Personal.Inside && Opening.Beat >= Opening.Beats.Goal, Glow.Equipment,
                 () => Missions.IsTarget(BenchPoint));
         }
 
@@ -314,7 +313,7 @@ namespace ChemistryGame
         public void Refresh()
         {
             var found = Shelf();
-            if (Opening.Enabled) BuildStage(found);
+            BuildStage(found);
             for (int i = 0; i < ShelfSlots; i++)
             {
                 bool on = i < found.Count;
@@ -762,24 +761,6 @@ namespace ChemistryGame
         }
 
         /// <summary>The old flow's cases (before the redesign): three per finished goal above the old stands.</summary>
-        public void BuildOldCases()
-        {
-            var hall = game.Areas.Room("exhibition");
-            for (int chapter = 1; chapter <= 2; chapter++)
-            {
-                var pinned = Chapters.Pins(chapter);
-                if (pinned.Count < Chapters.Needed || casesBuilt.Contains(chapter)) continue;
-                casesBuilt.Add(chapter);
-                for (int i = 0; i < Chapters.Needed; i++)
-                {
-                    var at = new Vector2((chapter == 1 ? -3 : 5.5f) + i * (chapter == 1 ? 3 : 2), 2.9f); // above the old stands (y 0.6), below the back wall
-                    var display = LaboratoryArt.Draw(hall, "ექსპონატი", at, RoomArt.DisplayCase(1), 6);
-                    LaboratoryArt.Draw(display.transform, "ნიმუში", new Vector2(0, 1.25f), Glassware.Get(GlassShape.Round, ExhibitColor(pinned[i]), 0.6f, 24), 7);
-                    LabAtmosphere.Instance?.AddGlow(hall, at + new Vector2(0, 1.4f), new Color(1f, 0.92f, 0.7f), 1.6f, false);
-                }
-            }
-        }
-
         private void OnDestroy() { if (Instance == this) Instance = null; }
     }
 }

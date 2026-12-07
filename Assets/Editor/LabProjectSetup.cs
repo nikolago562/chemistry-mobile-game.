@@ -76,7 +76,7 @@ public static class LabProjectSetup
         EditorSceneManager.SaveScene(scene);
         PlayerSettings.productName = "ქიმიის ლაბორატორია";
         AssetDatabase.SaveAssets();
-        VisualUpgradeSetup.Run();
+        PixelLabSetup.Run();
         Debug.Log("LAB_SETUP_COMPLETE");
     }
 

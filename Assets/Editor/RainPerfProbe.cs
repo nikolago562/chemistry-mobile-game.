@@ -63,7 +63,7 @@ public static class RainPerfProbe
             game.Dialogue.End();
             sampler = new GameObject("probe").AddComponent<Sampler>();
             var data = GameSaveManager.Instance.Data;
-            data.tutorialCompleted = true; data.reputation = 9999;
+            data.reputation = 9999;
             void Hour(int h) => SchoolCalendar.Override = DateTime.Today.AddHours(h);
             if (walkMode)
             {

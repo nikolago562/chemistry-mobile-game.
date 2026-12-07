@@ -9,14 +9,7 @@ namespace ChemistryGame
         private LabWindow window;
         private RectTransform content;
         private readonly System.Collections.Generic.List<UnityEngine.UI.Button> tabs = new System.Collections.Generic.List<UnityEngine.UI.Button>();
-        private const string Intro =
-            "როგორ ვისწავლოთ\nყოველი გაკვეთილი ასე მიდის: ახსნა → ჩვენება → ვარჯიში მინიშნებით → დამოუკიდებელი ვარჯიში → პატარა ტესტი → ჯილდო.\n\n" +
-            "მიზნის ბარათი\nზედა მარცხენა ბარათზე ყოველთვის წერია შემდეგი ნაბიჯი.\n\n" +
-            "რვეული\nაქ ინახება ყოველი დასრულებული გაკვეთილის მოკლე ჩანაწერი. ცდისა და ტესტის დროსაც შეგიძლია გახსნა.\n\n" +
-            "სასწავლო რუკა\nაჩვენებს გავლილ და შემდეგ გაკვეთილებს, შენს შეცდომებს და გამეორების ღილაკებს.\n\n" +
-            "კლასის მაგიდები\nმასწავლებლის მაგიდასთან ახალ გაკვეთილს იწყებ. სხვა მაგიდები შესაბამისი თეორიის შემდეგ იხსნება და იქ ნასწავლს იმეორებ.\n\n" +
-            "უსაფრთხოება\nლაბორატორიაში ხალათი და სათვალე ყოველთვის გაცვია. შეცდომა საშიში არ არის: მინიშნებას მიიღებ და თავიდან სცდი.";
-        private readonly string[] advanced =
+        private static readonly string[] pages =
         {
             "შეერთება\nორი ან მეტი ნივთიერება ერთ პროდუქტს წარმოქმნის.\n2H2 + O2 → 2H2O\n\n" +
             "დაშლა\nერთი ნივთიერება რამდენიმე პროდუქტად იშლება.\n2H2O2 → 2H2O + O2\n\n" +
@@ -37,21 +30,11 @@ namespace ChemistryGame
             "მოლი და თანაფარდობა\n2H2 + O2 → 2H2O ნიშნავს 2 : 1 : 2 მოლურ თანაფარდობას.\nნივთიერების რაოდენობაა n = m / M, სადაც m მასაა, M კი მოლური მასა."
         };
         public void Toggle() { if (window != null) window.Close(); else Open(); }
-        private string[] pages = new string[0];
-        private static string LessonNotes()
-        {
-            var saved = Curriculum.Lessons.Where(l => GameSaveManager.Instance.Data.notebookPages.Contains(l.ID)).ToList();
-            if (saved.Count == 0) return "ჯერ ჩანაწერები არ გაქვს\nპირველი გაკვეთილის შემდეგ აქ მისი მოკლე შინაარსი გამოჩნდება.";
-            return string.Join("\n\n", saved.Select(l => Curriculum.Label(l) + "\n" + l.Note));
-        }
         public void Open() => Open(0);
         public void Open(int page)
         {
             if (window != null) { LabUI.BringToFront(window); ShowPage(Mathf.Clamp(page, 0, pages.Length - 1)); return; }
-            var names = new System.Collections.Generic.List<string> { "როგორ ვისწავლო", "გაკვეთილების ჩანაწერები" };
-            var list = new System.Collections.Generic.List<string> { Intro, LessonNotes() };
-            if (Curriculum.Complete) { names.AddRange(new[] { "რეაქციების ტიპები", "ვალენტობა და იონები", "ხსნადობა და ბალანსი" }); list.AddRange(advanced); }
-            pages = list.ToArray();
+            var names = new[] { "რეაქციების ტიპები", "ვალენტობა და იონები", "ხსნადობა და ბალანსი" };
             window = LabUI.Window("ქიმიკოსის რვეული", 1040, 640);
             window.Closed = () => window = null;
             var split = LabUI.Row(window.Body, "რვეულის გვერდები", 22);
@@ -64,7 +47,7 @@ namespace ChemistryGame
             var cover = LabUI.Text(sidebar.transform, "<b>შენი გზამკვლევი</b>", 20, LabUI.Paper);
             cover.alignment = TextAlignmentOptions.Center; LabUI.Size(cover.gameObject, 32);
             tabs.Clear();
-            for (int i = 0; i < names.Count; i++)
+            for (int i = 0; i < names.Length; i++)
             {
                 int index = i;
                 var tab = LabUI.Button(sidebar.transform, names[i], () => ShowPage(index), 46);

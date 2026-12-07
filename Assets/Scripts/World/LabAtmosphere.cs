@@ -334,9 +334,7 @@ namespace ChemistryGame
 
         /// <summary>An activity is on screen: a lesson, mini-game, lab activity, quiz or a mission experiment.</summary>
         private bool InActivity() =>
-            game.Lessons != null && (game.Lessons.IsOpen || game.Lessons.Tables.IsOpen) ||
-            game.Challenges != null && game.Challenges.IsOpen || game.Quiz != null && game.Quiz.IsOpen ||
-            game.ActOne != null && game.ActOne.Busy;
+            game.Bench.IsOpen || game.Tables.IsOpen || QuizScreen.IsOpen;
 
         /// <summary>Rings the bell and switches between lesson and break (also used by tests).</summary>
         public void RingBell()

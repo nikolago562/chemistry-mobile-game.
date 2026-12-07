@@ -168,8 +168,7 @@ namespace ChemistryGame
                 nextMarker = t + 0.5f;
                 var data = GameSaveManager.Instance.Data;
                 // In the redesign she wears "!" only while she is the step (no optional-tour marker pointing elsewhere).
-                string symbol = Opening.Enabled ? (Opening.Beat <= Opening.Beats.Demo ? "!" : "")
-                    : !data.tutorialCompleted ? "" : TeacherGuide.Next != null ? "!" : "";
+                string symbol = Opening.Beat <= Opening.Beats.Demo ? "!" : "";
                 if (marker.text != symbol) marker.text = symbol;
                 marker.color = symbol == "?" ? LabUI.Mint : LabUI.Gold;
             }

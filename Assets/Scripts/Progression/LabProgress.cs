@@ -47,45 +47,15 @@ namespace ChemistryGame
         public static void CountStat(string key, int delta = 1) => Add(Data.stats, key, delta);
 
         // ---------- reputation ----------
-        public static readonly int[] ReputationSteps = { 0, 30, 80, 160, 280, 450 };
-        private static readonly string[] OldTitles =
-            { "დამწყები ლაბორანტი", "ცნობისმოყვარე მკვლევარი", "სანდო ქიმიკოსი", "ლაბორატორიის ვარსკვლავი", "ახალგაზრდა მეცნიერი", "სკოლის ლეგენდა" };
         /// <summary>Ranks come only from exhibitions (chapter 1–4 exhibitions, then the Grand Fair).</summary>
         public static readonly string[] RankTitles =
             { "ახალი მოსწავლე", "ლაბორანტი", "ახალგაზრდა მკვლევარი", "გამოცდილი ქიმიკოსი", "ახალგაზრდა მეცნიერი", "სკოლის ლეგენდა" };
-        public static string[] ReputationTitles => Opening.Enabled ? RankTitles : OldTitles;
+        public static string[] ReputationTitles => RankTitles;
         /// <summary>The redesign hides reputation: the level is the rank won at exhibitions.</summary>
-        public static int ReputationLevel
-        {
-            get
-            {
-                if (Opening.Enabled) return Mathf.Clamp(Data.rank, 0, RankTitles.Length - 1);
-                int level = 0; for (int i = 0; i < ReputationSteps.Length; i++) if (Data.reputation >= ReputationSteps[i]) level = i; return level;
-            }
-        }
+        public static int ReputationLevel => Mathf.Clamp(Data.rank, 0, RankTitles.Length - 1);
         public static string ReputationTitle => ReputationTitles[ReputationLevel];
-        public static float ReputationProgress
-        {
-            get
-            {
-                int level = ReputationLevel;
-                if (level >= ReputationSteps.Length - 1) return 1;
-                return Mathf.InverseLerp(ReputationSteps[level], ReputationSteps[level + 1], Data.reputation);
-            }
-        }
-        public static void AddReputation(int amount)
-        {
-            int before = ReputationLevel;
-            Data.reputation += Mathf.RoundToInt(amount * (SchoolCalendar.IsExhibitionDay ? 2 : 1));
-            if (ReputationLevel > before)
-            {
-                Collect("badge:rep" + ReputationLevel);
-                AudioManager.Instance?.Milestone();
-                var opened = new List<string>();
-                for (int level = before + 1; level <= ReputationLevel; level++) opened.AddRange(UnlocksAt(level));
-                LabGame.Instance?.HUD?.Notify("ახალი წოდება: " + ReputationTitle + "!" + (opened.Count > 0 ? " გაიხსნა: " + string.Join(", ", opened) + "." : ""));
-            }
-        }
+        /// <summary>Hidden points, doubled on exhibition days; ranks come only from exhibitions.</summary>
+        public static void AddReputation(int amount) => Data.reputation += amount * (SchoolCalendar.IsExhibitionDay ? 2 : 1);
 
         /// <summary>What a reputation level opens, read from the content's own requirements (projects, lab items, expansions, rooms, the fair).</summary>
         public static List<string> UnlocksAt(int level)
@@ -200,28 +170,19 @@ namespace ChemistryGame
             F("smell", "სუნი", "სუნს მოლეკულები ქმნის, რომლებიც ჰაერში ორთქლდება და ცხვირის რეცეპტორებს ეხება.");
             F("glow", "ფლუორესცენცია", "ტონიკის ქინინი ულტრაიისფერ შუქს შთანთქავს და ცისფრად ანათებს.");
             void B(string id, string name, string text) => list.Add(new CollectionItem(CollectionKind.Badge, "badge:" + id, name, text, LabUI.Gold));
-            B("rep1", "ცნობისმოყვარე", "მიაღწიე რეპუტაციის მე-2 დონეს.");
-            B("rep2", "სანდო", "მიაღწიე რეპუტაციის მე-3 დონეს.");
-            B("rep3", "ვარსკვლავი", "მიაღწიე რეპუტაციის მე-4 დონეს.");
-            B("rep4", "მეცნიერი", "მიაღწიე რეპუტაციის მე-5 დონეს.");
-            B("rep5", "ლეგენდა", "მიაღწიე რეპუტაციის უმაღლეს დონეს.");
             B("first_project", "პირველი კვლევა", "დაასრულე პირველი კვლევითი პროექტი.");
             B("all_projects", "კვლევების ოსტატი", "დაასრულე ყველა კვლევითი პროექტი.");
             B("master", "ოსტატი", "ნებისმიერ მიმართულებაში მიაღწიე ოსტატობის მაქსიმუმს.");
             B("friend", "კარგი მეგობარი", "ერთ-ერთ კლასელთან გახდი საუკეთესო მეგობარი.");
             B("helper", "დამხმარე", "შეასრულე კლასელების 5 თხოვნა.");
-            B("tidy", "მოწესრიგებული", "მიიღე სუფთა ლაბორატორიის შეფასება ინსპექციაზე.");
             B("gardener", "მებაღე", "მორწყე მცენარეები 7 სხვადასხვა დღეს.");
             B("cleaner", "დამლაგებელი", "გაწმინდე 10 უვნებელი ავარია.");
             B("collector", "კოლექციონერი", "შეაგროვე ყველა მინერალი.");
-            foreach (var chapter in Curriculum.Chapters) B(chapter.ID, chapter.Badge, "დაასრულე თავი „" + chapter.Title + "“.");
             void A(string id, string name, string text) => list.Add(new CollectionItem(CollectionKind.Award, "award:" + id, name, text, LabUI.Coral));
             A("gold", "ოქროს მედალი", "სამეცნიერო ბაზრობის პირველი ადგილი.");
             A("silver", "ვერცხლის მედალი", "სამეცნიერო ბაზრობის მეორე ადგილი.");
             A("bronze", "ბრინჯაოს მედალი", "სამეცნიერო ბაზრობის მესამე ადგილი.");
             A("ribbon", "გამოფენის ლენტი", "პროექტი გამოფენის დღეს წარადგინე.");
-            A("competition", "კლასის ჩემპიონი", "გაიმარჯვე კლასის შეჯიბრში.");
-            A("exam", "ექსპერტის თასი", "რთულ გამოცდაზე მიიღე 10-დან 8 ან მეტი ქულა.");
             void Z(string id, string name, string text) => list.Add(new CollectionItem(CollectionKind.Seasonal, "seasonal:" + id, name, text, LabUI.Paper));
             Z("winter", "ფიფქის კრისტალი", "ზამთრის სუვენირი: თითოეულ ფიფქს ექვსი სხივი აქვს.");
             Z("spring", "გაზაფხულის ყვავილი", "გაზაფხულის სუვენირი: ყვავილის ფერს pH-იც ცვლის.");
@@ -256,13 +217,6 @@ namespace ChemistryGame
             return true;
         }
 
-        public static void OnReactionSolved(ChemistryQuestionSO question)
-        {
-            if (question == null) return;
-            if (!question.noCategory) AddMastery("category:" + question.reactionCategory);
-            if (!string.IsNullOrEmpty(question.questionID)) Collect("reaction:" + question.questionID);
-        }
-
         /// <summary>Checks furniture sets against the placed decorations.</summary>
         /// <summary>Furniture sets: placing all three pieces collects the set once and pays its coins; each set also adds calm.</summary>
         public static readonly (string id, string[] items, int coins)[] FurnitureSets =
@@ -292,7 +246,7 @@ namespace ChemistryGame
     {
         /// <summary>Tests (and the atmosphere preview) can pin the clock.</summary>
         public static DateTime? Override;
-        public static DateTime Now => Override ?? (Opening.Enabled && GameSaveManager.Instance?.Data != null ? PlayClock(GameSaveManager.Instance.Data.playSeconds) : DateTime.Now);
+        public static DateTime Now => Override ?? (GameSaveManager.Instance?.Data != null ? PlayClock(GameSaveManager.Instance.Data.playSeconds) : DateTime.Now);
 
         /// <summary>One school day per DaySeconds of play, 08:00 to 20:00, so nothing waits on a daily login.</summary>
         public const float DaySeconds = 540;
@@ -362,8 +316,6 @@ namespace ChemistryGame
 
         public static string Week => GameSaveManager.Iso(GameSaveManager.WeekStart(Now.Date));
         public static bool IsWeekend => Now.DayOfWeek == DayOfWeek.Saturday || Now.DayOfWeek == DayOfWeek.Sunday;
-        public static bool IsInspectionDay => Now.DayOfWeek == DayOfWeek.Wednesday;
-        public static bool IsCompetitionDay => Now.DayOfWeek == DayOfWeek.Tuesday;
         public static bool ResearcherVisiting => Now.DayOfWeek == DayOfWeek.Thursday || Now.DayOfWeek == DayOfWeek.Friday;
         public static bool IsExhibitionDay => Now.Day == 15;
         public static bool IsFairJudging => Now.DayOfWeek == DayOfWeek.Sunday;
@@ -376,8 +328,6 @@ namespace ChemistryGame
             Add("სამეცნიერო ბაზრობა", "ყოველკვირეული ბაზრობა. დასრულებული პროექტი გამოფენის დარბაზში წარადგინე. შედეგები კვირის ბოლოს ცხადდება.", LabUI.Gold);
             Add("თვის თემა: " + Theme, "ამ თვეში თემატური პროექტი ორმაგ ოსტატობასა და დამატებით რეპუტაციას იძლევა.", LabUI.Mint);
             Add("სეზონი: " + SeasonName, "სკოლა სეზონურადაა მორთული. დაფასთან სეზონური სუვენირი გელოდება.", new Color32(170, 110, 60, 255));
-            if (IsInspectionDay) Add("მასწავლებლის ინსპექცია", "დღეს მასწავლებელი ლაბორატორიების სისუფთავეს ამოწმებს. დაასუფთავე ავარიები და მიდი მასთან.", LabUI.Coral);
-            if (IsCompetitionDay) Add("კლასის შეჯიბრი", "დღეს ამოხსენი 5 რეაქცია და კლასის ჩემპიონის ჯილდო მიიღე.", LabUI.Coral);
             if (ResearcherVisiting) Add("მოგზაური მკვლევარი", "პროფესორი ლევანი გამოფენის დარბაზშია და იშვიათ მინერალებს ყიდის.", LabUI.Mint);
             if (IsExhibitionDay) Add("გამოფენის დღე", "დღეს მიღებული რეპუტაცია ორმაგდება!", LabUI.Gold);
             if (IsWeekend) Add("შაბათ-კვირის ექსპერიმენტი", "სათბურში დღეს მოსავალი ორმაგია, ცდები კი ორმაგ ოსტატობას იძლევა.", LabUI.Green);
