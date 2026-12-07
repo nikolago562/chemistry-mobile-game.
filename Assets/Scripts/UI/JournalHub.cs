@@ -25,7 +25,7 @@ namespace ChemistryGame
             Tile(row.transform, "კოლექცია", LabIcon.Trophy, () => { window.Close(); CollectionScreen.Open(); });
             Tile(row.transform, "ბარათი", LabIcon.Coat, () => { window.Close(); Game.Profile.OpenView(); });
             Tile(row.transform, "რუკა", LabIcon.Book, () => { window.Close(); Map(); });
-            Tile(row.transform, "პარამეტრები", LabIcon.Check, () => { window.Close(); Settings(); });
+            Tile(row.transform, "პარამეტრები", LabIcon.Gear, () => { window.Close(); Settings(); });
         }
 
         private static void Tile(Transform parent, string label, LabIcon icon, Action open)
@@ -131,6 +131,7 @@ namespace ChemistryGame
             Toggle(list.transform, "ეფექტების ხმები", () => !Data.effectsOff, v => Data.effectsOff = !v);
             Toggle(list.transform, "საუბრის ხმა", () => !Data.blipsOff, v => Data.blipsOff = !v);
             Toggle(list.transform, "ნაკლები მოძრაობა", () => Data.reduceMotion, v => Data.reduceMotion = v);
+            Toggle(list.transform, "ეკრანის რყევა", () => !Data.shakeOff, v => Data.shakeOff = !v);
             Toggle(list.transform, "მარცხენა ხელით თამაში", () => Data.leftHanded, v => Data.leftHanded = v);
             var sizes = LabUI.Row(list.transform, "ტექსტის ზომა", 10);
             LabUI.Size(sizes.gameObject, UiTokens.Secondary);

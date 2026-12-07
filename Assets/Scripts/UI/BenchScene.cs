@@ -40,6 +40,7 @@ namespace ChemistryGame
             LabUI.Size(back.gameObject, UiTokens.Icon, UiTokens.Icon, 0);
             var name = LabUI.Text(top.transform, title, UiTokens.Title, UiTokens.Ink);
             name.fontStyle = FontStyles.Bold; name.alignment = TextAlignmentOptions.MidlineLeft;
+            name.enableAutoSizing = true; name.fontSizeMin = UiTokens.Minimum; name.fontSizeMax = UiTokens.Size(UiTokens.Title); // a crowded top bar
             LabUI.Size(name.gameObject, UiTokens.Icon, -1, 1);
             bar = (RectTransform)top.transform;
             return window;
@@ -64,19 +65,20 @@ namespace ChemistryGame
                 LabUI.Size(scene.Book.gameObject, UiTokens.Icon, 200, 0);
             }
 
+            var gear = LabUI.Button(top, "", JournalHub.Settings, UiTokens.Icon);
+            gear.GetComponent<Image>().color = UiTokens.Paper;
+            LabUI.Size(gear.gameObject, UiTokens.Icon, UiTokens.Icon, 0);
+            var cog = LabUI.Icon(gear.transform, LabIcon.Gear, Color.white);
+            LabUI.Fill(cog.rectTransform, 20);
+
             // The stage: about 60% of the screen, "virtual experiment" in one corner and the model chip in the other.
             var stage = LabUI.Panel(window.Body, "სცენა", new Color32(0x2C, 0x45, 0x3B, 255));
             LabUI.FlexibleHeight(stage.gameObject);
             scene.Stage = stage.rectTransform;
             var virtualLabel = LabUI.Text(stage.transform, "ვირტუალური ცდა", UiTokens.Minimum, new Color(1, 1, 1, 0.6f));
             var v = virtualLabel.rectTransform; v.anchorMin = v.anchorMax = v.pivot = Vector2.zero; v.anchoredPosition = new Vector2(16, 10); v.sizeDelta = new Vector2(220, 30);
-            if (chip != null)
-            {
-                var tag = LabUI.Button(stage.transform, chip, () => CompletionCard.Show(chip, chipWhy, "გასაგებია", null), UiTokens.Secondary);
-                tag.GetComponent<Image>().color = new Color(1, 1, 1, 0.16f);
-                Ink(tag, UiTokens.Minimum, UiTokens.Minimum, UiTokens.Paper);
-                var r = (RectTransform)tag.transform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(1, 0); r.anchoredPosition = new Vector2(-12, 10); r.sizeDelta = new Vector2(420, UiTokens.Secondary);
-            }
+            stage.raycastTarget = true; // things are dropped on it
+            if (chip != null) scene.Chip(chip, chipWhy);
 
             // One line for what happened, one for why.
             var result = LabUI.Column(window.Body, "შედეგი", 2);
@@ -88,12 +90,15 @@ namespace ChemistryGame
             scene.Detail.alignment = TextAlignmentOptions.Center;
             Shrink(scene.Detail, UiTokens.Label); LabUI.Size(scene.Detail.gameObject, 36);
 
-            // The guess row (96 tall) — hidden until the bench asks for a guess.
-            var guesses = LabUI.Row(window.Body, "ვარაუდები", 10);
+            // The guess row (96 tall) lies over the stage's lower edge and shows only when the bench asks, so the stage keeps its height.
+            var guesses = LabUI.Row(stage.transform, "ვარაუდები", 10);
             guesses.childForceExpandWidth = true;
-            LabUI.Size(guesses.gameObject, UiTokens.Primary);
-            scene.Guesses = (RectTransform)guesses.transform;
-            guesses.gameObject.AddComponent<CanvasGroup>(); // shown and hidden by alpha so the stage never jumps
+            var g = (RectTransform)guesses.transform;
+            g.anchorMin = Vector2.zero; g.anchorMax = new Vector2(1, 0); g.pivot = new Vector2(0.5f, 0);
+            g.offsetMin = new Vector2(10, 8); g.offsetMax = new Vector2(-10, 8 + UiTokens.Primary);
+            scene.Guesses = g;
+            guesses.gameObject.AddComponent<CanvasGroup>();
+            scene.ShowGuesses(false);
 
             // The tray: slots scroll sideways.
             var view = LabUI.Object(window.Body, "უჯრა", typeof(Image), typeof(ScrollRect), typeof(RectMask2D));
@@ -112,13 +117,35 @@ namespace ChemistryGame
             return scene;
         }
 
+        public bool GuessesShown => Guesses.GetComponent<CanvasGroup>().alpha > 0;
+        public void ShowGuesses(bool show)
+        {
+            var group = Guesses.GetComponent<CanvasGroup>();
+            group.alpha = show ? 1 : 0; group.interactable = group.blocksRaycasts = show;
+            if (show) Guesses.SetAsLastSibling();
+        }
+
+        /// <summary>The model chip: a small tag on the stage; tapping it opens one card.</summary>
+        public Button Chip(string chip, string why)
+        {
+            var tag = LabUI.Button(Stage, chip, () => CompletionCard.Show(chip, why, "გასაგებია", null), UiTokens.Secondary);
+            tag.GetComponent<Image>().color = new Color(1, 1, 1, 0.16f);
+            Ink(tag, UiTokens.Minimum, UiTokens.Minimum, UiTokens.Paper);
+            var r = (RectTransform)tag.transform; r.anchorMin = r.anchorMax = r.pivot = Vector2.one; r.anchoredPosition = new Vector2(-12, -10); r.sizeDelta = new Vector2(340, UiTokens.Secondary);
+            return tag;
+        }
+
+        /// <summary>How big the reaction strip (760×260) plays: up to 2× (04 §2), as far as the stage has room.</summary>
+        public float StripScale => Mathf.Clamp(Mathf.Min(Stage.rect.height / 260f, Stage.rect.width / 760f), 1.01f, 2f);
+
         /// <summary>A tool button in the top bar (e.g. Heat); <paramref name="on"/> paints it as switched on.</summary>
         public Button Tool(string label, Action pressed, bool on)
         {
             var button = LabUI.Button(Tools, label, pressed, UiTokens.Icon);
             button.GetComponent<Image>().color = on ? UiTokens.Sage : UiTokens.Paper;
             Ink(button, UiTokens.Minimum, UiTokens.Label);
-            LabUI.Size(button.gameObject, UiTokens.Icon, 200, 0);
+            LabUI.Size(button.gameObject, UiTokens.Icon, 162, 0);
+            Tools.GetComponent<LayoutElement>().minWidth = Tools.childCount * 174 - 12; // the name gives way, never the buttons
             return button;
         }
 

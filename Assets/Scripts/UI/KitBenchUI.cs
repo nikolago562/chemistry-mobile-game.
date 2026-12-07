@@ -124,56 +124,76 @@ namespace ChemistryGame
             scene = BenchScene.Open(title, finds != null ? () => CollectionScreen.Open(finds) : (System.Action)Book, chip, why);
             if (GameSaveManager.Instance.Data.chapter >= FoldChapter)
                 foreach (var mode in Folds(kit)) { var m = mode; scene.Tool(m.Title, () => Open(m), false); }
+            // A folded kit leads back to its bench.
+            var hero = HeroOf(kit);
+            if (hero != null) scene.Tool(hero.Title, () => Open(hero), false);
+            else if (FromMixing(kit)) scene.Tool("შერევის მაგიდა", () => { window.Close(); game.Lessons.Bench.Open(); }, false);
             window = scene.Window;
             window.Closed = () => { StopAllCoroutines(); window = null; anim = null; loop = null; scene = null; };
             next = NextGlow.On(window);
             book = scene.Book;
             parts = scene.Tray;
             var box = LabUI.Panel(scene.Stage, "სცენა", Color.clear); box.sprite = null;
-            Place(box.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, StageBox);
+            Place(box.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(kit == Kits.Potions ? -90 : 0, 0), Box); // the rack stays clear of the model chip
             box.gameObject.AddComponent<RectMask2D>();
             stage = box.rectTransform;
             recipe = LabUI.Text(scene.Stage, "", UiTokens.Title, LabUI.Gold);
             recipe.fontStyle = FontStyles.Bold; recipe.alignment = TextAlignmentOptions.TopLeft;
             recipe.enableAutoSizing = true; recipe.fontSizeMin = UiTokens.Minimum; recipe.fontSizeMax = UiTokens.Title;
             Place(recipe.rectTransform, new Vector2(0, 1), new Vector2(170, -70), new Vector2(300, 120));
-            var ask = LabUI.Text(scene.Stage, kit.Ask, UiTokens.Label, UiTokens.Paper);
-            ask.alignment = TextAlignmentOptions.TopRight;
-            Place(ask.rectTransform, Vector2.one, new Vector2(-170, -40), new Vector2(300, 60));
             scene.Tool("გასუფთავება", Clear, false);
-            // The one Primary sits in the bottom third (05 §2), in the row the mixing bench uses for guesses.
-            var actionRow = scene.Guesses.GetComponent<CanvasGroup>(); actionRow.alpha = 1; actionRow.interactable = actionRow.blocksRaycasts = true;
-            scene.Guesses.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-            scene.Guesses.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-            build = LabUI.Button(scene.Guesses, kit.Action, Build, UiTokens.Primary);
+            // The one Primary, in the stage's lower corner under the right thumb.
+            build = LabUI.Button(scene.Stage, kit.Action, Act, UiTokens.Primary);
             build.GetComponent<Image>().color = UiTokens.Accent;
             BenchScene.Ink(build, UiTokens.Minimum, UiTokens.Body);
-            LabUI.Size(build.gameObject, UiTokens.Primary, 360, 0);
+            var corner = (RectTransform)build.transform;
+            corner.anchorMin = corner.anchorMax = corner.pivot = new Vector2(1, 0);
+            corner.anchoredPosition = new Vector2(-12, 10); corner.sizeDelta = new Vector2(240, UiTokens.Primary);
             headline = scene.Headline; detail = scene.Detail;
-            headline.text = "შეეხე ნაწილებს ქვემოთ, მერე — „" + kit.Action + "“"; detail.text = kit.Hint;
+            headline.text = kit.Ask + ": ჩააგდე ნაწილები სცენაზე, მერე — „" + kit.Action + "“"; detail.text = kit.Hint;
+            HeroOpen();
             Refresh();
         }
 
         private void Update()
         {
             if (scene == null || stage == null) return;
-            stage.localScale = Vector3.one * Mathf.Min(1.3f, scene.Stage.rect.height / StageBox.y);
+            stage.localScale = Vector3.one * Mathf.Min(1.3f, scene.Stage.rect.height / Box.y);
         }
 
         public void Add(int part, int delta)
         {
             if (window == null || part < 0 || part >= counts.Length) return;
             int before = counts[part];
+            // The wire loop holds one salt at a time.
+            if (scene != null && kit == LabKits.Analysis && delta > 0 && part < 6) for (int i = 0; i < 6; i++) if (i != part) counts[i] = 0;
             counts[part] = Mathf.Clamp(counts[part] + delta, 0, kit.Parts[part].Max);
             shown = null;
             AudioManager.Instance?.Click();
             Refresh();
             if (counts[part] <= before) return;
+            if (scene != null && kit == Kits.Solutions && part >= 1 && part <= 3) StartCoroutine(Grains(kit.Parts[part].Color));
             Juice.Bounce(PartSpot(part));
             Juice.Fly(PartSpot(part), stage, kit.Parts[part].Color, () => { if (stage != null) Juice.Bounce(stage); }, 1 + 0.08f * Mathf.Min(counts.Sum(), 8));
         }
 
-        public void Clear() { if (window == null) return; counts = new int[kit.Parts.Length]; shown = null; Refresh(); }
+        public void Clear()
+        {
+            if (window == null) return;
+            var drained = kit == Kits.Potions && scene != null && counts.Sum() > 0 ? potion : null;
+            counts = new int[kit.Parts.Length]; shown = null;
+            if (scene != null)
+            {
+                atoms.Clear(); bonds.Clear(); chosen = null;
+                if (kit == Kits.Potions) { tubes[tube] = counts; rainbow = false; }
+                if (kit == LabKits.Analysis) counts[6] = 1;
+                scene.ShowGuesses(false);
+            }
+            Vector2 at = drained != null ? drained.rectTransform.anchoredPosition : Vector2.zero, size = drained != null ? drained.rectTransform.sizeDelta : Vector2.zero;
+            var tint = drained != null ? drained.color : Color.clear;
+            Refresh();
+            if (drained != null) StartCoroutine(Swirl(at, size, tint));
+        }
 
         private string ProjectTarget => project == null ? null : ResearchProjects.State(project) is ProjectProgress state ? ResearchProjects.Stage(state)?.Target : null;
 
@@ -226,7 +246,9 @@ namespace ChemistryGame
         private void Refresh(bool redraw = true)
         {
             Ui.Clear(parts);
-            for (int i = 0; i < kit.Parts.Length; i++) PartTile(i);
+            for (int i = 0; i < kit.Parts.Length; i++)
+                if (scene == null || kit != Kits.Solutions || i != 4) PartTile(i); // the heat is the dial
+            if (scene != null && kit == Kits.Solutions) { TrayAct("გაცივება", Cool); TrayAct("გაფილტვრა", Filter); }
             int found = kit.Finds.Count(f => LabProgress.Owns(kit.Key(f)));
             NextGlow.Progress(book, project != null ? "პროექტი: " + (ProjectTarget == "distill" ? "გამოხადე მარილიანი წყალი" : "აღმოაჩინე რამე ამ მაგიდაზე")
                 : "წიგნი " + found + "/" + kit.Finds.Length, found, kit.Finds.Length);
@@ -254,21 +276,34 @@ namespace ChemistryGame
             return text == "" ? "—" : text;
         }
 
+        private void TrayAct(string label, System.Action act)
+        {
+            var tile = LabUI.Button(parts, label, act, 112);
+            tile.GetComponent<Image>().color = UiTokens.Sage;
+            BenchScene.Ink(tile, UiTokens.Minimum, UiTokens.Label);
+            LabUI.Size(tile.gameObject, 112, 160, 0);
+        }
+
         private void PartTile(int i)
         {
             var part = kit.Parts[i];
             var tile = LabUI.Button(parts, "", () => Add(i, 1), 128);
-            if (scene != null) LabUI.Size(tile.gameObject, 112, 160, 0); // thumb-sized slots in the sideways tray
+            if (scene != null)
+            {
+                LabUI.Size(tile.gameObject, 112, 160, 0); // thumb-sized slots in the sideways tray
+                var drag = BenchDrag.On(tile.gameObject, Disc, part.Color, scene.Stage, e => DropPart(i, e));
+                if (kit == LabKits.Analysis && i < 6) drag.Hold(OverFlame, () => { Add(i, 1); Build(); });
+            }
             tiles[i] = (RectTransform)tile.transform;
             tile.GetComponent<Image>().color = counts[i] > 0 ? LabUI.Mint : LabUI.Paper;
             var ball = LabUI.Panel(tile.transform, "ნიშანი", part.Color); ball.sprite = Disc;
             bool narrow = kit.Parts.Length > 6 || scene != null;
-            Place(ball.rectTransform, new Vector2(0.5f, 1), new Vector2(0, narrow ? -56 : -42), Vector2.one * (narrow ? 44 : 56));
+            Place(ball.rectTransform, new Vector2(0.5f, 1), new Vector2(0, scene != null ? -32 : narrow ? -56 : -42), Vector2.one * (narrow ? 44 : 56)); // above a two-line name
             var symbol = Outlined(LabUI.Text(ball.transform, part.Symbol, 20, Color.white));
             symbol.alignment = TextAlignmentOptions.Center; symbol.fontStyle = FontStyles.Bold; LabUI.Fill(symbol.rectTransform);
             var label = tile.GetComponentInChildren<TMP_Text>();
             label.text = part.Name; label.color = LabUI.Ink; label.alignment = TextAlignmentOptions.Bottom; label.fontSizeMin = UiTokens.Minimum; label.fontSizeMax = 20;
-            label.rectTransform.offsetMax = new Vector2(-8, scene != null ? -64 : -78);
+            label.rectTransform.offsetMax = new Vector2(-8, scene != null ? -54 : -78);
             var badge = LabUI.Panel(tile.transform, "რაოდენობა", counts[i] > 0 ? LabUI.Navy : new Color32(150, 156, 140, 255));
             Place(badge.rectTransform, Vector2.one, new Vector2(-26, -20), new Vector2(46, 30));
             var count = LabUI.Text(badge.transform, "×" + counts[i], 16, Color.white); count.alignment = TextAlignmentOptions.Center; count.fontStyle = FontStyles.Bold; LabUI.Fill(count.rectTransform, 2);
@@ -292,7 +327,21 @@ namespace ChemistryGame
             if (anim != null) { StopCoroutine(anim); anim = null; }
             StopLoop();
             Ui.Clear(stage);
-            if (kit.Lab) { DrawLab(); return; }
+            if (kit.Lab)
+            {
+                DrawLab();
+                if (scene != null && kit == LabKits.Analysis) DrawLoop();
+                if (scene != null && kit == LabKits.Spectro) DrawUnknown();
+                return;
+            }
+            if (scene != null)
+            {
+                if (kit == Kits.Atoms) DrawForge();
+                else if (kit == Kits.Molecules) DrawBuilder();
+                else if (kit == Kits.Solutions) DrawPot();
+                else DrawRack();
+                return;
+            }
             if (kit == Kits.Atoms) DrawAtom();
             else if (kit == Kits.Molecules) DrawMolecule(false);
             else if (kit == Kits.Solutions) DrawSolution();
@@ -417,9 +466,11 @@ namespace ChemistryGame
         /// <summary>A good result: the molecule snaps its bonds / the potion brightens, and the stage glows.</summary>
         private IEnumerator Glow(Color color)
         {
-            if (kit == Kits.Molecules) { Ui.Clear(stage); DrawMolecule(true); }
-            if (kit == Kits.Potions) { Ui.Clear(stage); DrawPotion(); }
-            if (kit == Kits.Solutions) { Ui.Clear(stage); DrawSolution(); }
+            if (kit == Kits.Molecules) StopLoop();
+            // All hands joined: the molecule snaps into its real shape.
+            if (kit == Kits.Molecules) { Ui.Clear(stage); if (scene == null || !ChemFx.Molecule(stage, shown.Find.Formula, Vector2.zero, 2.2f)) DrawMolecule(true); }
+            if (kit == Kits.Potions) { Ui.Clear(stage); if (scene != null) DrawRack(); else DrawPotion(); }
+            if (kit == Kits.Solutions) { Ui.Clear(stage); if (scene != null) DrawPot(); else DrawSolution(); }
             var halo = LabUI.Panel(stage, "ნათება", color); halo.sprite = Disc; halo.transform.SetAsFirstSibling();
             Place(halo.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * 80);
             for (float t = 0; t < 1.2f; t += Time.unscaledDeltaTime)
@@ -480,7 +531,8 @@ namespace ChemistryGame
             if (scene != null)
             {
                 // The full-screen bench: the strip in the stage, then the shared discovery card (04 §2).
-                if (from != null) yield return ChemFx.Reaction(scene.Stage, from + " → " + find.Formula, Mathf.Clamp(scene.Stage.rect.height / 260f, 1.01f, 1.5f));
+                if (from != null) yield return ChemFx.Reaction(scene.Stage, from + " → " + find.Formula, scene.StripScale);
+                if (kit == Kits.Atoms) yield return FlipTile(find);
                 if (window == null) yield break;
                 bool seen = false;
                 CompletionCard.Discovery(find.Title, find.Formula, find.Why, Pay, () => seen = true, find.Color);

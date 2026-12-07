@@ -30,6 +30,8 @@ namespace ChemistryGame
             A = a; B = b; Sign = sign; Color = color; Equation = equation; Why = why; Makes = makes; Heated = heated;
             ID = heated ? "heat:" + Mixing.Key(a, b).Substring(4) : Mixing.Key(a, b);
         }
+        /// <summary>Salts and their ions take part, so the written formula is a simplification (04 §3).</summary>
+        public bool Ionic => A == "salt" || B == "salt" || Equation.Contains("Na") || Equation.Contains("Cl") || Equation.Contains("SO4");
         public string Title => (Heated ? "ცხელი: " : "") + Mixing.Get(A).Name + " + " + Mixing.Get(B).Name;
         public string Note => Mixing.SignName(Sign) + " • " + (Equation != "" ? Equation : Why);
     }

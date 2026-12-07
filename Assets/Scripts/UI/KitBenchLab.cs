@@ -215,7 +215,7 @@ namespace ChemistryGame
             if (shown?.Find != null) colour = shown.Find.Color;
             else if (shown != null && salts.Count > 1) colour = salts.Contains(0) ? kit.Parts[0].Color : Color.Lerp(kit.Parts[salts[0]].Color, kit.Parts[salts[1]].Color, 0.5f);
             Image outer = null, inner = null, core = null;
-            if (counts[6] == 0) Words("სანთურა ჩამქრალია", new Vector2(0, 20), 20, new Color(1, 1, 1, 0.6f));
+            if (counts[6] == 0) Words("სანთურა ჩამქრალია", new Vector2(0, 20), 22, new Color(1, 1, 1, 0.6f));
             else
             {
                 outer = Block(new Vector2(0, -20), new Vector2(90, 160), new Color(colour.r, colour.g, colour.b, 0.6f), true);
@@ -261,11 +261,11 @@ namespace ChemistryGame
             Color glow = tubes.Count == 1 ? kit.Parts[tubes[0]].Color : new Color(0.75f, 0.7f, 0.8f);
             var tube = Block(new Vector2(0, -112), new Vector2(150, 34), lit ? glow : Dark, true);
             Block(new Vector2(0, 40), new Vector2(256, 64), Dark);
-            if (!power) Words("ძაბვა გამორთულია", new Vector2(0, 40), 18, new Color(1, 1, 1, 0.6f), 240);
-            else if (tubes.Count == 0) Words("მილში აირი არ არის", new Vector2(0, 40), 18, new Color(1, 1, 1, 0.6f), 240);
+            if (!power) Words("ძაბვა გამორთულია", new Vector2(0, 40), 22, new Color(1, 1, 1, 0.6f), 240);
+            else if (tubes.Count == 0) Words("მილში აირი არ არის", new Vector2(0, 40), 22, new Color(1, 1, 1, 0.6f), 240);
             else foreach (int i in tubes) foreach (int nm in LabKits.SpectrumLines[kit.Parts[i].ID]) Block(new Vector2(-120 + (nm - 400) * 0.8f, 40), new Vector2(3, 56), Wavelength(nm));
-            Words("400 ნმ", new Vector2(-100, 0), 13, new Color(1, 1, 1, 0.55f), 70);
-            Words("700 ნმ", new Vector2(100, 0), 13, new Color(1, 1, 1, 0.55f), 70);
+            Words("400 ნმ", new Vector2(-100, 0), 22, new Color(1, 1, 1, 0.55f), 70);
+            Words("700 ნმ", new Vector2(100, 0), 22, new Color(1, 1, 1, 0.55f), 70);
             Loop(t =>
             {
                 if (!lit || tube == null) return false;

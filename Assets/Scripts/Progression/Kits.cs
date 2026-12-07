@@ -82,6 +82,9 @@ namespace ChemistryGame
             "კბილის პასტაში ფთორიდია — მინანქარს ამაგრებს.", "ნეონის ნათურები წითლად ანათებს.", "წყალში ჩაგდებისას შიშინებს! სუფრის მარილის ნახევარია.", "ფოიერვერკში თეთრ ნაპერწკლებს იძლევა.",
         }[z];
 
+        /// <summary>The nucleus survives with this many neutrons.</summary>
+        public static bool Holds(int protons, int neutrons) => protons > 0 && protons < Stable.Length && Stable[protons].Contains(neutrons);
+
         private static KitResult JudgeAtom(int[] v)
         {
             int p = v[0], n = v[1], e = v[2];
@@ -126,7 +129,8 @@ namespace ChemistryGame
             Judge = JudgeMolecule,
         };
 
-        private static readonly int[] Bonds = { 1, 4, 3, 2, 1, 1 };
+        /// <summary>Bonds each part can make (its "hands"): H, C, N, O, Cl, Na.</summary>
+        public static readonly int[] Hands = { 1, 4, 3, 2, 1, 1 };
         private static KitResult JudgeMolecule(int[] v)
         {
             var find = Molecules.Match(v);
@@ -134,7 +138,7 @@ namespace ChemistryGame
             int atoms = v.Sum();
             if (atoms == 0) return new KitResult { Head = "ჯერ ატომები დაამატე.", Why = "შეეხე ატომებს მარცხნივ." };
             if (atoms == 1) return new KitResult { Head = "ერთი ატომი მოლეკულა არ არის.", Why = "მოლეკულას ორი ან მეტი ატომი სჭირდება." };
-            int hands = v.Select((c, i) => c * Bonds[i]).Sum();
+            int hands = v.Select((c, i) => c * Hands[i]).Sum();
             return new KitResult { Boom = true, Head = "ატომები დაიფანტა!", Why = (hands % 2 == 1 ? "ერთ ატომს ბმა დარჩა თავისუფალი. " : "ასეთი მოლეკულა წიგნში არ არის. ") + Molecules.Hint };
         }
 
@@ -170,7 +174,7 @@ namespace ChemistryGame
                 P("sugar", "შაქრის კოვზი", "შაქ", new Color32(250, 236, 200, 255), 12), P("cuso4", "სპილენძის სულფატი", "Cu", new Color32(60, 140, 220, 255), 6), P("heat", "სანთურა", "°C", new Color32(240, 140, 60, 255), 2) },
             Finds = new[]
             {
-                F("saltwater", "მარილიანი წყალი", "NaCl + H2O", new Color32(200, 225, 240, 255), "მარილი გაქრა თვალიდან, მაგრამ წყალში დარჩა — დააგემოვნე და გაიგებ."),
+                F("saltwater", "მარილიანი წყალი", "NaCl + H2O", new Color32(200, 225, 240, 255), "მარილი გაქრა თვალიდან, მაგრამ წყალში დარჩა — ააორთქლე და ისევ გამოჩნდება."),
                 F("saturated", "ნაჯერი ხსნარი", "ზედმეტი მარილი", new Color32(225, 232, 238, 255), "წყალმა მეტი ვეღარ გახსნა: ზედმეტი მარილი ფსკერზე დაილექა."),
                 F("saltcrystals", "მარილის კრისტალები", "აორთქლება", new Color32(240, 240, 250, 255), "სითბომ წყალი აორთქლა და მარილი კუბურ კრისტალებად დარჩა — ასე იღებენ ზღვის მარილს."),
                 F("sweet", "ტკბილი წყალი", "შაქარი + H2O", new Color32(240, 236, 220, 255), "შაქარი წყალში ადვილად იხსნება."),
@@ -216,12 +220,12 @@ namespace ChemistryGame
 
         /// <summary>The potion's pH from its drops (strong acid and base, 0.1 mol/L, 20 mL of water).</summary>
         public static double PotionPH(int[] v) => ChemistrySandbox.PH(v[0], v[1], 20);
+        public static int PotionBand(double ph) => ph < 2.5 ? 0 : ph < 4.5 ? 1 : ph < 7.5 ? 2 : ph < 8.5 ? 3 : ph < 11.5 ? 4 : 5;
         private static KitResult JudgePotion(int[] v)
         {
             if (v[2] == 0) return new KitResult { Head = "უფერო სითხეა.", Why = "დაამატე კომბოსტოს წვენი — მის გარეშე pH-ს ვერ დაინახავ." };
             double ph = PotionPH(v);
-            int band = ph < 2.5 ? 0 : ph < 4.5 ? 1 : ph < 7.5 ? 2 : ph < 8.5 ? 3 : ph < 11.5 ? 4 : 5;
-            var find = Potions.Finds[band];
+            var find = Potions.Finds[PotionBand(ph)];
             return new KitResult { Find = find, Head = find.Title + "!", Why = "pH ≈ " + ph.ToString("0.0") + " • " + find.Why };
         }
     }

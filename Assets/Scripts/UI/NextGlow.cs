@@ -13,6 +13,8 @@ namespace ChemistryGame
         private static readonly Vector3[] Corners = new Vector3[4];
         private RectTransform rect, target;
         private Image ring;
+        private float touched;
+        private void Awake() => touched = Time.unscaledTime;
 
         /// <summary>What to point at; null hides the ring.</summary>
         public RectTransform Target { set => target = value; }
@@ -30,7 +32,10 @@ namespace ChemistryGame
 
         private void LateUpdate()
         {
-            bool show = target != null && target.gameObject.activeInHierarchy;
+            // Hints wait for hesitation (02 R3): 5 s in the opening, 30 s later or for a player who knows chemistry.
+            if (Input.anyKey || Input.touchCount > 0) touched = Time.unscaledTime;
+            bool beginner = Opening.Beat < Opening.Beats.Done && !GameSaveManager.Instance.Data.knowsChemistry;
+            bool show = target != null && target.gameObject.activeInHierarchy && (!Opening.Enabled || Time.unscaledTime - touched > (beginner ? 5 : 30));
             ring.enabled = show;
             if (!show) return;
             var parent = (RectTransform)rect.parent;

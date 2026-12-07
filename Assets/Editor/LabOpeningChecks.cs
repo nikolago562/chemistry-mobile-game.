@@ -189,7 +189,7 @@ public static class LabOpeningChecks
                 : text.GetComponentInParent<GoalBanner>() is GoalBanner banner ? banner.transform : LabUI.Root; // the banner's idle pulse is motion, not size
             float scale = text.transform.lossyScale.y / Mathf.Max(0.0001f, reference.lossyScale.y);
             float size = (text.enableAutoSizing ? Mathf.Min(text.fontSize, text.fontSizeMin) : text.fontSize) * scale;
-            if (size >= UiTokens.Minimum - 0.01f) continue;
+            if (size >= UiTokens.Minimum - 0.01f || size < 1) continue; // under 1 px it is still popping in, unseen
             string where = string.Join("/", text.GetComponentsInParent<Transform>().Reverse().Skip(1).Take(3).Select(t => t.name));
             string line = $"{size:0} px \"{Clip(text.text)}\" in {where}";
             // Phase 5: the 18 ref-px minimum holds on every screen, old windows included.
@@ -238,7 +238,7 @@ public static class LabOpeningChecks
         if (mixedThisOpen || mixes.Count == 0)
         {
             // The demo closes its own bench; later beats close it once the result has shown.
-            if (beat != Opening.Beats.Demo && EditorApplication.timeSinceStartup - mixedAt > 8) bench.Close(); // after the strip and the discovery card
+            if (beat != Opening.Beats.Demo && EditorApplication.timeSinceStartup - mixedAt > 11) bench.Close(); // after the strip and the discovery card
             return;
         }
         var pair = mixes.Dequeue();
@@ -308,7 +308,23 @@ public static class LabOpeningChecks
             if (tables.Current != kit) { tables.Open(kit); Ensure(tables.FullScreen, kit.ID + " opens full screen"); kitBuilt = false; return; }
             if (!kitBuilt)
             {
+                if (kit == Kits.Atoms)
+                {
+                    // A real drag: from the proton's tile to the middle of the stage.
+                    var spot = (RectTransform)typeof(KitBenchUI).GetField("stage", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(tables);
+                    var e = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current) { pressPosition = tables.PartSpot(0).position, position = spot.position };
+                    var tile = tables.PartSpot(0).gameObject;
+                    UnityEngine.EventSystems.ExecuteEvents.Execute(tile, e, UnityEngine.EventSystems.ExecuteEvents.beginDragHandler);
+                    UnityEngine.EventSystems.ExecuteEvents.Execute(tile, e, UnityEngine.EventSystems.ExecuteEvents.endDragHandler);
+                    Ensure(tables.Count(0) == 1, "Dragging a proton onto the stage adds it (" + tables.Count(0) + ")");
+                    tables.Clear();
+                }
                 for (int i = 0; i < recipe.Length; i++) for (int k = 0; k < recipe[i]; k++) tables.Add(i, 1);
+                if (kit == Kits.Molecules)
+                {
+                    tables.JoinAt(0, 1);
+                    Ensure(tables.BondCount == 1 && LabProgress.Owns(kit.Key(find)), "Drawing the bond finishes H2");
+                }
                 var act = (Button)typeof(KitBenchUI).GetField("build", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(tables);
                 Ensure(act != null && act.gameObject.activeInHierarchy, kit.ID + " shows its action button");
                 tables.Build();

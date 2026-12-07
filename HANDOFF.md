@@ -10,6 +10,19 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 > - Part A of this file lists every change the redesign requires.
 > - Part B describes the game as it is built today. Items marked **→ replace** or **→ remove** are scheduled to change.
 
+## Remaining-work plan Phase 3 (six benches with drag) — done 2026-12-07
+- **Shared** (`UI/BenchDrag.cs`, `BenchScene`): pull a tray tile up to drag it onto the stage (sideways still scrolls; tap still adds). The guess row lies over the stage's lower edge, so the stage is taller. ⚙ opens settings. The reaction strip plays up to 2× where it fits. The `NextGlow` ring waits 5 s in the opening, 30 s later.
+- **Hands-on stages** are in `UI/KitBenchHero.cs`; judging stays in `Kits`/`LabKits`:
+  - Atom forge: live element card, ion shown on it, a doomed nucleus trembles, tap a particle to remove it, the new element's tile flips and flies to the book.
+  - Molecules: atoms show free hands; drag (or tap-tap) between atoms to bond, up to triple; when every hand is used it builds itself and snaps to shape. „შეერთება!" still builds by formula, so no bonds are required.
+  - Colour lab: six tubes, pH strip, swirl when emptied, rainbow when all six differ. Colour race asks which colour wins first.
+  - Solutions: grains fall, saturation ring, heat dial (drag or tap), „გაცივება" grows crystals for 8 s, „გაფილტვრა" removes what is undissolved.
+  - Flame: the burner is lit, one salt at a time, hold it in the flame 1.2 s. Spectroscope: drop the right tube on the unknown spectrum.
+- **Mixing bench:** foam snake (with a screen shake, switchable in settings), balloon from chapter 4, colour bloom, settling snow, thermometer; ionic model chip; in the demo peroxide goes first and the teacher adds soap.
+- Folded kits have a button back to their own bench. **Not built:** side-by-side "vary" flasks and the "balance it" step after a discovery (balance stays its own mode).
+- **Safety text fixed:** the salt-water find told players to taste it.
+- **Checked:** `LabOpeningChecks` (now with a real drag and a drawn bond) ran to the ending; its one complaint was text popping in at 0 px, which the scan now ignores. Not re-run after that; other suites not run. Not seen on screen: the foam snake, crystal growth, spectrum matching by touch, anything on a phone.
+
 ## Remaining-work plan Phase 2 (screens) — done 2026-12-07
 - **Collection** (`UI/CollectionScreen.cs`): full screen, tabs per kind, 160 px tiles, detail on the right with „ახსნა" (teacher topics) and „ხელახლა ნახვა" (needs the magnifier). Bench books and the lab shelf open it filtered. „ალბომი" opens the old book (photos, samples, badges, materials).
 - **ID card** (`CharacterCreationUI`): full-screen editor (6 skins, 8 hair colours, 6 coats, 88 px swatches), print-and-fly animation, "ქიმია უკვე ვიცი" on the first print only. The journal opens `OpenView` (rank, stamps, „შეცვლა"); only the two existing stamps are named until Phase 4.

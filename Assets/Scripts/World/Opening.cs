@@ -425,7 +425,7 @@ namespace ChemistryGame
             MixBenchUI.Allowed = null;
             bool right = MixBenchUI.LastGuessRight;
             // Let the reaction strip and the bench's own card play, then step back from the table.
-            for (float t = 0; t < 5.5f && bench.IsOpen; t += Time.unscaledDeltaTime) yield return null;
+            for (float t = 0; t < 8 && bench.IsOpen; t += Time.unscaledDeltaTime) yield return null;
             if (bench.IsOpen) bench.Close();
             Say("");
             yield return Talk(game.Dialogue.Teacher, "მასწავლებელი", right ? "ზუსტად! ქაფი ამოვიდა." : "ხომ არ ელოდი? ქაფი ამოვიდა!",

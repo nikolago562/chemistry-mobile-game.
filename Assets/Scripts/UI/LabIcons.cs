@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ChemistryGame
 {
-    public enum LabIcon { Atom, Flask, Coin, Book, Coat, Trophy, Quest, Flame, Lock, Check, Star, Hand, Key, Heart }
+    public enum LabIcon { Atom, Flask, Coin, Book, Coat, Trophy, Quest, Flame, Lock, Check, Star, Hand, Key, Heart, Gear }
     public static class LabIcons
     {
         // Hand-authored 16px sprites share an ink outline and shaded reagent palette.
@@ -117,6 +117,11 @@ namespace ChemistryGame
                     ".#rwwrr##rrrrr#.", ".#rwrrrrrrrrrr#.", ".#rrrrrrrrrrrr#.", ".#rrrrrrrrrrrr#.",
                     "..#rrrrrrrrrr#..", "...#rrrrrrrr#...", "....#rrrrrr#....", ".....#rrrr#.....",
                     "......#rr#......", ".......##.......", "................", "................" };
+                case LabIcon.Gear: return new[] {
+                    "................", "......####......", "..##..#ww#..##..", ".#ss##ssss##ss#.",
+                    ".#ssssssssssss#.", "..#sss####sss#..", "..#ss#....#ss#..", "###ss#....#ss###",
+                    "#wsss#....#sssw#", "###ss#....#ss###", "..#sss####sss#..", ".#ssssssssssss#.",
+                    ".#ss##ssss##ss#.", "..##..#ss#..##..", "......####......", "................" };
                 default: return new string[0];
             }
         }
