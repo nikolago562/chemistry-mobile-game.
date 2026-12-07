@@ -47,6 +47,7 @@ public static class LabDeviceChecks
         if (EditorApplication.isPlaying) throw new Exception("Stop Play mode first.");
         errors.Clear(); log.Clear(); resumes.Clear();
         Opening.Enabled = true;
+        JournalHub.SkipContinue = true;
         GameSaveManager.DevOverride = false;
         previousOptions = EditorSettings.enterPlayModeOptions;
         previousDirectory = GameSaveManager.TestDirectory;
@@ -339,6 +340,7 @@ public static class LabDeviceChecks
         Unhook();
         ProfilerDriver.enabled = false;
         SafeInset.Simulated = null;
+        JournalHub.SkipContinue = false;
         Application.logMessageReceived -= Observe;
         EditorApplication.update -= Tick;
         next = null;

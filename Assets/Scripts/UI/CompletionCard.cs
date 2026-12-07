@@ -86,13 +86,19 @@ namespace ChemistryGame
         public static LabWindow Ideas(string title, Exhibit[] ideas, Action<Exhibit> show, Action done, string action = "მაჩვენე")
         {
             var window = Show(title, ideas.Length == 0 ? "ყველაფერი გაკეთებულია — თავისუფლად იკვლიე!" : "", "კარგი", done);
+            window.Card.sizeDelta = new Vector2(1232, window.Card.sizeDelta.y); // full-width cards (05 §5.10)
             var body = window.Body;
             foreach (var idea in ideas)
             {
-                var card = LabUI.Card(body, idea.ID, UiTokens.Paper, 14);
-                var row = LabUI.Row(card.transform, "იდეა", 14);
-                var text = LabUI.Text(row.transform, "<b>" + idea.Title + "</b>\n" + idea.Step(), UiTokens.Label, UiTokens.Ink);
-                LabUI.Size(text.gameObject, 64, -1, 1);
+                var card = LabUI.Card(body, idea.ID, UiTokens.Paper, 16);
+                // shortcut: 144 tall, not 160, so three cards and the button fit 720 unscaled.
+                LabUI.Size(card.gameObject, 144);
+                var row = LabUI.Row(card.transform, "იდეა", 20);
+                var icon = LabUI.Icon(row.transform, LabIcon.Flask, Color.white);
+                LabUI.Size(icon.gameObject, 88, 88, 0);
+                var text = LabUI.Text(row.transform, "<size=" + UiTokens.Size(UiTokens.Title) + "><b>" + idea.Title + "</b></size>\n" + idea.Step(), UiTokens.Body, UiTokens.Ink);
+                text.enableAutoSizing = true; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = UiTokens.Size(UiTokens.Body);
+                LabUI.Size(text.gameObject, 108, -1, 1);
                 var pick = idea;
                 var button = LabUI.Secondary(row.transform, action, () => { window.Close(); show(pick); }, 72);
                 button.GetComponent<Image>().color = UiTokens.Sage;

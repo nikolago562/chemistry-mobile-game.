@@ -27,9 +27,14 @@ namespace ChemistryGame
             foreach (Transform child in window.Body) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
             var save = GameSaveManager.Instance;
             var tabs = LabUI.Row(window.Body, "ჩანართები", 10);
-            Tab(tabs.transform, "მაღაზია", "shop");
-            Tab(tabs.transform, "ოთახის მოწყობა", "layout");
-            Tab(tabs.transform, "გაფართოება", "upgrade");
+            // In the redesign buying lives in the order board's tabs; the workshop only arranges.
+            if (Opening.Enabled) tab = "layout";
+            else
+            {
+                Tab(tabs.transform, "მაღაზია", "shop");
+                Tab(tabs.transform, "ოთახის მოწყობა", "layout");
+                Tab(tabs.transform, "გაფართოება", "upgrade");
+            }
             var coins = LabUI.Pill(tabs.transform, save.Data.chemCoins + " ქიმქოინი", LabUI.Mint, 180);
             if (lab.Inside) LabUI.Size(LabUI.Secondary(tabs.transform, "ფოტო", () => { window.Close(); lab.PhotoMode(); }).gameObject, 46, 110, 0);
             status = LabUI.Text(window.Body, "", 16, LabUI.Muted); LabUI.Size(status.gameObject, 34);

@@ -22,8 +22,8 @@ namespace ChemistryGame
             row.childAlignment = TextAnchor.MiddleCenter; row.childForceExpandWidth = false;
             LabUI.FlexibleHeight(row.gameObject);
             Tile(row.transform, "იდეები", LabIcon.Flask, () => { window.Close(); Ideas(); });
-            Tile(row.transform, "კოლექცია", LabIcon.Trophy, () => { window.Close(); Game.Collection.Toggle(); });
-            Tile(row.transform, "ბარათი", LabIcon.Coat, () => { window.Close(); Game.Profile.OpenIdCard(() => Game.Personal.SetDoorName(Opening.LabTitle)); });
+            Tile(row.transform, "კოლექცია", LabIcon.Trophy, () => { window.Close(); CollectionScreen.Open(); });
+            Tile(row.transform, "ბარათი", LabIcon.Coat, () => { window.Close(); Game.Profile.OpenView(); });
             Tile(row.transform, "რუკა", LabIcon.Book, () => { window.Close(); Map(); });
             Tile(row.transform, "პარამეტრები", LabIcon.Check, () => { window.Close(); Settings(); });
         }
@@ -94,6 +94,30 @@ namespace ChemistryGame
                 if (Game.Areas.Current != room) Game.Areas.Move(room);
                 Game.HUD.Notify(SchoolAreas.NameOf(room));
             }));
+        }
+
+        // ------------------------------------------------------------------ continue screen
+
+        /// <summary>Checks only: resume straight into the game.</summary>
+        public static bool SkipContinue;
+
+        /// <summary>The later-launch card over the live lab (05 §5.20): continue, settings, or a new game behind two confirms.</summary>
+        public static void Continue()
+        {
+            if (SkipContinue) return;
+            var window = CompletionCard.Show(Opening.LabTitle, (Data.chapter >= 1 ? Chapters.GoalTitle(Data.chapter) + "\n" : "") + Data.chemCoins + " ქიმქოინი", "გაგრძელება", null);
+            var row = window.Body.Find("არჩევანი");
+            void Side(string label, Action act)
+            {
+                var button = LabUI.Secondary(row, label, () => { window.Close(); act(); }, UiTokens.Secondary);
+                button.GetComponent<Image>().color = UiTokens.Paper;
+                BenchScene.Ink(button, UiTokens.Minimum, UiTokens.Label);
+                LabUI.Size(button.gameObject, UiTokens.Secondary, 165, 0);
+            }
+            Side("პარამეტრები", Settings);
+            // Deleting is never the quiet choice: back and "არა" both keep the save.
+            Side("ახალი თამაში", () => CompletionCard.Show("ახალი თამაში?", "მიმდინარე პროგრესი წაიშლება.", "დავიწყებ თავიდან", () =>
+                CompletionCard.Show("ნამდვილად წავშალო?", "ამის დაბრუნება შეუძლებელია.", "წაშლა", () => GameSaveManager.Instance.StartOver(), "არა", Continue), "არა", Continue));
         }
 
         // ------------------------------------------------------------------ settings

@@ -387,7 +387,7 @@ namespace ChemistryGame
                 Size(back.gameObject, UiTokens.Icon, UiTokens.Icon, 0);
                 back.gameObject.SetActive(closable);
                 var name = Text(top.transform, title, UiTokens.Title, UiTokens.Ink);
-                name.fontStyle = FontStyles.Bold; name.textWrappingMode = TextWrappingModes.NoWrap;
+                name.fontStyle = FontStyles.Bold; name.alignment = TextAlignmentOptions.MidlineLeft; name.textWrappingMode = TextWrappingModes.NoWrap;
                 name.enableAutoSizing = true; name.fontSizeMin = UiTokens.Minimum; name.fontSizeMax = UiTokens.Title;
                 Size(name.gameObject, UiTokens.Icon, -1, 1);
                 var content = Column(card.transform, "შიგთავსი", 14);

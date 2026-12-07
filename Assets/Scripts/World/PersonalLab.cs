@@ -255,18 +255,22 @@ namespace ChemistryGame
         private GameObject photo;
         private Transform photoCentre;
         public bool InPhotoMode => photo != null;
+        /// <summary>Points the camera at <paramref name="centre"/>, zoomed so the whole room fits (the camera's own formula, solved for this half-height).</summary>
+        public void Frame(Transform centre, float margin = 1)
+        {
+            var view = Camera.main;
+            float need = Mathf.Max((RoomMaximum.y - RoomMinimum.y) / 2, (RoomMaximum.x - RoomMinimum.x) / 2 / view.aspect) * margin + 0.3f;
+            view.GetComponent<ClassroomCamera>().Focus(centre, Vector2.zero, Mathf.Max(648f, 1152f / view.aspect) / (32f * need));
+        }
         /// <summary>Hides the interface and frames the whole lab with a caption, for a phone screenshot. A tap anywhere leaves.</summary>
         public void PhotoMode()
         {
             if (photo != null || !Inside) return;
             if (!LabUI.Root.TryGetComponent(out CanvasGroup group)) group = LabUI.Root.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0; group.blocksRaycasts = false;
-            var view = Camera.main;
             photoCentre = new GameObject("ფოტოს ცენტრი").transform; photoCentre.SetParent(Room, false);
             photoCentre.position = (RoomMinimum + RoomMaximum) / 2;
-            // Zoom so the whole room fits (the camera's own formula, solved for this half-height).
-            float need = Mathf.Max((RoomMaximum.y - RoomMinimum.y) / 2, (RoomMaximum.x - RoomMinimum.x) / 2 / view.aspect) + 0.3f;
-            view.GetComponent<ClassroomCamera>().Focus(photoCentre, Vector2.zero, Mathf.Max(648f, 1152f / view.aspect) / (32f * need));
+            Frame(photoCentre);
             photo = new GameObject("ფოტო რეჟიმი", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler), typeof(UnityEngine.UI.GraphicRaycaster));
             var canvas = photo.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 500;
             var scaler = photo.GetComponent<UnityEngine.UI.CanvasScaler>();

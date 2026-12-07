@@ -275,8 +275,32 @@ namespace ChemistryGame
                 options.Add((RequestDone(def, state) ? "თხოვნა შევასრულე" : state.requestID != "" ? "შენი თხოვნა" : "რამე ხომ არ გჭირდება?", () => Requests(game, npc)));
             if (def.ID == "ketevan") options.Add(("ნიმუში მჭირდება", () => Sample(game, npc)));
             if (def.ID == "levani") options.Add(("რას ყიდით?", () => Shop(game, npc)));
+            if (Opening.Enabled) options.Add(("ჩვენი მეგობრობა", () => { dialogue.End(); FriendCard(def); }));
             options.Add(("ნახვამდის", () => dialogue.Line(dialogue.End, "კარგი, მერე ვილაპარაკოთ!")));
             dialogue.Offer("რაზე ვილაპარაკოთ?", options.ToArray());
+        }
+
+        /// <summary>The classmate card (05 §5.19): portrait, hearts, what they are like, their request and what comes next.</summary>
+        public static void FriendCard(ClassmateDef def)
+        {
+            var state = State(def.ID);
+            var lines = new List<string> { def.Role };
+            var request = Request(def, state);
+            if (request != null) lines.Add("თხოვნა: " + request.Ask);
+            var mystery = Mysteries.All.FirstOrDefault(m => m.Owner == def.Name && !m.Solved);
+            if (mystery != null) lines.Add("საიდუმლო: " + mystery.Title);
+            lines.Add(StoryReady(def, state) ? "ახალი ამბავი აქვს შენთვის!" : state.story < def.Story.Length ? "რაც უფრო დაუმეგობრდები, მით მეტს მოგიყვება." : "ყველა ამბავი უკვე მოგიყვა.");
+            var window = CompletionCard.Show(def.Name, string.Join("\n", lines), "კარგი", null);
+            var face = LabUI.Object(window.Body, "პორტრეტი", typeof(UnityEngine.UI.Image)).GetComponent<UnityEngine.UI.Image>();
+            face.sprite = Portraits.Get(def.ID, Mood.Neutral, false); face.preserveAspect = true; face.raycastTarget = false;
+            LabUI.Size(face.gameObject, 128);
+            face.transform.SetSiblingIndex(0);
+            var hearts = LabUI.Row(window.Body, "გულები", 8);
+            hearts.childAlignment = TextAnchor.MiddleCenter;
+            LabUI.Size(hearts.gameObject, 40);
+            hearts.transform.SetSiblingIndex(2); // under the name
+            for (int i = 0; i < FriendshipSteps.Length; i++)
+                LabUI.Size(LabUI.Icon(hearts.transform, LabIcon.Heart, new Color(1, 1, 1, i <= Level(state) && state.friendship > 0 ? 1 : 0.2f)).gameObject, 40, 40, 0);
         }
 
         private static void Chat(LabGame game, SchoolNPC npc)

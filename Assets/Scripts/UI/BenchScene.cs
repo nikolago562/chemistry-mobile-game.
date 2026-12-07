@@ -39,7 +39,7 @@ namespace ChemistryGame
             Ink(back, UiTokens.Title, UiTokens.Title);
             LabUI.Size(back.gameObject, UiTokens.Icon, UiTokens.Icon, 0);
             var name = LabUI.Text(top.transform, title, UiTokens.Title, UiTokens.Ink);
-            name.fontStyle = FontStyles.Bold;
+            name.fontStyle = FontStyles.Bold; name.alignment = TextAlignmentOptions.MidlineLeft;
             LabUI.Size(name.gameObject, UiTokens.Icon, -1, 1);
             bar = (RectTransform)top.transform;
             return window;

@@ -67,6 +67,9 @@ namespace ChemistryGame
                 "და დაიმახსოვრე: მჟავის განზავებისას მჟავა წყალს დაუმატე და არა პირიქით."),
         };
 
+        /// <summary>A topic's pages, for the collection's „ახსნა“.</summary>
+        public static string[] TopicPages(string title) => Topics.FirstOrDefault(t => t.Title == title)?.Pages;
+
         private const float LetterDelay = 0.05f;
         private const float FocusZoom = 6.5f;
         private LabGame game;
@@ -598,15 +601,41 @@ namespace ChemistryGame
             LabUI.Size(hint.gameObject, Sheet ? 24 : 20);
             if (Sheet)
             {
+                // 2–3 buttons above the sheet, right-aligned (05 §5.3); the sheet itself never grows.
+                choiceRoot.SetParent(window.Card, false);
+                choiceRoot.GetComponent<LayoutElement>().ignoreLayout = true;
+                choiceRoot.anchorMin = choiceRoot.anchorMax = Vector2.one; choiceRoot.pivot = new Vector2(1, 0);
+                choiceRoot.anchoredPosition = new Vector2(0, 14); choiceRoot.sizeDelta = new Vector2(480, 0);
                 var sheetGrid = choiceRoot.GetComponent<GridLayoutGroup>();
-                sheetGrid.cellSize = new Vector2((Width - 176 - 32 - 24) / 3f, 64);
+                sheetGrid.cellSize = new Vector2(480, UiTokens.Secondary); sheetGrid.constraintCount = 1;
             }
             acceptInputAfter = Time.unscaledTime + 0.25f;
         }
 
-        private void ShowChoices(Choice[] options)
+        private void ShowChoices(Choice[] options, int from = 0)
         {
             ClearChoices();
+            if (Sheet)
+            {
+                // A long list comes in pages of two, with "more" and the way out always last.
+                if (options.Length > 4)
+                {
+                    var all = options;
+                    int rest = all.Length - 1, next = from + 2 < rest ? from + 2 : 0;
+                    options = all.Skip(from).Take(Mathf.Min(2, rest - from)).Append(new Choice("კიდევ…", () => ShowChoices(all, next))).Append(all[rest]).ToArray();
+                }
+                foreach (var option in options)
+                {
+                    var pick = option;
+                    var plain = LabUI.Secondary(choiceRoot, pick.Label, () => Choose(pick), UiTokens.Secondary);
+                    plain.GetComponent<Image>().color = UiTokens.Paper;
+                    BenchScene.Ink(plain, UiTokens.Minimum, UiTokens.Label);
+                    choiceButtons.Add(plain);
+                }
+                choiceRoot.sizeDelta = new Vector2(480, options.Length * (UiTokens.Secondary + 10) - 10);
+                hint.gameObject.SetActive(false);
+                return;
+            }
             for (int i = 0; i < options.Length; i++)
             {
                 var choice = options[i];
@@ -614,11 +643,6 @@ namespace ChemistryGame
                 var button = i == options.Length - 1 && options.Length > 1
                     ? LabUI.Secondary(choiceRoot, label, () => Choose(choice))
                     : LabUI.Button(choiceRoot, label, () => Choose(choice));
-                if (Sheet)
-                {
-                    var text = button.GetComponentInChildren<TMP_Text>();
-                    text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = UiTokens.Label;
-                }
                 choiceButtons.Add(button);
             }
             Resize(Mathf.CeilToInt(options.Length / 3f));
@@ -641,8 +665,8 @@ namespace ChemistryGame
 
         private void Resize(int rows)
         {
-            float cell = Sheet ? 64 : 44;
-            float gridHeight = rows > 0 ? rows * cell + (rows - 1) * 10 : 0;
+            if (Sheet) { if (hint != null) hint.gameObject.SetActive(true); return; }
+            float gridHeight = rows > 0 ? rows * 44 + (rows - 1) * 10 : 0;
             LabUI.Size(choiceRoot.gameObject, gridHeight);
             window.Card.sizeDelta = new Vector2(Width, BaseHeight + (rows > 0 ? gridHeight + 14 - 20 : 0));
             if (hint != null) hint.gameObject.SetActive(rows == 0);

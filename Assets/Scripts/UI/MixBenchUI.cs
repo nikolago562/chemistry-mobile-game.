@@ -131,7 +131,7 @@ namespace ChemistryGame
 
         private void OpenScene()
         {
-            scene = BenchScene.Open("შერევის მაგიდა", Book);
+            scene = BenchScene.Open("შერევის მაგიდა", () => CollectionScreen.Open("reactions"));
             window = scene.Window;
             window.Closed = () => { window = null; show = null; scene = null; heatButton = null; spots.Clear(); };
             next = NextGlow.On(window);

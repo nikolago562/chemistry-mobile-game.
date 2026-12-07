@@ -52,7 +52,7 @@ namespace ChemistryGame
             : Chapters.Current.Options.Where(o => o.Start != null && !o.Done() && !Chapters.Pinned(o.ID)).ToArray();
 
         /// <summary>Lists the board's tasks; each starts with one tap.</summary>
-        public void OpenNotes() => CompletionCard.Ideas("ჩანაწერების დაფა", BoardTasks, task => task.Start(), null, "დაწყება");
+        public void OpenNotes() => CompletionCard.Ideas("ჩანაწერების დაფა", BoardTasks.Take(3).ToArray(), task => task.Start(), null, "დაწყება");
         /// <summary>Jars on the shelf now, for checks.</summary>
         public int ShelfCount => jars.Count(j => j.enabled);
         public int PinCount => pins.Count(p => p.enabled);
@@ -351,36 +351,34 @@ namespace ChemistryGame
 
         // ------------------------------------------------------------------ windows
 
-        private void OpenShelf()
-        {
-            var window = LabUI.Window("აღმოჩენების თარო", 900, 600);
-            bool lens = Data.tools.Contains("magnifier");
-            var found = Shelf();
-            Line(window.Body, found.Count + " აღმოჩენა" + (lens ? " • ▶ აჩვენებს მოლეკულებს" : " • გამადიდებელი შუშით მოლეკულებსაც დაინახავ (შეკვეთის დაფა)"), UiTokens.Minimum, LabUI.Muted, 30);
-            var scroll = LabUI.Scroll(window.Body);
-            foreach (var r in found)
-            {
-                var row = LabUI.Row(scroll, r.ID, 12); LabUI.Size(row.gameObject, 60);
-                var swatch = LabUI.Panel(row.transform, "ფერი", r.Color); LabUI.Size(swatch.gameObject, 52, 52, 0);
-                var text = LabUI.Text(row.transform, "<b>" + r.Title + "</b>  •  " + Mixing.SignName(r.Sign), UiTokens.Label, LabUI.Ink);
-                LabUI.Size(text.gameObject, 52, -1, 1);
-                if (lens && r.Equation.Contains("→"))
-                {
-                    var result = r;
-                    var play = LabUI.Secondary(row.transform, "▶", () => StartCoroutine(ChemFx.Reaction(window.Card, result.Equation)), 52);
-                    LabUI.Size(play.gameObject, 52, 64, 0);
-                }
-            }
-        }
+        private void OpenShelf() => CollectionScreen.Open("reactions", true);
 
+        /// <summary>The dream board full screen: the exhibition as a chalk sketch, one frame per exhibit (02 beat 3c).</summary>
         private void OpenDreamBoard()
         {
             var pinned = Chapters.Pins(Mathf.Max(1, Data.chapter));
-            var lines = new List<string>();
+            var window = BenchScene.Screen(Data.chapter >= 1 ? Chapters.GoalTitle(Data.chapter) : "ოცნების დაფა", out _);
+            var board = LabUI.Panel(window.Body, "დაფა", new Color32(0x2C, 0x45, 0x3B, 255));
+            LabUI.FlexibleHeight(board.gameObject);
+            var row = LabUI.Row(board.transform, "ჩანახატი", 40);
+            row.childAlignment = TextAnchor.MiddleCenter;
+            LabUI.Fill((RectTransform)row.transform, 40);
+            var chalk = new Color(0.95f, 0.95f, 0.88f, 0.85f);
             for (int i = 0; i < Chapters.Needed; i++)
-                lines.Add((i + 1) + ". " + (i < pinned.Count ? ExhibitName(pinned[i]) : "…"));
-            if (Missions.Flag("ana_note")) lines.Add("ბარათი: „ფერები → ანა“");
-            CompletionCard.Show(Data.chapter >= 1 ? Chapters.GoalTitle(Data.chapter) : "ოცნების დაფა", string.Join("\n", lines), "კარგი", null);
+            {
+                bool has = i < pinned.Count;
+                var frame = LabUI.Panel(row.transform, "ექსპონატი", chalk);
+                frame.sprite = LabUI.Ring();
+                LabUI.Size(frame.gameObject, 340, 320, 0);
+                var glass = LabUI.Object(frame.transform, "ნიმუში", typeof(Image)).GetComponent<Image>();
+                glass.sprite = Glassware.Get(GlassShape.Erlenmeyer, has ? ExhibitColor(pinned[i]) : Color.white, 0.5f, 24);
+                glass.color = has ? Color.white : new Color(1, 1, 1, 0.25f); glass.preserveAspect = true; glass.raycastTarget = false;
+                var g = glass.rectTransform; g.anchorMin = g.anchorMax = new Vector2(0.5f, 0.6f); g.sizeDelta = new Vector2(150, 170);
+                var name = LabUI.Text(frame.transform, has ? ExhibitName(pinned[i]) : "?", UiTokens.Body, chalk);
+                name.alignment = TextAlignmentOptions.Bottom;
+                LabUI.Fill(name.rectTransform, 28);
+            }
+            if (Missions.Flag("ana_note")) Line(window.Body, "ბარათი: „ფერები → ანა“", UiTokens.Body, UiTokens.Ink, 40);
         }
 
         public static string ExhibitName(string id)
@@ -392,52 +390,120 @@ namespace ChemistryGame
             return Chapters.All.SelectMany(c => c.Options).FirstOrDefault(o => o.ID == id)?.Title ?? id;
         }
 
-        /// <summary>The order board (05 §5.7): exactly three tools in the opening, each with a one-line promise.</summary>
-        public void Catalogue()
+        /// <summary>The order board (05 §5.7): exactly three tools in the opening; afterwards tabs for tools, decor and the room.</summary>
+        public void Catalogue() => Catalogue("tools");
+
+        private void Catalogue(string tab)
         {
-            // Full screen (05 §5.7): the coins top-right, three 320×400 cards, the price on a Primary button.
             var window = BenchScene.Screen("შეკვეთის დაფა", out var bar);
+            bool full = Opening.Beat >= Opening.Beats.Done;
+            if (full)
+            {
+                var arrange = LabUI.Secondary(bar, "მოწყობა", () => { window.Close(); PlacementMode.Open(); }, UiTokens.Secondary);
+                LabUI.Size(arrange.gameObject, UiTokens.Secondary, 180, 0);
+            }
             var coins = LabUI.Text(bar, Data.chemCoins + " ქიმქოინი", UiTokens.Title, UiTokens.Ink);
             coins.fontStyle = FontStyles.Bold; coins.alignment = TextAlignmentOptions.Right;
             LabUI.Size(coins.gameObject, UiTokens.Icon, 320, 0);
-            var row = LabUI.Row(window.Body, "ხელსაწყოები", 28);
-            row.childAlignment = TextAnchor.MiddleCenter;
-            row.childForceExpandWidth = false;
-            LabUI.FlexibleHeight(row.gameObject);
-            foreach (var tool in Tools)
+            Transform shelf;
+            if (full)
             {
-                var card = LabUI.Card(row.transform, tool.id, UiTokens.Paper, 16);
-                LabUI.Size(card.gameObject, 400, 320, 0);
-                var picture = LabUI.Object(card.transform, "სურათი", typeof(Image)).GetComponent<Image>();
-                picture.sprite = tool.id == "cabbage" ? Glassware.Get(GlassShape.Erlenmeyer, new Color32(120, 70, 160, 255), 0.55f, 24)
-                    : tool.id == "magnifier" ? PixelArt.Globe() : LaboratoryArt.Device;
-                picture.preserveAspect = true; picture.raycastTarget = false;
-                LabUI.Size(picture.gameObject, 150);
-                var name = LabUI.Text(card.transform, tool.name, UiTokens.Title, UiTokens.Ink); name.fontStyle = FontStyles.Bold; name.alignment = TextAlignmentOptions.Center;
-                name.enableAutoSizing = true; name.fontSizeMin = UiTokens.Label; name.fontSizeMax = UiTokens.Title;
-                LabUI.Size(name.gameObject, 44);
-                var promise = LabUI.Text(card.transform, tool.promise, UiTokens.Label, UiTokens.Ink); promise.alignment = TextAlignmentOptions.Center;
-                LabUI.Size(promise.gameObject, 56);
-                bool owned = Data.tools.Contains(tool.id);
-                int missing = tool.price - Data.chemCoins;
-                string label = owned ? "შენია" : missing > 0 ? "კიდევ " + missing + " ქიმქოინი" : tool.price + " ქიმქოინი";
-                var pick = tool;
-                var buy = LabUI.Button(card.transform, label, () => Confirm(pick, window), UiTokens.Primary);
-                // Three prices, no single action: affordable ones are Sage, so the screen keeps one accent at most (05 §2).
-                buy.GetComponent<Image>().color = owned ? LabUI.Soft : missing > 0 ? new Color32(214, 206, 186, 255) : UiTokens.Sage;
-                if (owned) LabUI.Mark(buy, LabIcon.Check);
-                var text = buy.GetComponentInChildren<TMP_Text>(); text.color = UiTokens.Ink; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = UiTokens.Label;
+                var tabs = LabUI.Row(window.Body, "ჩანართები", 8);
+                LabUI.Size(tabs.gameObject, UiTokens.Secondary);
+                foreach (var (id, name) in new[] { ("tools", "ხელსაწყოები"), ("decor", "დეკორი"), ("room", "ოთახი") })
+                {
+                    var to = id;
+                    var button = LabUI.Button(tabs.transform, name, () => { window.Close(); Catalogue(to); }, UiTokens.Secondary);
+                    button.GetComponent<Image>().color = id == tab ? UiTokens.Sage : UiTokens.Paper;
+                    BenchScene.Ink(button, UiTokens.Minimum, UiTokens.Label);
+                }
+                var grid = LabUI.Object(LabUI.Scroll(window.Body), "ბარათები", typeof(GridLayoutGroup)).GetComponent<GridLayoutGroup>();
+                grid.cellSize = new Vector2(380, 400); grid.spacing = new Vector2(20, 20);
+                grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount; grid.constraintCount = 3; grid.childAlignment = TextAnchor.UpperCenter;
+                shelf = grid.transform;
             }
-            if (Opening.Beat >= Opening.Beats.Done)
-                LabUI.Secondary(window.Body, "დეკორი და ოთახის მოწყობა", () => { window.Close(); game.Personal.Workshop.Open(); }, UiTokens.Secondary);
+            else
+            {
+                var row = LabUI.Row(window.Body, "ხელსაწყოები", 28);
+                row.childAlignment = TextAnchor.MiddleCenter;
+                LabUI.FlexibleHeight(row.gameObject);
+                shelf = row.transform;
+            }
+            void Card(string id, string name, string promise, Sprite picture, Color tint, int price, bool owned, string locked, Func<bool> buy, string ownedLabel = "შენია") =>
+                ShopCard(shelf, id, name, promise, picture, tint, price, owned, locked, ownedLabel, () => Confirm(name, price, promise, owned, buy, window, () => Catalogue(tab)));
+
+            var lab = game.Personal;
+            if (tab == "tools")
+                foreach (var tool in Tools)
+                {
+                    var t = tool;
+                    Card(t.id, t.name, t.promise, t.id == "cabbage" ? Glassware.Get(GlassShape.Erlenmeyer, new Color32(120, 70, 160, 255), 0.55f, 24)
+                        : t.id == "magnifier" ? PixelArt.Globe() : LaboratoryArt.Device, Color.white, t.price, Data.tools.Contains(t.id), null, () => Buy(t.id));
+                }
+            if (full && tab != "room")
+                foreach (var item in PersonalLab.Catalog.Where(c => c.Decor == (tab == "decor")))
+                {
+                    var c = item;
+                    bool owned = Data.ownedLabItems.Contains(c.ID);
+                    Card(c.ID, c.Name, c.Description, c.Decor ? DecorArt.Decor(c.ID) : LabIcons.Get(LabIcon.Flask), Color.white, c.Price, owned,
+                        owned ? null : !string.IsNullOrEmpty(c.Unlock) ? "იხსნება: " + c.Unlock
+                            : LabProgress.ReputationLevel < c.ReputationLevel ? "საჭირო წოდება: " + LabProgress.RankTitles[c.ReputationLevel] : null,
+                        () =>
+                        {
+                            if (!lab.Buy(c.ID)) return false;
+                            bool placed = lab.PlaceAnywhere(c.ID);
+                            CompletionCard.Show("ახალი: " + c.Name, placed ? "უკვე შენს ლაბორატორიაში დგას." : "ადგილი დაკავებულია — დადგი „მოწყობიდან“.", "კარგი", null);
+                            return true;
+                        });
+                }
+            if (full && tab == "room")
+            {
+                int level = lab.Level;
+                if (level < PersonalLab.ExpansionPrices.Length)
+                    Card("expand", StageNames[level + 1], "ლაბორატორიის შემდეგი საფეხური: მეტი ადგილი და ახალი კუთხეები.", LabIcons.Get(LabIcon.Key), Color.white, PersonalLab.ExpansionPrices[level], false,
+                        LabProgress.ReputationLevel < PersonalLab.ExpansionReputation[level] ? "საჭირო წოდება: " + LabProgress.RankTitles[PersonalLab.ExpansionReputation[level]] : null, lab.Expand);
+                foreach (var kind in new[] { "floor", "wall", "table" })
+                    foreach (var style in CozyLabArt.Styles(kind))
+                    {
+                        var k = kind; var st = style;
+                        bool worn = CozyLabArt.Current(k) == st, owned = st.Price == 0 || Data.labStyles.Contains(k + ":" + st.ID);
+                        Card(k + ":" + st.ID, st.Name, k == "floor" ? "იატაკი" : k == "wall" ? "კედლები" : "ცდების მაგიდები", LabUI.Rounded(), st.Base, owned ? 0 : st.Price, worn, null,
+                            () => lab.Restyle(k, st), "ახლა ეს გაქვს");
+                    }
+            }
         }
 
-        /// <summary>The purchase confirm (05 §5.8): only when the tool is affordable and costs 20 or more; "No" goes back to the board.</summary>
-        private void Confirm((string id, string name, int price, string promise) tool, LabWindow board)
+        private void ShopCard(Transform shelf, string id, string name, string promise, Sprite sprite, Color tint, int price, bool owned, string locked, string ownedLabel, Action press)
         {
-            if (Data.tools.Contains(tool.id) || Data.chemCoins < tool.price || tool.price < 20) { if (Buy(tool.id)) board.Close(); return; }
+            var card = LabUI.Card(shelf, id, UiTokens.Paper, 16);
+            LabUI.Size(card.gameObject, 400, 320, 0);
+            var picture = LabUI.Object(card.transform, "სურათი", typeof(Image)).GetComponent<Image>();
+            picture.sprite = sprite; picture.color = tint; picture.preserveAspect = true; picture.raycastTarget = false;
+            LabUI.Size(picture.gameObject, 130);
+            var title = LabUI.Text(card.transform, name, UiTokens.Title, UiTokens.Ink); title.fontStyle = FontStyles.Bold; title.alignment = TextAlignmentOptions.Center;
+            title.enableAutoSizing = true; title.fontSizeMin = UiTokens.Minimum; title.fontSizeMax = UiTokens.Title;
+            LabUI.Size(title.gameObject, 44);
+            var why = LabUI.Text(card.transform, promise, UiTokens.Label, UiTokens.Ink); why.alignment = TextAlignmentOptions.Center;
+            why.enableAutoSizing = true; why.fontSizeMin = UiTokens.Minimum; why.fontSizeMax = UiTokens.Size(UiTokens.Label); why.overflowMode = TextOverflowModes.Ellipsis;
+            LabUI.Size(why.gameObject, 78);
+            int missing = price - Data.chemCoins;
+            string label = owned ? ownedLabel : locked != null ? "ჯერ დაკეტილია" : missing > 0 ? "კიდევ " + missing + " ქიმქოინი" : price == 0 ? "არჩევა" : price + " ქიმქოინი";
+            var buy = LabUI.Button(card.transform, label, press, UiTokens.Primary);
+            // Many prices, no single action: affordable ones are Sage, so the screen keeps one accent at most (05 §2).
+            buy.GetComponent<Image>().color = owned ? LabUI.Soft : missing > 0 ? new Color32(214, 206, 186, 255) : UiTokens.Sage;
+            BenchScene.Ink(buy, UiTokens.Minimum, UiTokens.Label);
+            if (owned) LabUI.Mark(buy, LabIcon.Check);
+            if (locked != null) LabUI.Lock(buy, true, locked);
+            else if (!owned && missing > 0) LabUI.Lock(buy, true, "კიდევ " + missing + " ქიმქოინი — აღმოაჩინე ახალი რეაქცია!");
+        }
+
+        /// <summary>The purchase confirm (05 §5.8), skipped under 20 coins; "No" goes back to the board.</summary>
+        private void Confirm(string name, int price, string promise, bool owned, Func<bool> buy, LabWindow board, Action back)
+        {
+            if (owned) { game.HUD.Notify(name + " უკვე შენია."); return; }
             board.Close(); // one overlay at a time
-            CompletionCard.Sheet("იყიდი?", tool.name + " • " + tool.price + " ქიმქოინი\n" + tool.promise, "ვიყიდი", () => Buy(tool.id), "არა", Catalogue);
+            if (price < 20) { if (buy() && !CompletionCard.IsOpen) back(); return; }
+            CompletionCard.Sheet("იყიდი?", name + " • " + price + " ქიმქოინი\n" + promise, "ვიყიდი", () => buy(), "არა", back);
         }
 
         public bool Buy(string id)

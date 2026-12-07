@@ -5,11 +5,14 @@ namespace ChemistryGame
     public static class PlayerAppearance
     {
         public static readonly Color[] Skin = { new Color32(255, 193, 121, 255), new Color32(220, 158, 105, 255),
-            new Color32(164, 106, 73, 255), new Color32(106, 67, 53, 255) };
+            new Color32(164, 106, 73, 255), new Color32(106, 67, 53, 255),
+            new Color32(255, 218, 178, 255), new Color32(190, 128, 88, 255) }; // appended: saves store the index
         public static readonly Color[] Hair = { new Color32(74, 49, 47, 255), new Color32(139, 78, 48, 255),
-            new Color32(222, 180, 91, 255), new Color32(95, 65, 143, 255) };
+            new Color32(222, 180, 91, 255), new Color32(95, 65, 143, 255),
+            new Color32(32, 30, 36, 255), new Color32(184, 72, 46, 255), new Color32(64, 130, 170, 255), new Color32(200, 200, 204, 255) };
         public static readonly Color[] Shirt = { new Color32(88, 120, 163, 255), new Color32(67, 157, 139, 255),
-            new Color32(191, 97, 107, 255), new Color32(130, 95, 183, 255) };
+            new Color32(191, 97, 107, 255), new Color32(130, 95, 183, 255),
+            new Color32(230, 160, 70, 255), new Color32(90, 150, 80, 255) };
 
         /// <summary>The ID card's six hair styles (05 §5.13). Style 0 is the sheet's own short hair; the rest are tinted overlays.</summary>
         public static readonly string[] HairStyles = { "მოკლე", "კუდი", "ორი კოჭი", "ხუჭუჭა", "გრძელი", "ზღარბა" };

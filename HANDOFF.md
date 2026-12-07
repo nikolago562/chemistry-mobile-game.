@@ -10,6 +10,17 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 > - Part A of this file lists every change the redesign requires.
 > - Part B describes the game as it is built today. Items marked **→ replace** or **→ remove** are scheduled to change.
 
+## Remaining-work plan Phase 2 (screens) — done 2026-12-07
+- **Collection** (`UI/CollectionScreen.cs`): full screen, tabs per kind, 160 px tiles, detail on the right with „ახსნა" (teacher topics) and „ხელახლა ნახვა" (needs the magnifier). Bench books and the lab shelf open it filtered. „ალბომი" opens the old book (photos, samples, badges, materials).
+- **ID card** (`CharacterCreationUI`): full-screen editor (6 skins, 8 hair colours, 6 coats, 88 px swatches), print-and-fly animation, "ქიმია უკვე ვიცი" on the first print only. The journal opens `OpenView` (rank, stamps, „შეცვლა"); only the two existing stamps are named until Phase 4.
+- **Order board tabs** tools / decor / room after the opening (`LabStage.Catalogue`); the Workshop only arranges now.
+- **Placement in the lab** (`UI/PlacementMode.cs`, „მოწყობა" on the order board). On stage 4 a few slot buttons overlap at the right.
+- **Continue card** on later launches (`JournalHub.Continue`; a new game needs two confirms, and back never deletes). `JournalHub.SkipContinue` is for checks.
+- **Classmate card** („ჩვენი მეგობრობა"), **ideas page** (full width, max 3), **dialogue choices** above the sheet (long lists paged with „კიდევ…"), **key lines re-offered once** after Back, **dream board** as a full-screen chalk sketch.
+- **Phase 1 bugs fixed:** the kit benches' action button was in a hidden row (players could not build); the goal banner covered the coin icon; page titles sat too high.
+- **Checked:** `LabOpeningChecks` ran start to end with one complaint (the flying card's shrinking text, fixed after); then a manual look at the new screens. The suite was not re-run after those last fixes. Not run: device checks and the two old suites.
+- **Known limit of the strict scan:** `ScanLayout` skips windows open under 0.5 s, and the suite closes most pages faster than that, so its button/accent rules only cover longer-lived screens.
+
 ## Remaining-work plan Phase 1 (interface foundation) — done 2026-12-05
 Compiles; `LabOpeningChecks` (now with the strict interface scan: text ≥ 18, buttons reach ≥ 72, one accent, no old banner, dim ≤ 0.4, sheet ≤ 180, every toast shown) and `LabDeviceChecks` (now asserts the banner is 560 on 4:3) both pass. `LabGameChecks` was started but not waited for; the expansion suite was not run. The owner prefers light verification: one quick suite per phase, not every long suite.
 

@@ -80,6 +80,7 @@ namespace ChemistryGame
             if (Beat >= Beats.Goal) game.Personal.SetDoorName(LabTitle);
             if (Beat > Beats.ToLab) game.Personal.Move(false);
             JournalHub.Apply();
+            if (Beat > Beats.IdCard) JournalHub.Continue();
             StartCoroutine(Run());
         }
 
@@ -364,9 +365,15 @@ namespace ChemistryGame
         /// <summary>One short conversation (2 lines a page) with whoever stands in the current room.</summary>
         private IEnumerator Talk(ISpeaker who, string title, params string[] lines)
         {
-            yield return new WaitUntil(() => Free);
-            game.Dialogue.Converse(who, title, () => game.Dialogue.Line(game.Dialogue.End, lines));
-            yield return new WaitUntil(() => !game.Dialogue.IsOpen);
+            // Backing out of a key line offers it once more (05 §5.3), then lets it go.
+            bool heard = false;
+            for (int offer = 0; offer < 2 && !heard; offer++)
+            {
+                if (offer > 0) yield return new WaitForSeconds(1.5f);
+                yield return new WaitUntil(() => Free);
+                game.Dialogue.Converse(who, title, () => game.Dialogue.Line(() => { heard = true; game.Dialogue.End(); }, lines));
+                yield return new WaitUntil(() => !game.Dialogue.IsOpen);
+            }
         }
 
         private ISpeaker Teacher()

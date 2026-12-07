@@ -117,7 +117,7 @@ namespace ChemistryGame
                 LabUI.Fill(toast.rectTransform, 10);
                 // Full size: the old ×0.78 shrink put HUD text under 18 (05 §3.1).
                 statsRect.localScale = Vector3.one;
-                Anchor(statsRect, new Vector2(1, 1), new Vector2(-16 - UiTokens.Icon - 12, -14), new Vector2(220, 68));
+                Anchor(statsRect, new Vector2(1, 1), new Vector2(-16 - UiTokens.Icon - 12, -14), new Vector2(196, 68));
                 drawer.localScale = Vector3.one;
                 Anchor(drawer, new Vector2(0, 1), new Vector2(16, -14), Vector2.one * UiTokens.Icon);
                 LabKey();
@@ -437,7 +437,7 @@ namespace ChemistryGame
                 if (labKey.gameObject.activeSelf != key) labKey.gameObject.SetActive(key);
                 streak.transform.parent.gameObject.SetActive(false);
                 combo.transform.parent.gameObject.SetActive(false);
-                statsRect.sizeDelta = new Vector2(220, statsRect.sizeDelta.y);
+                statsRect.sizeDelta = new Vector2(196, statsRect.sizeDelta.y); // clear of the 640 banner on a 1280 screen
                 return;
             }
             streak.text = save.Data.currentDailyStreak + " დღე";

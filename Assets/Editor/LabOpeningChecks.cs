@@ -204,7 +204,7 @@ public static class LabOpeningChecks
         var closing = typeof(LabWindow).GetField("closing", BindingFlags.Instance | BindingFlags.NonPublic);
         foreach (var w in UnityEngine.Object.FindObjectsByType<LabWindow>(FindObjectsSortMode.None))
         {
-            if ((bool)closing.GetValue(w) || w.name == "ლაბორატორიის ბარათი") continue; // the ID card is rebuilt in Phase 2
+            if ((bool)closing.GetValue(w)) continue;
             if (Time.unscaledTime - (float)typeof(LabWindow).GetField("opened", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(w) < 0.5f) continue; // still entering
             string at = "beat " + beat + " in " + w.name + ": ";
             var dim = w.GetComponent<Image>().color.a;
@@ -309,6 +309,8 @@ public static class LabOpeningChecks
             if (!kitBuilt)
             {
                 for (int i = 0; i < recipe.Length; i++) for (int k = 0; k < recipe[i]; k++) tables.Add(i, 1);
+                var act = (Button)typeof(KitBenchUI).GetField("build", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(tables);
+                Ensure(act != null && act.gameObject.activeInHierarchy, kit.ID + " shows its action button");
                 tables.Build();
                 Ensure(LabProgress.Owns(kit.Key(find)), kit.ID + " builds " + find.ID + ": " + tables.Feedback);
                 Snapshot("opening-bench-" + kit.ID);
@@ -351,6 +353,13 @@ public static class LabOpeningChecks
                     Ensure(TouchControls.Instance == null || stick.anchorMin.x > 0.5f, "Left-handed mode moves the stick right");
                     Data.leftHanded = false; JournalHub.Apply();
                     return;
+                // The Phase 2 screens, on screen once each.
+                case 3: CollectionScreen.Open(); Snapshot("screen-collection"); return;
+                case 4: game.Profile.OpenView(); Snapshot("screen-idcard"); return;
+                case 5: Opening.Instance.Stage.Catalogue(); Snapshot("screen-catalogue"); return;
+                case 6: Classmates.FriendCard(Classmates.All[0]); Snapshot("screen-friend"); return;
+                case 7: JournalHub.Ideas(); Snapshot("screen-ideas"); return;
+                case 8: JournalHub.Continue(); Snapshot("screen-continue"); return;
             }
             pagesDone = true;
             return;

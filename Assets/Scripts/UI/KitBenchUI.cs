@@ -120,7 +120,8 @@ namespace ChemistryGame
         private void OpenScene(string title)
         {
             var (chip, why) = Chip(kit);
-            scene = BenchScene.Open(title, Book, chip, why);
+            string finds = CollectionScreen.TabOf(kit);
+            scene = BenchScene.Open(title, finds != null ? () => CollectionScreen.Open(finds) : (System.Action)Book, chip, why);
             if (GameSaveManager.Instance.Data.chapter >= FoldChapter)
                 foreach (var mode in Folds(kit)) { var m = mode; scene.Tool(m.Title, () => Open(m), false); }
             window = scene.Window;
@@ -128,7 +129,6 @@ namespace ChemistryGame
             next = NextGlow.On(window);
             book = scene.Book;
             parts = scene.Tray;
-            scene.Guesses.gameObject.SetActive(false); // a build bench has no guess row: the stage takes the room
             var box = LabUI.Panel(scene.Stage, "სცენა", Color.clear); box.sprite = null;
             Place(box.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, StageBox);
             box.gameObject.AddComponent<RectMask2D>();
