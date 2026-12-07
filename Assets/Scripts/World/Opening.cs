@@ -38,14 +38,14 @@ namespace ChemistryGame
         private LabGame game;
         private LabStage stage;
         private StandIn labTeacher, hallTeacher, ana, luka;
-        private TMPro.TMP_Text bubble;
+        private TMPro.TMP_Text bubble, labBubble;
         private bool cutscene, anaWantsColour;
         /// <summary>The exhibition's speeches were skipped.</summary>
         private bool skipped;
         private float lastProgress, nextProgressCheck, shopSince = -1;
         private long progressMark = -1;
 
-        /// <summary>Seconds since the last coin, discovery, exhibit or beat change (hints wait for hesitation).</summary>
+        /// <summary>Seconds of standing in the world doing nothing: walking, an open window, a talk or any progress starts it again.</summary>
         public float IdleSeconds => Time.unscaledTime - lastProgress;
         public LabStage Stage => stage;
 
@@ -75,7 +75,10 @@ namespace ChemistryGame
             BuildStandIns();
             PersonalLab.Label(game.Dialogue.Teacher.transform, "bubble", new Vector2(0, 3.6f), LabUI.Paper);
             bubble = game.Dialogue.Teacher.transform.Find("bubble").GetComponentInChildren<TMPro.TMP_Text>();
-            bubble.text = "";
+            PersonalLab.Label(labTeacher.transform, "bubble", new Vector2(0, 3.6f), LabUI.Paper);
+            labBubble = labTeacher.transform.Find("bubble").GetComponentInChildren<TMPro.TMP_Text>(true);
+            bubble.text = labBubble.text = "";
+            bubble.fontSize = labBubble.fontSize = UiTokens.Body;
 
             // Resume rules (02 §9): the demo restarts; from beat 3 on the player always wakes up in their own lab.
             if (Beat == Beats.Demo) Data.openingBeat = LabProgress.Owns(Foam) ? Beats.ToLab : Beats.Classroom;
@@ -94,6 +97,7 @@ namespace ChemistryGame
             Instance = null;
             Missions.Guide = null;
             MixBenchUI.Allowed = null;
+            MixBenchUI.HintJar = null;
             Chapters.Focus = null;
         }
 
@@ -325,9 +329,6 @@ namespace ChemistryGame
             }
         }
 
-        /// <summary>The teacher's talk zone during beats 1–2 just starts the demo (the walk there is the input).</summary>
-        public bool TeacherTapped() => Beat <= Beats.Demo;
-
         // ------------------------------------------------------------------ the beats
 
         private bool Free => !LabUI.AnyOpen && !game.Dialogue.IsOpen && !cutscene;
@@ -386,25 +387,28 @@ namespace ChemistryGame
             return game.Dialogue.Teacher;
         }
 
-        private void Say(string line) { if (bubble != null) bubble.text = line; }
+        private void Say(string line) { if (bubble != null) bubble.text = line; if (labBubble != null) labBubble.text = line; }
 
         private IEnumerator Classroom()
         {
             Say("ახალი მოსწავლე ხარ? მოდი, რაღაც საინტერესოს გაჩვენებ!");
             Vector2 from = game.player.transform.position;
             float start = Time.unscaledTime, away = 0;
-            bool moved = false, hinted = false;
+            bool moved = false;
+            GhostHand thumb = null;
             while (true)
             {
                 Vector2 feet = game.player.transform.position;
                 if (!moved && Vector2.Distance(from, feet) > 1) moved = true;
-                if (!moved && !hinted && Time.unscaledTime - start > 3 && !Data.knowsChemistry) { hinted = true; game.HUD.Notify("გადაადგილდი: ჯოისტიკით ან იატაკზე შეხებით"); }
+                if (moved && thumb != null) Destroy(thumb.gameObject);
+                if (!moved && thumb == null && Free && Time.unscaledTime - start > 3 && TouchControls.Instance != null) thumb = GhostHand.Circle(TouchControls.Instance.Pad, "გადაადგილდი");
                 float distance = Vector2.Distance(feet, game.Dialogue.Teacher.transform.position);
                 if (distance < 3.2f && Free && !game.Personal.Inside && !game.Areas.InArea) break;
                 away = distance > 6 ? away + Time.unscaledDeltaTime : 0;
                 if (away > 20) { away = 0; Say("აქეთ, აქეთ!"); Trail.Instance?.Pulse(); }
                 yield return null;
             }
+            if (thumb != null) Destroy(thumb.gameObject);
             Say("");
             Advance(Beats.Demo);
         }
@@ -513,16 +517,28 @@ namespace ChemistryGame
         {
             float lastNew = Time.unscaledTime;
             int seen = NewDiscoveries().Count();
-            bool hinted = false;
+            int hints = 0;
             while (true)
             {
                 yield return OfferExhibit();
                 int now = NewDiscoveries().Count();
-                if (now != seen) { seen = now; lastNew = Time.unscaledTime; }
+                if (now != seen) { seen = now; lastNew = Time.unscaledTime; hints = 0; MixBenchUI.HintJar = null; Say(""); }
                 if (now >= 2 && Free) break;
-                if (!hinted && Time.unscaledTime - lastNew > 60 && !Data.knowsChemistry) { hinted = true; stage.Wiggle(); game.HUD.Notify("მასწავლებელი: „ძმარი და სოდა სცადე — ხმაურიანი წყვილია!“"); }
+                // A minute without a find: a jar that makes something new wiggles; a minute more and the teacher says it.
+                float dry = Data.knowsChemistry ? 0 : Time.unscaledTime - lastNew;
+                if (hints == 0 && dry > 60) { hints = 1; stage.Wiggle(); MixBenchUI.HintJar = MixBenchUI.JarToTry(); }
+                if (hints == 1 && dry > 120)
+                {
+                    hints = 2;
+                    string jar = MixBenchUI.JarToTry();
+                    string line = !LabProgress.Owns(Mixing.Key("vinegar", "soda")) ? "ძმარი და სოდა სცადე — ხმაურიანი წყვილია!" : jar != null ? "ეს ქილა სცადე: " + Mixing.Get(jar).Name + "!" : "სხვა წყვილი სცადე!";
+                    Say(line);
+                    game.Lessons.Bench.Hint("მასწავლებელი: „" + line + "“");
+                }
                 yield return null;
             }
+            MixBenchUI.HintJar = null;
+            Say("");
             Advance(Beats.Shop);
         }
 
@@ -671,11 +687,11 @@ namespace ChemistryGame
                     hallTeacher.Hide();
                     continue;
                 }
-                // Later in the game hints wait 30 s and offer ideas, never an arrow (02 §6).
-                if (IdleSeconds > 30 && Time.unscaledTime > nextHint && Chapters.Ideas.Length > 0)
+                // Later in the game hints wait 30 s (the banner breathes), then offer ideas, never an arrow (02 §6).
+                if (IdleSeconds > 40 && Time.unscaledTime > nextHint && Chapters.Ideas.Length > 0)
                 {
-                    nextHint = Time.unscaledTime + 120;
-                    Trail.Instance?.Pulse();
+                    nextHint = Time.unscaledTime + 240;
+                    JournalHub.Ideas();
                 }
             }
         }
@@ -802,6 +818,13 @@ namespace ChemistryGame
             var teacherArt = game.Dialogue.Teacher.transform.Find("Sprite")?.GetComponent<SpriteRenderer>() ?? game.Dialogue.Teacher.GetComponentInChildren<SpriteRenderer>();
             labTeacher = StandIn.Create("მასწავლებელი", "teacher", 1f, teacherArt);
             hallTeacher = StandIn.Create("მასწავლებელი", "teacher", 1f, teacherArt);
+            // Wherever she stands she answers „რა ვქნა ახლა?" (02 R8).
+            foreach (var teacher in new[] { labTeacher, hallTeacher })
+            {
+                var who = teacher;
+                WorldInteractable.Create(who.transform, new Vector2(0, -0.2f), new Vector2(2, 1.8f), 3.2f, () => "[E] მასწავლებელი",
+                    () => game.Dialogue.Converse(who, "მასწავლებელი", game.Dialogue.OpeningMenu), () => Free || game.Dialogue.IsOpen);
+            }
             ana = Guest("ანა", "ana", teacherArt);
             luka = Guest("ლუკა", "luka", teacherArt);
         }
@@ -815,7 +838,39 @@ namespace ChemistryGame
             if (Time.unscaledTime < nextProgressCheck) return;
             nextProgressCheck = Time.unscaledTime + 0.5f;
             long mark = Data.chemCoins + 1000L * Data.collection.Count + 100000L * Data.exhibits.Count + 10000000L * Data.openingBeat;
-            if (mark != progressMark) { progressMark = mark; lastProgress = Time.unscaledTime; }
+            Vector2 feet = game.player.transform.position;
+            if (mark != progressMark || (feet - lastFeet).sqrMagnitude > 0.04f || !Free) { progressMark = mark; lastFeet = feet; lastProgress = Time.unscaledTime; }
+            Hesitate();
+        }
+        private Vector2 lastFeet;
+        private int hintStep;
+        private GhostHand hintHand;
+
+        /// <summary>Hesitating in the opening (02 §6), from the first free mixing on: the target moves at 5 s, a hand shows the control at 10, the teacher says it at 15.</summary>
+        private void Hesitate()
+        {
+            if (Beat < Beats.Mixing || Beat >= Beats.Done || Data.knowsChemistry || IdleSeconds < 5)
+            {
+                if (hintStep == 3) Say("");
+                if (hintHand != null) Destroy(hintHand.gameObject);
+                hintStep = 0;
+                return;
+            }
+            var target = Target();
+            if (target == null) return;
+            if (hintStep == 0)
+            {
+                hintStep = 1;
+                Trail.Instance?.Pulse();
+                if (Vector2.Distance(target.Value, stage.BenchPoint) < 0.5f) stage.Wiggle(); else Teacher().Pulse();
+            }
+            else if (hintStep == 1 && IdleSeconds > 10 && TouchControls.Instance != null)
+            {
+                hintStep = 2;
+                var use = TouchControls.Instance.Action;
+                hintHand = use != null ? GhostHand.Drag(use, null) : GhostHand.Circle(TouchControls.Instance.Pad, "გადაადგილდი");
+            }
+            else if (hintStep == 2 && IdleSeconds > 15) { hintStep = 3; Say(WhatNow); }
         }
     }
 

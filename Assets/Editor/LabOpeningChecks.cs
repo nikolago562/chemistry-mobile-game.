@@ -145,6 +145,7 @@ public static class LabOpeningChecks
                 if (!game.Personal.Inside) Ensure(game.Personal.Travel(false), "The lab door opens");
                 break;
             case Opening.Beats.Mixing:
+                Ensure(MixBenchUI.JarToTry() != null, "A stuck player has a jar to try");
                 if (mixes.Count == 0) { mixes.Enqueue(new[] { "vinegar", "soda" }); mixes.Enqueue(new[] { "lemon", "chalk" }); }
                 if (game.Personal.Inside) bench.Open();
                 break;

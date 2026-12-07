@@ -240,7 +240,7 @@ namespace ChemistryGame
         }
 
         /// <summary>The redesign's three options (05 §5.3); "what now?" always comes first and knows the current goal.</summary>
-        private void OpeningMenu() => Ask("რით დაგეხმარო?",
+        public void OpeningMenu() => Ask("რით დაგეხმარო?",
             new Choice("რა ვქნა ახლა?", () => Ask(Opening.WhatNow, new Choice("მაჩვენე", () => { End(); GoalBanner.Instance?.ShowMe(); }), new Choice("კარგი", End))),
             new Choice("მომიყევი…", () => ExplainMenu("რა გაინტერესებს?")),
             new Choice("ნახვამდის", Goodbye));

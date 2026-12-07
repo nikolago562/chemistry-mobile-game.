@@ -135,6 +135,7 @@ namespace ChemistryGame
             window = scene.Window;
             window.Closed = () => { StopAllCoroutines(); window = null; show = null; scene = null; heatButton = null; chip = null; spots.Clear(); };
             next = NextGlow.On(window);
+            next.Nudge = () => Say(picked.Count < 2 ? Allowed != null ? "შეეხე ბოთლს" : "შეეხე ქილას" : "რას ფიქრობ, რა მოხდება?", picked.Count < 2 ? "ან გადაიტანე კოლბაში." : "აირჩიე ერთი — ნებისმიერი ვარაუდი კარგია.");
             ordersRow = null; // orders live on the noticeboard in the redesign; a mix still fills them
             book = scene.Book;
             shelf = scene.Tray; shelfView = scene.TrayView;
@@ -171,11 +172,29 @@ namespace ChemistryGame
             // The flask steps up above the guess row and grows back for the reaction.
             bool asking = picked.Count == 2 && show == null;
             if (scene.GuessesShown != asking) scene.ShowGuesses(asking);
+            if (HintJar != null && picked.Count == 0 && show == null && Time.unscaledTime > nextWiggle)
+            {
+                nextWiggle = Time.unscaledTime + 2.5f;
+                Juice.Bounce(Spot(HintJar));
+            }
             float room = scene.Stage.rect.height - (asking ? UiTokens.Primary + 12 : 0);
             stage.localScale = Vector3.one * (room / MixBox.y);
             stage.anchoredPosition = new Vector2(Time.unscaledTime < shakeUntil ? Random.Range(-7f, 7f) : 0, (asking ? (UiTokens.Primary + 12) / 2 : 0) + (Time.unscaledTime < shakeUntil ? Random.Range(-5f, 5f) : 0));
         }
-        private float shakeUntil;
+        private float shakeUntil, nextWiggle;
+        /// <summary>The jar that wiggles for a stuck player (02 beat 6); picking it clears it.</summary>
+        public static string HintJar;
+        public void Hint(string line) { if (window != null) Say(line, ""); }
+
+        /// <summary>A jar in stock that makes something new, best with one the player has already used; null when nothing is left.</summary>
+        public static string JarToTry()
+        {
+            bool Ready(string id) => Mixing.Known(Mixing.Get(id)) && Mixing.Stock(id) > 0;
+            bool Used(string id) => Mixing.Results.Any(r => (r.A == id || r.B == id) && LabProgress.Owns(r.ID));
+            var open = Mixing.Results.Where(r => !r.Heated && r.Sign != MixSign.Nothing && !LabProgress.Owns(r.ID) && Ready(r.A) && Ready(r.B)).ToArray();
+            var best = open.FirstOrDefault(r => Used(r.A) || Used(r.B)) ?? open.FirstOrDefault();
+            return best == null ? null : Used(best.A) ? best.B : best.A;
+        }
         private static bool Shakes => !Juice.Calm && !GameSaveManager.Instance.Data.shakeOff;
 
         /// <summary>The demo's soap and colour: the teacher adds them to the peroxide (02 beat 2).</summary>
@@ -198,6 +217,7 @@ namespace ChemistryGame
             if (Mixing.Stock(id) == 0 && !Buy(id)) return;
             if (picked.Count == 2) picked.RemoveAt(1);
             picked.Add(id);
+            if (HintJar == id) HintJar = null;
             AudioManager.Instance?.Click();
             Refresh();
             Juice.Bounce(spots[id]);
@@ -336,7 +356,9 @@ namespace ChemistryGame
             bool ready = picked.Count == 2 && guess != null;
             mixButton.interactable = ready;
             mixButton.GetComponentInChildren<TMP_Text>().text = picked.Count < 2 ? "აირჩიე 2 ქილა" : guess == null ? "რა მოხდება? გამოიცანი" : "შეურიე!";
-            next.Target = picked.Count < 2 ? shelfView : guess == null ? (RectTransform)guesses : (RectTransform)mixButton.transform;
+            string jar = picked.Count < 2 ? Allowed?.FirstOrDefault(id => !picked.Contains(id)) ?? HintJar : null;
+            next.Drop = picked.Count < 2 ? stage : null;
+            next.Target = jar != null && Spot(jar) != null ? Spot(jar) : picked.Count < 2 ? shelfView : guess == null ? (RectTransform)guesses : (RectTransform)mixButton.transform;
             if (scene != null)
             {
                 scene.ShowGuesses(picked.Count == 2 && show == null);

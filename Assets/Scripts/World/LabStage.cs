@@ -533,6 +533,7 @@ namespace ChemistryGame
         private static readonly Color Untested = new Color32(214, 230, 236, 255);
         private BenchScene investigation;
         private RectTransform show;
+        private NextGlow next;
         private Action solvedAction;
         /// <summary>The mystery in the frame (the opening's acid test is one too).</summary>
         private Mystery mystery;
@@ -568,6 +569,7 @@ namespace ChemistryGame
             var scene = investigation = BenchScene.Open(m.Title, null);
             show = (RectTransform)LabUI.Object(scene.Stage, "გამოკვლევა").transform;
             LabUI.Fill(show);
+            next = NextGlow.On(scene.Window);
             scene.Window.Closed += () => { if (investigation == scene) { investigation = null; mystery = null; } closed?.Invoke(); };
             Page(0, m.Question, m.Intro);
             Setups(i => m.Setups[i].look, i => Untested, Predict);
@@ -586,6 +588,7 @@ namespace ChemistryGame
             investigation.Detail.text = detail;
             // A page answered on the setups themselves needs no tray.
             investigation.TrayView.gameObject.SetActive(choices.Length > 0);
+            next.Target = choices.Length > 0 ? investigation.TrayView : show;
             float width = (Mathf.Max(1200, investigation.Stage.rect.width) - 20 - 10 * (choices.Length - 1)) / Mathf.Max(1, choices.Length);
             foreach (var (label, colour, act) in choices)
             {

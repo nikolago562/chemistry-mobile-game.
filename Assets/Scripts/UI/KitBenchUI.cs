@@ -256,6 +256,7 @@ namespace ChemistryGame
             bool empty = counts.Sum() == 0;
             LabUI.Lock(build, empty, "ჯერ აირჩიე ნაწილები ქვემოთ.");
             build.GetComponentInChildren<TMP_Text>().text = empty ? "აირჩიე ნაწილები" : kit.Action;
+            next.Drop = empty ? stage : null;
             next.Target = empty ? (RectTransform)parts : (RectTransform)build.transform;
             recipe.text = Recipe();
             if (redraw) Draw();

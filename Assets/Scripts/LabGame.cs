@@ -368,7 +368,6 @@ namespace ChemistryGame
                 case StationType.CosmeticShopStation: OpenMenu(2); break;
                 case StationType.LeaderboardBoard: OpenMenu(3); break;
                 case StationType.TeacherNPC:
-                    if (Story != null && Story.TeacherTapped()) break;
                     Dialogue.Teacher.Attend(Dialogue.Talk); break;
                 case StationType.Classmate: station.GetComponentInParent<SchoolNPC>()?.Talk(); break;
             }

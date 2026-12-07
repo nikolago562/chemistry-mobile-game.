@@ -15,6 +15,11 @@ namespace ChemistryGame
         private Image ring;
         private float touched;
         private void Awake() => touched = Time.unscaledTime;
+        /// <summary>Where a thing from the target is dragged to; null when it is only tapped.</summary>
+        public RectTransform Drop;
+        /// <summary>The last step of the hint chain: say it in one line.</summary>
+        public System.Action Nudge;
+        private int given;
 
         /// <summary>What to point at; null hides the ring.</summary>
         public RectTransform Target { set => target = value; }
@@ -35,9 +40,21 @@ namespace ChemistryGame
             // Hints wait for hesitation (02 R3): 5 s in the opening, 30 s later or for a player who knows chemistry.
             if (Input.anyKey || Input.touchCount > 0) touched = Time.unscaledTime;
             bool beginner = Opening.Beat < Opening.Beats.Done && !GameSaveManager.Instance.Data.knowsChemistry;
-            bool show = target != null && target.gameObject.activeInHierarchy && (!Opening.Enabled || Time.unscaledTime - touched > (beginner ? 5 : 30));
+            float idle = Time.unscaledTime - touched;
+            // A faded-out target (the guess row while a reaction plays) or a card on top is nothing to point at.
+            var faded = target != null ? target.GetComponentInParent<CanvasGroup>() : null;
+            bool show = target != null && target.gameObject.activeInHierarchy && (faded == null || faded.alpha > 0.5f) && (!Opening.Enabled || !CompletionCard.IsOpen && idle > (beginner ? 5 : 30));
             ring.enabled = show;
+            if (idle < 5) given = 0;
             if (!show) return;
+            // Still stuck in the opening (02 §6): a hand shows it once, then one line says it.
+            if (Opening.Enabled && beginner && given == 0 && idle > 10)
+            {
+                given = 1;
+                var tile = target.GetComponentInChildren<Button>();
+                GhostHand.Drag(tile != null ? (RectTransform)tile.transform : target, Drop);
+            }
+            else if (given == 1 && idle > 20) { given = 2; Nudge?.Invoke(); }
             var parent = (RectTransform)rect.parent;
             target.GetWorldCorners(Corners);
             Vector2 min = parent.InverseTransformPoint(Corners[0]), max = parent.InverseTransformPoint(Corners[2]);

@@ -10,6 +10,15 @@ This is a Georgian-language cozy chemistry life-sim for grades 7–12, built mob
 > - Part A of this file lists every change the redesign requires.
 > - Part B describes the game as it is built today. Items marked **→ replace** or **→ remove** are scheduled to change.
 
+## Remaining-work plan Phase 5 — guidance and hints (7 Dec 2026)
+- **`Opening.IdleSeconds`** counts standing in the world doing nothing; walking, an open window, a talk or progress restarts it.
+- **Opening, from beat 6** (`Opening.Hesitate`): 5 s the trail brightens and the bench rocks or the teacher hops, 10 s `GhostHand` on the joystick or action button, 15 s the teacher's bubble. Off with „ქიმია უკვე ვიცი".
+- **On benches** (`NextGlow`): ring at 5 s, the hand at 10 s, one line at 20 s (mixing bench only). Investigations have the ring and hand too.
+- **Beat 1:** a thumb circles on the joystick after 3 s. **Beat 6:** after 60 s without a find, `MixBenchUI.HintJar` wiggles (`JarToTry`); after 120 s the teacher says which.
+- **Later chapters:** the banner breathes at 30 s, the ideas card opens at 40 s, at most every 4 minutes.
+- **The teacher** answers „რა ვქნა ახლა?" in beats 1–2 too, and wherever her stand-in is (lab, hall).
+- Checked: `LabOpeningChecks` passes; the lab hints and the bench hand seen in a screenshot run. Not checked: the bench's last line, the thumb in beat 1, the ideas card by waiting, a phone.
+
 ## Remaining-work plan Phase 4 — investigations, exhibitions, stamps (7 Dec 2026)
 - **Investigations** run full screen on `BenchScene` (`LabStage.Begin/Page/Setups`): Predict → Run → Vary → Conclude. `Mystery` holds `Vary`, `Statements` (each wrong one has its own reply), `Truth`, `OwnerID`, `Thanks`. The opening's acid test is `Mysteries.Acid`, so there is one code path. Nika's breath and the acid test have no Vary step (04 §9).
 - **Solving** gives the owner one friendship level; `Opening.Thank` brings them in as a guest to say one line.
