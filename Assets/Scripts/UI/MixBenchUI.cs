@@ -74,7 +74,7 @@ namespace ChemistryGame
         public void Open()
         {
             if (window != null) { LabUI.BringToFront(window); return; }
-            picked.Clear(); guess = null; last = "";
+            picked.Clear(); guess = null; last = ""; pending = false;
             OpenScene();
         }
 
@@ -84,7 +84,7 @@ namespace ChemistryGame
             window = scene.Window;
             window.Closed = () => { StopAllCoroutines(); window = null; show = null; scene = null; heatButton = null; chip = null; spots.Clear(); };
             next = NextGlow.On(window);
-            next.Nudge = () => Say(picked.Count < 2 ? Allowed != null ? "შეეხე ბოთლს" : "შეეხე ქილას" : "რას ფიქრობ, რა მოხდება?", picked.Count < 2 ? "ან გადაიტანე კოლბაში." : "აირჩიე ერთი — ნებისმიერი ვარაუდი კარგია.");
+            next.Nudge = () => Say(Allowed != null ? "შეეხე ბოთლს" : picked.Count == 1 ? "ახლა მეორე ქილა" : "შეეხე ქილას", "ან გადაიტანე კოლბაში.");
             book = scene.Book;
             shelf = scene.Tray; shelfView = scene.TrayView;
             guesses = scene.Guesses; spots["guess"] = scene.Guesses;
@@ -104,7 +104,7 @@ namespace ChemistryGame
             pairText = LabUI.Text(scene.Stage, "", UiTokens.Title, LabUI.Gold); pairText.alignment = TextAlignmentOptions.Center; pairText.fontStyle = FontStyles.Bold;
             pairText.enableAutoSizing = true; pairText.fontSizeMin = UiTokens.Minimum; pairText.fontSizeMax = UiTokens.Title;
             Place(pairText.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(520, 44)); // clear of the model chip
-            Say("ჩაასხი ორი ქილა კოლბაში — მერე გამოიცანი, რა მოხდება!", Heat ? "სანთურა ანთია." : "");
+            Say("ჩაასხი ორი ქილა კოლბაში!", Heat ? "სანთურა ანთია." : "შეეხე ქილას ან გადაიტანე.");
             Refresh();
             Beaker(null, null);
         }
@@ -115,8 +115,8 @@ namespace ChemistryGame
         private void Update()
         {
             if (scene == null || stage == null) return;
-            // The flask steps up above the guess row and grows back for the reaction.
-            bool asking = picked.Count == 2 && show == null;
+            // Between the two pours the flask steps up above the optional guess row; it grows back for the reaction.
+            bool asking = picked.Count == 1 && !pending && show == null;
             if (scene.GuessesShown != asking) scene.ShowGuesses(asking);
             if (HintJar != null && picked.Count == 0 && show == null && Time.unscaledTime > nextWiggle)
             {
@@ -148,7 +148,7 @@ namespace ChemistryGame
         {
             yield return new WaitForSecondsRealtime(0.6f);
             if (window == null || beakerLiquid == null || picked.Count != 1) yield break;
-            Say("მასწავლებელმა საპონი და ფერი ჩაამატა.", "ახლა — საფუარი!");
+            Say("მასწავლებელმა საპონი და ფერი ჩაამატა.", "შენი ჯერია: ჩაყარე საფუარი! ბონუსი: მანამდე გამოიცანი, რა მოხდება.");
             beakerLiquid.color = new Color32(244, 150, 190, 255);
             Juice.Bounce(beakerLiquid.transform);
         }
@@ -156,19 +156,35 @@ namespace ChemistryGame
         public void Pick(string id)
         {
             if (window == null || Mixing.Get(id) == null || !Mixing.Known(Mixing.Get(id))) return;
-            if (picked.Remove(id)) { Refresh(); Preview(); return; }
+            if (pending) return; // the second jar is still in the air
+            if (picked.Count == 1 && picked.Remove(id)) { guess = null; Refresh(); Preview(); return; }
             if (Allowed != null && !Allowed.Contains(id)) return;
             if (Allowed != null && id == "yeast" && !picked.Contains("peroxide")) { Say("ჯერ ზეჟანგი!", "საფუარს მის მერე ჩავყრით."); return; }
             if (Mixing.Stock(id) == 0 && !Buy(id)) return;
-            if (picked.Count == 2) picked.RemoveAt(1);
+            if (picked.Count == 2) { picked.Clear(); guess = null; } // after a reaction, a new pour starts a new pair
             picked.Add(id);
+            pending = picked.Count == 2;
             if (HintJar == id) HintJar = null;
             AudioManager.Instance?.Click();
             Refresh();
             Juice.Bounce(spots[id]);
-            Juice.Fly(spots[id], stage, Mixing.Get(id).Color, Preview, picked.Count == 1 ? 1 : 1.25f);
+            // The pour itself is the experiment: the reaction starts when the second jar lands (no guess needed).
+            Juice.Fly(spots[id], stage, Mixing.Get(id).Color, () => { Preview(); if (pending) Mix(); }, picked.Count == 1 ? 1 : 1.25f);
+            if (picked.Count == 1) Say("ახლა მეორე ქილა!", "ბონუსი: მანამდე ქვემოთ გამოიცანი, რა მოხდება.");
             if (Allowed != null && id == "peroxide") StartCoroutine(Soap());
         }
+
+        /// <summary>The opening's demo: the teacher pours this jar herself, and the player is handed the rest.</summary>
+        public void PourForPlayer(string id)
+        {
+            if (window == null || picked.Contains(id)) return;
+            Pick(id);
+            if (Allowed != null) Allowed = Allowed.Where(a => a != id).ToArray();
+            Refresh();
+        }
+
+        /// <summary>The second jar is flying into the flask: its landing starts the reaction.</summary>
+        private bool pending;
 
         /// <summary>An empty jar buys one more from the storage shop on tap; greenhouse plants are picked there.</summary>
         private bool Buy(string id)
@@ -190,8 +206,10 @@ namespace ChemistryGame
         public void Guess(MixSign sign)
         {
             if (window == null) return;
+            if (picked.Count != 1) return; // a prediction is an optional bonus, made between the two pours
             guess = sign; AudioManager.Instance?.Click();
-            if (picked.Count == 2) Mix(); // the guess is the last tap, then the reaction plays (04 §3)
+            Refresh();
+            Say("ვარაუდი: " + Mixing.SignName(sign), "ახლა ჩაასხი მეორე ქილა და ნახე!");
         }
 
         /// <summary>The beaker shows what is in it before mixing: one jar's colour, or the two blended.</summary>
@@ -209,8 +227,9 @@ namespace ChemistryGame
         {
             if (window == null) return;
             if (picked.Count < 2) { Say("შეეხე ორ ქილას.", "ორი ნივთიერება გვჭირდება."); return; }
-            if (guess == null) { Say("ჯერ გამოიცანი, რა მოხდება!", "აირჩიე ერთი — ვარაუდი მეცნიერების პირველი ნაბიჯია."); return; }
-            if (picked.Any(p => Mixing.Stock(p) == 0)) { Say("ინგრედიენტი გამოგელია.", "შეეხე ქილას, რომ იყიდო."); return; }
+            if (!pending) return; // this pair already reacted
+            pending = false;
+            if (picked.Any(p => Mixing.Stock(p) == 0)) { Say("ინგრედიენტი გამოგელია.", "შეეხე ქილას, რომ იყიდო."); picked.RemoveAt(1); Refresh(); return; }
             foreach (string p in picked) if (!Mixing.Free(p)) LabProgress.Take(p, 1);
             var a = Mixing.Get(picked[0]); var b = Mixing.Get(picked[1]);
             var result = Mixing.Find(a.ID, b.ID, Heat);
@@ -230,7 +249,7 @@ namespace ChemistryGame
 
             // What happened, big; whether the guess was right and why, small.
             string head = Mixing.SignName(sign) + "!" + (right ? "  სწორად გამოიცანი!" : "");
-            string why = (right ? "" : "შენ ფიქრობდი: „" + Mixing.SignName(guess) + "“, სინამდვილეში — „" + Mixing.SignName(sign) + "“. ")
+            string why = (right || guess == null ? "" : "შენ ფიქრობდი: „" + Mixing.SignName(guess) + "“, სინამდვილეში — „" + Mixing.SignName(sign) + "“. ")
                 + (result != null ? result.Why : Mixing.NoReaction(a, b))
                 + known + (paid > 0 ? "  +" + paid + " ქიმქოინი" : "")
                 + (made != null ? "  თაროზე: +1 " + made.Name + (newJar ? " — ახალი ქილა!" : "") : "")
@@ -267,11 +286,11 @@ namespace ChemistryGame
             NextGlow.Progress(book, "წიგნი " + found + "/" + Mixing.Results.Length, found, Mixing.Results.Length);
             // The beaker's two slots: "? + ?" fills in as jars are picked.
             pairText.text = (picked.Count > 0 ? Mixing.Get(picked[0]).Name : "?") + "  +  " + (picked.Count > 1 ? Mixing.Get(picked[1]).Name : "?");
-            // The gold ring says what comes next: jars, then a guess.
-            string jar = picked.Count < 2 ? Allowed?.FirstOrDefault(id => !picked.Contains(id)) ?? HintJar : null;
-            next.Drop = picked.Count < 2 ? stage : null;
-            next.Target = picked.Count == 2 ? (RectTransform)guesses : jar != null && Spot(jar) != null ? Spot(jar) : shelfView;
-            scene.ShowGuesses(picked.Count == 2 && show == null);
+            // The gold ring says what comes next: always a jar. The guess row is a bonus, never the next step.
+            string jar = Allowed?.FirstOrDefault(id => !picked.Contains(id)) ?? HintJar;
+            next.Drop = stage;
+            next.Target = jar != null && Spot(jar) != null ? Spot(jar) : shelfView;
+            scene.ShowGuesses(picked.Count == 1 && !pending && show == null);
             if (heatButton != null) heatButton.GetComponent<Image>().color = Heat ? UiTokens.Sage : UiTokens.Paper; // "on" is a state (Sage), not the screen's action
             if (Heat) pairText.text = "გაცხელებული: " + pairText.text;
         }

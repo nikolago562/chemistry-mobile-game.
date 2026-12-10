@@ -243,10 +243,16 @@ public static class LabOpeningChecks
             return;
         }
         var pair = mixes.Dequeue();
-        foreach (var id in pair) bench.Pick(id);
+        var sign = Mixing.Find(pair[0], pair[1], bench.Heat)?.Sign ?? MixSign.Nothing;
+        // Pour, predict (the optional bonus, between the pours), pour; the demo's teacher may already have poured the first.
+        foreach (var id in pair)
+        {
+            if (bench.Picked.Contains(id)) continue;
+            if (bench.Picked.Count == 1) bench.Guess(sign);
+            bench.Pick(id);
+        }
         Ensure(bench.Picked.Count == 2, "Picked " + string.Join("+", pair) + " (got " + string.Join("+", bench.Picked) + ")");
-        bench.Guess(Mixing.Find(pair[0], pair[1], bench.Heat)?.Sign ?? MixSign.Nothing);
-        if (bench.Guessed != null) bench.Mix(); // the full-screen bench mixes on the guess itself
+        bench.Mix(); // the landing of the second jar would start it; a check doesn't wait for the flight
         mixedThisOpen = true;
         mixedAt = EditorApplication.timeSinceStartup;
         log.Add("mixed " + string.Join("+", pair) + ": " + bench.Feedback.Replace("\n", " "));

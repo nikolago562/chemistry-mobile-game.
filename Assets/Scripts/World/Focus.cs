@@ -159,15 +159,18 @@ namespace ChemistryGame
             wasFocused = focused;
 
             float distance = Distance();
+            // The objective is the strongest cue: a soft outline from afar that grows clearer on approach, with a slow
+            // breath (none with reduce motion). Everything else stays quiet and fades out at once when the player leaves.
+            float breath = Juice.Calm ? 1 : 0.85f + 0.15f * Mathf.Sin(Time.time * 2f);
             float target = kind == Glow.Hidden || LabUI.AnyOpen ? 0
                 : focused ? 1
-                : objective ? 0.55f + 0.35f * Mathf.Sin(Time.time * 3.2f)
+                : objective ? Mathf.Lerp(0.9f, 0.35f, Mathf.Clamp01(distance / 12f)) * breath
                 : kind == Glow.Done || kind == Glow.Optional ? (distance < WakeDistance * 0.6f ? 0.2f : 0)
                 : distance < WakeDistance ? Mathf.Lerp(0.45f, 0.12f, distance / WakeDistance) : 0;
-            level = Mathf.MoveTowards(level, target, Time.deltaTime * 4);
+            level = Mathf.MoveTowards(level, target, Time.deltaTime * (target < level ? 10 : 4));
 
             var color = Colors[(int)kind];
-            float pulse = focused ? 0.8f + 0.2f * Mathf.Sin(Time.time * 6) : 1;
+            float pulse = focused && !Juice.Calm ? 0.8f + 0.2f * Mathf.Sin(Time.time * 6) : 1;
             ring.color = new Color(color.r, color.g, color.b, level * pulse);
             for (int i = 0; i < tint.Length; i++)
                 if (tint[i] != null) tint[i].color = Color.Lerp(baseColors[i], color, 0.3f * level * pulse);

@@ -76,6 +76,9 @@ namespace ChemistryGame
             PersonalLab.Label(labTeacher.transform, "bubble", new Vector2(0, 3.6f), LabUI.Paper);
             labBubble = labTeacher.transform.Find("bubble").GetComponentInChildren<TMPro.TMP_Text>(true);
             bubble.text = labBubble.text = "";
+            // The teacher's lines must be readable whole on every screen shape, never under the goal banner.
+            game.Dialogue.Teacher.transform.Find("bubble").gameObject.AddComponent<KeepInView>();
+            labTeacher.transform.Find("bubble").gameObject.AddComponent<KeepInView>();
             bubble.fontSize = labBubble.fontSize = UiTokens.Body;
 
             // Resume rules (02 §9): the demo restarts; from beat 3 on the player always wakes up in their own lab.
@@ -420,25 +423,32 @@ namespace ChemistryGame
             if (LabProgress.Has("yeast") < 1) LabProgress.Give("yeast", 1);
             GameSaveManager.Instance.Commit();
             var bench = game.Bench;
-            yield return Talk(game.Dialogue.Teacher, "მასწავლებელი", "ეს წყალბადის ზეჟანგია. ჩაასხი კოლბაში.", "ახლა — საფუარი. რას ფიქრობ, რა მოხდება?");
-            MixBenchUI.Allowed = new[] { "peroxide", "yeast" };
+            yield return Talk(game.Dialogue.Teacher, "მასწავლებელი", "ნახე: ზეჟანგს მე ჩავასხამ, საპონსა და ფერს დავამატებ.", "საფუარი კი შენ ჩაყარე!");
+            float pourAt = 0;
             while (!LabProgress.Owns(Foam))
             {
                 float distance = Vector2.Distance(game.player.transform.position, game.Dialogue.Teacher.transform.position);
-                // Closing the bench is fine: walking back to her opens it again.
-                if (!bench.IsOpen && Free && distance < 3.6f && !game.Areas.InArea && !game.Personal.Inside) { Say(""); bench.Open(); }
+                // Closing the bench is fine: walking back to her opens it again, and she pours again.
+                if (!bench.IsOpen && Free && distance < 3.6f && !game.Areas.InArea && !game.Personal.Inside)
+                {
+                    Say("");
+                    MixBenchUI.Allowed = new[] { "peroxide", "yeast" };
+                    bench.Open();
+                    pourAt = Time.unscaledTime + 0.7f;
+                }
                 else if (!bench.IsOpen && distance >= 3.6f) Say("კიდევ სცადე — მოდი!");
+                // The teacher demonstrates once, then hands over the last ingredient: the yeast is the player's pour.
+                if (bench.IsOpen && pourAt > 0 && Time.unscaledTime > pourAt) { pourAt = 0; bench.PourForPlayer("peroxide"); }
                 yield return null;
             }
             MixBenchUI.Allowed = null;
             bool right = MixBenchUI.LastGuessRight;
-            // Let the reaction strip and the bench's own card play, then step back from the table.
+            // Let the foam and the reaction strip play, then step back from the table.
             for (float t = 0; t < 8 && bench.IsOpen; t += Time.unscaledDeltaTime) yield return null;
             if (bench.IsOpen) bench.Close();
             Say("");
-            yield return Talk(game.Dialogue.Teacher, "მასწავლებელი", right ? "ზუსტად! ქაფი ამოვიდა." : "ხომ არ ელოდი? ქაფი ამოვიდა!",
-                "ხედავ? საფუარმა ზეჟანგი წამებში დაშალა — წყლად და ჟანგბადად.",
-                "ქაფი ჟანგბადის ბუშტუკებია. საფუარი კი კატალიზატორია — თვითონ არ იხარჯება.");
+            yield return Talk(game.Dialogue.Teacher, "მასწავლებელი", right ? "ზუსტად გამოიცანი! ქაფი ამოვიდა." : "ვაუ — ქაფი ამოვიდა!",
+                "საფუარმა ზეჟანგი დაშალა. ქაფი ჟანგბადის ბუშტუკებია.");
             Advance(Beats.ToLab);
             bool seen = false;
             CompletionCard.Discovery("სპილოს კბილის პასტა", "2H₂O₂ → 2H₂O + O₂↑", "საფუარი ზეჟანგს წამებში შლის.", 25, () => seen = true);
