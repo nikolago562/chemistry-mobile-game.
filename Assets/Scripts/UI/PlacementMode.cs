@@ -108,7 +108,8 @@ namespace ChemistryGame
             foreach (var item in fits)
             {
                 var pick = item;
-                Choice(list, item.Name, UiTokens.Sage, () =>
+                bool elsewhere = Data.labPlacements.Any(p => p.itemID == pick.ID);
+                Choice(list, item.Name + (elsewhere ? " • გადატანა" : ""), UiTokens.Sage, () =>
                 {
                     if (lab.Place(pick.ID, slot, zone)) Done();
                     else Game.HUD.Notify("ამ ადგილას შენ დგახარ — ჯერ გვერდზე გადადი.");
@@ -130,11 +131,30 @@ namespace ChemistryGame
             var camera = Camera.main;
             if (camera == null || layer == null) return;
             var area = layer.rect.size;
-            foreach (var (rect, world) in marks)
+            float size = UiTokens.Secondary, gap = size + 8, half = size / 2 + 6;
+            for (int i = 0; i < marks.Count; i++)
             {
-                var at = camera.WorldToViewportPoint(world);
-                rect.anchoredPosition = new Vector2(at.x * area.x, at.y * area.y);
+                var at = camera.WorldToViewportPoint(marks[i].world);
+                spots[i] = new Vector2(at.x * area.x, at.y * area.y);
             }
+            // Slots that sit close in the room (the right edge at stage 4) would overlap on screen: push them apart sideways,
+            // then keep every button whole on screen and under the top bar.
+            for (int pass = 0; pass < 8; pass++)
+            {
+                for (int i = 0; i < marks.Count; i++)
+                    spots[i] = new Vector2(Mathf.Clamp(spots[i].x, half, area.x - half), Mathf.Clamp(spots[i].y, half, area.y - 118 - half));
+                for (int i = 0; i < marks.Count; i++)
+                    for (int j = i + 1; j < marks.Count; j++)
+                    {
+                        var d = spots[j] - spots[i];
+                        if (Mathf.Abs(d.x) >= gap || Mathf.Abs(d.y) >= gap) continue;
+                        float push = (gap - Mathf.Abs(d.x)) / 2 * (d.x >= 0 ? 1 : -1);
+                        spots[i].x -= push; spots[j].x += push;
+                    }
+            }
+            for (int i = 0; i < marks.Count; i++)
+                marks[i].rect.anchoredPosition = new Vector2(Mathf.Clamp(spots[i].x, half, area.x - half), Mathf.Clamp(spots[i].y, half, area.y - 118 - half));
         }
+        private readonly Vector2[] spots = new Vector2[32];
     }
 }
