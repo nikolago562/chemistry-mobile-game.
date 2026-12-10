@@ -84,6 +84,7 @@ namespace ChemistryGame
         public void ShowMe()
         {
             if (game.Dialogue != null && game.Dialogue.IsOpen) return;
+            if (Opening.Instance != null && Opening.Instance.IdeasHint) { AudioManager.Instance?.Click(); JournalHub.Ideas(); return; }
             var target = Missions.Target;
             Trail.Instance?.Pulse();
             AudioManager.Instance?.Click();
@@ -113,7 +114,7 @@ namespace ChemistryGame
             string title = Chapters.GoalTitle(data.chapter);
             int count = Chapters.Count;
             if (goal.text != title) goal.text = title;
-            string line = Opening.StepText;
+            string line = Opening.Instance != null && Opening.Instance.IdeasHint ? "იდეები გინდა? შეეხე აქ." : Opening.StepText;
             if (step.text != line) step.text = line;
             bool free = data.chapter > Chapters.Last;
             if (star.enabled != free) star.enabled = free;

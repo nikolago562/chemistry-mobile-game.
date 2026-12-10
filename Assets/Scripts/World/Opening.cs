@@ -45,6 +45,8 @@ namespace ChemistryGame
 
         /// <summary>Seconds of standing in the world doing nothing: walking, an open window, a talk or any progress starts it again.</summary>
         public float IdleSeconds => Time.unscaledTime - lastProgress;
+        /// <summary>After 40 s without progress in a chapter, the banner offers the ideas (a tap opens them).</summary>
+        public bool IdeasHint => Beat >= Beats.Done && Data.chapter <= Chapters.Last && IdleSeconds > 40 && Chapters.Ideas.Length > 0;
         public LabStage Stage => stage;
 
         /// <summary>A brand-new v4 save starts playing at once: no form, no coat closet (02 R1).</summary>
@@ -667,7 +669,6 @@ namespace ChemistryGame
         /// <summary>After the opening: finished options pin themselves, each with a small card; three open the exhibition.</summary>
         private IEnumerator Chapter()
         {
-            float nextHint = 0;
             while (true)
             {
                 yield return new WaitForSecondsRealtime(0.5f);
@@ -698,12 +699,8 @@ namespace ChemistryGame
                     hallTeacher.Hide();
                     continue;
                 }
-                // Later in the game hints wait 30 s (the banner breathes), then offer ideas, never an arrow (02 §6).
-                if (IdleSeconds > 40 && Time.unscaledTime > nextHint && Chapters.Ideas.Length > 0)
-                {
-                    nextHint = Time.unscaledTime + 240;
-                    JournalHub.Ideas();
-                }
+                // Later in the game hints wait 30 s (the banner breathes), then the banner's step line points at the ideas
+                // (IdeasHint); the ideas card opens only by choice, never on its own.
             }
         }
 

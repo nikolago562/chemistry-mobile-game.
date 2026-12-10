@@ -135,7 +135,17 @@ namespace ChemistryGame
         public GameSaveData Data { get; private set; }
         public event Action Changed;
 #if UNITY_EDITOR
-        public static string TestDirectory;
+        /// <summary>
+        /// A throwaway save folder for checks and tests. Kept in SessionState, not a static field: a recompile during
+        /// Play mode reloads the domain, and a plain static reset to null once let a test write over the real save.
+        /// It clears when the Editor restarts.
+        /// </summary>
+        public static string TestDirectory
+        {
+            get { string dir = UnityEditor.SessionState.GetString(TestDirectoryKey, ""); return dir.Length > 0 ? dir : null; }
+            set => UnityEditor.SessionState.SetString(TestDirectoryKey, value ?? "");
+        }
+        private const string TestDirectoryKey = "ChemLab.TestDirectory";
         private string StorageDirectory => TestDirectory ?? Application.persistentDataPath;
 #else
         private string StorageDirectory => Application.persistentDataPath;

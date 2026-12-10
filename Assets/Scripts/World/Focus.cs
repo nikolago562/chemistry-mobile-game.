@@ -46,6 +46,8 @@ namespace ChemistryGame
 
         /// <summary>The glow kind as last read (for the action button's icon).</summary>
         public Glow ShownKind => cachedKind;
+        /// <summary>Draw the outline above this order (for objects on a wall, whose art sits above the floor).</summary>
+        public int RingOrder { set { if (ring != null) ring.sortingOrder = value; } }
         public bool IsObjective => Objective != null && Objective();
         public bool IsFocused => Selectable && Near && Current == this;
 
@@ -98,7 +100,7 @@ namespace ChemistryGame
             var focus = owner.AddComponent<Focus>();
             if (kind != null) focus.Kind = kind;
             focus.Objective = objective;
-            focus.tint = tinted ?? new SpriteRenderer[0];
+            focus.tint = tinted == null ? new SpriteRenderer[0] : Array.FindAll(tinted, r => r != null);
             focus.baseColors = Array.ConvertAll(focus.tint, r => r != null ? r.color : Color.white);
             var go = new GameObject("მონიშვნა", typeof(SpriteRenderer));
             go.transform.SetParent(owner.transform, false);

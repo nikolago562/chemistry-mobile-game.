@@ -574,7 +574,7 @@ namespace ChemistryGame
         {
             lab = owner; exit = isExit;
             var zone = GetComponent<BoxCollider2D>();
-            Focus.Attach(gameObject, zone.size, zone.offset, () => Glow.Door).Selectable = false;
+            Focus.Attach(gameObject, zone.size, zone.offset, () => Glow.Door, () => Missions.IsTarget(transform.position)).Selectable = false;
         }
         private void OnTriggerEnter2D(Collider2D other)
         { if (other.GetComponentInParent<PlayerController>() != null) lab.Travel(exit); }

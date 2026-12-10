@@ -53,10 +53,21 @@ namespace ChemistryGame
     {
         public string To;
         public SchoolAreas Areas;
+        /// <summary>The door's own art: it takes on the glow, so the destination door stands out, not just its threshold.</summary>
+        public SpriteRenderer Leaf;
         private void Start()
         {
             var zone = GetComponent<BoxCollider2D>();
-            Focus.Attach(gameObject, zone.size, zone.offset, () => Glow.Door).Selectable = false;
+            // The door the trail leads to is the objective: it gets the strongest glow, not just the quiet door one.
+            bool Destination() => Missions.IsTarget(transform.position);
+            Focus.Attach(gameObject, zone.size, zone.offset, () => Glow.Door, Destination).Selectable = false;
+            // The destination door also gets an outline around the whole door, above the wall art (the threshold ring alone is easy to miss).
+            if (Leaf == null) return;
+            var frame = new GameObject("კარის კონტური"); frame.transform.SetParent(transform, false);
+            var outline = Focus.Attach(frame, new Vector2(Leaf.bounds.size.x + 0.2f, Leaf.bounds.size.y + 0.2f), (Vector2)(Leaf.bounds.center - transform.position),
+                () => Destination() ? Glow.Door : Glow.Hidden, Destination);
+            outline.Selectable = false;
+            outline.RingOrder = Leaf.sortingOrder + 3;
         }
         private void OnTriggerEnter2D(Collider2D other)
         {
@@ -206,7 +217,8 @@ namespace ChemistryGame
             else
             {
                 var def = Def(to);
-                camera.SetRoom(def.Origin + new Vector2(-def.HalfWidth - 1, def.Front - 0.3f), def.Origin + new Vector2(def.HalfWidth + 1, BackWall + 4.6f), true);
+                // The hallway's door signs hang high: headroom for the goal banner's band keeps them readable below it.
+                camera.SetRoom(def.Origin + new Vector2(-def.HalfWidth - 1, def.Front - 0.3f), def.Origin + new Vector2(def.HalfWidth + 1, BackWall + 4.6f + (to == "hallway" ? 2.4f : 0)), true);
             }
             AmbientAudio.Instance?.Door();
             game.HUD.Refresh();
@@ -259,7 +271,7 @@ namespace ChemistryGame
             var go = new GameObject("კარი: " + sign, typeof(BoxCollider2D), typeof(AreaDoor));
             go.transform.SetParent(room, false); go.transform.localPosition = new Vector2(x, BackWall - 0.6f);
             var zone = go.GetComponent<BoxCollider2D>(); zone.isTrigger = true; zone.size = new Vector2(1.6f, 0.9f);
-            var door = go.GetComponent<AreaDoor>(); door.To = to; door.Areas = this;
+            var door = go.GetComponent<AreaDoor>(); door.To = to; door.Areas = this; door.Leaf = leaf;
             if (!Unlocked(to))
             {
                 var lockSign = LaboratoryArt.Draw(room, "საკეტი", new Vector2(x + 0.55f, BackWall + 1.6f), PixelArt.Make(6, 7, (px, py) =>
