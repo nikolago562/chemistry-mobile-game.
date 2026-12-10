@@ -383,13 +383,13 @@ namespace ChemistryGame
             float left = SchoolLayout.LeftWall, right = SchoolLayout.RightWall;
             Furniture(root, "წიგნების კარადა", new Vector2(left, 3.2f), CozyLabArt.Bookshelf, 1.8f);
             ambience.Sway(Furniture(root, "დიდი მცენარე", new Vector2(left - 0.1f, 1.5f), BigPlant, 1.0f).transform);
-            var scope = Furniture(root, "მიკროსკოპის მაგიდა", new Vector2(left + 0.5f, -3.9f), CozyLabArt.Table, 2.8f);
+            var scope = Furniture(root, "მიკროსკოპის მაგიდა", new Vector2(left + 0.5f, -3.9f), CozyLabArt.Table, 2.8f, 3.8f);
             Draw(scope.transform, "მიკროსკოპი", new Vector2(-0.6f, 1.1f), Microscope, 7);
             Draw(scope.transform, "მოლეკულის მოდელი", new Vector2(0.7f, 1.1f), MoleculeModel, 7);
             ambience.Blink(Draw(scope.transform, "ინდიკატორი", new Vector2(-1.15f, 0.82f), DecorArt.Square(), 7), new Color(0.4f, 1f, 0.6f), 1.6f);
             Furniture(root, "წიგნების კარადა", new Vector2(right, 3.2f), CozyLabArt.Bookshelf, 1.8f);
             ambience.Sway(Furniture(root, "დიდი მცენარე", new Vector2(right + 0.1f, 1.5f), BigPlant, 1.0f).transform);
-            var still = Furniture(root, "გამოხდის მაგიდა", new Vector2(right - 0.3f, SchoolLayout.P(0, -16).y), CozyLabArt.Table, 2.8f);
+            var still = Furniture(root, "გამოხდის მაგიდა", new Vector2(right - 0.3f, SchoolLayout.P(0, -16).y), CozyLabArt.Table, 2.8f, 3.8f);
             Draw(still.transform, "გამოხდის აპარატი", new Vector2(0, 1.1f), Still, 7);
             ambience.Blink(Draw(still.transform, "ინდიკატორი", new Vector2(1.2f, 0.82f), DecorArt.Square(), 7), new Color(1f, 0.6f, 0.3f), 2.3f);
             ambience.Sway(Furniture(root, "დიდი მცენარე", new Vector2(left - 0.1f, SchoolLayout.FloorMinY + 0.4f), BigPlant, 1.0f).transform);
@@ -398,7 +398,7 @@ namespace ChemistryGame
             ContactShadow(root, game.lockerPosition, 2.2f);
             ContactShadow(root, SchoolLayout.CollectionCabinet, 2.1f);
             ContactShadow(root, SchoolLayout.SupplyCabinet, 2.2f);
-            AlchemyArt.Dress(root, ambience, Furniture);
+            AlchemyArt.Dress(root, ambience, (r, n, at, s, w) => Furniture(r, n, at, s, w));
         }
 
         /// <summary>
@@ -465,11 +465,11 @@ namespace ChemistryGame
             LaboratoryArt.Draw(parent, name, local, sprite, order);
 
         /// <summary>Furniture standing on the floor: solid footprint, a depth zone behind it and a contact shadow.</summary>
-        private static SpriteRenderer Furniture(Transform root, string name, Vector2 local, Sprite sprite, float width)
+        private static SpriteRenderer Furniture(Transform root, string name, Vector2 local, Sprite sprite, float width, float solid = 0)
         {
             var art = Draw(root, name, local, sprite, 6);
             var shape = art.gameObject.AddComponent<BoxCollider2D>();
-            shape.size = new Vector2(width, 0.7f); shape.offset = new Vector2(0, 0.35f);
+            shape.size = new Vector2(solid > 0 ? solid : width, 0.7f); shape.offset = new Vector2(0, 0.35f);
             DepthOccluders.Add(art.transform.position, width * 0.5f + 0.35f, 0.45f, sprite.bounds.size.y + 1.2f);
             ContactShadow(root, local, width + 0.4f);
             return art;

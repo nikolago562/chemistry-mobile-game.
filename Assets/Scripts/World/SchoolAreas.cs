@@ -163,6 +163,8 @@ namespace ChemistryGame
 
         // ---------------- travel ----------------
 
+        /// <summary>True for a moment after arriving, while doors refuse to travel.</summary>
+        public bool Settling => Time.unscaledTime < travelAfter;
         public bool Travel(string to, GameObject door = null)
         {
             if (Time.unscaledTime < travelAfter || LabUI.AnyOpen || !GameSaveManager.Instance.Data.profileCompleted) return false;
@@ -192,6 +194,7 @@ namespace ChemistryGame
             var body = game.player.GetComponent<Rigidbody2D>();
             body.linearVelocity = Vector2.zero;
             body.position = arrival;
+            game.player.StopWalk(); // a walk's target lies in the room just left
             game.player.SetMovement(to == "classroom" ? Vector2.up : Vector2.down);
             Current = to;
             if (to == "hallway") Missions.Set("hall_visited");
@@ -484,7 +487,7 @@ namespace ChemistryGame
             WorldInteractable.Create(classroom, SchoolLayout.PeriodicChart, new Vector2(2.0f, 1.2f), 3.9f, () => "[E] პერიოდული ცხრილი", () => game.Periodic.Open(), null, Glow.Optional);
             Seasonal(classroom, new Vector2(SchoolLayout.LabDoor.x, 14.95f), SchoolLayout.FloorMaxX - SchoolLayout.FloorMinX);
             // The teacher's corner (desk, plant, mug, papers) and a half-finished experiment bubbling alone (07 §2).
-            var desk = Prop(classroom, "მასწავლებლის მაგიდა", SchoolLayout.TeacherCorner, AcademyArt.Desk(false), new Vector2(3.6f, 0.6f));
+            var desk = Prop(classroom, "მასწავლებლის მაგიდა", SchoolLayout.TeacherCorner, AcademyArt.Desk(false), new Vector2(4.8f, 0.6f));
             LaboratoryArt.Draw(desk.transform, "ფინჯანი", new Vector2(0.55f, 1.05f), DecorArt.Paint("mug", 5, 5, p =>
             {
                 p.Box(0, 0, 3, 4, new Color32(224, 133, 102, 255), new Color32(58, 42, 42, 255)); p.Dot(4, 2, new Color32(58, 42, 42, 255));

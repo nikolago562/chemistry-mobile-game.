@@ -107,13 +107,13 @@ namespace ChemistryGame
                 StagePieces.Add(name);
                 return LaboratoryArt.Draw(stageRoot, name, at, sprite, order);
             }
-            SpriteRenderer Standing(string name, Vector2 at, Sprite sprite, float width)
+            SpriteRenderer Standing(string name, Vector2 at, Sprite sprite, float width, float solid = 0)
             {
                 var art = Piece(name, at, sprite, -50 - Mathf.RoundToInt(at.y * 10));
                 AcademyArt.ContactShadow(stageRoot, at, width + 0.3f, -298);
                 var go = new GameObject("საზღვარი", typeof(BoxCollider2D));
                 go.transform.SetParent(stageRoot, false); go.transform.localPosition = at;
-                var box = go.GetComponent<BoxCollider2D>(); box.size = new Vector2(width, 0.5f); box.offset = new Vector2(0, 0.25f);
+                var box = go.GetComponent<BoxCollider2D>(); box.size = new Vector2(solid > 0 ? solid : width, 0.5f); box.offset = new Vector2(0, 0.25f);
                 return art;
             }
 
@@ -143,7 +143,7 @@ namespace ChemistryGame
             }
 
             // Stage 2: a second bench for the new hero tool, a reading nook, the periodic wall.
-            var bench = Standing("მეორე მაგიდა", new Vector2(12, 1), CozyLabArt.Table, 2.6f);
+            var bench = Standing("მეორე მაგიდა", new Vector2(12, 1), CozyLabArt.Table, 2.6f, 3.8f);
             LaboratoryArt.Draw(bench.transform, "მოლეკულის მოდელი", new Vector2(0, 1.25f), PixelArt.Globe(), 1);
             WorldInteractable.Create(stageRoot, new Vector2(12, 0.5f), new Vector2(3.1f, 2f), 3.4f, () => "[E] მოლეკულების მაგიდა",
                 () => game.Tables.Open(Kits.Molecules), () => game.Personal.Inside, Glow.Equipment);
@@ -238,7 +238,8 @@ namespace ChemistryGame
             var bench = Draw("შერევის მაგიდა", BenchLocal, CozyLabArt.Table, 0);
             benchArt = bench.transform;
             AcademyArt.ContactShadow(root, BenchLocal, 3.3f, -298);
-            Solid(BenchLocal, new Vector2(2.6f, 1.3f), new Vector2(0, 0.73f));
+            // 0.4 wider than the 3-unit sprite on each side: the character's body is much wider than its feet box.
+            Solid(BenchLocal, new Vector2(3.8f, 1.3f), new Vector2(0, 0.73f));
             LaboratoryArt.Draw(bench.transform, "კოლბა", new Vector2(-0.4f, 1.3f), Glassware.Get(GlassShape.Erlenmeyer, new Color32(150, 210, 230, 255), 0.4f, 24), 1);
             LaboratoryArt.Draw(bench.transform, "სინჯარა", new Vector2(0.45f, 1.25f), Glassware.Get(GlassShape.Tube, new Color32(240, 200, 120, 255), 0.5f, 24), 1);
             WorldInteractable.Create(root, BenchLocal + new Vector2(0, -0.5f), new Vector2(3.1f, 2f), 3.4f, () => "[E] შერევის მაგიდა",

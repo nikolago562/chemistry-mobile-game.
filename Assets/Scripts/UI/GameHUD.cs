@@ -82,10 +82,13 @@ namespace ChemistryGame
             if (!homeward) return;
             var player = game.player;
             if (game.Personal.Inside || PlayerController.ReadMovement() != Vector2.zero || homeSteps > 8) { homeward = false; return; }
-            if (LabUI.AnyOpen || player.Walking) return;
+            // Wait out the arrival pause: a door reached during it refuses, and the player would stand in it.
+            if (LabUI.AnyOpen || player.Walking || game.Areas.Settling) return;
             var door = HomeDoor();
             if (door == null) { homeward = false; return; }
-            player.WalkTo(door.position);
+            // Line up in front of the door first: the hallway's doors share one wall, and a slanted walk clips the doors on the way.
+            Vector2 front = (Vector2)door.position + Vector2.down * 1.8f;
+            player.WalkTo(Vector2.Distance(player.transform.position, front) > 0.5f ? front : (Vector2)door.position);
             homeSteps++;
         }
 
@@ -94,9 +97,13 @@ namespace ChemistryGame
             string here = game.Areas.Current;
             if (here == "classroom") return game.Personal.EntryDoor;
             string to = here == "hallway" ? "classroom" : "hallway";
+            // The nearest one: the classroom's own hallway door stays active while the player is in a side room.
+            Transform best = null;
+            Vector2 at = game.player.transform.position;
             foreach (var door in FindObjectsByType<AreaDoor>(FindObjectsSortMode.None))
-                if (door.To == to && door.isActiveAndEnabled) return door.transform;
-            return null;
+                if (door.To == to && door.isActiveAndEnabled && (best == null || Vector2.Distance(at, door.transform.position) < Vector2.Distance(at, best.position)))
+                    best = door.transform;
+            return best;
         }
 
         private RectTransform drawer;

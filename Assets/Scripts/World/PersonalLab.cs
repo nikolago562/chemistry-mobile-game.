@@ -190,6 +190,7 @@ namespace ChemistryGame
             body.linearVelocity = Vector2.zero;
             body.position = exit ? returnPoint : SpawnPosition;
             game.player.SetMovement(Vector2.zero);
+            game.player.StopWalk(); // a walk's target lies in the room just left
             Physics2D.SyncTransforms();
             var camera = Camera.main.GetComponent<ClassroomCamera>();
             camera.SetRoom(RoomMinimum, RoomMaximum, Inside);
@@ -462,8 +463,9 @@ namespace ChemistryGame
                 if (Benches.Is(item.ID)) art.color = Benches.TableTint(item.ID);
                 AcademyArt.ContactShadow(equipmentRoot, at, 3.3f, FloorShade);
                 art.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = -50 - Mathf.RoundToInt((at.y + 0.65f) * 10);
-                // Cover the full footprint up to the countertop's back edge (sprite is 1.5 units tall).
-                var shape = art.gameObject.AddComponent<BoxCollider2D>(); shape.size = new Vector2(2.6f, 1.3f);
+                // Cover the full footprint up to the countertop's back edge (sprite is 1.5 units tall),
+                // and 0.4 past each side of the 3-unit sprite so the character's wide body can't slide over it.
+                var shape = art.gameObject.AddComponent<BoxCollider2D>(); shape.size = new Vector2(3.8f, 1.3f);
                 shape.offset = new Vector2(0, 0.73f); shape.edgeRadius = 0.08f;
                 shape.sharedMaterial = game.player.GetComponent<BoxCollider2D>().sharedMaterial;
                 var tool = LaboratoryArt.Draw(art.transform, item.Name, new Vector2(0, 1.1f),

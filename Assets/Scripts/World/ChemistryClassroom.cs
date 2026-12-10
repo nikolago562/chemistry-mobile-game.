@@ -150,7 +150,7 @@ namespace ChemistryGame
             // the countertop, so the player can never stand on the drawn tabletop from behind.
             // Rounded, inset edges let the player's feet slide past the corners.
             shape.offset = new Vector2(0, 1.0f);
-            shape.size = new Vector2(3.65f, 1.75f);
+            shape.size = new Vector2(4.8f, 1.75f); // 0.4 past each side of the 4-unit sprite: the body is wider than the feet
             DepthOccluders.Add(go.transform.position, 2.35f, 1.0f, 4.6f);
             shape.edgeRadius = 0.08f;
             if (benchMaterial == null)
