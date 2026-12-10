@@ -405,7 +405,9 @@ namespace ChemistryGame
             }
             if (state.lastRequestDay == LabProgress.Today)
             { dialogue.Line(() => Menu(game, npc), "დღეს უკვე ბევრი დამეხმარე. ხვალ ახალი თხოვნა მექნება!"); return; }
-            var next = def.Requests[state.requestsDone % def.Requests.Length];
+            // "Solve N questions" waits for the quiz desk to open; until then the next other request comes first.
+            var next = Enumerable.Range(0, def.Requests.Length).Select(k => def.Requests[(state.requestsDone + k) % def.Requests.Length])
+                .FirstOrDefault(r => r.Kind != "solved" || QuizScreen.DeskOpen) ?? def.Requests[state.requestsDone % def.Requests.Length];
             dialogue.Line(null, next.Ask);
             dialogue.Offer("დამეხმარები? (+" + next.Coins + " ქიმქოინი)",
                 ("რა თქმა უნდა!", () =>

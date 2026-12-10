@@ -125,6 +125,8 @@ namespace ChemistryGame
             if (!closet && !stationPoints.ContainsKey(kind)) stationPoints[kind] = go.transform.position;
             if (kind != StationType.CosmeticShopStation)
                 station.stationPrompt = "[E] " + (kind == StationType.ReactionTable ? "შერევის მაგიდა" : name) + (kind == StationType.QuizDesk ? " • არჩევითი" : "");
+            if (kind == StationType.QuizDesk)
+                station.promptText = () => QuizScreen.DeskOpen ? station.stationPrompt : "ვიქტორინა — რეაქციების ფესტივალიდან";
             if (closet)
             {
                 var art = new GameObject("კარადა", typeof(SpriteRenderer));
@@ -314,7 +316,9 @@ namespace ChemistryGame
             if (station.stationType != StationType.TeacherNPC) Visuals.SetDesk(station.transform.position);
             switch (station.stationType)
             {
-                case StationType.QuizDesk: QuizScreen.Open("ვიქტორინა", QuizScreen.Olympiad, _ => { }); break;
+                case StationType.QuizDesk:
+                    if (!QuizScreen.DeskOpen) { HUD.Notify("ვიქტორინის მაგიდა რეაქციების ფესტივალზე გაიხსნება. მანამდე — ცდები!"); break; }
+                    QuizScreen.Open("ვიქტორინა", QuizScreen.Olympiad, _ => { }); break;
                 case StationType.ReactionTable: Bench.Open(); break;
                 // Hands-on tables open their toy straight away.
                 case StationType.AtomTable: Tables.Open(Kits.Atoms); break;

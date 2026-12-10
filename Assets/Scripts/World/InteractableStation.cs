@@ -63,7 +63,7 @@ namespace ChemistryGame
                 case StationType.Classmate: return Glow.Teacher;
                 case StationType.CosmeticShopStation: return Glow.Reward;
                 // Optional corners stay quiet until the opening is over.
-                case StationType.QuizDesk: return Opening.Beat >= Opening.Beats.Done ? Glow.Reward : Glow.Hidden;
+                case StationType.QuizDesk: return QuizScreen.DeskOpen ? Glow.Reward : Glow.Hidden;
                 case StationType.ElementStation: return Opening.Beat >= Opening.Beats.Done ? Glow.Equipment : Glow.Hidden;
                 default: return Glow.Equipment;
             }

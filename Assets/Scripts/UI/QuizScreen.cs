@@ -34,6 +34,9 @@ namespace ChemistryGame
         };
 
         /// <summary>The olympiad's ten questions: the advanced bank (ChemistryChallenges.General), correct answer always first there.</summary>
+        /// <summary>The random quiz desk opens at a milestone, the Reaction Festival (chapter 4): experiments come first.</summary>
+        public const int DeskChapter = 4;
+        public static bool DeskOpen => GameSaveManager.Instance != null && GameSaveManager.Instance.Data.chapter >= DeskChapter;
         public static Question[] Olympiad => ChemistryChallenges.General.Take(10)
             .Select(q => new Question { Prompt = q.Prompt, Choices = q.Choices, Correct = q.Correct, Why = q.Explanation }).ToArray();
 

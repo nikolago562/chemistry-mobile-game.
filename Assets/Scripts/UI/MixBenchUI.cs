@@ -350,8 +350,8 @@ namespace ChemistryGame
             // On the full-screen bench the strip fills the stage (up to 2×) and never covers the tray.
             if (window != null)
             {
-                // See the reaction itself first, then its molecules.
-                for (float t = 0; t < ShowSeconds && window != null; t += Time.unscaledDeltaTime) yield return null;
+                // See the reaction itself first, with room to play out (a first find gets a longer look), then its molecules.
+                for (float t = 0; t < ShowSeconds + FirstLook && window != null; t += Time.unscaledDeltaTime) yield return null;
                 if (window == null) yield break;
                 yield return ChemFx.Reaction(scene.Stage, result.Equation, scene.StripScale);
             }
@@ -442,7 +442,7 @@ namespace ChemistryGame
             show = null;
         }
 
-        private const float ShowSeconds = 2.4f;
+        private const float ShowSeconds = 2.4f, FirstLook = 1.2f;
 
         /// <summary>Each sign's big moment on the full-screen bench (04 §3): the foam snake, a balloon, a colour bloom, snow that settles, a thermometer.</summary>
         private IEnumerator Signature(MixSign sign, Color end, MixResult result)
