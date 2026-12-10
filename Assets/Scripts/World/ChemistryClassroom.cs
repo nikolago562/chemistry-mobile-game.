@@ -231,10 +231,17 @@ namespace ChemistryGame
             zones.Add(new Zone { Base = worldBase, HalfWidth = halfWidth, From = from, To = to });
         public static bool Behind(Vector2 feet)
         {
+            bool behind = false;
             foreach (var zone in zones)
-                if (Mathf.Abs(feet.x - zone.Base.x) < zone.HalfWidth &&
-                    feet.y > zone.Base.y + zone.From && feet.y < zone.Base.y + zone.To) return true;
-            return false;
+            {
+                if (Mathf.Abs(feet.x - zone.Base.x) >= zone.HalfWidth) continue;
+                float above = feet.y - zone.Base.y;
+                // Standing just in front of a piece, the body overlaps it: in front wins over the zone of the row ahead.
+                // 2.5: rows are 5 apart, so the aisle splits between the desk ahead and the one behind.
+                if (above <= zone.From && above > -2.5f) return false;
+                if (above > zone.From && above < zone.To) behind = true;
+            }
+            return behind;
         }
     }
 }

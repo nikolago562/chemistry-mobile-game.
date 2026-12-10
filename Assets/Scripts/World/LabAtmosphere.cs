@@ -206,6 +206,7 @@ namespace ChemistryGame
 
             glows.RemoveAll(g => g.Art == null);
             panes.RemoveAll(p => p.Sky == null);
+            if (blending) Blend(Time.deltaTime / BlendSeconds);
             motes.RemoveAll(m => m.T == null);
             fans.RemoveAll(f => f == null);
             lights.RemoveAll(l => l == null);
@@ -285,12 +286,25 @@ namespace ChemistryGame
                 : part == DayPart.Afternoon ? new Color(1f, 0.95f, 0.85f, 0.02f)
                 : appliedNight ? new Color(0.1f, 0.12f, 0.34f, 0.38f) : new Color(0.66f, 0.3f, 0.26f, 0.2f);
             if (rain) grade = Color.Lerp(grade, new Color(0.3f, 0.36f, 0.48f, Mathf.Max(grade.a, 0.16f)), 0.55f);
-            if (tint != null) tint.color = grade;
             Color sky = part == DayPart.Morning ? new Color(1f, 0.86f, 0.66f) : part == DayPart.Afternoon ? new Color(0.62f, 0.82f, 1f)
                 : appliedNight ? new Color(0.08f, 0.09f, 0.24f) : new Color(0.96f, 0.56f, 0.42f);
             if (rain) sky = Color.Lerp(sky, new Color(0.5f, 0.56f, 0.64f), 0.6f);
-            foreach (var pane in panes) if (pane.Sky != null) pane.Sky.color = sky;
+            gradeTarget = grade; skyTarget = sky; blending = true;
+            if (immediate) Blend(1);
             AmbientAudio.Instance?.SetMood(part, rain);
+        }
+
+        // A new part of day fades in over BlendSeconds instead of snapping, so the room never visibly jumps colour.
+        private const float BlendSeconds = 8;
+        private Color gradeTarget, skyTarget;
+        private bool blending;
+        private void Blend(float step)
+        {
+            bool done = true;
+            if (tint != null) { tint.color = Vector4.MoveTowards(tint.color, gradeTarget, step); done &= tint.color == gradeTarget; }
+            foreach (var pane in panes)
+                if (pane.Sky != null) { pane.Sky.color = Vector4.MoveTowards(pane.Sky.color, skyTarget, step); done &= pane.Sky.color == skyTarget; }
+            blending = !done;
         }
     }
 
