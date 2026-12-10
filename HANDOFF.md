@@ -9,7 +9,8 @@ A cozy chemistry life-sim in Georgian for grades 7–12. It is built phone-first
 >   - the student playtest;
 >   - phone testing;
 >   - a native-speaker proof-read of the Georgian.
-> - **Latest release APK:** `Builds/Android/ChemistryLab.apk`, 33 MB, 7 Dec 2026. It has not been run on a phone.
+> - **Latest release APK:** `Builds/Android/ChemistryLab.apk`, 33 MB, 7 Dec 2026. It has not been run on a phone, and it predates the 10 Dec fixes (section 16).
+> - **Screenshots** in this document are in `Docs/screenshots/`. They come from the 7 Dec check run (1280×720), and today's fixes don't change how any of them look.
 
 **Contents**
 1. Working on the project
@@ -76,6 +77,11 @@ A cozy chemistry life-sim in Georgian for grades 7–12. It is built phone-first
 
 Nothing has a deadline, nothing can be failed, and there is no daily login: a school day is 9 minutes of play.
 
+| | |
+|---|---|
+| ![The classroom](Docs/screenshots/room-classroom.png) | ![Your lab at stage 1](Docs/screenshots/lab-stage-1.png) |
+| The classroom, where the game starts. | Your lab at stage 1: bench, shelf, dream board. |
+
 **Five meters the player sees:**
 - coins;
 - rank (six titles);
@@ -91,7 +97,7 @@ There is no menu, no form and no HUD at first. The beat is saved, so a quit resu
 | Beat | What happens |
 |---|---|
 | 1 Classroom | The game boots into the live classroom. The teacher waves and a footprint trail leads to her. After 3 s of standing still, a ghost thumb circles on the joystick. |
-| 2 Demo | **Elephant toothpaste** on the full-screen mixing bench: peroxide first, the teacher adds soap and colour, then yeast. The player guesses, and the foam erupts. The discovery card pays **+25 coins**, and the coin counter appears. (Quitting here restarts the demo.) |
+| 2 Demo | **Elephant toothpaste** on the full-screen mixing bench. The teacher demonstrates: she pours the peroxide and adds soap and colour. Then she hands over the yeast: the player's pour starts the foam. A guess before pouring is an optional bonus. Two short lines explain it, then the discovery card pays **+25 coins**, and the coin counter appears. (Quitting here restarts the demo.) |
 | 3 To the lab | „ასეთ ცნობისმოყვარე მოსწავლეს საკუთარი ლაბორატორია ეკუთვნის." The teacher walks the player through the classroom's back door into **their lab** (a dusty storeroom). The foam jar goes on shelf slot 1. |
 | 4 ID card | Character creation happens here, at minute 4: name with a dice button, skin, hair colour, six hair styles and coat colour. A "ქიმია უკვე ვიცი" (I already know chemistry) toggle turns off beginner hints. The card prints, flies to the ≡ journal, and the door sign becomes „X-ის ლაბორატორია". |
 | 5 Goal | The goal banner appears: „პირველი გამოფენა" (First exhibition), with 3 pin spots on the dream board. |
@@ -102,6 +108,13 @@ There is no menu, no form and no HUD at first. The beat is saved, so a quit resu
 | 10 Exhibition | A letterboxed cutscene in the hall: 3 spotlit cases and Luka's cameo. The rank card flips (ახალი მოსწავლე → ლაბორანტი), +50 coins, and a bronze trophy flies to the lab. |
 | 11 Next goal | „ელემენტების გალერეა" with three idea cards. The hallway door signs are explained, and orders appear (optional). |
 | 12 Done | Free play inside the chapter system. |
+
+| | | |
+|---|---|---|
+| ![Beat 1](Docs/screenshots/opening-01.png) | ![Beat 2: the foam](Docs/screenshots/opening-03.png) | ![Beat 4: ID card](Docs/screenshots/opening-idcard.png) |
+| Beat 1: the live classroom. | Beat 2: the elephant-toothpaste discovery card. | Beat 4: the ID card. |
+| ![Beat 7: the order board](Docs/screenshots/opening-catalogue.png) | ![Beat 10: the exhibition](Docs/screenshots/opening-10.png) | ![The rank card](Docs/screenshots/rank-flip.png) |
+| Beat 7: the order board's three tools. | Beat 10: the first exhibition. | The rank-up card. |
 
 ### Chapters 2–6 (`Opening.DefineChapters`, `Progression/Chapters.cs`)
 Each chapter has one goal, an exhibition, and 5–7 **exhibit options**. **Any 3 finished options** unlock the exhibition, and each pinned option pays +15.
@@ -134,6 +147,11 @@ The opening check asserts both.
 - **Credits:** a montage of every chapter's lit cases, faded one after another.
 - **Free play** follows, with the banner showing „თავისუფალი კვლევა".
 
+| | |
+|---|---|
+| ![The Grand Fair](Docs/screenshots/ending-hall.png) | ![Top five](Docs/screenshots/top-five.png) |
+| The Grand Fair in the hall. | Picking the top five for the fair. |
+
 ## 4. Places
 
 All positions come from `World/SchoolLayout.cs`. Change rooms there, not in the callers. Only the room the player stands in (plus their lab) is active.
@@ -148,9 +166,19 @@ All positions come from `World/SchoolLayout.cs`. Change rooms there, not in the 
 | **Exhibition hall** | A curtained stage and **6 groups × 3 cases**, dark until each chapter's exhibition. The science-fair booth, and Levani on Thursdays and Fridays. It opens at the first exhibition. |
 | **Your lab** | See section 6. |
 
+| | | |
+|---|---|---|
+| ![Classroom](Docs/screenshots/room-classroom.png) | ![Hallway](Docs/screenshots/room-hallway.png) | ![Storage](Docs/screenshots/room-storage.png) |
+| Classroom | Hallway | Storage |
+| ![Reading corner](Docs/screenshots/room-reading.png) | ![Greenhouse](Docs/screenshots/room-greenhouse.png) | ![Exhibition hall](Docs/screenshots/room-exhibition.png) |
+| Reading corner | Greenhouse | Exhibition hall |
+
 **Moving between places:**
 - Walk through doors, or use the journal map's „სწრაფად" (fast), which fades.
 - The HUD **lab key** walks you home door by door; it never teleports.
+  - It lines up 1.8 units in front of each door, then walks straight in. The hallway's doors share one wall, so a slanted walk would clip the doors in between.
+  - It waits out the 1-second pause after each arrival, when doors refuse to travel.
+  - Going through any door ends the current walk (`PlayerController.StopWalk`), since its target is in the room just left.
 - Tap-to-walk uses grid A* (`World/GridPath.cs`).
 - The footprint trail follows the same route, across doors.
 
@@ -166,16 +194,23 @@ Every bench opens full screen on the shared `UI/BenchScene.cs` frame:
 
 | Bench | Where | How it plays | Finds |
 |---|---|---|---|
-| **Mixing** (`UI/MixBenchUI.cs`, rules in `Progression/Mixing.cs`) | Classroom and your lab, always open | Pour two jars into the flask; a row of six guesses appears (gas, colour, heat, precipitate, dissolves, nothing); **the guess itself mixes**. Each sign has its own effect: foam snake with a screen shake, colour bloom, precipitate snow, a balloon (from chapter 4), a thermometer. With the burner, „გაცხელება" adds three heat-only results. Ionic results show the ions chip. | 22 jars (16 bought or grown, 6 made by mixing and reusable); 43 results incl. the 3 heated. The shelf grows: 7 starter jars, then more after 2/4/6/8/10 discoveries. Water is free; one of each other ingredient is used; an empty jar buys one at the storage price. |
+| **Mixing** (`UI/MixBenchUI.cs`, rules in `Progression/Mixing.cs`) | Classroom and your lab, always open | Pour two jars into the flask: **the second jar's landing starts the reaction**. Between the pours, a row of six guesses below the flask (gas, colour, heat, precipitate, dissolves, nothing) is an optional bonus (+2 when right). Tapping the first jar again takes it back; after a reaction, the next pour starts a new pair. A first find gets 3.6 s to play before the strip. Each sign has its own effect: foam snake with a screen shake, colour bloom, precipitate snow, a balloon (from chapter 4), a thermometer. With the burner, „გაცხელება" adds three heat-only results. Ionic results show the ions chip. | 22 jars (16 bought or grown, 6 made by mixing and reusable); 43 results incl. the 3 heated. The shelf grows: 7 starter jars, then more after 2/4/6/8/10 discoveries. Water is free; one of each other ingredient is used; an empty jar buys one at the storage price. |
 | **Atom forge** (`Kits.Atoms`) | Classroom, always open | Drop protons, neutrons and electrons into the nucleus and shells; a live element card follows. A wrong neutron count makes the nucleus tremble and burst; an ion shows on the card. A new element's tile flips and lights up on the periodic table. | Elements 1–12 |
 | **Molecule builder** (`Kits.Molecules`) | Classroom (lent in chapter 3) or owned | Atoms show their free "hands". Drag between atoms to bond (repeat for double or triple); when every hand is used, the molecule snaps into shape. „შეერთება!" also builds from the formula. | 18 molecules + 3 owner-only |
 | **Colour lab** (`Kits.Potions`) | Classroom (lent in chapter 5) or owned | Six tubes and a pH strip from 1 to 14. One dropper drag = one drop; emptying a tube swirls. All six different makes a **rainbow rack**. From chapter 4 its **colour race** mode (chromatography, `LabKits.Paper`) asks which colour wins first. | 6 potions + 2 owner-only; colour race 5 |
 | **Solutions and crystals** (`Kits.Solutions`) | Classroom (lent in chapter 5) or owned | Spoon grains in; they fall and dissolve, with a saturation ring and a grain counter. A 200 px heat dial. „გაცივება" (cool) grows crystals in an 8 s time-lapse labelled „დაჩქარებული" (sped up); „გაფილტვრა" (filter) removes what didn't dissolve. Modes from chapter 4: **thermostat** (`LabKits.Thermo`) and **filter** (`LabKits.Membrane`). | 11 + 2 owner-only |
 | **Flame and light** (`LabKits.Analysis`) | Storage burner (lent in chapter 2) or owned | The burner is lit; drag the wire loop into one salt dish and hold it in the flame 1.2 s. Spectroscope mode (`LabKits.Spectro`, from chapter 4, owned or lent in chapter 6): drop the right reference tube onto an unknown spectrum. | 6 flames + 1 owner-only; spectra 5 + 2 owner-only |
 
+| | | |
+|---|---|---|
+| ![Mixing bench](Docs/screenshots/opening-heat.png) | ![Atom forge](Docs/screenshots/opening-bench-atom.png) | ![Molecule builder](Docs/screenshots/opening-bench-molecule.png) |
+| Mixing bench with the burner | Atom forge | Molecule builder |
+| ![Colour lab](Docs/screenshots/opening-bench-ph.png) | ![Solutions and crystals](Docs/screenshots/opening-bench-solution.png) | ![Flame and light](Docs/screenshots/opening-bench-analysis.png) |
+| Colour lab | Solutions and crystals | Flame and light |
+
 - **Mixing-bench modes from chapter 4:** **balance** (`LabKits.Balance`), **balloon valve** (`LabKits.Valve`) and **speed** (`LabKits.Speed`).
 - **Other lab equipment** bought for your lab opens its own kit when used: lemon battery (`particles`), gas pressure, reaction comparison, and the rest of `PersonalLab.Catalog`.
-- **Quiz desk** (classroom, after the opening): ten questions from `ChemistryChallenges.General` in `QuizScreen` (shuffled choices, a "why" after each, no fail state). Right answers count toward classmates' "solve N" requests.
+- **Quiz desk** (classroom, from chapter 4, the Reaction Festival; `QuizScreen.DeskOpen`). Before that its prompt says when it opens, and classmates' "solve N" requests wait. Experiments come first: ten questions from `ChemistryChallenges.General` in `QuizScreen` (shuffled choices, a "why" after each, no fail state). Right answers count toward classmates' "solve N" requests.
 - **Element station:** opens the periodic table (`UI/PeriodicTableUI.cs`). Elements you built are coloured; every cell shows its group, period and metal type.
 - **Notebook lectern** in the lab (`UI/FormulaNotebookUI.cs`): three reference pages (reaction types; valence and ions; solubility and balancing).
 
@@ -191,7 +226,8 @@ Every bench opens full screen on the shared `UI/BenchScene.cs` frame:
   | 4 | ლეგენდის ლაბორატორია (Legend's lab) | 900 | 4 | A brass spectroscope and telescope, the crystal display, the trophy alcove and string lights |
 
 - **Placement by zones with slots:** work, storage, cozy, display and wall, with more slots at each stage. A placement's `row` is the zone and `column` the slot.
-  - „მოწყობა" on the order board lights the slots in the room; tap one to choose an item, and „ამოღება" (remove) takes it out.
+  - „მოწყობა" on the order board lights the slots in the room; tap one to choose an item, and „ამოღება" (remove) takes it out. An item standing elsewhere is listed as „გადატანა" (move) and swaps places.
+  - Slot buttons are pushed apart and kept on screen, so close slots never overlap.
   - The Workshop window (`UI/LabWorkshopUI.cs`, key L) is the list view of the same thing, plus the photo button.
 - **Order board** (`LabStage.Catalogue`), with three tabs:
   - **Tools:** the opening's three tools, the hero benches and the other equipment.
@@ -207,6 +243,14 @@ Every bench opens full screen on the shared `UI/BenchScene.cs` frame:
   - Earned items (crystal lamp, glow jar, mineral case, fair trophy, steam wheel) cannot be bought.
 - **Photo mode** hides the interface and frames the room with a caption for a screenshot. A tap leaves it.
 - **Visitors:** a classmate at 2+ hearts sometimes visits the lab and comments on something placed there.
+- **Collision:** each table's solid box is 0.4 wider than its sprite on both sides. The character's feet box is only 0.55 wide, but its body is about 1.5, so a box the sprite's width let the body slide over the tabletop.
+
+| | | |
+|---|---|---|
+| ![Stage 2](Docs/screenshots/lab-stage-2.png) | ![Stage 3](Docs/screenshots/lab-stage-3.png) | ![Stage 4](Docs/screenshots/lab-stage-4.png) |
+| Stage 2: working lab | Stage 3: researcher's lab | Stage 4: legend's lab |
+| ![Order board](Docs/screenshots/screen-catalogue.png) | ![Placement](Docs/screenshots/lab-zones.png) | |
+| The order board's tabs | „მოწყობა": placing by zones | |
 
 ## 7. People
 
@@ -234,6 +278,11 @@ Every bench opens full screen on the shared `UI/BenchScene.cs` frame:
 - **Story beats:** each classmate has six, one per chapter, with reply choices.
 - **Classmate card** („ჩვენი მეგობრობა"): portrait, hearts, the current request and a mystery hint.
 
+| | |
+|---|---|
+| ![Classmate card](Docs/screenshots/screen-friend.png) | ![Dialogue](Docs/screenshots/p2-dialogue.png) |
+| A classmate card (Nika). | The dialogue sheet with choices. |
+
 ## 8. Investigations, research and the fair
 
 - **Mysteries** (`Progression/Mysteries.cs`):
@@ -255,6 +304,11 @@ Every bench opens full screen on the shared `UI/BenchScene.cs` frame:
   - Enter one finished project a week against rival scores.
   - Results settle when the week ends; first place gives a gold medal, a coat and a cup.
   - This is separate from the chapter 6 Grand Fair.
+
+| | | |
+|---|---|---|
+| ![A mystery](Docs/screenshots/mystery-nika-breath.png) | ![Notes board](Docs/screenshots/notes-board.png) | ![Olympiad](Docs/screenshots/olympiad.png) |
+| Nika's breath: predict, then run. | The lab's notes board. | The olympiad. |
 
 ## 9. Economy and progression
 
@@ -343,7 +397,9 @@ Every bench opens full screen on the shared `UI/BenchScene.cs` frame:
 **Hints wait for hesitation** (`Opening.IdleSeconds`, `UI/NextGlow.cs`, `UI/GhostHand.cs`):
 - **In the opening:** at 5 s the target bobs, at 10 s a ghost hand shows the move, at 15 s the teacher says it.
 - **On benches:** a gold ring after 5 s (30 s after the opening), then the hand.
-- **Later chapters:** the banner breathes at 30 s, and the ideas card opens at 40 s (at most every 4 minutes).
+- **Later chapters:** the banner breathes at 30 s. At 40 s its step line offers ideas („იდეები გინდა? შეეხე აქ."), and a tap opens them. The ideas card never opens on its own.
+- **Glows** (`World/Focus.cs`): the objective is soft from afar and clearer up close, with a slow breath (still with reduce motion). Other glows stay quiet and fade at once when you leave. A door on the route is the objective too: its threshold glows and the whole door gets an outline.
+- **Speech bubbles** (`World/KeepInView.cs`): the teacher's lines stay whole on screen and below the goal banner. The hallway camera has headroom for the banner, so the door signs stay readable.
 - „ქიმია უკვე ვიცი" turns the opening hints off.
 
 **HUD** (`UI/GameHUD.cs`):
@@ -369,6 +425,15 @@ Corner pieces fade when the player walks behind them and keep clear of notches (
    - save info and licences.
 
 On a later launch a **continue card** shows the goal and coins first. A new game needs two confirms.
+
+| | | |
+|---|---|---|
+| ![Banner and HUD](Docs/screenshots/opening-06.png) | ![Bench hint](Docs/screenshots/hint-bench.png) | ![Continue card](Docs/screenshots/screen-continue.png) |
+| The goal banner and HUD | A hint waiting on the bench | The continue card |
+| ![Journal](Docs/screenshots/opening-journal.png) | ![Ideas](Docs/screenshots/screen-ideas.png) | ![Map](Docs/screenshots/opening-map.png) |
+| The ≡ journal | Ideas | Map |
+| ![Collection](Docs/screenshots/screen-collection.png) | ![ID card](Docs/screenshots/screen-idcard.png) | |
+| Collection | ID card | |
 
 **Dialogue** (`UI/TeacherDialogueUI.cs`):
 - a bottom sheet, at most 180 tall;
@@ -411,7 +476,7 @@ On a later launch a **continue card** shows the goal and coins first. A new game
 ## 11. Time, weather and the calendar (`SchoolCalendar` in `Progression/LabProgress.cs`)
 
 - **One school day** = 540 s of play, from 08:00 to 20:00. It runs on play time (`playSeconds`), never on the wall clock, so nothing waits for a login.
-- **Light:** morning gold → afternoon → amber dusk → blue night (`World/LabAtmosphere.cs`).
+- **Light:** morning gold → afternoon → amber dusk → blue night (`World/LabAtmosphere.cs`). Each change of part of day or weather fades over 8 seconds (the screen tint and the window skies), so the room never jumps colour mid-walk.
 - **Weather and seasons:** rain or clear, saved per day; four seasons decorate the school.
 - **Calendar events:**
   - the weekly fair;
@@ -550,6 +615,8 @@ On a later launch a **continue card** shows the goal and coins first. A new game
    - measures garbage per frame in every room (budget ≤ 1 KB standing still; it was 0.4–0.9 KB);
    - checks there is no networking code.
 
+**Test saves:** `GameSaveManager.TestDirectory` (Editor only) points a run at a throwaway save folder. It lives in `SessionState`, so a recompile during Play mode can't switch a test to the real save, and it clears when the Editor restarts. Set it back to `null` to play your own save again in the same Editor session.
+
 **How to run:**
 - **In the open Editor, not in Play mode:** call `LabOpeningChecks.Run()` directly. (`delayCall` can fire minutes late while the Editor is unfocused.)
 - **With the Editor closed:**
@@ -559,8 +626,9 @@ On a later launch a **continue card** shows the goal and coins first. A new game
 - **Pass:** `LAB_OPENING_CHECKS_PASSED` in the log and `PASS` in `Logs/opening-checks-result.txt`, with a beat-by-beat log. `LabDeviceChecks` writes `Logs/device-checks-result.txt`.
 - **Screens:** `Logs/LabScreens/` (opening beats, benches, rooms, lab stages, device shapes). Batch mode's screen is 4:3, so the reaction strip looks oversized in the 16:9 shots.
 - **Last results:**
-  - `LabOpeningChecks` passed on 7 Dec 2026 after Phase 8.
-  - `LabDeviceChecks` was last run before Phases 6–8.
+  - Both suites passed on 10 Dec 2026, after the improvement plan's Phases 1–4.
+    - `LabOpeningChecks`: 257 s; routes in every room and lab stage.
+    - `LabDeviceChecks`: 43 resume points, four screen shapes, garbage at most 509 B per frame.
 
 ## 15. Known gaps, risks and open questions
 
@@ -584,9 +652,11 @@ On a later launch a **continue card** shows the goal and coins first. A new game
 - **Release checklist** (`11` §10): Families policy, "No data collected", licences, a release keystore, and no dev button or coins.
 
 **Known issues:**
-- On lab stage 4 a few placement-slot buttons overlap at the right edge.
 - `SchoolNPC` still allocates about 250 B a frame from schedule strings.
 - The mixing bench has the highest frame time; profile it on a phone first.
+- **Depth works two ways.**
+  - The lab and the side rooms sort by height: `-50 - y × 10`.
+  - The classroom draws all furniture at order 6, and the player at 8, or at 5 while its feet are in a "behind" zone (`DepthOccluders`). Standing just in front of a piece always wins. The aisle between desk rows is split at 2.5 units, so a tall prop on the desk in front can still overlap the player's legs near that line.
 - The scene file still stores the old, larger classroom tiles. The compact room exists only at play time, so editing the scene by hand shows the old room.
 - **Asset licences unknown:** the classroom tilesets in `Art/tilesets` and the 8 WAVs in `Assets/Audio`. Replace them before release.
 - **Never verified by hand:** handing in research to the teacher, the quiz desk, buying through Ketevan, a bench's colour change, the foam snake, crystal growth and spectrum matching by touch.
@@ -607,5 +677,7 @@ On a later launch a **continue card** shows the goal and coins first. A new game
 | 5–7 Dec | Remaining-work plan, Phases 1–7: interface foundation; screens (collection, ID card, catalogue tabs, placement, continue card, classmate card); six benches with drag; investigations with Vary, the exhibition scene, stamps; hesitation hints; lending and owning benches, hearts before mysteries, six story beats per classmate; the shorter hallway, brass sign, Levani's spot, NPC garbage. |
 | 7 Dec | Phase 8: the old flow deleted (about 7,700 lines). Its useful checks moved into `LabOpeningChecks.Core`. The teacher now takes research hand-ins, and quizzes count for "solve N" requests. Tag `before-phase-8`. |
 | 7 Dec | Release APK built from Phase 8. |
+| 10 Dec | Bug fixes from play: wider table collision boxes; the lab key no longer walks into walls; the player no longer draws behind the classroom desk in front of them; day-part colours fade. Screenshots added to this document. |
+| 10 Dec | Gameplay improvement plan, Phases 1–4: the teacher hands over the yeast and the pour starts the foam; guesses are an optional bonus; bubbles stay on screen; objective glows and door outlines; ideas by choice; the quiz desk from chapter 4; placement buttons never overlap. Test saves made safe across recompiles. |
 
 The commits on `redesign` hold the details of each step: `git log --oneline`.
