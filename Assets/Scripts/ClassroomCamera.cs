@@ -50,6 +50,7 @@ namespace ChemistryGame
         private void Awake()
         {
             view = GetComponent<Camera>();
+            view.backgroundColor = new Color32(42, 58, 65, 255);
             currentZoom = zoom;
             position = target.position;
             UpdateView(1f);

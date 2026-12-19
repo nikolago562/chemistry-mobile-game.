@@ -5,13 +5,15 @@ namespace ChemistryGame
 {
     /// <summary>
     /// A classmate's mystery (03 §3, 04 §1): predict which of three setups shows the effect, test them side by side, change one thing, conclude.
-    /// Played in the same investigation frame as "which liquid is the acid?". No purchase gates: the classmate lends the tools.
+    /// No purchase gates: the classmate lends the tools.
     /// </summary>
     public sealed class Mystery
     {
         public string ID, Owner, OwnerID, Title, Intro, Question, Test, Conclusion, Run = "ცდა!";
         /// <summary>What the owner says once it is solved: the result in their own life.</summary>
         public string Thanks;
+        /// <summary>Where the player can see what their work changed (MysteryOutcome), or null.</summary>
+        public string Seen;
         public (string look, string result, Color colour)[] Setups;
         /// <summary>The Vary step: one change each, and what the three setups do then. Null: straight to the conclusion.</summary>
         public (string change, (string result, Color colour)[] shown)[] Vary;
@@ -33,7 +35,7 @@ namespace ChemistryGame
         {
             new Mystery
             {
-                ID = "mariam_mineral", OwnerID = "mariam", Truth = 1, Owner = "მარიამი", Title = "მარიამის მინერალი", Coins = 30, Answer = 2,
+                Seen = "ნახე დერეფანში: მარიამის კოლექცია", ID = "mariam_mineral", OwnerID = "mariam", Truth = 1, Owner = "მარიამი", Title = "მარიამის მინერალი", Coins = 30, Answer = 2,
                 Intro = "მარიამმა სამი გამჭვირვალე ქვა იპოვა. ერთ-ერთი კვარცია — ის მინასაც კი კაწრავს.",
                 Question = "რომელი ქვაა კვარცი?",
                 Test = "თითოეული ქვით მინის ნატეხი გაკაწრე.",
@@ -70,7 +72,7 @@ namespace ChemistryGame
             },
             new Mystery
             {
-                ID = "nika_battery", OwnerID = "nika", Truth = 1, Owner = "ნიკა", Title = "ნიკას ბატარეა", Coins = 40, Answer = 0,
+                Seen = "ნახე დერეფანში: ნიკას ნათურა", ID = "nika_battery", OwnerID = "nika", Truth = 1, Owner = "ნიკა", Title = "ნიკას ბატარეა", Coins = 40, Answer = 0,
                 Intro = "ნიკას ლიმონის ბატარეამ ნათურა ვეღარ აანთო. სამი ბატარეა ავაწყოთ და შევადაროთ.",
                 Question = "რომელი ბატარეა აანთებს ნათურას?",
                 Test = "თითოეულ ლიმონში ორი ფირფიტა ჩაარჭე და ნათურა მიაერთე.",
@@ -91,7 +93,7 @@ namespace ChemistryGame
             },
             new Mystery
             {
-                ID = "yellow_basil", OwnerID = "ana", Truth = 2, Owner = "ანა", Title = "მცენარის ნიადაგი", Coins = 45, Answer = 2,
+                Seen = "ნახე სათბურში: ანას რეჰანი", ID = "yellow_basil", OwnerID = "ana", Truth = 2, Owner = "ანა", Title = "მცენარის ნიადაგი", Coins = 45, Answer = 2,
                 Intro = "სათბურში რეჰანი გაყვითლდა. ანა ფიქრობს, რომ ნიადაგს რაღაც სჭირს.",
                 Question = "რომელი ნიადაგია ზედმეტად ტუტე?",
                 Test = "თითოეულ ნიადაგს წყალი და კომბოსტოს ინდიკატორი დაამატე.",
@@ -112,7 +114,7 @@ namespace ChemistryGame
             },
             new Mystery
             {
-                ID = "levani_expedition", OwnerID = "levani", Truth = 0, Owner = "პროფესორი ლევანი", Title = "ლევანის ექსპედიცია", Coins = 50, Answer = 1,
+                Seen = "ნახე კითხვის კუთხეში: ლევანის რუკა", ID = "levani_expedition", OwnerID = "levani", Truth = 0, Owner = "პროფესორი ლევანი", Title = "ლევანის ექსპედიცია", Coins = 50, Answer = 1,
                 Intro = "ლევანმა მთებიდან სამი ქვა ჩამოიტანა. მისი რუკის მიხედვით, მღვიმე კირქვაშია.",
                 Question = "რომელი ქვაა კირქვა?",
                 Test = "თითოეულ ქვას ძმრის წვეთი დააწვეთე.",
@@ -134,28 +136,6 @@ namespace ChemistryGame
         };
 
         /// <summary>The opening's acid test: the indicator if owned, otherwise a pinch of the teacher's soda.</summary>
-        public static Mystery Acid(bool indicator) => new Mystery
-        {
-            ID = Opening.AcidTest, Title = "რომელი სითხეა მჟავა?", Answer = 1, Truth = 1,
-            Intro = "სამი უცნობი სითხე. ერთ-ერთი მჟავაა.", Question = "შენი ვარაუდი — რომელია მჟავა?",
-            Test = indicator ? "თითოეულ ბოთლს კომბოსტოს ინდიკატორის წვეთი დაამატე." : "მასწავლებელი პაწაწინა სოდას გასესხებს: მჟავა სოდასთან შიშინებს.",
-            Run = indicator ? "ინდიკატორის წვეთი" : "სოდის პაწაწინა",
-            // Colour never carries the answer alone: every tube also says acid / neutral / base (02 §7).
-            Setups = new[]
-            {
-                ("სუნი არ აქვს", indicator ? "იისფერი — ნეიტრალური" : "არაფერი", indicator ? C(120, 70, 160) : C(214, 230, 236)),
-                ("ცოტა მჟავე სუნი", indicator ? "წითელი — მჟავა" : "შიშინებს!", indicator ? C(214, 70, 110) : C(214, 230, 236)),
-                ("ოდნავ მოლიპულია", indicator ? "ლურჯი — ფუძე" : "არაფერი", indicator ? C(70, 150, 170) : C(214, 230, 236)),
-            },
-            Statements = new[]
-            {
-                ("მჟავაა — ა", indicator ? "ა იისფერი დარჩა: ის ნეიტრალურია." : "ა სოდასთან მშვიდად იყო. მჟავა იშიშინებდა."),
-                ("მჟავაა — ბ", ""),
-                ("მჟავაა — გ", indicator ? "გ გალურჯდა: ასე ფუძე იქცევა, მჟავა კი აწითლებს." : "გ სოდასთან მშვიდად იყო. მჟავა იშიშინებდა."),
-            },
-            Conclusion = "ზუსტად. მჟავები სოდასთან შიშინებენ და ინდიკატორს აწითლებენ.",
-        };
-
         public static Mystery Get(string id) => All.FirstOrDefault(m => m.ID == id);
     }
 }

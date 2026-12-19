@@ -47,7 +47,14 @@ Shader "Chemistry/PixelCharacter"
                 float y = 31 - fmod(pixel.y, 32);
                 float row = floor((_MainTex_TexelSize.w - 1 - pixel.y) / 32);
                 bool outline = max(color.r, max(color.g, color.b)) < 0.08;
-                if (color.a > 0.5 && !outline)
+                // Authored hairstyle sheets use alpha 240 for recolourable hair pixels.
+                bool styledHair = abs(color.a - (240.0 / 255.0)) < (0.5 / 255.0);
+                if (styledHair)
+                {
+                    color.rgb = _HairColor.rgb * lerp(0.65, 1.0, color.r);
+                    color.a = 1;
+                }
+                else if (color.a > 0.5 && !outline)
                 {
                     float shade = lerp(0.65, 1.0, color.r);
                     bool back = row >= 3 && row <= 5;

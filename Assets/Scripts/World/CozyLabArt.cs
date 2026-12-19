@@ -103,17 +103,17 @@ namespace ChemistryGame
         }, new Vector2(0.5f, 0));
 
         /// <summary>A wooden work table for lab equipment (3 units wide).</summary>
-        public static Sprite Table { get { var s = TableStyle; return Paint("table-" + s.ID, 48, 24, p =>
+        public static Sprite Table { get { var s = TableStyle; return DecorArt.Paint("academy:table-" + s.ID, 72, 36, p =>
         {
-            p.Fill(2, 0, 4, 10, s.Line); p.Fill(43, 0, 45, 10, s.Line);
-            p.Fill(0, 10, 47, 23, Ink);
-            p.Fill(1, 11, 46, 16, s.Shade);
-            p.Fill(1, 17, 46, 22, s.Base);
-            for (int x = 8; x < 46; x += 10) p.Fill(x, 18, x, 21, s.Detail);
-            p.Fill(1, 22, 46, 22, s.Light);
-            p.Fill(1, 16, 46, 16, s.Line);
-            p.Box(14, 11, 33, 15, Color32.Lerp(s.Shade, s.Line, 0.5f), s.Line); p.Fill(22, 13, 25, 13, DecorArt.Gold);
-        }, new Vector2(0.5f, 0)); } }
+            p.Box(4, 0, 11, 22, s.Shade, RoomArt.Ink);
+            p.Box(60, 0, 67, 22, s.Shade, RoomArt.Ink);
+            p.Box(0, 15, 71, 35, s.Base, RoomArt.Ink);
+            p.Fill(1, 16, 70, 24, s.Shade);
+            p.Fill(1, 24, 70, 24, s.Detail);
+            p.Fill(1, 34, 70, 34, s.Light);
+            p.Box(20, 16, 51, 22, Color32.Lerp(s.Shade, s.Line, 0.5f), s.Line);
+            p.Fill(32, 19, 39, 19, RoomArt.Brass);
+        }, LabFixtures.PixelsPerUnit); } }
 
         /// <summary>A copper boiler with a gauge panel, legs and a pipe up to a glass bulb.</summary>
         public static Sprite Boiler => Paint("boiler", 56, 48, p =>

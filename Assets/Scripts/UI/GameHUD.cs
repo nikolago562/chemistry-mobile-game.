@@ -25,16 +25,16 @@ namespace ChemistryGame
             stats.childForceExpandWidth = false;
             statsRect = Corner((RectTransform)stats.transform);
 
-            toastCard = LabUI.Panel(LabUI.Root, "შეტყობინება", LabUI.Navy);
-            Anchor(toastCard.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -128), new Vector2(520, 64));
+            toastCard = LabUI.Panel(LabUI.Root, "შეტყობინება", UiTokens.Worktop);
+            Anchor(toastCard.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -128), new Vector2(520, 76));
             toastCard.gameObject.AddComponent<SafeInset>();
             LabUI.Shadow(toastCard);
-            toast = LabUI.Text(toastCard.transform, "", 16, LabUI.Paper);
+            toast = LabUI.Text(toastCard.transform, "", UiTokens.Label, UiTokens.Paper);
             toast.enableAutoSizing = true;
             toast.fontSizeMin = UiTokens.Minimum;
             toast.fontSizeMax = UiTokens.Label;
-            toast.textWrappingMode = TextWrappingModes.NoWrap; toast.overflowMode = TextOverflowModes.Ellipsis;
-            LabUI.Fill(toast.rectTransform, 10);
+            toast.overflowMode = TextOverflowModes.Ellipsis;
+            LabUI.Fill(toast.rectTransform, 12);
             toast.alignment = TextAlignmentOptions.Center;
             toastCard.gameObject.SetActive(false);
 
@@ -59,7 +59,7 @@ namespace ChemistryGame
         {
             labKey = LabUI.Button(LabUI.Root, "", GoHome, UiTokens.Icon);
             labKey.name = "ლაბორატორიის გასაღები";
-            labKey.GetComponent<Image>().color = UiTokens.Paper;
+            labKey.GetComponent<Image>().color = UiTokens.Brass;
             Anchor((RectTransform)labKey.transform, new Vector2(1, 1), new Vector2(-16, -14), Vector2.one * UiTokens.Icon);
             labKey.GetComponentInChildren<TMP_Text>().text = "";
             var icon = LabUI.Icon(labKey.transform, LabIcon.Key, Color.white);
@@ -111,11 +111,11 @@ namespace ChemistryGame
         {
             drawer = LabUI.Button(LabUI.Root, "", JournalHub.Open, UiTokens.Icon).GetComponent<RectTransform>();
             drawer.name = "მენიუს ღილაკი";
-            drawer.GetComponent<Image>().color = LabUI.Navy;
+            drawer.GetComponent<Image>().color = UiTokens.LightSage;
             Anchor(drawer, new Vector2(0, 1), new Vector2(16, -14), Vector2.one * UiTokens.Icon);
             Corner(drawer);
-            var lines = LabUI.Text(drawer, "≡", 34, Color.white);
-            lines.alignment = TextAlignmentOptions.Center; LabUI.Fill(lines.rectTransform);
+            var book = LabUI.Icon(drawer, LabIcon.Book, Color.white);
+            Anchor(book.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 3), Vector2.one * 48);
         }
 
 #if UNITY_EDITOR || CHEMLAB_DEV
@@ -151,19 +151,19 @@ namespace ChemistryGame
 
         private TMP_Text Stat(Transform parent, LabIcon kind, Color accent, string label)
         {
-            var card = LabUI.Panel(parent, label, LabUI.Navy);
+            var card = LabUI.Panel(parent, label, UiTokens.Enamel);
             LabUI.Size(card.gameObject, 68, -1, 1);
-            var badge = LabUI.Panel(card.transform, "ნიშნის ფონი", new Color32(61, 83, 65, 255));
+            var badge = LabUI.Panel(card.transform, "ნიშნის ფონი", UiTokens.Worktop);
             Anchor(badge.rectTransform, new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(40, 44));
             var icon = LabUI.Icon(badge.transform, kind, accent);
             Anchor(icon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(32, 32));
-            var caption = LabUI.Text(card.transform, label, 12, new Color32(187, 211, 180, 255));
+            var caption = LabUI.Text(card.transform, label, UiTokens.Minimum, UiTokens.Ink);
             caption.enableAutoSizing = true;
             caption.fontSizeMin = UiTokens.Minimum;
             caption.fontSizeMax = UiTokens.Minimum;
             caption.textWrappingMode = TextWrappingModes.NoWrap;
             PlaceText(caption.rectTransform, new Vector2(50, -10), new Vector2(125, 22));
-            var value = LabUI.Text(card.transform, "", 23, Color.white);
+            var value = LabUI.Text(card.transform, "", UiTokens.Body, UiTokens.Ink);
             PlaceText(value.rectTransform, new Vector2(50, -32), new Vector2(125, 28));
             value.fontStyle = FontStyles.Bold;
             return value;
@@ -201,7 +201,8 @@ namespace ChemistryGame
         {
             float now = Time.unscaledTime;
             if (coinGain != 0 && now - coinGainAt > 1) { queued.Enqueue("+" + coinGain + " ქიმქოინი"); Enqueued++; coinGain = 0; }
-            bool paused = game.Dialogue != null && game.Dialogue.IsOpen || CompletionCard.IsOpen || LabWindow.PushingIn;
+            bool paused = ScreenFade.Busy || ScreenFade.Cinema || (game.Dialogue != null && game.Dialogue.IsOpen)
+                || CompletionCard.IsOpen || LabWindow.PushingIn || Opening.Instance?.Stage.InvestigationOpen == true;
             if (paused) toastUntil += Time.unscaledDeltaTime;
             else if (now >= toastUntil && queued.Count > 0)
             {

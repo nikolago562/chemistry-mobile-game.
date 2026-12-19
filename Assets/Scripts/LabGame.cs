@@ -319,7 +319,10 @@ namespace ChemistryGame
                 case StationType.QuizDesk:
                     if (!QuizScreen.DeskOpen) { HUD.Notify("ვიქტორინის მაგიდა რეაქციების ფესტივალზე გაიხსნება. მანამდე — ცდები!"); break; }
                     QuizScreen.Open("ვიქტორინა", QuizScreen.Olympiad, _ => { }); break;
-                case StationType.ReactionTable: Bench.Open(); break;
+                case StationType.ReactionTable:
+                    if (Opening.FirstLabDemo || Opening.FirstShelfVisit) GoalBanner.Instance?.ShowMe();
+                    else Bench.Open();
+                    break;
                 // Hands-on tables open their toy straight away.
                 case StationType.AtomTable: Tables.Open(Kits.Atoms); break;
                 case StationType.MoleculeTable: OpenBench(Kits.Molecules); break;

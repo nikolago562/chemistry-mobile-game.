@@ -50,6 +50,12 @@ namespace ChemistryGame
         private Button book;
         private NextGlow next;
         private Image beakerLiquid;
+        private RectTransform flaskInterior;
+        private RectTransform pourTarget;
+        private bool demoPouring;
+        private static readonly Vector2 FlaskCenter = new Vector2(0, -36);
+        private static readonly Vector2 FlaskSize = Vector2.one * 204;
+        private const float FlaskMouth = 64;
         private readonly List<string> picked = new List<string>();
         private readonly Dictionary<string, RectTransform> spots = new Dictionary<string, RectTransform>();
         private MixSign? guess;
@@ -64,6 +70,7 @@ namespace ChemistryGame
         public bool IsOpen => window != null;
         /// <summary>The redesign's full-screen bench is the scene itself, not an overlay (04 §2).</summary>
         public bool FullScreen => scene != null;
+        public bool DemoEffectPlaying => demoPouring || show != null;
         /// <summary>Everything the last action said, headline and explanation together.</summary>
         public string Feedback => last;
         public IReadOnlyList<string> Picked => picked;
@@ -80,9 +87,9 @@ namespace ChemistryGame
 
         private void OpenScene()
         {
-            scene = BenchScene.Open("შერევის მაგიდა", () => CollectionScreen.Open("reactions"));
+            scene = BenchScene.Open("შერევის მაგიდა", Opening.FirstLabDemo ? null : () => CollectionScreen.Open("reactions"));
             window = scene.Window;
-            window.Closed = () => { StopAllCoroutines(); window = null; show = null; scene = null; heatButton = null; chip = null; spots.Clear(); };
+            window.Closed = () => { StopAllCoroutines(); window = null; show = null; demoPouring = false; scene = null; heatButton = null; chip = null; spots.Clear(); };
             next = NextGlow.On(window);
             next.Nudge = () => Say(Allowed != null ? "შეეხე ბოთლს" : picked.Count == 1 ? "ახლა მეორე ქილა" : "შეეხე ქილას", "ან გადაიტანე კოლბაში.");
             book = scene.Book;
@@ -92,9 +99,14 @@ namespace ChemistryGame
             var box = LabUI.Panel(scene.Stage, "სცენა", Color.clear); box.sprite = null;
             stage = box.rectTransform;
             Place(stage, new Vector2(0.5f, 0.5f), Vector2.zero, MixBox);
+            pourTarget = (RectTransform)LabUI.Object(stage, "კოლბის პირი").transform;
+            Place(pourTarget, new Vector2(0.5f, 0.5f), new Vector2(0, FlaskMouth), Vector2.zero);
             chip = scene.Chip("ფორმულა ამარტივებს: ხსნარში იონებია", "მარილები წყალში იონებად იშლება — დამუხტულ ნაწილაკებად. ფორმულა მათ ერთად წერს, რომ წაკითხვა ადვილი იყოს.");
             chip.gameObject.SetActive(false);
             headline = scene.Headline; detail = scene.Detail;
+            // A reaction can report the result, reward and newly unlocked ingredients together.
+            LabUI.Size(detail.transform.parent.gameObject, 98);
+            LabUI.Size(detail.gameObject, 64);
             if (GameSaveManager.Instance.Data.tools.Contains("burner"))
                 heatButton = scene.Tool("გაცხელება", () => { Heat = !Heat; AudioManager.Instance?.Click(); Refresh(); Beaker(null, null); }, Heat);
             // Folded kits (04 §1): balance it, the balloon valve and speed, as modes from chapter 4.
@@ -104,7 +116,8 @@ namespace ChemistryGame
             pairText = LabUI.Text(scene.Stage, "", UiTokens.Title, LabUI.Gold); pairText.alignment = TextAlignmentOptions.Center; pairText.fontStyle = FontStyles.Bold;
             pairText.enableAutoSizing = true; pairText.fontSizeMin = UiTokens.Minimum; pairText.fontSizeMax = UiTokens.Title;
             Place(pairText.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(520, 44)); // clear of the model chip
-            Say("ჩაასხი ორი ქილა კოლბაში!", Heat ? "სანთურა ანთია." : "შეეხე ქილას ან გადაიტანე.");
+            if (Opening.FirstLabDemo) Say("ჯერ ზეჟანგი ჩაასხი.", "შეეხე ქილას ან გადაიტანე კოლბაში.");
+            else Say("ჩაასხი ორი ქილა კოლბაში!", Heat ? "სანთურა ანთია." : "შეეხე ქილას ან გადაიტანე.");
             Refresh();
             Beaker(null, null);
         }
@@ -116,16 +129,20 @@ namespace ChemistryGame
         {
             if (scene == null || stage == null) return;
             // Between the two pours the flask steps up above the optional guess row; it grows back for the reaction.
-            bool asking = picked.Count == 1 && !pending && show == null;
+            bool asking = CanGuess;
             if (scene.GuessesShown != asking) scene.ShowGuesses(asking);
             if (HintJar != null && picked.Count == 0 && show == null && Time.unscaledTime > nextWiggle)
             {
                 nextWiggle = Time.unscaledTime + 2.5f;
                 Juice.Bounce(Spot(HintJar));
             }
-            float room = scene.Stage.rect.height - (asking ? UiTokens.Primary + 12 : 0);
-            stage.localScale = Vector3.one * (room / MixBox.y);
-            stage.anchoredPosition = new Vector2(Time.unscaledTime < shakeUntil ? Random.Range(-7f, 7f) : 0, (asking ? (UiTokens.Primary + 12) / 2 : 0) + (Time.unscaledTime < shakeUntil ? Random.Range(-5f, 5f) : 0));
+            float lowerBand = asking ? UiTokens.Primary + 12 : 22;
+            const float titleBand = 52;
+            float room = Mathf.Max(0, scene.Stage.rect.height - lowerBand - titleBand);
+            stage.localScale = Vector3.one * Mathf.Min(room / MixBox.y, scene.Stage.rect.width / MixBox.x);
+            bool shaking = Time.unscaledTime < shakeUntil;
+            stage.anchoredPosition = new Vector2(shaking ? Random.Range(-7f, 7f) : 0,
+                (lowerBand - titleBand) / 2 + (shaking ? Random.Range(-5f, 5f) : 0));
         }
         private float shakeUntil, nextWiggle;
         /// <summary>The jar that wiggles for a stuck player (02 beat 6); picking it clears it.</summary>
@@ -143,20 +160,15 @@ namespace ChemistryGame
         }
         private static bool Shakes => !Juice.Calm && !GameSaveManager.Instance.Data.shakeOff;
 
-        /// <summary>The demo's soap and colour: the teacher adds them to the peroxide (02 beat 2).</summary>
-        private IEnumerator Soap()
-        {
-            yield return new WaitForSecondsRealtime(0.6f);
-            if (window == null || beakerLiquid == null || picked.Count != 1) yield break;
-            Say("მასწავლებელმა საპონი და ფერი ჩაამატა.", "შენი ჯერია: ჩაყარე საფუარი! ბონუსი: მანამდე გამოიცანი, რა მოხდება.");
-            beakerLiquid.color = new Color32(244, 150, 190, 255);
-            Juice.Bounce(beakerLiquid.transform);
-        }
+        private bool CanGuess => !Opening.FirstLabDemo && picked.Count == 1 && !pending && !demoPouring && show == null;
 
-        public void Pick(string id)
+        public void Pick(string id) => Pick(id, null);
+
+        private void Pick(string id, Vector2? releasedAt)
         {
-            if (window == null || Mixing.Get(id) == null || !Mixing.Known(Mixing.Get(id))) return;
-            if (pending) return; // the second jar is still in the air
+            var reagent = Mixing.Get(id);
+            if (window == null || reagent == null || !Mixing.Known(reagent) || pending || demoPouring) return;
+            if (Opening.Beat == Opening.Beats.Demo && show != null) return;
             if (picked.Count == 1 && picked.Remove(id)) { guess = null; Refresh(); Preview(); return; }
             if (Allowed != null && !Allowed.Contains(id)) return;
             if (Allowed != null && id == "yeast" && !picked.Contains("peroxide")) { Say("ჯერ ზეჟანგი!", "საფუარს მის მერე ჩავყრით."); return; }
@@ -166,12 +178,90 @@ namespace ChemistryGame
             pending = picked.Count == 2;
             if (HintJar == id) HintJar = null;
             AudioManager.Instance?.Click();
+            // The pour itself is the experiment: the jar tips, the stream lands, and the second landing starts the reaction.
+            Vector2 from = releasedAt ?? (Vector2)stage.InverseTransformPoint(spots[id].position);
+            StartCoroutine(Pour(reagent, from));
             Refresh();
-            Juice.Bounce(spots[id]);
-            // The pour itself is the experiment: the reaction starts when the second jar lands (no guess needed).
-            Juice.Fly(spots[id], stage, Mixing.Get(id).Color, () => { Preview(); if (pending) Mix(); }, picked.Count == 1 ? 1 : 1.25f);
-            if (picked.Count == 1) Say("ახლა მეორე ქილა!", "ბონუსი: მანამდე ქვემოთ გამოიცანი, რა მოხდება.");
-            if (Allowed != null && id == "peroxide") StartCoroutine(Soap());
+            if (!Demo) Juice.Bounce(spots[id]);
+        }
+
+        private static bool Demo => Allowed != null && Opening.Beat == Opening.Beats.Demo;
+
+        private IEnumerator Pour(Reagent reagent, Vector2 from)
+        {
+            demoPouring = true;
+            bool first = picked.Count == 1, demo = Demo;
+            if (first && !demo) Beaker(null, null); // a new pair starts in a clean flask
+            float side = from.x > 0 ? 1 : -1;
+            Vector2 raised = new Vector2(side * 64, FlaskMouth + 49);
+            var jar = Shape("ჩამოსასხმელი ქილა", from, new Vector2(72, 86), Color.white);
+            jar.sprite = Glassware.Get(Glassware.ShapeFor(reagent.ID), reagent.Color, 0.5f);
+            jar.preserveAspect = true;
+            Color streamColor = first && demo ? new Color32(132, 185, 210, 255) : reagent.Color;
+            var stream = Shape("ნაკადი", Vector2.zero, Vector2.zero, streamColor);
+            stream.sprite = null;
+            var insideStream = Shape("ნაკადი კოლბაში", Vector2.zero, Vector2.zero, streamColor, inside: true);
+            insideStream.sprite = null;
+            jar.transform.SetAsLastSibling();
+            var liquid = beakerLiquid.rectTransform;
+            const float lift = 0.2f, rim = 0.3f, contact = 0.39f, end = 0.57f, floor = -143;
+            float initial = first ? 0 : liquid.sizeDelta.y;
+            bool landed = false;
+            if (first) beakerLiquid.color = reagent.Color;
+            Color before = beakerLiquid.color, blend = Color.Lerp(before, reagent.Color, 0.5f);
+            Say("", "");
+
+            for (float t = 0; t < end; t += Time.unscaledDeltaTime)
+            {
+                float tilt = Mathf.SmoothStep(0, 1, t / lift);
+                jar.rectTransform.anchoredPosition = Juice.Calm ? raised : Vector2.Lerp(from, raised, tilt);
+                jar.rectTransform.localRotation = Quaternion.Euler(0, 0, side * Mathf.Lerp(0, 104, Juice.Calm ? 1 : tilt));
+                var lip = raised + (Vector2)(jar.rectTransform.localRotation * (Vector3.up * 34));
+                float fill = Mathf.InverseLerp(contact, end, t);
+                float depth = Mathf.Lerp(initial, first ? 44 : 60, fill);
+                float surface = floor + depth;
+                liquid.sizeDelta = new Vector2(200, depth);
+                liquid.anchoredPosition = new Vector2(0, floor + depth / 2) - FlaskCenter;
+                if (!first && !demo) beakerLiquid.color = Color.Lerp(before, blend, fill);
+
+                // Draw the stream above the rim and clip the part inside the glass to the opening.
+                float reach = Mathf.InverseLerp(lift, rim, t);
+                Vector2 mouth = new Vector2(0, FlaskMouth);
+                Vector2 streamEnd = Vector2.Lerp(lip, mouth, reach);
+                var segment = streamEnd - lip;
+                float width = 5 * (1 - fill * 0.8f);
+                stream.rectTransform.anchoredPosition = (lip + streamEnd) / 2;
+                stream.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(-segment.x, segment.y) * Mathf.Rad2Deg);
+                stream.rectTransform.sizeDelta = new Vector2(width, segment.magnitude);
+                float liquidEnd = Mathf.Lerp(FlaskMouth, surface, Mathf.InverseLerp(rim, contact, t));
+                insideStream.rectTransform.anchoredPosition = new Vector2(0, (FlaskMouth + liquidEnd) / 2) - FlaskCenter;
+                insideStream.rectTransform.sizeDelta = new Vector2(width, FlaskMouth - liquidEnd);
+                if (t >= contact && !landed)
+                {
+                    landed = true;
+                    if (!GameSaveManager.Instance.Data.effectsOff) AmbientAudio.Instance?.Drop(first ? 0.86f : 1.14f);
+                    if (!Juice.Calm) UIFx.Burst(flaskInterior, new Vector2(0, surface) - FlaskCenter, streamColor, 5);
+                }
+                yield return null;
+            }
+
+            Destroy(stream.gameObject);
+            Destroy(insideStream.gameObject);
+            Destroy(jar.gameObject);
+            demoPouring = false;
+            if (first)
+            {
+                liquid.sizeDelta = new Vector2(200, 44);
+                liquid.anchoredPosition = new Vector2(0, floor + 22) - FlaskCenter;
+                if (!demo) Say("ახლა მეორე ქილა!", "ბონუსი: მანამდე ქვემოთ გამოიცანი, რა მოხდება.");
+                else
+                {
+                    beakerLiquid.color = new Color32(244, 150, 190, 255);
+                    if (Opening.FirstLabDemo) Say("ახლა დაამატე საფუარი.", "დააკვირდი, რა მოხდება კოლბაში.");
+                    else Say("შენი ჯერია: ჩაყარე საფუარი!", "თუ გინდა, ჯერ გამოიცანი, რა მოხდება.");
+                }
+            }
+            else Mix();
         }
 
         /// <summary>The opening's demo: the teacher pours this jar herself, and the player is handed the rest.</summary>
@@ -206,7 +296,7 @@ namespace ChemistryGame
         public void Guess(MixSign sign)
         {
             if (window == null) return;
-            if (picked.Count != 1) return; // a prediction is an optional bonus, made between the two pours
+            if (!CanGuess) return; // a prediction is an optional bonus, made between the two pours
             guess = sign; AudioManager.Instance?.Click();
             Refresh();
             Say("ვარაუდი: " + Mixing.SignName(sign), "ახლა ჩაასხი მეორე ქილა და ნახე!");
@@ -220,20 +310,20 @@ namespace ChemistryGame
             if (picked.Count == 0 || beakerLiquid == null) return;
             var a = Mixing.Get(picked[0]).Color;
             beakerLiquid.color = picked.Count == 1 ? a : Color.Lerp(a, Mixing.Get(picked[1]).Color, 0.5f);
-            Juice.Bounce(beakerLiquid.transform);
         }
 
         public void Mix()
         {
             if (window == null) return;
             if (picked.Count < 2) { Say("შეეხე ორ ქილას.", "ორი ნივთიერება გვჭირდება."); return; }
-            if (!pending) return; // this pair already reacted
+            if (!pending || demoPouring) return; // this pair already reacted or is still pouring
             pending = false;
             if (picked.Any(p => Mixing.Stock(p) == 0)) { Say("ინგრედიენტი გამოგელია.", "შეეხე ქილას, რომ იყიდო."); picked.RemoveAt(1); Refresh(); return; }
             foreach (string p in picked) if (!Mixing.Free(p)) LabProgress.Take(p, 1);
             var a = Mixing.Get(picked[0]); var b = Mixing.Get(picked[1]);
             var result = Mixing.Find(a.ID, b.ID, Heat);
             var sign = result?.Sign ?? MixSign.Nothing;
+            bool openingFoam = result?.ID == Opening.Foam && Opening.Beat == Opening.Beats.Demo;
             var made = result?.Makes != null ? Mixing.Get(result.Makes) : null;
             bool newJar = made != null && made.Product && !Mixing.Known(made); // before the result is collected
             bool right = guess == sign, fresh = result != null && LabProgress.Collect(result.ID);
@@ -241,7 +331,7 @@ namespace ChemistryGame
             LastGuessRight = right;
             int paid = OpeningPay(result, fresh, right, a.ID, b.ID, out string known);
             GameSaveManager.Instance.Data.chemCoins += paid;
-            LabGame.Instance?.HUD?.Coins(paid);
+            if (!openingFoam) LabGame.Instance?.HUD?.Coins(paid);
             // What the mix made goes on the shelf as a jar you can mix again.
             if (made != null) LabProgress.Give(made.ID, 1);
             var order = OrdersOpen ? Orders.Deliver(sign) : null;
@@ -251,18 +341,25 @@ namespace ChemistryGame
             string head = Mixing.SignName(sign) + "!" + (right ? "  სწორად გამოიცანი!" : "");
             string why = (right || guess == null ? "" : "შენ ფიქრობდი: „" + Mixing.SignName(guess) + "“, სინამდვილეში — „" + Mixing.SignName(sign) + "“. ")
                 + (result != null ? result.Why : Mixing.NoReaction(a, b))
+                + (Faster(result) ? "  სანთურა ანთია: ცხელ ხსნარში ნაწილაკები უფრო სწრაფად მოძრაობენ, ამიტომ რეაქციაც უფრო სწრაფია." : "")
                 + known + (paid > 0 ? "  +" + paid + " ქიმქოინი" : "")
                 + (made != null ? "  თაროზე: +1 " + made.Name + (newJar ? " — ახალი ქილა!" : "") : "")
                 + (fresh && Mixing.UnlockedAt(Mixing.Discovered).Length > 0 ? "  ახალი ქილები თაროზე: " + string.Join(", ", Mixing.UnlockedAt(Mixing.Discovered).Select(r => r.Name)) + "!" : "")
                 + (order != null ? "  " + order.Name + ": შეკვეთა შესრულდა! +" + Orders.Pay + " ქიმქოინი" : "");
-            Say(head, why, right ? LabUI.Green : LabUI.Ink);
-            if (fresh || order != null) AmbientAudio.Instance?.Sparkle(); else if (right) AudioManager.Instance?.Correct();
+            if (!openingFoam)
+            {
+                Say(head, why, right ? LabUI.Green : LabUI.Ink);
+                if (fresh || order != null) AmbientAudio.Instance?.Sparkle(); else if (right) AudioManager.Instance?.Correct();
+            }
             guess = null;
             Refresh();
             Beaker(a, b, result);
-            Juice.Bounce(stage);
-            UIFx.Burst(stage, Vector2.zero, result?.Color ?? a.Color, 16);
-            if (fresh) StartCoroutine(Discovered(result, paid, newJar ? made : Mixing.UnlockedAt(Mixing.Discovered).FirstOrDefault()));
+            if (!openingFoam)
+            {
+                Juice.Bounce(stage);
+                UIFx.Burst(stage, Vector2.zero, result?.Color ?? a.Color, 16);
+                if (fresh) StartCoroutine(Discovered(result, paid, newJar ? made : Mixing.UnlockedAt(Mixing.Discovered).FirstOrDefault()));
+            }
             if (order != null) LabGame.Instance?.HUD.Refresh();
         }
 
@@ -283,14 +380,14 @@ namespace ChemistryGame
             Ui.Clear(guesses);
             for (int i = 0; i < Mixing.SignNames.Length; i++) GuessTile((MixSign)i);
             int found = Mixing.Results.Count(r => LabProgress.Owns(r.ID));
-            NextGlow.Progress(book, "წიგნი " + found + "/" + Mixing.Results.Length, found, Mixing.Results.Length);
+            if (book != null) NextGlow.Progress(book, "წიგნი " + found + "/" + Mixing.Results.Length, found, Mixing.Results.Length);
             // The beaker's two slots: "? + ?" fills in as jars are picked.
             pairText.text = (picked.Count > 0 ? Mixing.Get(picked[0]).Name : "?") + "  +  " + (picked.Count > 1 ? Mixing.Get(picked[1]).Name : "?");
             // The gold ring says what comes next: always a jar. The guess row is a bonus, never the next step.
             string jar = Allowed?.FirstOrDefault(id => !picked.Contains(id)) ?? HintJar;
             next.Drop = stage;
             next.Target = jar != null && Spot(jar) != null ? Spot(jar) : shelfView;
-            scene.ShowGuesses(picked.Count == 1 && !pending && show == null);
+            scene.ShowGuesses(CanGuess);
             if (heatButton != null) heatButton.GetComponent<Image>().color = Heat ? UiTokens.Sage : UiTokens.Paper; // "on" is a state (Sage), not the screen's action
             if (Heat) pairText.text = "გაცხელებული: " + pairText.text;
         }
@@ -302,7 +399,12 @@ namespace ChemistryGame
             bool selected = picked.Contains(id);
             var tile = LabUI.Button(shelf, "", () => Pick(id), 100);
             LabUI.Size(tile.gameObject, 112, 150, 0); // thumb-sized jars in the sideways tray
-            BenchDrag.On(tile.gameObject, Glassware.Get(Glassware.ShapeFor(id), r.Color, 0.5f), Color.white, scene.Stage, e => { if (!picked.Contains(id)) Pick(id); });
+            BenchDrag.On(tile.gameObject, Glassware.Get(Glassware.ShapeFor(id), r.Color, 0.5f), Color.white, scene.Stage, e =>
+            {
+                if (picked.Contains(id)) return;
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(stage, e.position, e.pressEventCamera, out var releasedAt);
+                Pick(id, releasedAt);
+            });
             tile.GetComponent<Image>().color = selected ? LabUI.Mint : LabUI.Paper;
             spots[id] = (RectTransform)tile.transform;
             // Pastel pixel glassware: each jar keeps its own shape (flask, round flask or tube).
@@ -357,8 +459,6 @@ namespace ChemistryGame
             }
             if (window == null) yield break;
             // The full-screen bench: the strip played above the stage; now the shared discovery card (05 §5.5).
-            // The opening's foam has its own card from the teacher's script.
-            if (result.ID == Opening.Foam && Opening.Beat <= Opening.Beats.Demo) yield break;
             bool seen = false;
             CompletionCard.Discovery(result.Title, ChemFx.Pretty(result.Equation), result.Why + (jar != null ? "\nახალი ქილა თაროზე: " + jar.Name + "!" : ""),
                 paid, () => seen = true, result.Color);
@@ -370,18 +470,96 @@ namespace ChemistryGame
         private void Beaker(Reagent a, Reagent b, MixResult result = null)
         {
             if (show != null) StopCoroutine(show);
-            show = null;
+            if (signature != null) StopCoroutine(signature);
+            show = signature = null;
             if (chip != null) chip.gameObject.SetActive(result != null && result.Ionic);
-            foreach (Transform child in stage) if (child != pairText.transform) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
-            Shape("შუქი", new Vector2(0, -40), new Vector2(210, 270), new Color(1, 1, 1, 0.12f));
-            var start = a == null ? new Color(0.6f, 0.75f, 0.85f, 0.5f) : Color.Lerp(a.Color, b.Color, 0.5f);
-            var liquid = Shape("სითხე", new Vector2(0, -100), new Vector2(194, 140), start);
+            foreach (Transform child in stage)
+                if (child != pourTarget) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
+            Shape("დახლი", new Vector2(0, -149), new Vector2(360, 18), new Color32(185, 169, 148, 255));
+            Shape("დახლის კიდე", new Vector2(0, -140), new Vector2(360, 5), new Color32(255, 243, 214, 255));
+            var tubes = Shape("სინჯარები", new Vector2(-122, -114), new Vector2(88, 46), Color.white);
+            tubes.type = Image.Type.Simple;
+            tubes.sprite = LabFixtures.Tubes;
+            var start = a == null ? Color.clear : Color.Lerp(a.Color, b.Color, 0.5f);
+            var outline = Shape("კოლბა", FlaskCenter, FlaskSize, Color.white);
+            outline.type = Image.Type.Simple;
+            outline.sprite = LabFixtures.Flask(true, new Color32(214, 238, 225, 255));
+            var interior = Shape("კოლბის შიგნით", FlaskCenter, FlaskSize, Color.white);
+            interior.type = Image.Type.Simple;
+            interior.sprite = FlaskInteriorSprite;
+            interior.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            flaskInterior = interior.rectTransform;
+            var liquid = Shape("სითხე", new Vector2(0, -115), new Vector2(200, 56), start, inside: true);
             beakerLiquid = liquid;
             if (a == null) return;
-            var label = LabUI.Text(stage, "", 20, Color.white);
+            if (result?.ID == Opening.Foam && Opening.Beat == Opening.Beats.Demo)
+            {
+                pairText.gameObject.SetActive(false);
+                show = StartCoroutine(DemoFoam(liquid));
+                return;
+            }
+            var label = LabUI.Text(stage, "", 28, Color.white); // the stage is drawn at ~0.75×: still ≥ 18 px on screen
             label.alignment = TextAlignmentOptions.Center; label.fontStyle = FontStyles.Bold;
-            Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 110), new Vector2(280, 40));
+            Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -168), new Vector2(340, 44));
             show = StartCoroutine(Animate(liquid, label, start, result));
+        }
+
+        private IEnumerator DemoFoam(Image liquid)
+        {
+            var blush = new Color32(244, 156, 185, 255);
+            var cream = new Color32(255, 234, 226, 255);
+            liquid.color = blush;
+            var foam = Shape("ქაფი კოლბაში", new Vector2(0, -88), Vector2.zero, Color.Lerp(blush, cream, 0.35f), inside: true);
+            foam.sprite = null;
+            var surface = Shape("ქაფის ზედაპირი", new Vector2(0, -88), new Vector2(175, 17), cream, true, inside: true);
+            var bubbles = new Image[12];
+            for (int i = 0; i < bubbles.Length; i++)
+            {
+                bubbles[i] = Shape("ბუშტუკი", Vector2.zero, Vector2.one * (5 + 2 * (i % 4)), cream, true, inside: true);
+                bubbles[i].enabled = false;
+            }
+            var spill = new Image[14];
+            for (int i = 0; i < spill.Length; i++)
+            {
+                spill[i] = Shape("ქაფი კოლბის პირიდან", Vector2.zero, Vector2.zero, i % 3 == 0 ? cream : blush, true);
+                spill[i].enabled = false;
+            }
+
+            const float baseY = -92, overflow = 1.0f;
+            bool brokeSurface = false;
+            for (float t = 0; t < 2.25f; t += Time.unscaledDeltaTime)
+            {
+                float height = Mathf.SmoothStep(baseY, FlaskMouth, Mathf.InverseLerp(0.18f, overflow, t));
+                foam.rectTransform.sizeDelta = new Vector2(200, height - baseY + 4);
+                foam.rectTransform.anchoredPosition = new Vector2(0, (height + baseY) / 2) - FlaskCenter;
+                surface.rectTransform.anchoredPosition = new Vector2(0, height) - FlaskCenter;
+                for (int i = 0; i < bubbles.Length; i++)
+                {
+                    float age = t - i * 0.05f;
+                    float rise = Mathf.Repeat(age * 145, 140);
+                    bubbles[i].enabled = age >= 0 && baseY + rise < height + 10;
+                    bubbles[i].rectTransform.anchoredPosition = new Vector2(-45 + i * 37 % 90, baseY + rise) - FlaskCenter;
+                }
+
+                if (t >= overflow && !brokeSurface)
+                {
+                    brokeSurface = true;
+                    if (!GameSaveManager.Instance.Data.effectsOff) AmbientAudio.Instance?.Splash();
+                    last = "ქაფი ამოვიდა!";
+                }
+                for (int i = 0; i < spill.Length; i++)
+                {
+                    float grow = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(overflow + i * 0.053f, overflow + i * 0.053f + 0.22f, t));
+                    float reach = i / (spill.Length - 1f);
+                    float side = i % 2 == 0 ? -1 : 1;
+                    float spread = reach * reach;
+                    spill[i].enabled = grow > 0;
+                    spill[i].rectTransform.anchoredPosition = new Vector2(52 * spread + side * (5 + 8 * reach), FlaskMouth + reach * (101 - 53 * spread));
+                    spill[i].rectTransform.sizeDelta = new Vector2(22 + 18 * reach, 23 + 12 * reach) * grow;
+                }
+                yield return null;
+            }
+            show = null;
         }
 
         private IEnumerator Animate(Image liquid, TMP_Text label, Color start, MixResult result)
@@ -399,16 +577,24 @@ namespace ChemistryGame
                     var color = sign == MixSign.Gas ? new Color(1, 1, 1, 0.85f) : sign == MixSign.Solid ? Color.Lerp(end, Color.white, 0.3f)
                         : sign == MixSign.Colour ? Color.Lerp(end, Color.white, 0.15f) : sign == MixSign.Heat ? new Color(1, 0.62f, 0.3f, 0.8f) : Color.white;
                     float size = sign == MixSign.Gas ? Random.Range(9f, 18f) : sign == MixSign.Heat ? 8f : 11f;
-                    bits.Add((Shape("ნაწილაკი", from, Vector2.one * size, color, true), from, Random.Range(0f, 1.2f)));
+                    bits.Add((Shape("ნაწილაკი", from, Vector2.one * size, color, true, inside: true), from, Random.Range(0f, 1.2f)));
                 }
-            StartCoroutine(Signature(sign, end, result));
-            for (float t = 0; t < ShowSeconds; t += Time.unscaledDeltaTime)
+            // The one variable worth reasoning about: the lit burner speeds up a reaction that also happens cold.
+            float speed = Faster(result) ? 1.6f : 1;
+            signature = StartCoroutine(Signature(sign, end, result, speed));
+            float[] cues = Cues(sign);
+            int cue = 0;
+            for (float t = 0; t < ShowSeconds; t += Time.unscaledDeltaTime * speed)
             {
                 if (liquid == null) yield break;
+                // Each sign has its own sound too: fizzing pops, a rising swirl, low settling taps.
+                if (cue < cues.Length && t >= cues[cue])
+                {
+                    if (!GameSaveManager.Instance.Data.effectsOff) AmbientAudio.Instance?.Drop(cues[cue + 1]);
+                    cue += 2;
+                }
                 liquid.color = Color.Lerp(start, end, Mathf.Clamp01(t / 1.4f));
                 if (sign == MixSign.Heat) liquid.color = Color.Lerp(liquid.color, LabUI.Coral, 0.35f * Mathf.Abs(Mathf.Sin(t * 4)));
-                // The beaker jolts once when something happens; nothing happens quietly.
-                if (sign != MixSign.Nothing && t < 0.35f) liquid.rectTransform.anchoredPosition = new Vector2(Mathf.Sin(t * 70) * 5 * (1 - t / 0.35f), -100);
                 foreach (var (image, from, delay) in bits)
                 {
                     float s = Mathf.Clamp01((t - delay) / 1.1f);
@@ -433,19 +619,44 @@ namespace ChemistryGame
                         image.rectTransform.anchoredPosition = from + new Vector2(Mathf.Sin(t * 5 + delay * 7) * 8, s * 140);
                         tint.a = 0.8f * (1 - s);
                     }
-                    else image.rectTransform.localScale = Vector3.one * (1 - s);
+                    else
+                    {
+                        image.rectTransform.anchoredPosition = from;
+                        image.rectTransform.localScale = Vector3.one * (1 - s);
+                    }
+                    image.rectTransform.anchoredPosition -= FlaskCenter;
+                    tint.a *= sign == MixSign.Dissolves ? 1 - s : 1;
                     image.color = tint;
                 }
                 yield return null;
             }
-            if (label != null) label.text = Mixing.SignName(sign);
+            if (label != null)
+            {
+                // The observation reads without colour: its guess-tile symbol beside the words.
+                label.text = Mixing.SignName(sign);
+                var icon = Shape("დაკვირვების ნიშანი", label.rectTransform.anchoredPosition + new Vector2(-label.preferredWidth / 2 - 26, 0), Vector2.one * 36, Color.white);
+                icon.sprite = SignSprite(sign); icon.preserveAspect = true;
+            }
             show = null;
         }
 
+        private bool Faster(MixResult result) => Heat && result != null && !result.Heated && result.Sign != MixSign.Nothing && result.Sign != MixSign.Heat;
+
+        /// <summary>(time, pitch) pairs for a sign's sound over the reaction.</summary>
+        private static float[] Cues(MixSign sign) => sign switch
+        {
+            MixSign.Gas => new[] { 0.45f, 1.9f, 0.6f, 2.2f, 0.8f, 1.7f, 0.95f, 2.3f, 1.15f, 2f, 1.4f, 2.4f },
+            MixSign.Colour => new[] { 0.2f, 0.9f, 0.45f, 1.05f, 0.7f, 1.2f, 0.95f, 1.4f },
+            MixSign.Solid => new[] { 0.7f, 0.55f, 1.1f, 0.6f, 1.5f, 0.5f },
+            MixSign.Dissolves => new[] { 0.3f, 1f, 0.9f, 1.1f },
+            _ => new float[0],
+        };
+
         private const float ShowSeconds = 2.4f, FirstLook = 1.2f;
+        private Coroutine signature;
 
         /// <summary>Each sign's big moment on the full-screen bench (04 §3): the foam snake, a balloon, a colour bloom, snow that settles, a thermometer.</summary>
-        private IEnumerator Signature(MixSign sign, Color end, MixResult result)
+        private IEnumerator Signature(MixSign sign, Color end, MixResult result, float speed)
         {
             bool foam = result != null && result.ID == Opening.Foam, balloon = sign == MixSign.Gas && !foam && GameSaveManager.Instance.Data.chapter >= KitBenchUI.FoldChapter;
             var pieces = new List<Image>();
@@ -453,12 +664,12 @@ namespace ChemistryGame
             if (foam)
             {
                 if (Shakes) shakeUntil = Time.unscaledTime + 0.8f;
-                for (int i = 0; i < 26; i++) pieces.Add(Shape("ქაფი", new Vector2(0, -60), Vector2.one * 10, Color.Lerp(new Color32(250, 170, 205, 255), Color.white, i % 3 * 0.35f), true));
+                for (int i = 0; i < 26; i++) pieces.Add(Shape("ქაფი", new Vector2(0, FlaskMouth), Vector2.one * 10, Color.Lerp(new Color32(250, 170, 205, 255), Color.white, i % 3 * 0.35f), true));
             }
-            else if (balloon) { Shape("ყელი", new Vector2(0, 100), new Vector2(40, 34), new Color(1, 1, 1, 0.3f)); air = Shape("ბუშტი", new Vector2(0, 118), Vector2.one * 20, new Color32(240, 120, 120, 255), true); }
-            else if (sign == MixSign.Colour) bloom = Shape("ფერი", new Vector2(0, -34), Vector2.one * 10, end, true);
+            else if (balloon) air = Shape("ბუშტი", new Vector2(0, FlaskMouth), Vector2.one * 20, new Color32(240, 120, 120, 255), true);
+            else if (sign == MixSign.Colour) bloom = Shape("ფერი", new Vector2(0, -54), Vector2.one * 10, end, true, inside: true);
             else if (sign == MixSign.Solid)
-                for (int i = 0; i < 22; i++) pieces.Add(Shape("თოვლი", new Vector2(-86 + i * 37 % 172, -30), Vector2.one * (8 + i % 3 * 3), Color.Lerp(end, Color.white, 0.45f), true));
+                for (int i = 0; i < 22; i++) pieces.Add(Shape("თოვლი", new Vector2(-70 + i * 37 % 140, -40), Vector2.one * (8 + i % 3 * 3), Color.Lerp(end, Color.white, 0.45f), true, inside: true));
             else if (sign == MixSign.Heat)
             {
                 Shape("თერმომეტრი", new Vector2(150, -20), new Vector2(26, 200), new Color(1, 1, 1, 0.85f));
@@ -466,7 +677,7 @@ namespace ChemistryGame
                 mercury = Shape("სვეტი", new Vector2(150, -110), new Vector2(12, 10), LabUI.Coral);
                 mercury.sprite = null;
             }
-            for (float t = 0; t < ShowSeconds; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < ShowSeconds; t += Time.unscaledDeltaTime * speed)
             {
                 float k = Mathf.SmoothStep(0, 1, t / 1.8f);
                 for (int i = 0; i < pieces.Count; i++)
@@ -474,30 +685,30 @@ namespace ChemistryGame
                     if (pieces[i] == null) yield break;
                     if (foam)
                     {
-                        // A snake of foam climbs out of the neck, wags and topples over the rim.
-                        float s = Mathf.Max(0, k * 1.15f - i * 0.02f), up = s * (40 + i * 9);
-                        pieces[i].rectTransform.anchoredPosition = new Vector2(Mathf.Sin(t * 5 + i * 0.35f) * s * i * 2.2f, -60 + up);
-                        pieces[i].rectTransform.sizeDelta = Vector2.one * (10 + 56 * Mathf.Clamp01(s * 1.4f));
+                        float reach = k * i / (pieces.Count - 1);
+                        float sway = 0.35f + 0.65f * Mathf.Sin(t * 4 + reach * 2);
+                        pieces[i].rectTransform.anchoredPosition = new Vector2(sway * reach * 78, FlaskMouth + reach * 104 - reach * reach * 28);
+                        pieces[i].rectTransform.sizeDelta = Vector2.one * Mathf.Lerp(16, 36, reach);
                     }
                     else
                     {
                         float s = Mathf.Clamp01((t - i * 0.05f) / 1.1f);
-                        pieces[i].rectTransform.anchoredPosition = new Vector2(-86 + i * 37 % 172 + Mathf.Sin(t * 4 + i) * 5 * (1 - s), Mathf.Lerp(-30, -160 + i % 4 * 6, s));
+                        pieces[i].rectTransform.anchoredPosition = new Vector2(-70 + i * 37 % 140 + Mathf.Sin(t * 4 + i) * 5 * (1 - s), Mathf.Lerp(-40, -129 + i % 4 * 6, s)) - FlaskCenter;
                     }
                 }
-                if (bloom != null) { bloom.rectTransform.sizeDelta = new Vector2(190, 136) * k; bloom.rectTransform.anchoredPosition = new Vector2(0, Mathf.Lerp(-34, -100, k)); bloom.color = new Color(end.r, end.g, end.b, 1 - k * 0.4f); }
-                if (air != null) { float size = 20 + 60 * k; air.rectTransform.sizeDelta = new Vector2(size * 0.85f, size); air.rectTransform.anchoredPosition = new Vector2(Mathf.Sin(t * 3) * 3, 112 + size / 2); }
+                if (bloom != null) { bloom.rectTransform.sizeDelta = new Vector2(174, 68) * k; bloom.rectTransform.anchoredPosition = new Vector2(0, Mathf.Lerp(-68, -112, k)) - FlaskCenter; bloom.color = new Color(end.r, end.g, end.b, 1 - k * 0.4f); }
+                if (air != null) { float size = 20 + 60 * k; air.rectTransform.sizeDelta = new Vector2(size * 0.85f, size); air.rectTransform.anchoredPosition = new Vector2(Mathf.Sin(t * 3) * 3, FlaskMouth + size / 2); }
                 if (mercury != null) { mercury.rectTransform.sizeDelta = new Vector2(12, 10 + 150 * k); mercury.rectTransform.anchoredPosition = new Vector2(150, -110 + (10 + 150 * k) / 2); }
                 yield return null;
             }
             if (bloom != null) Destroy(bloom.gameObject);
         }
 
-        private Image Shape(string name, Vector2 point, Vector2 size, Color color, bool round = false)
+        private Image Shape(string name, Vector2 point, Vector2 size, Color color, bool round = false, bool inside = false)
         {
-            var image = LabUI.Panel(stage, name, color);
+            var image = LabUI.Panel(inside ? flaskInterior : stage, name, color);
             if (round) image.sprite = Disc;
-            Place(image.rectTransform, new Vector2(0.5f, 0.5f), point, size);
+            Place(image.rectTransform, new Vector2(0.5f, 0.5f), inside ? point - FlaskCenter : point, size);
             image.raycastTarget = false;
             return image;
         }
@@ -505,6 +716,12 @@ namespace ChemistryGame
         // ------------------------------------------------------------ pixel sprites
 
         private static Sprite disc, glass, fill;
+        private static Sprite interiorSprite;
+        private static Sprite FlaskInteriorSprite => interiorSprite ??= PixelArt.Make(54, 54, (x, y) =>
+        {
+            int edge = y < 6 ? 12 - y : y < 30 ? 9 + (y - 6) / 2 : 21;
+            return y >= 3 && y < 51 && x >= edge && x < 54 - edge ? Color.white : Color.clear;
+        });
         private static readonly Dictionary<MixSign, Sprite> signs = new Dictionary<MixSign, Sprite>();
         private static Sprite Disc => disc ??= PixelArt.Make(32, 32, (x, y) => Vector2.Distance(new Vector2(x, y), new Vector2(15.5f, 15.5f)) < 15.5f ? Color.white : Color.clear);
 

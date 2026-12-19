@@ -42,6 +42,7 @@ namespace ChemistryGame
         private static GameSaveData Data => GameSaveManager.Instance.Data;
 
         public Vector3 BenchPoint => root.TransformPoint(BenchLocal + new Vector2(0, -1.2f));
+        public Vector3 ShelfPoint => root.TransformPoint(ShelfLocal + new Vector2(0, -0.6f));
         public Vector3 BoardPoint => game.Personal.PlanStand + new Vector3(0, -0.6f);
         /// <summary>The notes board: classmates' mysteries and challenges of the current goal start here.</summary>
         public Vector3 NotesPoint => root.TransformPoint(NotesLocal + new Vector2(0, -1.1f));
@@ -120,7 +121,7 @@ namespace ChemistryGame
             if (stage == 1)
             {
                 // "Unfinished" cues: dusty boxes, a cobweb and a bare bulb. They go when the lab grows.
-                Standing("მტვრიანი ყუთები", new Vector2(4.4f, 4.6f), DecorArt.Crates(), 2.0f);
+                Standing("მტვრიანი ყუთები", new Vector2(4.4f, 4.6f), RoomArt.Crates(1), 2.0f);
                 Piece("ობობას ქსელი", new Vector2(-8.9f, wall + 2.6f), DecorArt.Paint("cobweb", 14, 14, px =>
                 {
                     var silk = new Color32(236, 236, 240, 170);
@@ -143,14 +144,14 @@ namespace ChemistryGame
             }
 
             // Stage 2: a second bench for the new hero tool, a reading nook, the periodic wall.
-            var bench = Standing("მეორე მაგიდა", new Vector2(12, 1), CozyLabArt.Table, 2.6f, 3.8f);
+            var bench = Standing("მეორე მაგიდა", new Vector2(12, 1), LabFixtures.Bench(LabWorktop.Models, compact: true), 2.6f, 3.8f);
             LaboratoryArt.Draw(bench.transform, "მოლეკულის მოდელი", new Vector2(0, 1.25f), PixelArt.Globe(), 1);
             WorldInteractable.Create(stageRoot, new Vector2(12, 0.5f), new Vector2(3.1f, 2f), 3.4f, () => "[E] მოლეკულების მაგიდა",
                 () => game.Tables.Open(Kits.Molecules), () => game.Personal.Inside, Glow.Equipment);
             var rug = Piece("კითხვის ხალიჩა", new Vector2(13.8f, 5.9f), DecorArt.Rug(), -299);
             rug.color = new Color(0.9f, 0.8f, 0.7f);
-            Standing("სავარძელი", new Vector2(13.6f, 6.3f), DecorArt.Sofa(), 2.2f);
-            Standing("იატაკის ლამპა", new Vector2(15.5f, 6.5f), DecorArt.Lamp(), 0.5f);
+            Standing("სავარძელი", new Vector2(13.6f, 6.3f), RoomArt.Sofa, 2.2f);
+            Standing("იატაკის ლამპა", new Vector2(15.5f, 6.5f), RoomArt.Lamp, 0.5f);
             Standing("პატარა მაგიდა", new Vector2(11.8f, 6.2f), RoomArt.SideTable, 0.8f);
             LabAtmosphere.Instance?.AddGlow(stageRoot, new Vector2(15.5f, 8.2f), new Color(1f, 0.8f, 0.45f), 2.6f, false);
             Piece("პერიოდული კედელი", new Vector2(16.6f, wall + 1.2f), DecorArt.PeriodicChart(), -286);
@@ -235,39 +236,43 @@ namespace ChemistryGame
 
         private void BuildBench()
         {
-            var bench = Draw("შერევის მაგიდა", BenchLocal, CozyLabArt.Table, 0);
+            var bench = Draw("შერევის მაგიდა", BenchLocal, LabFixtures.Bench(LabWorktop.Storage, compact: true), 0);
             benchArt = bench.transform;
             AcademyArt.ContactShadow(root, BenchLocal, 3.3f, -298);
             // 0.4 wider than the 3-unit sprite on each side: the character's body is much wider than its feet box.
             Solid(BenchLocal, new Vector2(3.8f, 1.3f), new Vector2(0, 0.73f));
-            LaboratoryArt.Draw(bench.transform, "კოლბა", new Vector2(-0.4f, 1.3f), Glassware.Get(GlassShape.Erlenmeyer, new Color32(150, 210, 230, 255), 0.4f, 24), 1);
-            LaboratoryArt.Draw(bench.transform, "სინჯარა", new Vector2(0.45f, 1.25f), Glassware.Get(GlassShape.Tube, new Color32(240, 200, 120, 255), 0.5f, 24), 1);
+            LaboratoryArt.Draw(bench.transform, "კოლბა", new Vector2(-0.55f, 1.3f), LabFixtures.Flask(false, new Color32(105, 180, 191, 255)), 1);
+            LaboratoryArt.Draw(bench.transform, "სინჯარები", new Vector2(0.55f, 1.24f), LabFixtures.Tubes, 1);
             WorldInteractable.Create(root, BenchLocal + new Vector2(0, -0.5f), new Vector2(3.1f, 2f), 3.4f, () => "[E] შერევის მაგიდა",
-                () => game.Bench.Open(), () => game.Personal.Inside && Opening.Beat >= Opening.Beats.Goal, Glow.Equipment,
+                () =>
+                {
+                    if (Opening.FirstLabDemo) Opening.Instance.OpenFirstExperiment();
+                    else game.Bench.Open();
+                }, () => game.Personal.Inside && (Opening.FirstLabDemo || Opening.Beat >= Opening.Beats.Goal && !Opening.FirstShelfVisit), Glow.Equipment,
                 () => Missions.IsTarget(BenchPoint));
         }
 
         private void BuildShelf()
         {
-            var wood = new Color32(150, 104, 60, 255); var dark = new Color32(92, 62, 36, 255);
-            var shelf = Draw("აღმოჩენების თარო", ShelfLocal, DecorArt.Paint("lab_shelf", 44, 34, p =>
+            var shelf = Draw("აღმოჩენების თარო", ShelfLocal, DecorArt.Paint("lab_sample_shelf", 66, 51, p =>
             {
-                p.Box(0, 0, 43, 33, new Color32(120, 84, 50, 255), dark);
-                for (int row = 0; row < 3; row++) p.Fill(1, 1 + row * 11, 42, 2 + row * 11, wood);
-                p.Fill(1, 31, 42, 32, wood);
-            }), 0);
+                p.Box(0, 0, 65, 50, new Color32(68, 90, 96, 255), new Color32(41, 58, 66, 255));
+                for (int row = 0; row < 3; row++)
+                    p.Fill(1, 1 + row * 16, 64, 3 + row * 16, new Color32(185, 169, 148, 255));
+                p.Fill(1, 47, 64, 49, new Color32(255, 243, 214, 255));
+            }, LabFixtures.PixelsPerUnit), 0);
             AcademyArt.ContactShadow(root, ShelfLocal, 3f, -298);
             Solid(ShelfLocal, new Vector2(2.6f, 0.5f), new Vector2(0, 0.25f));
             for (int i = 0; i < ShelfSlots; i++)
             {
                 int column = i % 4, row = i / 4;
                 // Slot 1 is top-left, so the foam jar is the first thing on the shelf.
-                var at = new Vector2(-0.95f + column * 0.63f, 1.68f - row * 0.69f);
-                jars[i] = LaboratoryArt.Draw(shelf.transform, "ქილა", at, Glassware.Get(GlassShape.Round, Color.white, 0.5f, 32), 1);
+                var at = new Vector2(-0.95f + column * 0.63f, (36 - row * 16) / (float)LabFixtures.PixelsPerUnit);
+                jars[i] = LaboratoryArt.Draw(shelf.transform, "ქილა", at, LabFixtures.Sample(GlassShape.Round, Color.white), 1);
                 jars[i].enabled = false;
             }
             WorldInteractable.Create(root, ShelfLocal + new Vector2(0, -0.6f), new Vector2(2.6f, 1.4f), 3.2f, () => "[E] აღმოჩენების თარო",
-                OpenShelf, () => game.Personal.Inside && Opening.Beat >= Opening.Beats.ToLab, Glow.Optional);
+                OpenShelf, () => game.Personal.Inside && Opening.Beat >= Opening.Beats.ToLab, Glow.Optional, () => Missions.IsTarget(ShelfPoint));
         }
 
         private void BuildDreamBoard()
@@ -292,7 +297,7 @@ namespace ChemistryGame
             note.transform.localScale = new Vector3(6, 6, 1);
             note.color = new Color32(250, 226, 110, 255);
             WorldInteractable.Create(root, DreamLocal + new Vector2(0, -0.6f), new Vector2(2.4f, 1.4f), 3.2f, () => "[E] ოცნების დაფა",
-                OpenDreamBoard, () => game.Personal.Inside && Opening.Beat >= Opening.Beats.ToLab, Glow.Optional);
+                OpenDreamBoard, () => game.Personal.Inside && Opening.LabOpen, Glow.Optional);
         }
 
         public void PopShelf() { popUntil = Time.unscaledTime + 1; Refresh(); AmbientAudio.Instance?.Sparkle(); }
@@ -315,11 +320,14 @@ namespace ChemistryGame
         {
             var found = Shelf();
             BuildStage(found);
+            int foam = Missions.Flag("foam_on_right") ? found.FindIndex(result => result.ID == Opening.Foam) : -1;
+            const int right = 3;
             for (int i = 0; i < ShelfSlots; i++)
             {
-                bool on = i < found.Count;
+                int index = foam >= 0 && foam < ShelfSlots ? i == foam ? right : i == right ? foam : i : i;
+                bool on = index < found.Count;
                 jars[i].enabled = on;
-                if (on) jars[i].sprite = Glassware.Get(Glassware.ShapeFor(found[i].ID), found[i].Color, 0.5f, 32);
+                if (on) jars[i].sprite = LabFixtures.Sample(Glassware.ShapeFor(found[index].ID), found[index].Color);
             }
             var pinned = Data.chapter >= 1 ? Chapters.Pins(1) : new List<string>();
             for (int i = 0; i < pins.Length; i++)
@@ -351,13 +359,95 @@ namespace ChemistryGame
 
         // ------------------------------------------------------------------ windows
 
-        private void OpenShelf() => CollectionScreen.Open("reactions", true);
+        private void OpenShelf()
+        {
+            if (Data.rank >= 1 || !LabProgress.Owns(Opening.Foam))
+            {
+                CollectionScreen.Open("reactions", true);
+                return;
+            }
+
+            var window = BenchScene.Screen("აღმოჩენების თარო", out _);
+            if (Opening.FirstShelfVisit)
+            {
+                var first = LabUI.Column(window.Body, "პირველი აღმოჩენა", 14);
+                first.childAlignment = TextAnchor.MiddleCenter;
+                LabUI.FlexibleHeight(first.gameObject);
+                var sample = LabUI.Object(first.transform, "ქაფის ნიმუში", typeof(Image)).GetComponent<Image>();
+                sample.sprite = LabFixtures.Sample(GlassShape.Round, ExhibitColor(Opening.FoamExhibit));
+                sample.preserveAspect = true;
+                sample.raycastTarget = false;
+                LabUI.Size(sample.gameObject, 168, 176, 0);
+                Line(first.transform, "შენი პირველი აღმოჩენა თაროზეა", UiTokens.Title, UiTokens.Ink, 48).alignment = TextAlignmentOptions.Center;
+                Line(first.transform, ExhibitName(Opening.FoamExhibit), UiTokens.Body, UiTokens.Ink, 44).alignment = TextAlignmentOptions.Center;
+                window.Closed += Opening.RecordFirstShelfVisit;
+            }
+            var row = LabUI.Row(window.Body, "თაროს არჩევანი", 16);
+            LabUI.Size(row.gameObject, UiTokens.Secondary);
+            string opposite = Missions.Flag("foam_on_right") ? "ქაფი მარცხნივ დადგი" : "ქაფი მარჯვნივ დადგი";
+            var position = LabUI.Secondary(row.transform, opposite, () =>
+            {
+                if (!Data.missionFlags.Remove("foam_on_right")) Data.missionFlags.Add("foam_on_right");
+                GameSaveManager.Instance.Commit();
+                PopShelf();
+                window.Close();
+            }, UiTokens.Secondary);
+            LabUI.Size(position.gameObject, UiTokens.Secondary, -1, 1);
+            if (Opening.FirstShelfVisit)
+            {
+                var back = LabUI.Secondary(row.transform, "კარგი", window.Close, UiTokens.Secondary);
+                LabUI.Size(back.gameObject, UiTokens.Secondary, -1, 1);
+                return;
+            }
+            var collection = LabUI.Secondary(row.transform, "აღმოჩენების რვეული", () =>
+            {
+                window.Close();
+                CollectionScreen.Open("reactions", true);
+            }, UiTokens.Secondary);
+            LabUI.Size(collection.gameObject, UiTokens.Secondary, -1, 1);
+
+            if (Data.chapter != 1 || Chapters.Count >= 2) return;
+            var candidates = Opening.ExhibitCandidates.ToArray();
+            if (candidates.Length == 0) return;
+            Line(window.Body, "აირჩიე მეორე ექსპონატი", UiTokens.Title, UiTokens.Ink, 44);
+            var list = LabUI.Scroll(window.Body);
+            foreach (var result in candidates)
+            {
+                var pick = LabUI.Secondary(list, result.Title + " • " + Mixing.SignName(result.Sign), () =>
+                {
+                    Chapters.Pin(result.ID);
+                    Refresh();
+                    window.Close();
+                }, UiTokens.Secondary);
+                LabUI.Size(pick.gameObject, UiTokens.Secondary);
+            }
+        }
 
         /// <summary>The dream board full screen: the exhibition as a chalk sketch, one frame per exhibit (02 beat 3c).</summary>
         private void OpenDreamBoard()
         {
             var pinned = Chapters.Pins(Mathf.Max(1, Data.chapter));
-            var window = BenchScene.Screen(Data.chapter >= 1 ? Chapters.GoalTitle(Data.chapter) : "ოცნების დაფა", out _);
+            var window = BenchScene.Screen("ოცნების დაფა", out var bar);
+            if (Opening.LabFirst && Opening.Beat >= Opening.Beats.Mixing)
+            {
+                var idCard = LabUI.Secondary(bar, "ჩემი ბარათი", () =>
+                {
+                    window.Close();
+                    game.Profile.OpenView();
+                }, UiTokens.Secondary);
+                LabUI.Size(idCard.gameObject, UiTokens.Secondary, 192, 0);
+            }
+            if (Data.chapter == 0)
+            {
+                var featured = LabUI.Column(window.Body, "კრისტალის პროექტი", 22);
+                featured.childAlignment = TextAnchor.MiddleCenter;
+                LabUI.FlexibleHeight(featured.gameObject);
+                var crystal = CrystalPreview(featured.transform);
+                LabUI.Size(crystal.gameObject, 230, 210, 0);
+                Line(featured.transform, "კრისტალის ნათურა", UiTokens.Title, UiTokens.Ink, 52).alignment = TextAlignmentOptions.Center;
+                Line(featured.transform, "ერთ დღეს საკუთარ კრისტალს გაზრდი და აქ ნათურად დადგამ.", UiTokens.Body, UiTokens.Ink, 84).alignment = TextAlignmentOptions.Center;
+                return;
+            }
             var board = LabUI.Panel(window.Body, "დაფა", new Color32(0x2C, 0x45, 0x3B, 255));
             LabUI.FlexibleHeight(board.gameObject);
             var row = LabUI.Row(board.transform, "ჩანახატი", 40);
@@ -369,7 +459,7 @@ namespace ChemistryGame
                 bool has = i < pinned.Count;
                 var frame = LabUI.Panel(row.transform, "ექსპონატი", chalk);
                 frame.sprite = LabUI.Ring();
-                LabUI.Size(frame.gameObject, 340, 320, 0);
+                LabUI.Size(frame.gameObject, 300, -1, 1);
                 var glass = LabUI.Object(frame.transform, "ნიმუში", typeof(Image)).GetComponent<Image>();
                 glass.sprite = Glassware.Get(GlassShape.Erlenmeyer, has ? ExhibitColor(pinned[i]) : Color.white, 0.5f, 24);
                 glass.color = has ? Color.white : new Color(1, 1, 1, 0.25f); glass.preserveAspect = true; glass.raycastTarget = false;
@@ -378,7 +468,43 @@ namespace ChemistryGame
                 name.alignment = TextAlignmentOptions.Bottom;
                 LabUI.Fill(name.rectTransform, 28);
             }
+            ShowCrystalProject(window);
             if (Missions.Flag("ana_note")) Line(window.Body, "ბარათი: „ფერები → ანა“", UiTokens.Body, UiTokens.Ink, 40);
+        }
+
+        private static Image CrystalPreview(Transform parent)
+        {
+            var lamp = LabUI.Object(parent, "კრისტალის ნათურა", typeof(Image)).GetComponent<Image>();
+            lamp.sprite = DecorArt.Decor("crystal_lamp");
+            lamp.preserveAspect = true;
+            lamp.raycastTarget = false;
+            return lamp;
+        }
+
+        private void ShowCrystalProject(LabWindow window)
+        {
+            var preview = LabUI.Row(window.Body, "კრისტალის პროექტი", 20);
+            preview.childAlignment = TextAnchor.MiddleLeft;
+            LabUI.Size(preview.gameObject, 108);
+            LabUI.Size(CrystalPreview(preview.transform).gameObject, 96, 88, 0);
+            bool placed = Data.labPlacements.Any(p => p.itemID == "crystal_lamp");
+            bool owned = Data.ownedLabItems.Contains("crystal_lamp");
+            var project = ResearchProjects.State("crystals");
+            string detail = placed ? "შენი გაზრდილი კრისტალი ლაბორატორიაში ანათებს."
+                : owned ? "კრისტალი მზადაა. ნათურის ადგილი აირჩიე."
+                : Data.rank == 0 ? "პირველი გამოფენის შემდეგ შეგიძლია კრისტალის გაზრდა."
+                : project == null ? "კრისტალის გასაზრდელად პირველად სათავსოში შაბი მოძებნე."
+                : ResearchProjects.Stage(project)?.Text ?? "მასწავლებელს შენი კვლევა ჩააბარე.";
+            var text = Line(preview.transform, detail, UiTokens.Body, UiTokens.Ink, 96);
+            LabUI.Size(text.gameObject, 96, -1, 1);
+            if (Data.rank == 0 || placed) return;
+            var action = LabUI.Secondary(preview.transform, owned ? "მოწყობა" : "კრისტალის გაზრდა", () =>
+            {
+                window.Close();
+                if (owned) PlacementMode.Open();
+                else game.Research.Open("crystals");
+            }, UiTokens.Secondary);
+            LabUI.Size(action.gameObject, UiTokens.Secondary, 210, 0);
         }
 
         public static string ExhibitName(string id)
@@ -396,15 +522,14 @@ namespace ChemistryGame
         private void Catalogue(string tab)
         {
             var window = BenchScene.Screen("შეკვეთის დაფა", out var bar);
+            window.Card.GetComponent<Image>().color = UiTokens.Enamel;
             bool full = Opening.Beat >= Opening.Beats.Done;
             if (full)
             {
                 var arrange = LabUI.Secondary(bar, "მოწყობა", () => { window.Close(); PlacementMode.Open(); }, UiTokens.Secondary);
                 LabUI.Size(arrange.gameObject, UiTokens.Secondary, 180, 0);
             }
-            var coins = LabUI.Text(bar, Data.chemCoins + " ქიმქოინი", UiTokens.Title, UiTokens.Ink);
-            coins.fontStyle = FontStyles.Bold; coins.alignment = TextAlignmentOptions.Right;
-            LabUI.Size(coins.gameObject, UiTokens.Icon, 320, 0);
+            UIArt.Chip(bar, LabIcon.Coin, Data.chemCoins + " ქიმქოინი", UiTokens.Brass);
             Transform shelf;
             if (full)
             {
@@ -414,7 +539,7 @@ namespace ChemistryGame
                 {
                     var to = id;
                     var button = LabUI.Button(tabs.transform, name, () => { window.Close(); Catalogue(to); }, UiTokens.Secondary);
-                    button.GetComponent<Image>().color = id == tab ? UiTokens.Sage : UiTokens.Paper;
+                    button.GetComponent<Image>().color = id == tab ? UiTokens.Brass : UiTokens.LightSage;
                     BenchScene.Ink(button, UiTokens.Minimum, UiTokens.Label);
                 }
                 var grid = LabUI.Object(LabUI.Scroll(window.Body), "ბარათები", typeof(GridLayoutGroup)).GetComponent<GridLayoutGroup>();
@@ -488,9 +613,11 @@ namespace ChemistryGame
         {
             var card = LabUI.Card(shelf, id, UiTokens.Paper, 16);
             LabUI.Size(card.gameObject, 400, 320, 0);
-            var picture = LabUI.Object(card.transform, "სურათი", typeof(Image)).GetComponent<Image>();
+            var plate = LabUI.Panel(card.transform, "ნივთის სადგამი", UiTokens.LightSage);
+            LabUI.Size(plate.gameObject, 124);
+            var picture = LabUI.Object(plate.transform, "სურათი", typeof(Image)).GetComponent<Image>();
             picture.sprite = sprite; picture.color = tint; picture.preserveAspect = true; picture.raycastTarget = false;
-            LabUI.Size(picture.gameObject, 130);
+            LabUI.Fill(picture.rectTransform, 14);
             var title = LabUI.Text(card.transform, name, UiTokens.Title, UiTokens.Ink); title.fontStyle = FontStyles.Bold; title.alignment = TextAlignmentOptions.Center;
             title.enableAutoSizing = true; title.fontSizeMin = UiTokens.Minimum; title.fontSizeMax = UiTokens.Title;
             LabUI.Size(title.gameObject, 44);
@@ -501,7 +628,7 @@ namespace ChemistryGame
             string label = owned ? ownedLabel : locked != null ? "ჯერ დაკეტილია" : missing > 0 ? "კიდევ " + missing + " ქიმქოინი" : price == 0 ? "არჩევა" : price + " ქიმქოინი";
             var buy = LabUI.Button(card.transform, label, press, UiTokens.Primary);
             // Many prices, no single action: affordable ones are Sage, so the screen keeps one accent at most (05 §2).
-            buy.GetComponent<Image>().color = owned ? LabUI.Soft : missing > 0 ? new Color32(214, 206, 186, 255) : UiTokens.Sage;
+            buy.GetComponent<Image>().color = owned || missing > 0 || locked != null ? LabUI.Soft : UiTokens.LightSage;
             BenchScene.Ink(buy, UiTokens.Minimum, UiTokens.Label);
             if (owned) LabUI.Mark(buy, LabIcon.Check);
             if (locked != null) LabUI.Lock(buy, true, locked);
@@ -563,13 +690,15 @@ namespace ChemistryGame
         private static readonly string[] Letters = { "ა", "ბ", "გ" };
         private static readonly Color Untested = new Color32(214, 230, 236, 255);
         private BenchScene investigation;
+        private AcidInvestigation acidInvestigation;
         private RectTransform show;
         private NextGlow next;
         private Action solvedAction;
         /// <summary>The mystery in the frame (the opening's acid test is one too).</summary>
         private Mystery mystery;
         public Mystery CurrentMystery => mystery;
-        public bool InvestigationOpen => investigation != null;
+        public bool AcidInvestigationOpen => acidInvestigation != null;
+        public bool InvestigationOpen => investigation != null || AcidInvestigationOpen;
         public int Predicted { get; private set; } = -1;
         public bool Tested { get; private set; }
         public bool Varied { get; private set; }
@@ -591,11 +720,15 @@ namespace ChemistryGame
         }, null);
 
         /// <summary>The opening's "which liquid is the acid?". No purchase gate.</summary>
-        public void Investigation(Action solved, Action closed) => Begin(Mysteries.Acid(Data.tools.Contains("cabbage")), solved, closed);
+        public void Investigation(Action<string, string> solved, Action closed)
+        {
+            if (InvestigationOpen) return;
+            acidInvestigation = new AcidInvestigation(solved, () => { acidInvestigation = null; closed?.Invoke(); });
+        }
 
         private void Begin(Mystery m, Action solved, Action closed)
         {
-            if (investigation != null) return;
+            if (InvestigationOpen) return;
             Predicted = -1; Tested = Varied = false; mystery = m; solvedAction = solved;
             var scene = investigation = BenchScene.Open(m.Title, null);
             show = (RectTransform)LabUI.Object(scene.Stage, "გამოკვლევა").transform;
@@ -638,17 +771,17 @@ namespace ChemistryGame
             for (int i = 0; i < mystery.Setups.Length; i++)
             {
                 int pick = i;
-                Bottle(row.transform, i, line(i), colour(i), tap == null ? (Action)null : () => tap(pick));
+                Bottle(row.transform, mystery.ID, i, line(i), colour(i), tap == null ? (Action)null : () => tap(pick));
             }
         }
 
-        private static void Bottle(Transform row, int i, string line, Color colour, Action tap)
+        private static void Bottle(Transform row, string mysteryID, int i, string line, Color colour, Action tap)
         {
             var card = tap != null ? (Component)LabUI.Button(row, "", tap, 220) : LabUI.Card(row, "ბოთლი", UiTokens.Paper, 12);
             LabUI.Size(card.gameObject, 220, 300, 1);
             if (card is Button b) b.GetComponent<Image>().color = UiTokens.Paper;
             var glass = LabUI.Object(card.transform, "ბოთლი", typeof(Image)).GetComponent<Image>();
-            glass.sprite = Glassware.Get(GlassShape.Erlenmeyer, colour, 0.55f, 24); glass.preserveAspect = true; glass.raycastTarget = false;
+            glass.sprite = ChemistryGame.BenchArt.Investigation(mysteryID, i, colour); glass.preserveAspect = true; glass.raycastTarget = false;
             var g = glass.rectTransform; g.anchorMin = g.anchorMax = new Vector2(0.5f, 1); g.pivot = new Vector2(0.5f, 1); g.anchoredPosition = new Vector2(0, -12); g.sizeDelta = new Vector2(90, 110);
             var text = card is Button ? card.GetComponentInChildren<TMP_Text>() : LabUI.Text(card.transform, "", UiTokens.Body, UiTokens.Ink);
             text.text = "<b>" + Letters[i] + "</b>\n" + line;
@@ -751,11 +884,16 @@ namespace ChemistryGame
                 {
                     var art = cases[(chapter - 1) * Chapters.Needed + i];
                     art.color = Color.white;
-                    LaboratoryArt.Draw(art.transform, "ნიმუში", new Vector2(0, 1.25f), Glassware.Get(GlassShape.Round, ExhibitColor(pinned[i]), 0.6f, 24), 1).sortingOrder = art.sortingOrder + 1;
+                    var specimen = LabFixtures.Sample(Glassware.ShapeFor(pinned[i]), ExhibitColor(pinned[i]));
+                    LaboratoryArt.Draw(art.transform, "ნიმუში", new Vector2(0, 0.94f), specimen, art.sortingOrder + 1);
+                    if (pinned[i] == Opening.AcidTest)
+                        WorldInteractable.Create(hall, CasePoint(chapter, i) + new Vector2(0, -0.65f), new Vector2(1.5f, 1.4f), 2.6f,
+                            () => "[E] გამოკვლევის მტკიცებულება", AcidInvestigation.OpenExhibit,
+                            () => !game.Personal.Inside && game.Areas.Current == "exhibition", Glow.Optional);
                     LabAtmosphere.Instance?.AddGlow(hall, CasePoint(chapter, i) + new Vector2(0, 1.4f), new Color(1f, 0.92f, 0.7f), 1.6f, false);
                 }
                 // A banner for each finished exhibition, along the back wall.
-                var banner = LaboratoryArt.Draw(hall, "გამოფენის ბანერი", new Vector2(new[] { -9.6f, -8.1f, -3.4f, -1.9f, 9.2f, 10.4f }[chapter - 1], SchoolAreas.BackWall + 2.3f), DecorArt.Banner(), -286);
+                var banner = LaboratoryArt.Draw(hall, "გამოფენის ბანერი", new Vector2(new[] { -9.6f, -8.1f, -3.4f, -1.9f, 9.2f, 10.4f }[chapter - 1], SchoolAreas.BackWall + 2.3f), RoomArt.Banner, -286);
                 banner.transform.localScale = new Vector3(0.45f, 0.7f, 1);
             }
             Physics2D.SyncTransforms();

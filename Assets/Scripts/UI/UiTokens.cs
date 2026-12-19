@@ -15,6 +15,10 @@ namespace ChemistryGame
         public static readonly Color Coral = new Color32(0xE0, 0x85, 0x66, 255);
         public static readonly Color Gold = new Color32(0xEF, 0xC2, 0x66, 255);
         public static readonly Color Night = new Color32(0x1B, 0x2A, 0x24, 255);
+        public static readonly Color Enamel = new Color32(237, 228, 203, 255);
+        public static readonly Color Worktop = new Color32(70, 98, 85, 255);
+        public static readonly Color Brass = new Color32(217, 180, 109, 255);
+        public static readonly Color LightSage = new Color32(201, 219, 194, 255);
 
         /// <summary>The settings' +0/+2/+4 text size step.</summary>
         public static float Size(float token) => token + 2 * Mathf.Clamp(GameSaveManager.Instance != null ? GameSaveManager.Instance.Data.textSize : 0, 0, 2);

@@ -253,6 +253,10 @@ public static class LabDeviceChecks
     {
         spot = 0; overBudget.Clear();
         Hook();
+        // Keep the capture running between rooms. Toggling it during a batch run
+        // can leave the next room without profiler samples.
+        ProfilerDriver.profileEditor = false;
+        ProfilerDriver.enabled = true;
         Then(Go, 0);
     }
 
@@ -279,7 +283,6 @@ public static class LabDeviceChecks
         Then(() =>
         {
             frames.Clear(); recording = true;
-            ProfilerDriver.ClearAllFrames(); ProfilerDriver.profileEditor = false; ProfilerDriver.enabled = true;
             firstFrame = ProfilerDriver.lastFrameIndex + 1;
             Then(Measure, 3);
         }, 2);
@@ -290,11 +293,11 @@ public static class LabDeviceChecks
         recording = false;
         Ensure(errors.Count == 0, "Errors: " + string.Join("\n", errors));
         Ensure(frames.Count >= 30, "Too few frames recorded (" + frames.Count + ")");
-        ProfilerDriver.enabled = false;
         var bytes = new List<long>();
         var culprits = new Dictionary<string, double>();
         var kids = new List<int>();
-        for (int f = Math.Max(firstFrame, ProfilerDriver.firstFrameIndex); f <= ProfilerDriver.lastFrameIndex; f++)
+        int lastFrame = ProfilerDriver.lastFrameIndex;
+        for (int f = Math.Max(firstFrame, ProfilerDriver.firstFrameIndex); f <= lastFrame; f++)
             using (var view = ProfilerDriver.GetHierarchyFrameDataView(f, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnGcMemory, false))
             {
                 if (!view.valid) continue;

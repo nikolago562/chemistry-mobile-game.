@@ -66,7 +66,7 @@ namespace ChemistryGame
         }
 
         /// <summary>Pins an exhibit of the current chapter and pays for it; <paramref name="replace"/> swaps out an earlier pin (no pay).</summary>
-        public static void Pin(string id, string replace = null)
+        public static void Pin(string id, string replace = null, int bonus = 0)
         {
             if (Data.chapter <= 0 || Pinned(id)) return;
             string key = Data.chapter + ":" + id;
@@ -76,8 +76,9 @@ namespace ChemistryGame
             {
                 if (Count >= Needed) return;
                 Data.exhibits.Add(key);
-                Data.chemCoins += PinCoins;
-                LabGame.Instance?.HUD?.Coins(PinCoins);
+                int reward = PinCoins + bonus;
+                Data.chemCoins += reward;
+                LabGame.Instance?.HUD?.Coins(reward);
             }
             if (Focus == id) Focus = null;
             GameSaveManager.Instance.Commit();

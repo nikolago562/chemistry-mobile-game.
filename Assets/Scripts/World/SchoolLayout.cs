@@ -49,15 +49,13 @@ namespace ChemistryGame
         public static readonly float[] Pendants = { 35.5f, 47.85f, 55.05f };
 
         // ---------- the six tables, the advanced desk and the hallway door ----------
-        public const float LeftColumn = 40.7f, RightColumn = 50.3f;
-        public static readonly float[] Rows = { 4.25f, -0.75f, -5.75f };
-        public static readonly Vector2 AtomBench = new Vector2(LeftColumn, Rows[0]), PotionBench = new Vector2(RightColumn, Rows[0]),
-            MixBench = new Vector2(LeftColumn, Rows[1]), MoleculeBench = new Vector2(RightColumn, Rows[1]),
-            SolutionBench = new Vector2(LeftColumn, Rows[2]), ElementBench = new Vector2(RightColumn, Rows[2]),
-            QuizBench = new Vector2(LeftColumn, -10.1f);
+        // Wet work sits below the sink. The model and reference work runs down the other side of the aisle.
+        public static readonly Vector2 AtomBench = new Vector2(38.2f, -4.5f), PotionBench = new Vector2(52.8f, -0.7f),
+            MixBench = new Vector2(51.5f, 4.1f), MoleculeBench = new Vector2(40.1f, 0.2f),
+            SolutionBench = new Vector2(51.7f, -6), ElementBench = new Vector2(39.4f, 4.6f),
+            QuizBench = new Vector2(40.7f, -10.1f);
         /// <summary>A table's use spot is one unit in front of its bench.</summary>
         public static readonly Vector2 Use = new Vector2(0, -1);
-        public static readonly Vector2 MatSize = new Vector2(5.8f, 3.8f);
         public static readonly Vector2 HallwayDoor = new Vector2(46.5f, FloorMinY + 0.8f);
         public static readonly Vector2 PlayerStart = new Vector2(46.5f, 6.8f);
         /// <summary>The redesign's teacher's corner (front-left) and the half-finished experiment (right lane), 07 §2.</summary>

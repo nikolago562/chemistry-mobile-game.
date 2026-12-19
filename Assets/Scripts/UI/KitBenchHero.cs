@@ -67,6 +67,7 @@ namespace ChemistryGame
         private void DrawForge()
         {
             int p = counts[0], n = counts[1], e = counts[2];
+            Apparatus(BenchArt.Rack, new Vector2(0, -116), new Vector2(240, 18));
             if (element != null)
                 element.text = p == 0 ? "ჩააგდე პროტონი\nბირთვში" : "<size=56><b>" + Kits.Symbols[p] + "</b></size>\n<b>" + Kits.Names[p] + "</b>\np " + p + "   n " + n + "   e " + e
                     + (e == p ? "" : "\n<b>იონი! " + (p > e ? "+" : "−") + Mathf.Abs(p - e) + "</b>");
@@ -189,6 +190,7 @@ namespace ChemistryGame
         private void DrawBuilder()
         {
             SyncAtoms();
+            Apparatus(BenchArt.Rack, new Vector2(0, -114), new Vector2(320, 18));
             float size = atoms.Count > 10 ? 40 : 56;
             foreach (var bond in bonds)
             {
@@ -339,15 +341,20 @@ namespace ChemistryGame
             {
                 int at = i, drops = tubes[i].Sum();
                 float x = -255 + i * 102;
-                var glass = Block(new Vector2(x, 40), new Vector2(84, 210), i == tube ? new Color(1, 0.9f, 0.6f, 0.4f) : GlassTint);
+                if (i == tube)
+                    Block(new Vector2(x, -62), new Vector2(76, 12), UiTokens.Sage);
+                var glass = Apparatus(BenchArt.Tube, new Vector2(x, 30), new Vector2(84, 190));
                 glass.raycastTarget = true;
                 glass.gameObject.AddComponent<Button>().onClick.AddListener(() => PickTube(at));
                 if (drops == 0) continue;
-                float height = Mathf.Min(190, 30 + drops * 14);
+                float height = Mathf.Min(160, 24 + drops * 14);
                 var find = Potion(tubes[i]);
-                var liquid = Block(new Vector2(x, -60 + height / 2), new Vector2(72, height), find != null ? Color.Lerp(find.Color, Color.white, 0.15f) : new Color(0.85f, 0.92f, 0.95f, 0.8f));
+                var liquid = Block(new Vector2(x, -51 + height / 2), new Vector2(48, height), find != null ? Color.Lerp(find.Color, Color.white, 0.15f) : new Color(0.85f, 0.92f, 0.95f, 0.8f));
+                liquid.sprite = null;
                 if (i == tube) potion = liquid;
             }
+            Apparatus(BenchArt.Rack, new Vector2(0, -82), new Vector2(610, 30));
+            Apparatus(BenchArt.Dropper, new Vector2(323, 70), new Vector2(42, 110));
             // The pH strip 1–14 with a marker at the chosen tube's value.
             for (int ph = 1; ph <= 14; ph++)
             {
@@ -564,7 +571,8 @@ namespace ChemistryGame
         {
             int salt = Array.FindIndex(counts, 0, 6, c => c > 0);
             if (salt < 0) { Words("ჩააგდე მარილი მარყუჟზე", new Vector2(210, -60), 22, Color.white, 260); return; }
-            var handle = Ball(new Vector2(220, -60), 96, kit.Parts[salt].Color, kit.Parts[salt].Symbol);
+            Line(new Vector2(249, -60), new Vector2(137, -60));
+            var handle = Ball(new Vector2(220, -60), 76, kit.Parts[salt].Color, kit.Parts[salt].Symbol);
             handle.raycastTarget = true;
             handle.raycastPadding = Vector4.one * -14;
             BenchDrag.On(handle.gameObject, Disc, kit.Parts[salt].Color, scene.Stage, e => { if (OverFlame(e)) Build(); }).Hold(OverFlame, Build);
@@ -576,7 +584,7 @@ namespace ChemistryGame
         private void DrawUnknown()
         {
             Words("უცნობი სხივი — რომელი აირია?", new Vector2(0, 182), 22, LabUI.Gold, 420);
-            Block(new Vector2(0, 124), new Vector2(256, 64), new Color32(30, 30, 40, 255));
+            Apparatus(BenchArt.Display, new Vector2(0, 124), new Vector2(286, 78));
             foreach (int nm in LabKits.SpectrumLines[kit.Parts[unknown].ID]) Block(new Vector2(-120 + (nm - 400) * 0.8f, 124), new Vector2(3, 56), Wavelength(nm));
         }
 

@@ -6,14 +6,13 @@ namespace ChemistryGame
 {
     /// <summary>
     /// The one goal on screen (05 §5.1): the chapter's exhibition in Title type, the current step under it and a
-    /// pip per exhibit. Tapping it is "show me": the camera glances at the target and the footprint trail brightens.
+    /// count of exhibits. Tapping it is "show me": the camera glances at the target and the footprint trail brightens.
     /// </summary>
     public sealed class GoalBanner : MonoBehaviour
     {
         public static GoalBanner Instance { get; private set; }
         private LabGame game;
         private TMP_Text goal, step, pips;
-        private Image[] dots;
         private Image star;
         private RectTransform rect;
         private CanvasGroup group;
@@ -26,7 +25,7 @@ namespace ChemistryGame
 
         public static GoalBanner Create(LabGame lab)
         {
-            var card = LabUI.Panel(LabUI.Root, "მიზნის ზოლი", UiTokens.Paper);
+            var card = LabUI.Panel(LabUI.Root, "მიზნის ზოლი", UiTokens.Enamel);
             card.raycastTarget = true;
             LabUI.Shadow(card);
             var banner = card.gameObject.AddComponent<GoalBanner>();
@@ -40,7 +39,7 @@ namespace ChemistryGame
             banner.group.alpha = 0;
             card.gameObject.AddComponent<Button>().onClick.AddListener(banner.ShowMe);
 
-            banner.goal = Line(card.transform, UiTokens.Title, new Vector2(24, -10), new Vector2(-140, 46), true);
+            banner.goal = Line(card.transform, UiTokens.Title, new Vector2(24, -10), new Vector2(-90, 46), true);
             banner.step = Line(card.transform, UiTokens.Label, new Vector2(24, -58), new Vector2(-40, 34), false);
             banner.pips = LabUI.Text(card.transform, "", UiTokens.Body, UiTokens.Ink);
             banner.pips.alignment = TextAlignmentOptions.Right;
@@ -53,16 +52,6 @@ namespace ChemistryGame
             var st = banner.star.rectTransform; st.anchorMin = st.anchorMax = st.pivot = new Vector2(1, 1);
             st.anchoredPosition = new Vector2(-20, -12); st.sizeDelta = new Vector2(40, 40);
             banner.star.enabled = false;
-            banner.dots = new Image[Chapters.Needed];
-            for (int i = 0; i < banner.dots.Length; i++)
-            {
-                var dot = LabUI.Object(card.transform, "ექსპონატი", typeof(Image)).GetComponent<Image>();
-                dot.sprite = DecorArt.Disc(); dot.raycastTarget = false;
-                var d = dot.rectTransform;
-                d.anchorMin = d.anchorMax = d.pivot = new Vector2(1, 1);
-                d.anchoredPosition = new Vector2(-84 - (banner.dots.Length - 1 - i) * 26, -22); d.sizeDelta = new Vector2(20, 20);
-                banner.dots[i] = dot;
-            }
             Instance = banner;
             return banner;
         }
@@ -101,30 +90,30 @@ namespace ChemistryGame
 
         private void Update()
         {
-            bool show = Opening.ShowBanner;
+            bool show = Opening.ShowBanner && !LabUI.AnyOpen && !ScreenFade.Busy;
             group.alpha = Mathf.MoveTowards(group.alpha, show ? 1 : 0, Time.unscaledDeltaTime * 4);
             group.blocksRaycasts = show;
             // After 30 s without progress the banner breathes (02 §6); reduce motion keeps it still.
             float idle = Opening.Instance != null ? Opening.Instance.IdleSeconds : 0;
             bool pulse = show && idle > 30 && !GameSaveManager.Instance.Data.reduceMotion;
             rect.localScale = Vector3.one * (pulse ? 1 + 0.03f * Mathf.Sin(Time.unscaledTime * 5) : 1);
-            if (!show || Time.unscaledTime < nextRefresh) return;
+            if (!Opening.ShowBanner || Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + 0.25f;
             var data = GameSaveManager.Instance.Data;
-            string title = Chapters.GoalTitle(data.chapter);
+            string title = data.chapter == 0 ? "ჩემი ლაბორატორია" : Chapters.GoalTitle(data.chapter);
             int count = Chapters.Count;
             if (goal.text != title) goal.text = title;
             string line = Opening.Instance != null && Opening.Instance.IdeasHint ? "იდეები გინდა? შეეხე აქ." : Opening.StepText;
             if (step.text != line) step.text = line;
             bool free = data.chapter > Chapters.Last;
             if (star.enabled != free) star.enabled = free;
-            string marks = free ? "" : count + "/" + Chapters.Needed;
+            bool showExhibits = data.chapter > 0 && !free;
+            string marks = showExhibits ? count + "/" + Chapters.Needed : "";
             // 05 §5.1: 640 wide, 560 on a 4:3 tablet.
             var root = ((RectTransform)LabUI.Root).rect;
             float width = root.width / Mathf.Max(1, root.height) < 1.5f ? 560 : 640;
             if (rect.sizeDelta.x != width) rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
             if (pips.text != marks) pips.text = marks;
-            for (int i = 0; i < dots.Length; i++) dots[i].color = i < count ? UiTokens.Sage : new Color(UiTokens.Ink.r, UiTokens.Ink.g, UiTokens.Ink.b, 0.2f);
         }
 
         private void OnDestroy() { if (Instance == this) Instance = null; if (marker != null) Destroy(marker.gameObject); }

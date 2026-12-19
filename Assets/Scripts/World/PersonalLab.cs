@@ -78,14 +78,15 @@ namespace ChemistryGame
         public enum Zone { Work, Storage, Cozy, Display, Wall }
         public static readonly string[] ZoneNames = { "სამუშაო ადგილი", "საცავი", "მყუდრო კუთხე", "ვიტრინა", "კედელი" };
         /// <summary>Slot spots per zone, local to the room, with the stage that opens each. Wall y counts from the back wall.</summary>
-        // shortcut: one display slot from stage 1 (07 says 0) so the first exhibition's trophy has a home; the wall stops at 4 (the back wall is full).
+        // The first room has space for both the exhibition trophy and a project reward.
+        // Keep slot indices stable because placements store them in the save.
         // Stage 2's room ends at x 17 (stages 3–4 at 25), so every stage-2 slot stays left of it.
         private static readonly (float x, float y, int stage)[][] ZoneSpots =
         {
             new[] { (-6f, -3.5f, 1), (12f, -3.5f, 2), (20f, -3.5f, 3), (23.5f, 1f, 4) },
             new[] { (3f, -4.6f, 1), (8f, -4.6f, 2), (16.5f, -4.8f, 4) },
             new[] { (16f, 3.6f, 2), (-6.5f, 4.6f, 3), (23f, 6f, 4) },
-            new[] { (8.4f, 4.6f, 1), (-2f, -4.6f, 3), (19.5f, 1f, 3), (21f, 3.2f, 4) },
+            new[] { (8.4f, 4.6f, 1), (-2f, -4.6f, 1), (19.5f, 1f, 3), (21f, 3.2f, 4) },
             new[] { (-8.4f, 2.4f, 1), (9.6f, 2.4f, 1), (11.6f, 2.4f, 2), (25f, 2.4f, 3) },
         };
         public static Zone ZoneOf(LabEquipment item)
@@ -146,7 +147,7 @@ namespace ChemistryGame
             BuildRoom();
             var portal = Portal(game.classroom, SchoolLayout.LabDoor, false);
             EntryDoor = portal.transform;
-            var door = LaboratoryArt.Draw(game.classroom, "პირადი ლაბორატორიის კარი", new Vector2(SchoolLayout.LabDoor.x, 11), LaboratoryArt.Door, 5);
+            var door = LaboratoryArt.Draw(game.classroom, "პირადი ლაბორატორიის კარი", new Vector2(SchoolLayout.LabDoor.x, 11), RoomArt.Door(new Color32(91, 139, 135, 255)), 5);
             door.transform.localScale = new Vector3(1.5f, 1, 1);
             // Framed name plate on the door's upper panel (the door reaches the top of the wall).
             doorName = DoorSign(game.classroom, "საწყობი", new Vector2(SchoolLayout.LabDoor.x, 14.15f), 6, 2.8f, true);
@@ -333,22 +334,19 @@ namespace ChemistryGame
             if (Room != null) { Room.gameObject.SetActive(false); Destroy(Room.gameObject); }
             Room = new GameObject("შენი ლაბორატორია").transform; Room.position = RoomOrigin;
             int right = Columns * 4 - 7, top = Mathf.CeilToInt(BackWallY + 0.5f);
-            var floor = new GameObject("იატაკი").transform; floor.SetParent(Room, false);
-            for (int x = -9; x <= right; x++)
-            for (int y = -6; y <= top; y++)
-                LaboratoryArt.Draw(floor, "ფილა", new Vector2(x + 0.5f, y), CozyLabArt.Floor, -300);
+            var floor = LaboratoryArt.Draw(Room, "იატაკი", new Vector2((right - 8) / 2f, (top - 5) / 2f),
+                RoomArt.PersonalFloor(CozyLabArt.FloorStyle), -300);
+            floor.drawMode = SpriteDrawMode.Tiled;
+            floor.size = new Vector2(right + 10, top + 7);
             Wall(new Vector2(-9.5f, (top - 3) / 2f), new Vector2(0.5f, top + 10));
             Wall(new Vector2(right + 1.5f, (top - 3) / 2f), new Vector2(0.5f, top + 10));
             Wall(new Vector2((right - 8) / 2f, BackWallY + 0.15f), new Vector2(right + 11, 0.3f));
             Wall(new Vector2((right - 8) / 2f, -6.5f), new Vector2(right + 11, 0.5f));
-            // Assemble a full-height wall from clean pieces of the same CC0 laboratory sheet.
-            for (int x = -9; x <= right; x++)
-                BackWallColumn(x + 0.5f);
-            BackWallColumn(-9.125f, 0.25f);
-            BackWallColumn(right + 1.125f, 0.25f);
-            LaboratoryArt.Draw(Room, "კარის ჩარჩო", new Vector2(0, BackWallY - 0.05f),
-                PixelArt.Make(40, 66, (px, py) => new Color32(47, 53, 55, 255), new Vector2(0.5f, 0)), -289);
-            LaboratoryArt.Draw(Room, "გასასვლელი კარი", new Vector2(0, BackWallY), LaboratoryArt.LabDoor, -288);
+            var backWall = LaboratoryArt.Draw(Room, "კედელი", new Vector2((right - 8) / 2f, BackWallY),
+                RoomArt.PersonalWall(CozyLabArt.WallStyle), -290);
+            backWall.drawMode = SpriteDrawMode.Tiled;
+            backWall.size = new Vector2(right + 10.5f, 4f);
+            LaboratoryArt.Draw(Room, "გასასვლელი კარი", new Vector2(0, BackWallY), RoomArt.Door(RoomArt.Steel), -288);
             var exit = Portal(Room, ExitPosition - RoomOrigin, true);
             DoorSign(Room, "კლასი", new Vector2(0, BackWallY + 3.3f), -287, 2.2f);
             // A window to the sky outside, so time of day reaches the lab too.
@@ -371,8 +369,7 @@ namespace ChemistryGame
             Room.gameObject.SetActive(Inside);
         }
         /// <summary>
-        /// The cozy back wall: a copper boiler puffing steam, a long honey-wood counter with glassware,
-        /// an arched bookshelf, a clock, a doodle screen, a vial shelf and a hanging plant, lit warm.
+        /// The back wall holds the boiler and the personal lab's main sample counter.
         /// </summary>
         private void BuildCozyWall(int right)
         {
@@ -386,7 +383,7 @@ namespace ChemistryGame
             }
 
             // Left: the boiler with a glowing bulb and steam.
-            Prop("ორთქლის ქვაბი", new Vector2(-5.4f, wall - 1.3f), CozyLabArt.Boiler, Floor(wall - 1.3f));
+            Prop("ორთქლის ქვაბი", new Vector2(-5.4f, wall - 1.3f), RoomArt.Boiler, Floor(wall - 1.3f));
             AcademyArt.ContactShadow(Room, new Vector2(-5.4f, wall - 1.3f), 3.8f, FloorShade);
             Solid(new Vector2(-5.4f, wall - 0.8f), new Vector2(3.2f, 1f));
             CozyLabArt.Steam(Room, new Vector2(-3.8f, wall + 1.4f), -286);
@@ -397,16 +394,16 @@ namespace ChemistryGame
             // The counter is built from whole 2-unit pieces, so it really ends at the last full piece.
             float from = 1.9f, to = from + 2 * Mathf.Floor((right - 1.6f - from) / 2);
             for (float x = from + 1; x < to; x += 2)
-                Prop("დახლი", new Vector2(x, wall - 1.4f), CozyLabArt.Counter, Floor(wall - 1.4f));
+                Prop("დახლი", new Vector2(x, wall - 1.4f), RoomArt.Counter(), Floor(wall - 1.4f));
             Solid(new Vector2((from + to) / 2, wall - 0.9f), new Vector2(to - from, 1f));
             AcademyArt.ContactShadow(Room, new Vector2((from + to) / 2, wall - 1.4f), to - from + 0.4f, FloorShade);
             int top = Floor(wall - 1.4f) + 1;
             Prop("საათი", new Vector2(2.9f, wall + 3.0f), CozyLabArt.Clock, -286);
             Prop("ეკრანი", new Vector2(2.9f, wall + 1.5f), CozyLabArt.Screen, -286);
-            Prop("წიგნების თარო", new Vector2(5.4f, wall + 0.1f), CozyLabArt.Bookshelf, -287);
+            Prop("წიგნების თარო", new Vector2(5.4f, wall + 0.1f), RoomArt.Cabinet(0, books: true), -287);
             for (float x = 7.6f; x < right - 1.6f; x += 6)
             {
-                Prop("ბოთლების თარო", new Vector2(x, wall + 1.8f), CozyLabArt.VialShelf, -286);
+                Prop("ბოთლების თარო", new Vector2(x, wall + 1.8f), RoomArt.Vials, -286);
                 LabAtmosphere.Instance?.AddGlow(Room, new Vector2(x, wall + 2.2f), new Color(1f, 0.85f, 0.55f), 1.8f, false);
             }
             // Glassware on the counter, in the pastel colours of the reference shelf.
@@ -416,7 +413,7 @@ namespace ChemistryGame
                 (4.5f, GlassShape.Tube, new Color32(110, 210, 220, 255)), (5.3f, GlassShape.Round, new Color32(240, 140, 180, 255)),
             };
             foreach (var (x, shape, color) in glass)
-                if (x < to - 0.4f) Prop("მინის ჭურჭელი", new Vector2(x, wall + 0.05f), Glassware.Get(shape, color, 0.45f, 26), top);
+                if (x < to - 0.4f) Prop("მინის ჭურჭელი", new Vector2(x, wall + 0.05f), LabFixtures.Sample(shape, color), top);
             LabAtmosphere.Instance?.AddGlow(Room, new Vector2(4.5f, wall + 0.6f), new Color(1f, 0.78f, 0.45f), 5f, false);
         }
 
@@ -425,21 +422,8 @@ namespace ChemistryGame
             var art = LaboratoryArt.Draw(Room, prompt, local, sprite, -50 - Mathf.RoundToInt(local.y * 10));
             AcademyArt.ContactShadow(Room, local, sprite.bounds.size.x + 0.3f, FloorShade);
             var shape = art.gameObject.AddComponent<BoxCollider2D>(); shape.size = new Vector2(1f, 0.4f); shape.offset = new Vector2(0, 0.2f);
-            WorldInteractable.Create(Room, local + new Vector2(0, -0.5f), new Vector2(1.8f, 1.4f), 2.6f, () => prompt, use, () => Inside, glow);
-        }
-        private void BackWallColumn(float x, float width = 1)
-        {
-            void Piece(string name, float height, Sprite sprite, float scaleY = 1, int order = -290)
-            {
-                var art = LaboratoryArt.Draw(Room, name, new Vector2(x, BackWallY + height), sprite, order);
-                art.transform.localScale = new Vector3(width, scaleY, 1);
-            }
-            Piece("კედლის ცოკოლი", 0, CozyLabArt.Skirting);
-            Piece("კედლის ქვედა პანელი", 0.25f, CozyLabArt.WallLow);
-            Piece("კედლის ზედა პანელი", 1.25f, CozyLabArt.WallPanel);
-            Piece("კედლის ზედა პანელი", 2.25f, CozyLabArt.WallPanel);
-            Piece("კედლის ზედა პანელი", 3.25f, CozyLabArt.WallPanel, 0.5f);
-            Piece("კედლის ზედა კიდე", 3.75f, CozyLabArt.WallTop, 1, -289);
+            WorldInteractable.Create(Room, local + new Vector2(0, -0.5f), new Vector2(1.8f, 1.4f), 2.6f, () => prompt, use,
+                () => Inside && (!Opening.LabFirst || Opening.Beat >= Opening.Beats.Mixing), glow);
         }
         private void Wall(Vector2 point, Vector2 size)
         {
@@ -447,8 +431,7 @@ namespace ChemistryGame
             go.transform.SetParent(Room, false); go.transform.localPosition = point; go.GetComponent<BoxCollider2D>().size = size;
             // Back-wall collision is hidden behind the painted face; other edges are cutaway caps.
             if (point.y > BackWallY) return;
-            var edge = LaboratoryArt.Draw(go.transform, "კედლის კიდე", new Vector2(0, -size.y * 0.5f), CozyLabArt.SideWall, -289);
-            edge.transform.localScale = new Vector3(size.x, size.y * 4, 1);
+            RoomArt.Edge(go.transform, size);
         }
         public void BuildEquipment()
         {
@@ -518,31 +501,10 @@ namespace ChemistryGame
             zone.GetComponent<PersonalEquipment>().Initialize(this, item);
         }
         public LabGame Game => game;
-        private static Sprite signPlate, brassPlate;
-        /// <summary>A small wooden-framed plaque with lettering, like a room sign above a door.</summary>
+        /// <summary>A room sign matching the shared enamel and brass fixtures.</summary>
         public static TMPro.TMP_Text DoorSign(Transform parent, string text, Vector2 point, int order, float width = 3.6f, bool brass = false)
         {
-            signPlate ??= PixelArt.Make(48, 14, (x, y) =>
-            {
-                if ((x == 0 || x == 47) && (y == 0 || y == 13)) return Color.clear;
-                if (x == 0 || x == 47 || y == 0 || y == 13) return new Color32(52, 34, 22, 255);
-                if (x == 1 || x == 46 || y == 1 || y == 12) return new Color32(150, 104, 60, 255);
-                if (x == 2 || x == 45 || y == 2 || y == 11) return new Color32(104, 70, 41, 255);
-                if ((x == 4 || x == 43) && (y == 4 || y == 9)) return new Color32(214, 190, 128, 255);
-                return y >= 10 ? new Color32(48, 84, 69, 255) : new Color32(36, 66, 54, 255);
-            });
-            // The player's own door: polished brass, engraved, a screw in each corner.
-            brassPlate ??= PixelArt.Make(48, 14, (x, y) =>
-            {
-                if ((x == 0 || x == 47) && (y == 0 || y == 13)) return Color.clear;
-                if (x == 0 || x == 47 || y == 0 || y == 13) return new Color32(92, 62, 24, 255);
-                if ((x == 3 || x == 44) && (y == 3 || y == 10)) return new Color32(120, 84, 36, 255);
-                if (y == 12 || x == 1) return new Color32(255, 232, 160, 255);
-                if (y == 1 || x == 46) return new Color32(176, 122, 50, 255);
-                return (x + y) % 24 < 3 ? new Color32(248, 214, 136, 255) : new Color32(232, 186, 96, 255);
-            });
-            // Native plate is 3 x 0.875 units; stretch only horizontally so the frame stays crisp.
-            var plate = LaboratoryArt.Draw(parent, "კარის აბრა", point, brass ? brassPlate : signPlate, order);
+            var plate = LaboratoryArt.Draw(parent, "კარის აბრა", point, RoomArt.Plate(brass), order);
             plate.transform.localScale = new Vector3(width / 3f, 1, 1);
             var go = new GameObject(text, typeof(RectTransform), typeof(Canvas)); go.transform.SetParent(parent, false);
             go.transform.localPosition = point; go.transform.localScale = Vector3.one / 64;

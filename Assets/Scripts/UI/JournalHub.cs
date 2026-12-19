@@ -18,25 +18,30 @@ namespace ChemistryGame
         public static void Open()
         {
             var window = BenchScene.Screen("ჟურნალი", out _);
-            var row = LabUI.Row(window.Body, "გვერდები", 24);
-            row.childAlignment = TextAnchor.MiddleCenter; row.childForceExpandWidth = false;
-            LabUI.FlexibleHeight(row.gameObject);
-            Tile(row.transform, "იდეები", LabIcon.Flask, () => { window.Close(); Ideas(); });
-            Tile(row.transform, "კოლექცია", LabIcon.Trophy, () => { window.Close(); CollectionScreen.Open(); });
-            Tile(row.transform, "ბარათი", LabIcon.Coat, () => { window.Close(); Game.Profile.OpenView(); });
-            Tile(row.transform, "რუკა", LabIcon.Book, () => { window.Close(); Map(); });
-            Tile(row.transform, "პარამეტრები", LabIcon.Gear, () => { window.Close(); Settings(); });
+            window.Card.GetComponent<Image>().color = UiTokens.Enamel;
+            var cover = LabUI.Card(window.Body, "ჟურნალის ყდა", UiTokens.Worktop, 28);
+            LabUI.FlexibleHeight(cover.gameObject);
+            var pages = LabUI.Row(cover.transform, "გვერდები", 16);
+            LabUI.FlexibleHeight(pages.gameObject);
+            pages.childForceExpandHeight = true;
+            Tile(pages.transform, "იდეები", LabIcon.Flask, UiTokens.Brass, () => { window.Close(); Ideas(); });
+            Tile(pages.transform, "კოლექცია", LabIcon.Trophy, UiTokens.Enamel, () => { window.Close(); CollectionScreen.Open(); });
+            Tile(pages.transform, "ბარათი", LabIcon.Coat, UiTokens.Enamel, () => { window.Close(); Game.Profile.OpenView(); });
+            Tile(pages.transform, "რუკა", LabIcon.Book, UiTokens.LightSage, () => { window.Close(); Map(); });
+            Tile(pages.transform, "პარამეტრები", LabIcon.Gear, UiTokens.LightSage, () => { window.Close(); Settings(); });
         }
 
-        private static void Tile(Transform parent, string label, LabIcon icon, Action open)
+        private static void Tile(Transform parent, string label, LabIcon icon, Color color, Action open)
         {
             var tile = LabUI.Button(parent, label, open, 200);
-            tile.GetComponent<Image>().color = UiTokens.Paper;
-            LabUI.Size(tile.gameObject, 200, 200, 0);
+            tile.GetComponent<Image>().color = color;
+            LabUI.Size(tile.gameObject, 200, 0, 1);
+            LabUI.FlexibleHeight(tile.gameObject);
             var art = LabUI.Icon(tile.transform, icon, Color.white);
-            var r = art.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 1); r.anchoredPosition = new Vector2(0, -64); r.sizeDelta = new Vector2(88, 88);
+            var r = art.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.56f); r.anchoredPosition = Vector2.zero; r.sizeDelta = new Vector2(96, 96);
             var text = tile.GetComponentInChildren<TMP_Text>();
-            text.color = UiTokens.Ink; text.alignment = TextAlignmentOptions.Bottom; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = UiTokens.Body;
+            text.rectTransform.anchorMax = new Vector2(1, 0.4f);
+            BenchScene.Ink(tile, UiTokens.Minimum, UiTokens.Body);
         }
 
         /// <summary>The ideas page (05 §5.10): up to three, each with "show me", which sets the trail and never walks.</summary>
@@ -52,7 +57,8 @@ namespace ChemistryGame
         {
             var window = BenchScene.Screen("რუკა", out _);
             var grid = LabUI.Object(window.Body, "ოთახები", typeof(GridLayoutGroup)).GetComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(290, 250); grid.spacing = new Vector2(16, 16);
+            window.Card.GetComponent<Image>().color = UiTokens.Enamel;
+            grid.cellSize = new Vector2(270, 250); grid.spacing = new Vector2(16, 16);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount; grid.constraintCount = 4;
             grid.childAlignment = TextAnchor.MiddleCenter;
             LabUI.FlexibleHeight(grid.gameObject);
@@ -60,7 +66,7 @@ namespace ChemistryGame
             {
                 bool open = id == "lab" ? Opening.LabOpen : SchoolAreas.Unlocked(id);
                 string name = id == "lab" ? Opening.LabTitle : SchoolAreas.NameOf(id);
-                var card = LabUI.Card(grid.transform, id, open ? UiTokens.Sage : new Color32(196, 196, 188, 255), 12);
+                var card = LabUI.Card(grid.transform, id, open ? UiTokens.LightSage : LabUI.Soft, 12);
                 var title = LabUI.Text(card.transform, name, UiTokens.Title, UiTokens.Ink);
                 title.fontStyle = FontStyles.Bold; title.alignment = TextAlignmentOptions.Center;
                 title.enableAutoSizing = true; title.fontSizeMin = UiTokens.Label; title.fontSizeMax = UiTokens.Title;
@@ -125,15 +131,19 @@ namespace ChemistryGame
         public static void Settings()
         {
             var window = BenchScene.Screen("პარამეტრები", out _);
-            var list = LabUI.Column(window.Body, "პარამეტრები", 10);
-            LabUI.FlexibleHeight(list.gameObject);
-            Toggle(list.transform, "მუსიკა და გარემოს ხმები", () => !Data.musicOff, v => Data.musicOff = !v);
-            Toggle(list.transform, "ეფექტების ხმები", () => !Data.effectsOff, v => Data.effectsOff = !v);
-            Toggle(list.transform, "საუბრის ხმა", () => !Data.blipsOff, v => Data.blipsOff = !v);
-            Toggle(list.transform, "ნაკლები მოძრაობა", () => Data.reduceMotion, v => Data.reduceMotion = v);
-            Toggle(list.transform, "ეკრანის რყევა", () => !Data.shakeOff, v => Data.shakeOff = !v);
-            Toggle(list.transform, "მარცხენა ხელით თამაში", () => Data.leftHanded, v => Data.leftHanded = v);
-            var sizes = LabUI.Row(list.transform, "ტექსტის ზომა", 10);
+            window.Card.GetComponent<Image>().color = UiTokens.Enamel;
+            var list = LabUI.Scroll(window.Body);
+            var row = LabUI.Row(list, "პარამეტრების ჯგუფები", 16);
+            LabUI.Size(row.gameObject, 290);
+            var sounds = SettingsGroup(row.transform, "ხმები");
+            Toggle(sounds, "მუსიკა და გარემოს ხმები", () => !Data.musicOff, v => Data.musicOff = !v);
+            Toggle(sounds, "ეფექტების ხმები", () => !Data.effectsOff, v => Data.effectsOff = !v);
+            Toggle(sounds, "საუბრის ხმა", () => !Data.blipsOff, v => Data.blipsOff = !v);
+            var play = SettingsGroup(row.transform, "თამაში");
+            Toggle(play, "ნაკლები მოძრაობა", () => Data.reduceMotion, v => Data.reduceMotion = v);
+            Toggle(play, "ეკრანის რყევა", () => !Data.shakeOff, v => Data.shakeOff = !v);
+            Toggle(play, "მარცხენა ხელით თამაში", () => Data.leftHanded, v => Data.leftHanded = v);
+            var sizes = LabUI.Row(list, "ტექსტის ზომა", 10);
             LabUI.Size(sizes.gameObject, UiTokens.Secondary);
             var label = LabUI.Text(sizes.transform, "ტექსტის ზომა", UiTokens.Body, UiTokens.Ink);
             LabUI.Size(label.gameObject, UiTokens.Secondary, -1, 1);
@@ -141,13 +151,23 @@ namespace ChemistryGame
             {
                 int step = i;
                 var b = LabUI.Button(sizes.transform, i == 0 ? "ჩვეული" : "+" + i * 2, () => { Data.textSize = step; Save(); window.Close(); Settings(); }, UiTokens.Secondary);
-                b.GetComponent<Image>().color = Data.textSize == i ? UiTokens.Sage : UiTokens.Paper;
+                b.GetComponent<Image>().color = Data.textSize == i ? UiTokens.Brass : UiTokens.Paper;
                 BenchScene.Ink(b, UiTokens.Minimum, UiTokens.Label);
                 LabUI.Size(b.gameObject, UiTokens.Secondary, 150, 0);
             }
-            var about = LabUI.Text(list.transform, "პროგრესი ავტომატურად ინახება ამ ტელეფონზე. თამაში ინტერნეტს არ იყენებს და მონაცემებს არ აგროვებს.\n"
+            var about = LabUI.Text(list, "პროგრესი ავტომატურად ინახება ამ ტელეფონზე. თამაში ინტერნეტს არ იყენებს და მონაცემებს არ აგროვებს.\n"
                 + "შრიფტი: FiraGO (SIL Open Font License). სხვა გრაფიკისა და ხმების სია გამოშვებამდე შეივსება.", UiTokens.Minimum, LabUI.Muted);
             LabUI.Size(about.gameObject, 64);
+        }
+
+        private static Transform SettingsGroup(Transform parent, string title)
+        {
+            var panel = LabUI.Card(parent, title, UiTokens.LightSage, 12);
+            LabUI.Size(panel.gameObject, 290, 0, 1);
+            var text = LabUI.Text(panel.transform, title, UiTokens.Label, UiTokens.Ink);
+            text.fontStyle = FontStyles.Bold;
+            LabUI.Size(text.gameObject, 26);
+            return panel.transform;
         }
 
         private static void Toggle(Transform parent, string label, Func<bool> on, Action<bool> set)
@@ -161,7 +181,7 @@ namespace ChemistryGame
 
         private static void Paint(Button button, string label, bool on)
         {
-            button.GetComponent<Image>().color = on ? UiTokens.Sage : UiTokens.Paper;
+            button.GetComponent<Image>().color = on ? UiTokens.LightSage : UiTokens.Paper;
             button.GetComponentInChildren<TMP_Text>().text = label + ":  " + (on ? "ჩართულია" : "გამორთულია");
         }
 

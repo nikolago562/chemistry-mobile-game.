@@ -47,6 +47,7 @@ namespace ChemistryGame
         public static void Open(string start = null, bool mine = false)
         {
             var window = BenchScene.Screen("კოლექცია", out var bar);
+            window.Card.GetComponent<Image>().color = UiTokens.Enamel;
             // Photos, samples, badges and materials still live in the old book.
             var album = LabUI.Secondary(bar, "ალბომი", () => { window.Close(); LabGame.Instance.Collection.Toggle(); }, UiTokens.Secondary);
             LabUI.Size(album.gameObject, UiTokens.Secondary, 160, 0);
@@ -71,7 +72,7 @@ namespace ChemistryGame
                 {
                     var id = t.id;
                     var button = LabUI.Button(tabs.transform, t.name, () => { tab = id; shown = null; Render(); }, UiTokens.Secondary);
-                    button.GetComponent<Image>().color = id == tab ? UiTokens.Sage : UiTokens.Paper;
+                    button.GetComponent<Image>().color = id == tab ? UiTokens.Brass : UiTokens.LightSage;
                     BenchScene.Ink(button, UiTokens.Minimum, UiTokens.Label);
                 }
                 var current = Tabs.First(t => t.id == tab);
@@ -89,13 +90,13 @@ namespace ChemistryGame
                 {
                     var e = entry;
                     var tile = LabUI.Button(grid.transform, e.Owned ? e.Name : "???", () => { shown = e; Render(); }, 160);
-                    tile.GetComponent<Image>().color = picked != null && picked.ID == e.ID ? UiTokens.Gold : e.Owned ? UiTokens.Paper : new Color32(196, 196, 188, 255);
+                    tile.GetComponent<Image>().color = picked != null && picked.ID == e.ID ? UiTokens.Brass : e.Owned ? UiTokens.Paper : LabUI.Soft;
                     Picture(tile.transform, e, 72).anchoredPosition = new Vector2(0, 30);
                     var label = tile.GetComponentInChildren<TMP_Text>();
                     label.color = UiTokens.Ink; label.alignment = TextAlignmentOptions.Bottom; label.overflowMode = TextOverflowModes.Ellipsis;
                     label.rectTransform.offsetMax = new Vector2(-8, -92);
                 }
-                var card = LabUI.Card(split.transform, "აღმოჩენა", UiTokens.Paper, 18);
+                var card = LabUI.Card(split.transform, "აღმოჩენა", UiTokens.LightSage, 18);
                 LabUI.Size(card.gameObject, 0, 460, 0);
                 if (picked != null) Detail(card.transform, picked, current.topic);
             }

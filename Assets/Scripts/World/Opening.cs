@@ -8,10 +8,8 @@ using UnityEngine.UI;
 namespace ChemistryGame
 {
     /// <summary>
-    /// The redesigned first 15 minutes (02): boot into the live classroom, the elephant-toothpaste demo, your own lab,
-    /// the ID card, the first goal, free mixing, the first purchase, Ana's visit, a tiny investigation and the first
-    /// exhibition, then the next goal. One coroutine per beat; the save keeps the beat, so a quit resumes at its start.
-    /// Placeholder art: the existing mix bench window and sprites (Phase 3 replaces the views).
+    /// The first experiment, discovery shelf, investigation, and first exhibition. Saved beat numbers
+    /// keep the earlier classroom opening resumable while new profiles start in their personal lab.
     /// </summary>
     public sealed class Opening : MonoBehaviour
     {
@@ -19,28 +17,34 @@ namespace ChemistryGame
 
         public static class Beats
         {
+            // Shop and Ana are kept as resume points for older saves.
             public const int Classroom = 1, Demo = 2, ToLab = 3, IdCard = 4, Goal = 5, Mixing = 6, Shop = 7, Ana = 8,
                 Investigation = 9, Exhibition = 10, NextGoal = 11, Done = 12;
         }
 
         public const string Foam = "mix:peroxide+yeast", AcidTest = "acid_test", FoamExhibit = "foam";
+        private const string LabFirstFlag = "lab_first_opening", FoamShelfFlag = "first_foam_shelf_seen";
         public static readonly (string id, int count)[] StarterJars = { ("vinegar", 4), ("soda", 4), ("lemon", 3), ("chalk", 3), ("yeast", 2), ("sugar", 3) };
 
         private static GameSaveData Data => GameSaveManager.Instance.Data;
         public static int Beat => GameSaveManager.Instance != null && GameSaveManager.Instance.Data != null ? GameSaveManager.Instance.Data.openingBeat : 0;
-        public static bool ShowCoins => !ScreenFade.Cinema && Beat >= Beats.ToLab;
-        public static bool ShowJournal => !ScreenFade.Cinema && Beat >= Beats.Goal;
-        public static bool ShowBanner => !ScreenFade.Cinema && GameSaveManager.Instance != null && Data.chapter >= 1;
-        public static bool LabOpen => Beat >= Beats.ToLab;
+        public static bool LabFirst => Beat > 0 && Missions.Flag(LabFirstFlag);
+        public static bool FirstLabDemo => Beat == Beats.Demo && LabFirst;
+        public static bool FirstShelfVisit => Beat == Beats.Goal && LabFirst && !Missions.Flag(FoamShelfFlag);
+        public static bool ShowCoins => !ScreenFade.Cinema && Beat >= (LabFirst ? Beats.Mixing : Beats.ToLab);
+        public static bool ShowJournal => !ScreenFade.Cinema && Beat >= Beats.Investigation;
+        public static bool ShowBanner => !ScreenFade.Cinema && (FirstLabDemo || FirstShelfVisit || Beat > 0 && Data.chapter >= 1);
+        public static bool LabOpen => Beat >= Beats.ToLab || FirstLabDemo;
 
         private LabGame game;
         private LabStage stage;
         private StandIn labTeacher, hallTeacher, ana, luka;
         private TMPro.TMP_Text bubble, labBubble;
-        private bool cutscene, anaWantsColour;
+        private bool cutscene, investigationRequested;
+        private readonly Queue<Mystery> pendingThanks = new Queue<Mystery>();
         /// <summary>The exhibition's speeches were skipped.</summary>
         private bool skipped;
-        private float lastProgress, nextProgressCheck, shopSince = -1;
+        private float lastProgress, nextProgressCheck;
         private long progressMark = -1;
 
         /// <summary>Seconds of standing in the world doing nothing: walking, an open window, a talk or any progress starts it again.</summary>
@@ -53,11 +57,12 @@ namespace ChemistryGame
         public static void Prepare(GameSaveData data)
         {
             if (data.openingBeat > 0) return;
-            data.openingBeat = Beats.Classroom;
+            data.openingBeat = Beats.Demo;
+            data.missionFlags.Add(LabFirstFlag);
             data.profileCompleted = true;
             if (!data.unlockedCosmeticIDs.Contains("coat_white")) data.unlockedCosmeticIDs.Add("coat_white");
             data.equippedLabCoatID = "coat_white";
-            // A neutral look until the ID card; the real one is chosen at minute 4.
+            // The player can customize this on the ID card when they choose to open it.
             var random = new System.Random();
             data.skinTone = random.Next(4); data.hairColor = random.Next(4); data.shirtColor = random.Next(4);
         }
@@ -84,9 +89,14 @@ namespace ChemistryGame
             bubble.fontSize = labBubble.fontSize = UiTokens.Body;
 
             // Resume rules (02 §9): the demo restarts; from beat 3 on the player always wakes up in their own lab.
-            if (Beat == Beats.Demo) Data.openingBeat = LabProgress.Owns(Foam) ? Beats.ToLab : Beats.Classroom;
-            if (Beat >= Beats.Goal) game.Personal.SetDoorName(LabTitle);
-            if (Beat > Beats.ToLab) game.Personal.Move(false);
+            if (Beat == Beats.Demo)
+            {
+                if (LabProgress.Owns(Foam)) Data.openingBeat = LabFirst ? Beats.Goal : Beats.ToLab;
+                else if (!LabFirst) Data.openingBeat = Beats.Classroom;
+            }
+            if (Beat == Beats.Investigation && Chapters.Count < 2) Data.openingBeat = Beats.Mixing;
+            if (Beat >= Beats.Goal || LabFirst) game.Personal.SetDoorName(LabTitle);
+            if (Beat > Beats.ToLab || FirstLabDemo) game.Personal.Move(false);
             JournalHub.Apply();
             if (Beat > Beats.IdCard) JournalHub.Continue();
             StartCoroutine(Run());
@@ -199,6 +209,7 @@ namespace ChemistryGame
             // Mariam's mineral is a chapter-2 option too (03 §3.2).
             var two = Chapters.All[1];
             two.Options = two.Options.Concat(new[] { Solve("mariam_mineral") }).ToArray();
+            if (LabFirst) two.Options = two.Options.OrderBy(exhibit => exhibit.ID != "mystery_boxes").ToArray();
         }
 
         // ---------- exhibit helpers ----------
@@ -261,6 +272,7 @@ namespace ChemistryGame
         }
 
         private Vector3 Lab(Vector3 point) => Route("lab", point);
+        private static readonly Vector2 LabTeacherOffset = new Vector2(2.2f, -0.6f);
 
         /// <summary>The one target the trail, the glows and "show me" use.</summary>
         /// <summary>A room picked on the map (05 §5.14): the trail leads there until the player arrives.</summary>
@@ -277,17 +289,18 @@ namespace ChemistryGame
             }
             switch (Beat)
             {
+                case Beats.Demo when LabFirst: return Lab(stage.BenchPoint);
                 case Beats.Classroom:
                 case Beats.Demo: return Route("classroom", game.Dialogue.Teacher.transform.position);
                 case Beats.ToLab: return Route("lab", game.Personal.SpawnPosition);
+                case Beats.Goal when FirstShelfVisit: return Lab(stage.ShelfPoint);
                 case Beats.IdCard:
                 case Beats.Goal: return null;
-                case Beats.Shop:
-                    if (Data.tools.Count == 0) return Lab(stage.BoardPoint);
-                    return Lab(stage.BenchPoint);
                 case Beats.Mixing:
+                case Beats.Shop:
                 case Beats.Ana:
-                case Beats.Investigation: return Lab(stage.BenchPoint);
+                    return Lab(HasExhibitCandidate ? stage.ShelfPoint : stage.BenchPoint);
+                case Beats.Investigation: return Lab(game.Personal.SpawnPosition + LabTeacherOffset + new Vector2(0, -0.2f));
                 case Beats.Exhibition: return Route("exhibition", SchoolAreas.Def("exhibition").Origin + new Vector2(0, -1f));
                 case Beats.NextGoal: return null;
             }
@@ -303,13 +316,15 @@ namespace ChemistryGame
                 if (Instance == null) return "";
                 switch (Beat)
                 {
+                    case Beats.Demo when LabFirst: return "ჩაატარე პირველი ცდა შერევის მაგიდასთან";
+                    case Beats.Goal when FirstShelfVisit: return "ნახე შენი პირველი აღმოჩენა თაროზე";
                     case Beats.Goal:
-                    case Beats.Mixing: return Chapters.Count < 2 ? "აღმოაჩინე ახალი რეაქცია მაგიდასთან" : "მესამე ექსპონატი მალე";
+                    case Beats.Mixing:
                     case Beats.Shop:
-                        if (Data.tools.Count == 0 && Instance.shopSince >= 0 && Time.unscaledTime - Instance.shopSince > 30) return "ნახე შეკვეთის დაფა";
-                        return Chapters.Count < 2 ? "აღმოაჩინე ახალი რეაქცია მაგიდასთან" : "ახალი ხელსაწყოთი ახალ აღმოჩენებს გააკეთებ";
-                    case Beats.Ana: return Instance.anaWantsColour ? "აჩვენე ანას ფერის ცვლილება" : "აღმოაჩინე ახალი რეაქცია მაგიდასთან";
-                    case Beats.Investigation: return Chapters.Count < 2 ? "აღმოაჩინე ახალი რეაქცია მაგიდასთან" : "მესამე ექსპონატი: პატარა გამოკვლევა";
+                    case Beats.Ana:
+                        return Chapters.Count >= 2 ? "მესამე ექსპონატი: პატარა გამოკვლევა"
+                            : HasExhibitCandidate ? "თაროზე აირჩიე მეორე ექსპონატი" : "აღმოაჩინე ახალი რეაქცია მაგიდასთან";
+                    case Beats.Investigation: return "მასწავლებელს უცნობი ნიმუშები აქვს";
                     case Beats.Exhibition: return "გამოფენის დარბაზისკენ!";
                 }
                 if (Chapters.Ready) return "გამოფენის დარბაზისკენ!";
@@ -325,10 +340,10 @@ namespace ChemistryGame
             {
                 switch (Beat)
                 {
+                    case Beats.Demo when LabFirst: return StepText;
                     case Beats.Classroom:
                     case Beats.Demo: return "მოდი ჩემს მაგიდასთან — რაღაც საინტერესოს გაჩვენებ!";
                     case Beats.ToLab: return "შენს ლაბორატორიას გაჩვენებ — უკანა კარისკენ წამოდი.";
-                    case Beats.Shop when Data.tools.Count == 0: return "შეკვეთის დაფაზე ახალ ხელსაწყოს იყიდი.";
                 }
                 string step = StepText;
                 return string.IsNullOrEmpty(step) ? "თავისუფლად იკვლიე — ყველაფერი შენს ლაბორატორიაში ინახება." : step + "." + (Benches.Hint != null ? " " + Benches.Hint : "");
@@ -358,9 +373,9 @@ namespace ChemistryGame
                     case Beats.ToLab: yield return ToLab(); break;
                     case Beats.IdCard: yield return IdCard(); break;
                     case Beats.Goal: yield return Goal(); break;
-                    case Beats.Mixing: yield return FreeMixing(); break;
-                    case Beats.Shop: yield return Shop(); break;
-                    case Beats.Ana: yield return AnaVisit(); break;
+                    case Beats.Mixing:
+                    case Beats.Shop:
+                    case Beats.Ana: yield return FreeMixing(); break;
                     case Beats.Investigation: yield return Investigation(); break;
                     case Beats.Exhibition: yield return FirstExhibition(); break;
                     case Beats.NextGoal: yield return NextGoal(); break;
@@ -425,6 +440,46 @@ namespace ChemistryGame
             if (LabProgress.Has("yeast") < 1) LabProgress.Give("yeast", 1);
             GameSaveManager.Instance.Commit();
             var bench = game.Bench;
+            if (LabFirst)
+            {
+                labBubble.text = "ეს შენი ლაბორატორიაა!";
+                stage.GlowBoard();
+                yield return new WaitUntil(() => LabProgress.Owns(Foam));
+            }
+            else yield return ClassroomPour(bench);
+
+            MixBenchUI.Allowed = null;
+            // The flask owns the payoff. Closing the bench early still leaves the discovery earned.
+            yield return new WaitUntil(() => !bench.IsOpen || !bench.DemoEffectPlaying);
+            if (bench.IsOpen) bench.Close();
+            Say("");
+            Advance(LabFirst ? Beats.Goal : Beats.ToLab);
+            bool seen = false;
+            string explain = "საფუარმა რეაქცია დააჩქარა. ქაფში ჟანგბადის ბუშტუკებია.";
+            if (MixBenchUI.LastGuessRight) explain = "სწორად გამოიცანი!\n" + explain;
+            CompletionCard.Discovery("სპილოს კბილის პასტა", "2H₂O₂ → 2H₂O + O₂↑", explain, 25, () => seen = true);
+            yield return new WaitUntil(() => seen);
+            if (LabFirst) stage.PopShelf();
+            else yield return Talk(game.Dialogue.Teacher, "მასწავლებელი", "ასეთ ცნობისმოყვარე მოსწავლეს საკუთარი ლაბორატორია ეკუთვნის.",
+                "ჩვენს სკოლაში ერთი ცარიელი ოთახი დგას. წამოდი, გაჩვენებ!");
+            Trail.Instance?.Pulse();
+        }
+
+        internal void OpenFirstExperiment()
+        {
+            if (!FirstLabDemo || LabProgress.Owns(Foam)) return;
+            Say("");
+            MixBenchUI.Allowed = new[] { "peroxide", "yeast" };
+            game.Bench.Open();
+        }
+
+        internal static void RecordFirstShelfVisit()
+        {
+            if (FirstShelfVisit) Missions.Set(FoamShelfFlag);
+        }
+
+        private IEnumerator ClassroomPour(MixBenchUI bench)
+        {
             yield return Talk(game.Dialogue.Teacher, "მასწავლებელი", "ნახე: ზეჟანგს მე ჩავასხამ, საპონსა და ფერს დავამატებ.", "საფუარი კი შენ ჩაყარე!");
             float pourAt = 0;
             while (!LabProgress.Owns(Foam))
@@ -443,21 +498,6 @@ namespace ChemistryGame
                 if (bench.IsOpen && pourAt > 0 && Time.unscaledTime > pourAt) { pourAt = 0; bench.PourForPlayer("peroxide"); }
                 yield return null;
             }
-            MixBenchUI.Allowed = null;
-            bool right = MixBenchUI.LastGuessRight;
-            // Let the foam and the reaction strip play, then step back from the table.
-            for (float t = 0; t < 8 && bench.IsOpen; t += Time.unscaledDeltaTime) yield return null;
-            if (bench.IsOpen) bench.Close();
-            Say("");
-            yield return Talk(game.Dialogue.Teacher, "მასწავლებელი", right ? "ზუსტად გამოიცანი! ქაფი ამოვიდა." : "ვაუ — ქაფი ამოვიდა!",
-                "საფუარმა ზეჟანგი დაშალა. ქაფი ჟანგბადის ბუშტუკებია.");
-            Advance(Beats.ToLab);
-            bool seen = false;
-            CompletionCard.Discovery("სპილოს კბილის პასტა", "2H₂O₂ → 2H₂O + O₂↑", "საფუარი ზეჟანგს წამებში შლის.", 25, () => seen = true);
-            yield return new WaitUntil(() => seen);
-            yield return Talk(game.Dialogue.Teacher, "მასწავლებელი", "ასეთ ცნობისმოყვარე მოსწავლეს საკუთარი ლაბორატორია ეკუთვნის.",
-                "ჩვენს სკოლაში ერთი ცარიელი ოთახი დგას. წამოდი, გაჩვენებ!");
-            GoalBanner.Instance?.ShowMe();
         }
 
         private IEnumerator ToLab()
@@ -474,9 +514,8 @@ namespace ChemistryGame
             Say("");
             yield return new WaitForSecondsRealtime(0.6f);
             stage.PopShelf();
-            yield return Talk(labTeacher, "მასწავლებელი", "ეს შენია. ყოველი აღმოჩენა აქ, თაროზე დაიდება.",
-                "ახლა მტვრიანია, მაგრამ ერთ დღეს მთელი სკოლა აქ მოვა სანახავად.");
-            stage.GlowBoard();
+            yield return Talk(labTeacher, "მასწავლებელი", "ეს შენი ლაბორატორიაა. შენი პირველი ქაფი უკვე თაროზე დევს.",
+                "ოცნების დაფაზე ნახავ, რისი გაკეთება შეგიძლია ამ ოთახში.");
             Advance(Beats.IdCard);
         }
 
@@ -493,156 +532,102 @@ namespace ChemistryGame
 
         private IEnumerator Goal()
         {
-            Chapters.Begin(1);
+            if (LabFirst) yield return new WaitUntil(() => !FirstShelfVisit && game.Personal.Inside && Free);
+            if (Data.chapter == 0) Chapters.Begin(1);
             Chapters.Pin(FoamExhibit);
             stage.Refresh();
-            yield return Talk(labTeacher, "მასწავლებელი", "ორ კვირაში სკოლაში პირველი გამოფენაა. სამი ექსპონატი მოამზადე!",
-                "შენი ქაფი უკვე პირველი ექსპონატია. დანარჩენ ორს შენ თვითონ აღმოაჩენ.");
+            if (!LabFirst)
+                yield return Talk(labTeacher, "მასწავლებელი", "გამოფენაზე შენი ქაფი პირველი ექსპონატი იქნება.",
+                    "სხვა რეაქცია აღმოაჩინე და თაროდან აირჩიე, რას წაიღებ გამოფენაზე.");
             if (!Missions.Flag("starter_jars"))
             {
                 foreach (var (id, count) in StarterJars) LabProgress.Give(id, count);
                 Missions.Set("starter_jars");
             }
             Advance(Beats.Mixing);
+            stage.GlowBoard();
         }
 
         /// <summary>Discoveries after the foam that show something (a "nothing happens" card is not an exhibit).</summary>
-        private static IEnumerable<MixResult> NewDiscoveries() => Data.collection
-            .Where(id => id.StartsWith("mix:", StringComparison.Ordinal) && id != Foam)
-            .Select(id => Mixing.Results.FirstOrDefault(r => r.ID == id))
-            .Where(r => r != null && r.Sign != MixSign.Nothing);
+        internal static IEnumerable<MixResult> ExhibitCandidates => Mixing.Results
+            .Where(result => IsExhibitCandidate(result));
 
-        /// <summary>Offers the newest unoffered discovery as exhibit 2, once each (02 beat 6).</summary>
-        private IEnumerator OfferExhibit()
-        {
-            if (Data.chapter != 1 || Chapters.Count >= 2 || !Free) yield break;
-            var candidate = NewDiscoveries().FirstOrDefault(r => !Missions.Flag("offered:" + r.ID));
-            if (candidate == null) yield break;
-            Data.missionFlags.Add("offered:" + candidate.ID);
-            bool? yes = null;
-            CompletionCard.Show("ექსპონატად დავამატოთ?", candidate.Title + " • " + Mixing.SignName(candidate.Sign), "კი", () => yes = true, "სხვას ვიპოვი", () => yes = false);
-            yield return new WaitUntil(() => yes != null);
-            if (yes == true) { Chapters.Pin(candidate.ID); stage.Refresh(); }
-            GameSaveManager.Instance.Commit();
-        }
+        private static bool IsExhibitCandidate(MixResult result) =>
+            result.ID != Foam && result.Sign != MixSign.Nothing && LabProgress.Owns(result.ID);
+
+        private static bool HasExhibitCandidate => Array.Exists(Mixing.Results, IsExhibitCandidate);
 
         private IEnumerator FreeMixing()
         {
-            float lastNew = Time.unscaledTime;
-            int seen = NewDiscoveries().Count();
+            float started = Time.unscaledTime;
             int hints = 0;
-            while (true)
+            while (Chapters.Count < 2 || !Free)
             {
-                yield return OfferExhibit();
-                int now = NewDiscoveries().Count();
-                if (now != seen) { seen = now; lastNew = Time.unscaledTime; hints = 0; MixBenchUI.HintJar = null; Say(""); }
-                if (now >= 2 && Free) break;
-                // A minute without a find: a jar that makes something new wiggles; a minute more and the teacher says it.
-                float dry = Data.knowsChemistry ? 0 : Time.unscaledTime - lastNew;
-                if (hints == 0 && dry > 60) { hints = 1; stage.Wiggle(); MixBenchUI.HintJar = MixBenchUI.JarToTry(); }
-                if (hints == 1 && dry > 120)
+                // Once there is something to display, the shelf is the suggested next step.
+                if (HasExhibitCandidate) MixBenchUI.HintJar = null;
+                else if (!Data.knowsChemistry)
                 {
-                    hints = 2;
-                    string jar = MixBenchUI.JarToTry();
-                    string line = !LabProgress.Owns(Mixing.Key("vinegar", "soda")) ? "ძმარი და სოდა სცადე — ხმაურიანი წყვილია!" : jar != null ? "ეს ქილა სცადე: " + Mixing.Get(jar).Name + "!" : "სხვა წყვილი სცადე!";
-                    Say(line);
-                    game.Bench.Hint("მასწავლებელი: „" + line + "“");
+                    float dry = Time.unscaledTime - started;
+                    if (hints == 0 && dry > 60) { hints = 1; stage.Wiggle(); MixBenchUI.HintJar = MixBenchUI.JarToTry(); }
+                    if (hints == 1 && dry > 120)
+                    {
+                        hints = 2;
+                        string jar = MixBenchUI.JarToTry();
+                        string line = jar != null ? "ეს ქილა სცადე: " + Mixing.Get(jar).Name + "!" : "სხვა წყვილი სცადე!";
+                        Say(line);
+                        game.Bench.Hint("მასწავლებელი: „" + line + "“");
+                    }
                 }
                 yield return null;
             }
             MixBenchUI.HintJar = null;
             Say("");
-            Advance(Beats.Shop);
-        }
-
-        private IEnumerator Shop()
-        {
-            yield return new WaitUntil(() => Free && (game.Personal.Inside || !game.Areas.InArea));
-            yield return Talk(Teacher(), "მასწავლებელი", "ქიმქოინები გროვდება! ახალი ხელსაწყოთი ახალ აღმოჩენებს გააკეთებ.",
-                "კედელზე შეკვეთის დაფაა — ნახე, რა გინდა.");
-            stage.GlowBoard();
-            shopSince = Time.unscaledTime;
-            // Ana knocks a minute after the first purchase, or a few minutes in if nothing was bought.
-            float since = -1;
-            while (true)
-            {
-                yield return OfferExhibit();
-                if (since < 0 && Data.tools.Count > 0) since = Time.unscaledTime;
-                if ((since >= 0 && Time.unscaledTime - since > 60 || Time.unscaledTime - shopSince > 240) && Free) break;
-                yield return null;
-            }
-            Advance(Beats.Ana);
+            Advance(Beats.Investigation);
         }
 
         private static MixResult ColourShow => Data.collection.Select(id => Mixing.Results.FirstOrDefault(r => r.ID == id))
             .FirstOrDefault(r => r != null && r.Sign == MixSign.Colour && (r.A == "cabbage" || r.B == "cabbage"));
 
-        private IEnumerator AnaVisit()
-        {
-            yield return new WaitUntil(() => game.Personal.Inside && Free);
-            AmbientAudio.Instance?.Door();
-            ana.Show(game.Personal.SpawnPosition + new Vector2(-1.4f, -0.2f));
-            yield return Talk(ana, "ანა", "გამარჯობა! შენ ხარ ახალი? ამბობენ, საკუთარი ლაბორატორია გაქვსო!");
-            if (Data.tools.Contains("cabbage"))
-            {
-                yield return Talk(ana, "ანა", "ფერებს აკეთებ? მაჩვენე! მე ფერები ყველაზე მეტად მიყვარს.");
-                anaWantsColour = true;
-                float since = Time.unscaledTime;
-                while ((ColourShow == null || !Free) && Time.unscaledTime - since < 240) yield return null;
-                anaWantsColour = false;
-                var colour = ColourShow;
-                if (colour != null)
-                {
-                    Emotes.Show(ana.transform, EmoteKind.Wow);
-                    yield return Talk(ana, "ანა", "ვაუ! ეს ექსპონატად წაიღე — ყველას მოეწონება.", "გამოფენაზე შევხვდებით!");
-                    var second = Chapters.Pins(1).Skip(1).FirstOrDefault();
-                    if (second == null) Chapters.Pin(colour.ID);
-                    else if (second != colour.ID) Chapters.Pin(colour.ID, second);
-                }
-                else yield return Talk(ana, "ანა", "კარგი, ფერები მერე მაჩვენე!", "გამოფენაზე შევხვდებით!");
-            }
-            else
-            {
-                yield return Talk(ana, "ანა", "ფერებიც შეიძლება აქ? როცა ფერებს აღმოაჩენ, დამიძახე!", "გამოფენაზე შევხვდებით!");
-                Missions.Set("ana_note");
-            }
-            var state = Classmates.State("ana");
-            state.friendship = Mathf.Max(state.friendship, Classmates.FriendshipSteps[1]);
-            stage.Refresh();
-            ana.Hide();
-            GameSaveManager.Instance.Commit();
-            Advance(Beats.Investigation);
-        }
-
         private IEnumerator Investigation()
         {
-            while (Chapters.Count < 2) { yield return OfferExhibit(); yield return null; }
-            yield return new WaitUntil(() => game.Personal.Inside && Free);
-            yield return Talk(labTeacher, "მასწავლებელი", "მესამე ექსპონატი პატარა გამოკვლევა იყოს. სამი უცნობი სითხე მაქვს.",
-                Data.knowsChemistry ? "ეს ალბათ იცი — ერთი წამით დაამტკიცე!" : "ერთ-ერთი მჟავაა. გაარკვევ, რომელი?");
+            if (Chapters.Pinned(AcidTest)) { Advance(Beats.Exhibition); yield break; }
             bool solved = false;
+            bool introduced = false;
             while (!solved)
             {
+                yield return new WaitUntil(() => investigationRequested && game.Personal.Inside && Free);
+                investigationRequested = false;
+                if (!introduced)
+                {
+                    yield return Talk(labTeacher, "მასწავლებელი", "სამი უცნობი სითხე მაქვს. ერთ-ერთი მჟავაა.", "თუ იპოვი, შენი გამოკვლევა მესამე ექსპონატი გახდება.");
+                    introduced = true;
+                }
                 bool closed = false;
-                stage.Investigation(() => solved = true, () => closed = true);
+                stage.Investigation((sample, reading) =>
+                {
+                    if (!Chapters.Pinned(AcidTest))
+                    {
+                        Data.acidEvidenceSampleId = sample;
+                        Data.acidEvidenceReadingId = reading;
+                        if (!Data.stamps.Contains("researcher")) Data.stamps.Add("researcher");
+                        Chapters.Pin(AcidTest, bonus: 20);
+                    }
+                    solved = true;
+                }, () => closed = true);
                 yield return new WaitUntil(() => closed);
-                if (!solved) yield return new WaitUntil(() => game.Personal.Inside && Free && IdleSeconds > 3);
             }
-            Data.chemCoins += 20;
-            game.HUD.Coins(20);
-            if (!Data.stamps.Contains("researcher")) Data.stamps.Add("researcher");
-            Chapters.Pin(AcidTest);
             stage.Refresh();
             Advance(Beats.Exhibition);
         }
 
         private IEnumerator FirstExhibition()
         {
+            if (Data.rank >= 1) { Advance(Beats.NextGoal); yield break; }
             yield return new WaitUntil(() => Free);
             bool? go = null;
             CompletionCard.Show("სამივე ექსპონატი მზადაა!", "გამოფენის დარბაზი გელოდება.", "წავიდეთ", () => go = true, "ცოტა ხანში", () => go = false);
             yield return new WaitUntil(() => go != null);
-            if (go == false) yield return new WaitUntil(() => game.Areas.Current == "exhibition" && Free);
+            if (go == false) yield return new WaitUntil(() => !game.Personal.Inside && game.Areas.Current == "exhibition" && Free);
             yield return Exhibition(1);
             Advance(Beats.NextGoal);
         }
@@ -650,12 +635,15 @@ namespace ChemistryGame
         private IEnumerator NextGoal()
         {
             yield return new WaitUntil(() => Free);
-            yield return Talk(Teacher(), "მასწავლებელი", "შემდეგი გამოფენა — ელემენტების გალერეაა. სამყარო სულ რაღაც ასიოდე ელემენტისგან შედგება!",
-                "ექსპონატები თვითონ აირჩიე — აი, რამდენიმე იდეა.");
+            yield return Talk(Teacher(), "მასწავლებელი", "სათავსოში სამი უცნობი ნიმუში დაგვიტოვეს. რას გვეტყვის მათი იერი?",
+                "შემდეგი გამოფენისთვის, ელემენტების გალერეისთვის, თავად აირჩიე, რას გამოიკვლევ.");
             Chapters.Begin(2);
-            yield return Ideas();
+            if (!LabFirst)
+            {
+                yield return Ideas();
+                game.HUD.Notify("შეკვეთები: დამატებითი ქოინები");
+            }
             hallTeacher.Hide();
-            game.HUD.Notify("შეკვეთები: დამატებითი ქოინები");
             Advance(Beats.Done);
         }
 
@@ -673,6 +661,11 @@ namespace ChemistryGame
             {
                 yield return new WaitForSecondsRealtime(0.5f);
                 if (!Free) continue;
+                if (pendingThanks.Count > 0)
+                {
+                    yield return Thanks(pendingThanks.Dequeue());
+                    continue;
+                }
                 var pinned = Chapters.Settle();
                 if (pinned != null)
                 {
@@ -691,7 +684,11 @@ namespace ChemistryGame
                     bool? go = null;
                     CompletionCard.Show("სამივე ექსპონატი მზადაა!", "გამოფენის დარბაზი გელოდება.", "წავიდეთ", () => go = true, "ცოტა ხანში", () => go = false);
                     yield return new WaitUntil(() => go != null);
-                    if (go == false) yield return new WaitUntil(() => game.Areas.Current == "exhibition" && Free);
+                    while (go == false && (game.Personal.Inside || game.Areas.Current != "exhibition" || !Free))
+                    {
+                        if (Free && pendingThanks.Count > 0) yield return Thanks(pendingThanks.Dequeue());
+                        else yield return null;
+                    }
                     int number = Data.chapter;
                     yield return Exhibition(number);
                     Chapters.Begin(number + 1);
@@ -726,7 +723,17 @@ namespace ChemistryGame
             cutscene = false;
             // Skippable after the first exhibition ever (05 §5.16).
             var skip = chapter > 1 ? ExhibitionScene.Skip(() => { skipped = true; game.Dialogue.End(); }) : null;
-            if (chapter == 1) yield return Talk(luka, "ლუკა", "არაუშავს… ახალბედისთვის.");
+            if (chapter == 1)
+            {
+                if (ColourShow != null)
+                {
+                    Emotes.Show(ana.transform, EmoteKind.Wow);
+                    yield return Talk(ana, "ანა", "კომბოსტოს სითხის ფერი შეგიცვლია! შემდეგ ჯერზე მეც მაჩვენე.");
+                }
+                else yield return Talk(luka, "ლუკა", "არაუშავს… ახალბედისთვის.");
+                var friend = Classmates.State("ana");
+                friend.friendship = Mathf.Max(friend.friendship, Classmates.FriendshipSteps[1]);
+            }
             string before = LabProgress.RankTitles[Mathf.Clamp(Data.rank, 0, LabProgress.RankTitles.Length - 1)];
             Data.rank = Mathf.Max(Data.rank, Mathf.Min(Chapters.All.FirstOrDefault(c => c.Number == chapter)?.Rank ?? chapter, LabProgress.RankTitles.Length - 1));
             string after = LabProgress.RankTitles[Data.rank];
@@ -807,18 +814,17 @@ namespace ChemistryGame
         {
             var state = Classmates.State(m.OwnerID);
             state.friendship = Mathf.Max(state.friendship, Classmates.FriendshipSteps[Mathf.Min(Classmates.Level(state) + 1, Classmates.FriendshipSteps.Length - 1)]);
-            StartCoroutine(Thanks(m));
+            pendingThanks.Enqueue(m);
         }
 
         private IEnumerator Thanks(Mystery m)
         {
-            yield return new WaitUntil(() => Free);
             var guest = Guest(m.Owner, m.OwnerID, null);
             guest.Show(game.Personal.Inside ? (Vector2)game.Personal.SpawnPosition + new Vector2(-1.4f, -0.2f) : (Vector2)game.player.transform.position + new Vector2(1.4f, 0));
             Emotes.Show(guest.transform, EmoteKind.Heart);
             yield return Talk(guest, m.Owner, m.Thanks);
             Destroy(guest.gameObject);
-            game.HUD.Notify("+1 გული: " + m.Owner);
+            game.HUD.Notify("+1 გული: " + m.Owner + (m.Seen != null ? " • " + m.Seen : ""));
         }
 
         private void BuildStandIns()
@@ -830,8 +836,14 @@ namespace ChemistryGame
             foreach (var teacher in new[] { labTeacher, hallTeacher })
             {
                 var who = teacher;
-                WorldInteractable.Create(who.transform, new Vector2(0, -0.2f), new Vector2(2, 1.8f), 3.2f, () => "[E] მასწავლებელი",
-                    () => game.Dialogue.Converse(who, "მასწავლებელი", game.Dialogue.OpeningMenu), () => Free || game.Dialogue.IsOpen);
+                bool OffersInvestigation() => who == labTeacher && Beat == Beats.Investigation;
+                WorldInteractable.Create(who.transform, new Vector2(0, -0.2f), new Vector2(2, 1.8f), 3.2f,
+                    () => OffersInvestigation() ? "[E] გამოიკვლიე უცნობი ნიმუშები" : "[E] მასწავლებელი",
+                    () =>
+                    {
+                        if (OffersInvestigation()) investigationRequested = true;
+                        else game.Dialogue.Converse(who, "მასწავლებელი", game.Dialogue.OpeningMenu);
+                    }, () => Free || game.Dialogue.IsOpen, Glow.Optional, OffersInvestigation);
             }
             ana = Guest("ანა", "ana", teacherArt);
             luka = Guest("ლუკა", "luka", teacherArt);
@@ -840,8 +852,8 @@ namespace ChemistryGame
         private void Update()
         {
             // The teacher keeps the new student company in the lab during the opening.
-            bool teacherInLab = Beat >= Beats.ToLab && Beat <= Beats.NextGoal && game.Personal.Inside;
-            if (teacherInLab && !labTeacher.gameObject.activeSelf) labTeacher.Show(game.Personal.SpawnPosition + new Vector2(2.2f, -0.6f));
+            bool teacherInLab = (Beat >= Beats.ToLab || FirstLabDemo) && Beat <= Beats.NextGoal && game.Personal.Inside;
+            if (teacherInLab && !labTeacher.gameObject.activeSelf) labTeacher.Show(game.Personal.SpawnPosition + LabTeacherOffset);
             else if (!teacherInLab && labTeacher.gameObject.activeSelf) labTeacher.Hide();
             if (Time.unscaledTime < nextProgressCheck) return;
             nextProgressCheck = Time.unscaledTime + 0.5f;

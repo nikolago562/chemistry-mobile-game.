@@ -249,11 +249,14 @@ namespace ChemistryGame
             var part = kit.Parts[i];
             var tile = LabUI.Button(parts, "", () => Add(i, 1), 128);
             LabUI.Size(tile.gameObject, 112, 160, 0); // thumb-sized slots in the sideways tray
-            var drag = BenchDrag.On(tile.gameObject, Disc, part.Color, scene.Stage, e => DropPart(i, e));
+            var icon = kit == Kits.Potions ? BenchArt.Dropper : Disc;
+            var drag = BenchDrag.On(tile.gameObject, icon, part.Color, scene.Stage, e => DropPart(i, e));
             if (kit == LabKits.Analysis && i < 6) drag.Hold(OverFlame, () => { Add(i, 1); Build(); });
             tiles[i] = (RectTransform)tile.transform;
             tile.GetComponent<Image>().color = counts[i] > 0 ? LabUI.Mint : LabUI.Paper;
-            var ball = LabUI.Panel(tile.transform, "ნიშანი", part.Color); ball.sprite = Disc;
+            var ball = LabUI.Panel(tile.transform, "ნიშანი", part.Color); ball.sprite = icon;
+            ball.type = Image.Type.Simple;
+            ball.preserveAspect = true;
             Place(ball.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -32), Vector2.one * 44); // above a two-line name
             var symbol = Outlined(LabUI.Text(ball.transform, part.Symbol, 20, Color.white));
             symbol.alignment = TextAlignmentOptions.Center; symbol.fontStyle = FontStyles.Bold; LabUI.Fill(symbol.rectTransform);
@@ -343,14 +346,14 @@ namespace ChemistryGame
             var result = kit.Judge(counts);
             for (int i = 0; i < h * 3; i++)
                 Ball(new Vector2(-40 + i * 16, -178 + (i % 2) * 6), 20 + h * 5, i % 2 == 0 ? new Color32(240, 130, 50, 255) : new Color32(250, 210, 80, 255));
-            var glass = LabUI.Panel(stage, "ჭიქა", new Color(1, 1, 1, 0.14f));
-            Place(glass.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(230, 280));
-            float height = w == 0 ? 0 : 50 + w * 52;
+            Apparatus(BenchArt.Beaker, new Vector2(0, -20), new Vector2(256, 280));
+            float height = w == 0 ? 0 : Mathf.Min(238, 50 + w * 52);
             Color liquid = result.Find != null ? result.Find.Color : w > 0 ? new Color32(120, 190, 240, 255) : Color.clear;
             if (height > 0)
             {
                 var fill = LabUI.Panel(stage, "სითხე", new Color(liquid.r, liquid.g, liquid.b, 0.85f));
-                Place(fill.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -160 + height / 2), new Vector2(214, height));
+                fill.sprite = null;
+                Place(fill.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -146 + height / 2), new Vector2(192, height));
             }
             // Whatever the water can't hold (or all of it, with no water) lies on the bottom.
             int pile = w == 0 ? s + g + c : Mathf.Max(0, s - Kits.Capacity(1, w, h)) + Mathf.Max(0, g - Kits.Capacity(2, w, h)) + Mathf.Max(0, c - Kits.Capacity(3, w, h));

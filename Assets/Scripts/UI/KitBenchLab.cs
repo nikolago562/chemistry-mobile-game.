@@ -69,6 +69,13 @@ namespace ChemistryGame
             Place(image.rectTransform, new Vector2(0.5f, 0.5f), at, size);
             return image;
         }
+        private Image Apparatus(Sprite sprite, Vector2 at, Vector2 size, Color? tint = null)
+        {
+            var art = Block(at, size, tint ?? Color.white);
+            art.sprite = sprite;
+            art.type = Image.Type.Simple;
+            return art;
+        }
         private TMP_Text Words(string text, Vector2 at, float size, Color color, float width = 320)
         {
             var label = LabUI.Text(stage, text, size, color);
@@ -85,6 +92,7 @@ namespace ChemistryGame
         private void DrawBalance()
         {
             bool done = shown?.Find != null;
+            Apparatus(BenchArt.Rack, new Vector2(0, -100), new Vector2(330, 33));
             var bob = new List<(RectTransform rect, Vector2 home, float delay)>();
             var left = new List<int>();
             for (int i = 0; i < counts.Length; i++) for (int k = 0; k < counts[i]; k++) left.Add(i);
@@ -146,7 +154,7 @@ namespace ChemistryGame
 
             var flames = new List<Image>();
             for (int i = 0; i < heat; i++) flames.Add(Ball(new Vector2(40 - (heat - 1) * 14 + i * 28, -172), 26, i % 2 == 0 ? Fire : FireTip));
-            Block(new Vector2(40, -40), new Vector2(190, 230), GlassTint);
+            Apparatus(BenchArt.Beaker, new Vector2(40, -40), new Vector2(208, 230));
 
             var melting = new List<Image>();
             Image flame = null;
@@ -208,8 +216,7 @@ namespace ChemistryGame
 
         private void DrawFlame()
         {
-            Block(new Vector2(0, -172), new Vector2(110, 26), Steel);
-            Block(new Vector2(0, -125), new Vector2(34, 70), Dark);
+            Apparatus(BenchArt.Burner, new Vector2(0, -144), new Vector2(116, 102));
             var salts = Enumerable.Range(0, 6).Where(i => counts[i] > 0).ToList();
             Color colour = new Color32(90, 140, 240, 255);
             if (shown?.Find != null) colour = shown.Find.Color;
@@ -218,9 +225,9 @@ namespace ChemistryGame
             if (counts[6] == 0) Words("სანთურა ჩამქრალია", new Vector2(0, 20), 22, new Color(1, 1, 1, 0.6f));
             else
             {
-                outer = Block(new Vector2(0, -20), new Vector2(90, 160), new Color(colour.r, colour.g, colour.b, 0.6f), true);
-                inner = Block(new Vector2(0, -45), new Vector2(50, 100), Color.Lerp(colour, Color.white, 0.45f), true);
-                core = Block(new Vector2(0, -70), new Vector2(24, 46), new Color(1, 1, 1, 0.8f), true);
+                outer = Apparatus(BenchArt.Flame, new Vector2(0, -20), new Vector2(90, 160), new Color(colour.r, colour.g, colour.b, 0.6f));
+                inner = Apparatus(BenchArt.Flame, new Vector2(0, -45), new Vector2(50, 100), Color.Lerp(colour, Color.white, 0.45f));
+                core = Apparatus(BenchArt.Flame, new Vector2(0, -70), new Vector2(24, 46), new Color(1, 1, 1, 0.8f));
             }
             if (salts.Count > 0)
             {
@@ -260,7 +267,7 @@ namespace ChemistryGame
             Block(new Vector2(0, -172), new Vector2(150, 26), Steel);
             Color glow = tubes.Count == 1 ? kit.Parts[tubes[0]].Color : new Color(0.75f, 0.7f, 0.8f);
             var tube = Block(new Vector2(0, -112), new Vector2(150, 34), lit ? glow : Dark, true);
-            Block(new Vector2(0, 40), new Vector2(256, 64), Dark);
+            Apparatus(BenchArt.Display, new Vector2(0, 40), new Vector2(286, 86));
             if (!power) Words("ძაბვა გამორთულია", new Vector2(0, 40), 22, new Color(1, 1, 1, 0.6f), 240);
             else if (tubes.Count == 0) Words("მილში აირი არ არის", new Vector2(0, 40), 22, new Color(1, 1, 1, 0.6f), 240);
             else foreach (int i in tubes) foreach (int nm in LabKits.SpectrumLines[kit.Parts[i].ID]) Block(new Vector2(-120 + (nm - 400) * 0.8f, 40), new Vector2(3, 56), Wavelength(nm));
@@ -279,8 +286,7 @@ namespace ChemistryGame
         private void DrawBalloon()
         {
             int total = counts.Sum();
-            Block(new Vector2(0, -184), new Vector2(84, 30), Steel);
-            Block(new Vector2(0, -160), new Vector2(16, 22), Dark);
+            Apparatus(BenchArt.Burner, new Vector2(0, -174), new Vector2(88, 46));
             if (total == 0) { Words("ბუშტი ცარიელია", new Vector2(0, 20), 20, new Color(1, 1, 1, 0.6f)); return; }
             var mix = new Color(0, 0, 0, 0);
             for (int i = 0; i < counts.Length; i++) mix += kit.Parts[i].Color * counts[i] / total;
@@ -324,6 +330,7 @@ namespace ChemistryGame
             int lemons = Has("lemon"), cells = lemons + Has("potato");
             bool zinc = Has("zinc") > 0, copper = Has("copper") > 0, wire = Has("wire") > 0, led = Has("led") > 0, lit = Found == "led";
             float gap = cells > 0 ? Mathf.Min(74, 290f / cells) : 0;
+            Apparatus(BenchArt.Rack, new Vector2(0, -117), new Vector2(320, 26));
             if (wire) { Line(new Vector2(-150, -60), new Vector2(-150, 120)); Line(new Vector2(-150, 120), new Vector2(150, 120)); Line(new Vector2(150, 120), new Vector2(150, -60)); }
             for (int i = 0; i < cells; i++)
             {
@@ -355,8 +362,7 @@ namespace ChemistryGame
         {
             bool acid = Has("vinegar") > 0, peroxide = Has("peroxide") > 0;
             if (Has("warm") > 0) Block(new Vector2(0, -70), new Vector2(240, 250), new Color(1, 0.6f, 0.3f, 0.22f));
-            Block(new Vector2(0, -60), new Vector2(200, 220), GlassTint);
-            Block(new Vector2(0, 80), new Vector2(70, 60), GlassTint);
+            Apparatus(BenchArt.Beaker, new Vector2(0, -60), new Vector2(224, 230));
             if (acid || peroxide) Block(new Vector2(0, -110), new Vector2(184, 110), acid ? new Color(0.92f, 0.9f, 0.77f, 0.8f) : new Color(0.78f, 0.9f, 0.96f, 0.8f));
             if (Has("lump") > 0) Block(new Vector2(-20, -148), new Vector2(56, 40), Color.white);
             if (Has("powder") > 0) for (int i = 0; i < 9; i++) Block(new Vector2(-70 + i * 17, -158 + (i % 2) * 4), new Vector2(12, 9), Color.white);
@@ -386,7 +392,7 @@ namespace ChemistryGame
         {
             bool water = Has("water") > 0;
             string found = Found;
-            Block(new Vector2(0, -30), new Vector2(300, 290), GlassTint);
+            Apparatus(BenchArt.Beaker, new Vector2(0, -30), new Vector2(338, 290));
             if (water) Block(new Vector2(0, -55), new Vector2(286, 230), new Color(0.47f, 0.75f, 0.94f, 0.35f));
             for (int i = 0; i < 11; i++) Block(new Vector2(0, -165 + i * 22), new Vector2(6, 12), new Color(1, 1, 1, 0.75f));
             var drift = new List<(Image dot, Vector2 from, Vector2 to)>();
@@ -425,7 +431,7 @@ namespace ChemistryGame
         {
             int marker = Array.FindIndex(counts.Take(5).ToArray(), c => c > 0);
             bool water = Has("water") > 0, alcohol = Has("alcohol") > 0;
-            Block(new Vector2(0, -30), new Vector2(200, 330), GlassTint);
+            Apparatus(BenchArt.Beaker, new Vector2(0, -30), new Vector2(220, 330));
             if (water || alcohol) Block(new Vector2(0, -172), new Vector2(184, 40), water ? new Color(0.47f, 0.75f, 0.94f, 0.5f) : new Color(0.85f, 0.92f, 0.97f, 0.5f));
             Block(new Vector2(0, -20), new Vector2(110, 290), new Color(0.98f, 0.98f, 0.95f));
             var wet = Block(new Vector2(0, -165), new Vector2(110, 0), new Color(0.55f, 0.75f, 1f, 0.35f));
@@ -462,7 +468,7 @@ namespace ChemistryGame
             var flames = new List<Image>();
             for (int i = 0; i < Has("heat"); i++) flames.Add(Ball(new Vector2(left + 40 + i * 50, -178), 26, i % 2 == 0 ? Fire : FireTip));
             for (int i = 0; i < Has("cold"); i++) Block(new Vector2(left + 50 + i * 70, -176), new Vector2(44, 30), Icy);
-            Block(new Vector2(left + width / 2, -10), new Vector2(width, 300), new Color(0.3f, 0.45f, 0.4f, 0.9f));
+            Apparatus(BenchArt.Beaker, new Vector2(left + width / 2, -10), new Vector2(width * 1.18f, 300));
             Block(new Vector2(right + 8, -10), new Vector2(14, 312), Steel);
             Block(new Vector2(right + 70, -10), new Vector2(110, 10), Steel);
             Words("P = " + pressure.ToString("0.00") + " ატმ  •  " + kelvin.ToString("0") + " K", new Vector2(0, 184), 21, pressure > 3 ? LabUI.Coral : LabUI.Gold, 330);

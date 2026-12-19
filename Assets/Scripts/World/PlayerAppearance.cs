@@ -14,39 +14,39 @@ namespace ChemistryGame
             new Color32(191, 97, 107, 255), new Color32(130, 95, 183, 255),
             new Color32(230, 160, 70, 255), new Color32(90, 150, 80, 255) };
 
-        /// <summary>The ID card's six hair styles (05 §5.13). Style 0 is the sheet's own short hair; the rest are tinted overlays.</summary>
         public static readonly string[] HairStyles = { "მოკლე", "კუდი", "ორი კოჭი", "ხუჭუჭა", "გრძელი", "ზღარბა" };
-        private static readonly Sprite[] hairSprites = new Sprite[HairStyles.Length];
+        private static readonly Texture2D[] sheets = new Texture2D[HairStyles.Length];
+        private static readonly System.Collections.Generic.Dictionary<(Texture2D Sheet, Rect Crop, Vector2 Pivot, float Density), Sprite> frames = new();
 
-        /// <summary>
-        /// A 16×12 overlay at the sheet's pixel scale (8 px per unit), covering frame columns 8–23 and rows 6–17,
-        /// pivot top-centre. White pixels take the hair colour through the renderer tint; the outline stays dark.
-        /// shortcut: one sprite for every facing; per-direction hair comes with the Phase 3 character art.
-        /// </summary>
-        public static Sprite HairSprite(int style)
+        private static Texture2D Sheet(Texture2D original, int style)
         {
-            if (style <= 0 || style >= HairStyles.Length) return null;
-            if (hairSprites[style] != null) return hairSprites[style];
-            bool Hair(int x, int y)
-            {
-                float Round(float cx, float cy, float r) => (x - cx) * (x - cx) + (y - cy) * (y - cy);
-                switch (style)
-                {
-                    case 1: return x >= 13 && x <= 14 && y >= 6 && y <= 11 || Round(13.5f, 6, 0) <= 1.6f; // a tail at the back
-                    case 2: return Round(3.5f, 3.5f, 0) <= 4.2f || Round(12, 3.5f, 0) <= 4.2f;             // two buns
-                    case 3: return y >= 2 && y <= 5 && x >= 3 && x <= 12 && !(y == 2 && x % 2 == 0);       // curls on top
-                    case 4: return y >= 4 && y <= 11 && (x == 2 || x == 3 || x == 12 || x == 13);           // long at the sides
-                    default: return y >= 1 && y <= 4 && Mathf.Abs((x - 3) % 3 - 1) <= 4 - y && x >= 3 && x <= 12; // spikes
-                }
-            }
-            hairSprites[style] = PixelArt.Make(16, 12, (x, py) =>
-            {
-                int y = 11 - py; // draw top-down like the sheet
-                if (Hair(x, y)) return y >= 8 ? new Color(0.82f, 0.82f, 0.82f) : Color.white;
-                bool edge = Hair(x - 1, y) || Hair(x + 1, y) || Hair(x, y - 1) || Hair(x, y + 1);
-                return edge ? new Color32(4, 4, 4, 255) : Color.clear;
-            }, new Vector2(0.5f, 1), 8);
-            return hairSprites[style];
+            if (style <= 0 || style >= sheets.Length) return original;
+            return (sheets[style] ??= Resources.Load<Texture2D>("PlayerHair/style-" + style)) ?? original;
+        }
+
+        internal static Sprite StyleFrame(Sprite original, int style)
+        {
+            var sheet = Sheet(original.texture, style);
+            if (sheet == original.texture) return original;
+            var crop = original.rect;
+            var pivot = new Vector2(original.pivot.x / crop.width, original.pivot.y / crop.height);
+            return Frame(sheet, crop, pivot, original.pixelsPerUnit);
+        }
+
+        internal static Sprite Portrait(Texture2D original, int style, int direction, bool headOnly = false)
+        {
+            var sheet = Sheet(original, style);
+            float bottom = sheet.height - direction * 32;
+            var crop = headOnly ? new Rect(8, bottom - 17, 16, 13) : new Rect(7, bottom - 24, 18, 18);
+            return Frame(sheet, crop, Vector2.one * 0.5f, 8);
+        }
+
+        private static Sprite Frame(Texture2D sheet, Rect crop, Vector2 pivot, float density)
+        {
+            var key = (sheet, crop, pivot, density);
+            if (!frames.TryGetValue(key, out var frame) || frame == null)
+                frames[key] = frame = PixelArt.Keep(sheet, crop, pivot, density, mesh: SpriteMeshType.FullRect);
+            return frame;
         }
 
         public static void Apply(Material material, int skin, int hair, int shirt)

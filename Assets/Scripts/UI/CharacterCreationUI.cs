@@ -19,7 +19,7 @@ namespace ChemistryGame
         private Material previewMaterial;
         private Image portrait;
         private TMP_Text previewName, error;
-        private readonly List<Sprite> previewFrames = new List<Sprite>();
+        private Texture2D portraitSheet;
         private readonly List<Action> refreshChoices = new List<Action>();
         private int direction;
 
@@ -33,7 +33,6 @@ namespace ChemistryGame
 
         public bool KnowsChemistry { get; set; }
         public int HairStyle { get; set; }
-        private Image hairPreview;
 
         private void Load(Action onReady)
         {
@@ -136,11 +135,7 @@ namespace ChemistryGame
             var photo = LabUI.Panel(parent, "ფოტო", LabUI.Navy);
             portrait = LabUI.Object(photo.transform, "პიქსელური პერსონაჟი", typeof(Image)).GetComponent<Image>();
             portrait.preserveAspect = true; portrait.raycastTarget = false;
-            var pr = portrait.rectTransform; pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 0.5f); pr.sizeDelta = new Vector2(176, 176);
-            // The photo crops frame rows 8–23 at 11 UI px a pixel; the overlay starts at row 6, so 2 pixels above.
-            hairPreview = LabUI.Object(portrait.transform, "ვარცხნილობა", typeof(Image)).GetComponent<Image>();
-            hairPreview.raycastTarget = false;
-            var h = hairPreview.rectTransform; h.anchorMin = h.anchorMax = h.pivot = new Vector2(0.5f, 1); h.anchoredPosition = new Vector2(0, 22); h.sizeDelta = new Vector2(176, 132);
+            var pr = portrait.rectTransform; pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 0.5f); pr.sizeDelta = new Vector2(198, 198);
             photoScale = scale;
             LoadFrames();
             return photo;
@@ -159,9 +154,7 @@ namespace ChemistryGame
             previewMaterial = new Material(source.sharedMaterial);
             previewMaterial.SetFloat("_HasCoat", 0);
             portrait.material = previewMaterial;
-            var texture = source.sprite.texture;
-            for (int row = 0; row < 8; row++)
-                previewFrames.Add(PixelArt.Keep(texture, new Rect(8, texture.height - row * 32 - 24, 16, 16), Vector2.one * 0.5f, 8));
+            portraitSheet = game.player.GetComponent<PlayerCosmetics>().OriginalFrame.texture;
         }
 
         private void RestrictName()
@@ -226,15 +219,13 @@ namespace ChemistryGame
                 button.GetComponent<Image>().color = LabUI.Paper;
                 var shape = LabUI.Object(button.transform, "ფორმა", typeof(Image)).GetComponent<Image>();
                 shape.raycastTarget = false; shape.preserveAspect = true;
+                shape.material = previewMaterial;
+                shape.sprite = PlayerAppearance.Portrait(portraitSheet, choice, 0, headOnly: true);
                 LabUI.Fill(shape.rectTransform, 6);
                 var mark = UIArt.Picture(button.transform, "არჩეული", UIArt.SelectRing, Vector2.one * 100, LabUI.Gold);
-                var label = button.GetComponentInChildren<TMP_Text>();
-                label.text = choice == 0 ? "–" : "";
                 refreshChoices.Add(() =>
                 {
                     mark.enabled = HairStyle == choice;
-                    shape.sprite = PlayerAppearance.HairSprite(choice); shape.enabled = shape.sprite != null;
-                    shape.color = PlayerAppearance.Hair[Hair];
                 });
             }
         }
@@ -257,13 +248,7 @@ namespace ChemistryGame
         {
             if (previewMaterial == null) return;
             PlayerAppearance.Apply(previewMaterial, Skin, Hair, Shirt);
-            portrait.sprite = previewFrames[direction];
-            if (hairPreview != null)
-            {
-                hairPreview.sprite = PlayerAppearance.HairSprite(HairStyle);
-                hairPreview.enabled = hairPreview.sprite != null;
-                hairPreview.color = PlayerAppearance.Hair[Hair];
-            }
+            portrait.sprite = PlayerAppearance.Portrait(portraitSheet, HairStyle, direction);
             foreach (var refresh in refreshChoices) refresh();
         }
         private static readonly Color RankInk = new Color32(176, 122, 30, 255); // the rank is gold ink, coral stays for errors
@@ -299,8 +284,7 @@ namespace ChemistryGame
         {
             if (previewMaterial != null) Destroy(previewMaterial);
             previewMaterial = null;
-            foreach (var frame in previewFrames) Destroy(frame);
-            previewFrames.Clear(); refreshChoices.Clear();
+            portraitSheet = null; refreshChoices.Clear();
         }
         private void OnDestroy() => Cleanup();
     }

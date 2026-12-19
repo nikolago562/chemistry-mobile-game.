@@ -9,7 +9,7 @@ namespace ChemistryGame
     /// The full-screen bench frame shared by the redesign's benches (04 §2): a top bar (← back, the name, tools, 📖),
     /// a big stage, a guess row that appears only when needed, and a sideways tray of ≥ 96 px slots.
     /// It is a LabWindow stretched over the whole screen with no dark backdrop, so the push-in, Back/Escape
-    /// and the one-overlay rule keep working. Placeholder look until the Phase 3 art lands.
+    /// and the one-overlay rule keep working.
     /// </summary>
     public sealed class BenchScene
     {
@@ -31,6 +31,7 @@ namespace ChemistryGame
             card.Find("სათაური").gameObject.SetActive(false);
             var stack = card.GetComponent<VerticalLayoutGroup>();
             stack.padding = new RectOffset(20, 20, 14, 14); stack.spacing = 8;
+            card.gameObject.AddComponent<BenchSafePadding>().Apply();
             var top = LabUI.Row(window.Body, "ზედა ზოლი", 12);
             top.childAlignment = TextAnchor.MiddleLeft;
             LabUI.Size(top.gameObject, UiTokens.Icon);
@@ -72,7 +73,9 @@ namespace ChemistryGame
             LabUI.Fill(cog.rectTransform, 20);
 
             // The stage: about 60% of the screen, "virtual experiment" in one corner and the model chip in the other.
-            var stage = LabUI.Panel(window.Body, "სცენა", new Color32(0x2C, 0x45, 0x3B, 255));
+            var stage = LabUI.Panel(window.Body, "სცენა", new Color32(0x39, 0x58, 0x59, 255));
+            stage.type = Image.Type.Simple;
+            stage.sprite = BenchArt.Backdrop;
             LabUI.FlexibleHeight(stage.gameObject);
             scene.Stage = stage.rectTransform;
             var virtualLabel = LabUI.Text(stage.transform, "ვირტუალური ცდა", UiTokens.Minimum, new Color(1, 1, 1, 0.6f));
@@ -102,7 +105,7 @@ namespace ChemistryGame
 
             // The tray: slots scroll sideways.
             var view = LabUI.Object(window.Body, "უჯრა", typeof(Image), typeof(ScrollRect), typeof(RectMask2D));
-            view.GetComponent<Image>().color = new Color32(0xC9, 0xB2, 0x8A, 255);
+            view.GetComponent<Image>().color = new Color32(0x9C, 0xAB, 0x9E, 255);
             LabUI.Size(view, 128);
             var content = LabUI.Row(view.transform, "ქილები", 10);
             content.padding = new RectOffset(10, 10, 8, 8);
@@ -157,5 +160,33 @@ namespace ChemistryGame
         }
 
         private static void Shrink(TMP_Text text, float max) { text.enableAutoSizing = true; text.fontSizeMin = UiTokens.Minimum; text.fontSizeMax = max; }
+    }
+
+    /// <summary>Keeps full-screen bench artwork and controls inside the same safe area.</summary>
+    internal sealed class BenchSafePadding : MonoBehaviour
+    {
+        private VerticalLayoutGroup layout;
+        private Canvas canvas;
+        private Vector2 previousScreen;
+        private Rect previousArea;
+        private float previousScale;
+
+        private void Update() => Apply();
+
+        public void Apply()
+        {
+            if (layout == null) layout = GetComponent<VerticalLayoutGroup>();
+            if (canvas == null) canvas = GetComponentInParent<Canvas>().rootCanvas;
+            var screen = SafeInset.ScreenSize;
+            var area = SafeInset.Area;
+            float scale = Mathf.Max(0.01f, canvas.scaleFactor);
+            if (screen == previousScreen && area == previousArea && Mathf.Approximately(scale, previousScale)) return;
+            previousScreen = screen; previousArea = area; previousScale = scale;
+            layout.padding = new RectOffset(
+                Mathf.Max(20, Mathf.CeilToInt(area.xMin / scale)),
+                Mathf.Max(20, Mathf.CeilToInt((screen.x - area.xMax) / scale)),
+                Mathf.Max(14, Mathf.CeilToInt((screen.y - area.yMax) / scale)),
+                Mathf.Max(14, Mathf.CeilToInt(area.yMin / scale)));
+        }
     }
 }

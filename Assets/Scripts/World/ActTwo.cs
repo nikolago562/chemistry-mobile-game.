@@ -63,7 +63,7 @@ namespace ChemistryGame
             for (int i = 0; i < Samples.Length; i++)
             {
                 int box = i;
-                var crate = LaboratoryArt.Draw(storage, "იდუმალი ყუთი", BoxPoints[i], DecorArt.Crates(), 6);
+                var crate = LaboratoryArt.Draw(storage, "იდუმალი ყუთი", BoxPoints[i], RoomArt.Crates(1), 6);
                 crate.transform.localScale = Vector3.one * 0.45f;
                 lids[i] = LaboratoryArt.Draw(crate.transform, "კითხვის ნიშანი", new Vector2(0, 3f), DecorArt.Square(), 7);
                 lids[i].transform.localScale = new Vector3(9, 9, 1);
@@ -72,12 +72,8 @@ namespace ChemistryGame
                     () => OpenBox(box), () => Live && !F("box_" + box), Glow.Equipment, () => Here("storage", BoxPoints[box]));
             }
 
-            var stand = LaboratoryArt.Draw(storage, "სანთურას მაგიდა", BurnerPoint, DecorArt.Paint("a2_stand", 20, 10, p =>
-            {
-                p.Box(0, 6, 19, 9, DecorArt.Metal, DecorArt.MetalDark); p.Fill(2, 0, 3, 5, DecorArt.MetalDark); p.Fill(16, 0, 17, 5, DecorArt.MetalDark);
-                p.Box(7, 6, 12, 9, DecorArt.MetalDark, DecorArt.Line);
-            }), 6);
-            flame = LaboratoryArt.Draw(stand.transform, "ალი", new Vector2(0, 0.95f), PixelArt.Flame(), 8);
+            var stand = LaboratoryArt.Draw(storage, "სანთურას მაგიდა", BurnerPoint, RoomArt.SideTable, 6);
+            flame = LaboratoryArt.Draw(stand.transform, "ალი", new Vector2(0, 1.45f), PixelArt.Flame(), 8);
             flame.transform.localScale = Vector3.one * 0.5f;
             WorldInteractable.Create(storage, BurnerPoint + new Vector2(0, -0.3f), new Vector2(2f, 1.2f), 2.4f, () => "[E] მარილის შეტანა ალში",
                 TestSalt, () => !testing && Live && SaltsSolved < Salts.Length, Glow.Equipment, () => Here("storage", BurnerPoint));

@@ -2,6 +2,188 @@
 
 A cozy chemistry life-sim in Georgian for grades 7–12. It is built phone-first, and is free and offline, with no ads, no purchases and no data collected.
 
+## Investigations and warm school lab UI
+
+The design goal is for players to decide what to test, use the evidence to reach a conclusion, and see what their work changed. The redesign starts with the teacher's unknown-liquid mystery before the first exhibition.
+
+**Visual direction.** The owner chose a warm school lab. Use cream enamel panels, muted green work surfaces, restrained brass accents, and crisp pixel edges on frames, buttons, and icons. Keep the original Qimia Lab style, readable Georgian text and numbers, and the current touch target and safe area standards. Give the apparatus, samples, and their reactions priority on the screen. Reuse the shared Unity UI and pixel sprite components where practical.
+
+**First mystery.** The teacher lends one virtual test tool. Highlight it and show one short hint, then let the player test the known reference or any unknown sample first. Each test affects only the selected sample. Keep the observations on the tray as readable labels or symbols as well as colours. Replace the existing smell and texture clues with evidence from the bench. Ask the player to choose an answer and the observation that supports it. Let players retry without spending materials, and keep the observations visible after a wrong conclusion.
+
+**Exhibit and saves.** Show the sample and the player's chosen evidence together in a case they can revisit. Reuse the first exhibition route, `acid_test` exhibit ID, and reward rules. Store the evidence in a backward-compatible form and use a standard label for older cases. Confirm that reopening or resuming the mystery never repeats a reward or requires replaying an exhibit already earned. A save version bump requires a real migration because the current loader starts older versions over.
+
+| Phase | Work and completion check |
+|---|---|
+| **0. Baseline** | Label a build from the current Unity project. Record the existing move-in through first exhibition so the team can compare the same flow with the redesign. |
+| **1. Bench UI** | Establish the warm school lab look on the apparatus, sample tray, tool, observation markers, and exhibit case. Verify legibility and touch targets at phone sizes, including safe areas and cues that work without colour. |
+| **2. First mystery** | Build the individual tests, evidence comparison, conclusion, and inspectable exhibit. Check tap and drag, a wrong conclusion and retry, back and reopen, save and resume, and a single reward. |
+| **3. Playtest and tune mixing** | Compare the old and new mystery with first-time players. Ask what convinced them and see whether they can use the same principle on a different sample. Carry the readable contact and reaction timing into regular mixing. Give fizz, colour changes, and solids distinct feedback. Try one useful variable where it gives the player something to reason about, and keep free mixing quick and exploration affordable. |
+| **4. World consequences** | Give existing chapter problems distinct outcomes. For example, let the player see Nika's working lamp or Ana's recovering basil on a later visit. Give tools, lab projects, and exhibitions a purpose in those problems. Watch whether players can point to what they changed and name something they want to do next. |
+| **5. UI rollout and campaign verification** | Extend the proven style to dialogue, HUD, journal, shop, and exhibitions. Reduce competing prompts and reward messages as each screen is revised. Test the first exhibition on a physical phone, then check later chapters, reduced motion, screen sizes, and existing saves. |
+
+**Phase 0 baseline.** The Windows build in [`Builds/InvestigationBaseline`](Builds/InvestigationBaseline) was built with Unity 6000.6.9f1 from the preceding project state. The [playthrough trace](Builds/InvestigationBaseline/Playthrough/opening-trace.txt) and captures record the lab-first move-in through the first exhibition, including the previous mystery question and result.
+
+**Phases 1–2 implementation.** The new bench uses a cream frame, sage worktop, select-and-drag indicator dropper, and four pixel-art sample cards with Georgian labels and distinct observation symbols. The player can start with any sample. Comparison unlocks after testing the reference and an unknown. Each observed result is saved as it is revealed, and a wrong conclusion keeps the observations available. Confirming a matching sample and observation awards one exhibit and 35 coins. The first exhibition case opens the player's sample beside the known reference and displays the recorded evidence. Same-version profiles with an earlier `acid_test` award see its standard label.
+
+**Milestone checks.** `LabOpeningChecks.Run` passed from move-in through free play in 184 seconds. It verified that the player can start with an unknown, reload the saved observation, drag the dropper onto the reference, retry a wrong conclusion, and receive the exhibit and reward once. It also opened the evidence case and the standard label from a save without the new fields. The comparison screen was checked at 16:9, 4:3 and a simulated landscape notch. Unity MCP returned `MainLab.unity` as the active scene in the live Editor.
+
+**Phase 5 rollout.** The owner moved this phase ahead of phases 3 and 4. Dialogue, HUD, journal and its pages, both catalogues, and exhibition rewards now share the investigation's cream enamel, muted sage and brass. The goal yields to open screens and shows a single exhibit count. Notifications wait through investigations and exhibition transitions. Cosmetics show the equipped state on the item without repeating it in a separate notification. Exhibition cards show the new rank immediately with reduced motion enabled.
+
+**Phase 5 verification.** The Editor campaign run passed from move-in to free play in 199 seconds, with one overlay at a time and all queued notifications shown. It opened the redesigned journal, map, settings and shops, verified the reduced-motion rank reveal, and exercised the earlier investigation and exhibit saves. The device suite loaded 33 saved checkpoints and checked the HUD and completion card at 16:9, 20:9, 4:3 and simulated notch dimensions. The live Editor reported `MainLab.unity` through Unity MCP. ADB detected no physical phone for the hands-on check.
+
+A focused run with the final source checked dialogue choices and settings controls against landscape notch bounds. It toggled reduced motion in the settings screen and bought a coat in the catalogue, verifying the coin deduction, the equipped state and the single confirmation on the item. The weekly-prize label fit on one line.
+
+The owner asked to keep Unity test copies and build staging on D:. The local Phase 5 project copy uses `Temp/phase5-android` and the test captures and logs use `Temp/qimia-verification` under the workspace.
+
+The signed [Phase 5 Android test APK](Builds/Android/QimiaLab-warm-school-lab.apk) built successfully and passed signature verification. The hands-on phone check is pending.
+
+**Phase 3 mixing (19 Dec 2026).** Every regular mix now uses the opening's readable pour: the jar tips, the stream reaches the liquid with a contact splash and sound, and the second landing starts the reaction (`MixBenchUI.Pour`, formerly `DemoPour`). A new pair starts in a clean flask. Each sign has its own sound over the reaction (high fizzing pops for gas, a rising swirl for colour, low settling taps for a solid), and the settled solid stays in the flask. The result caption under the flask shows the guess-tile symbol beside the words, so it reads without colour. **The variable:** with the burner lit, a reaction that also happens cold runs 1.6× faster and the explanation says why (hot particles move faster). Heat-only results are unchanged. `LabOpeningChecks` now waits for each pour instead of assuming instant picks; it passed from a fresh profile through free play in the live Editor (via Unity MCP). [Gas caption and symbol](Logs/LabScreens/opening-bench.png)
+
+Still open in Phase 3: the first-time player comparison (needs people).
+
+**Phase 4 world consequences (19 Dec 2026).** Four classmate problems now stay visible in the school until solved, then show the result (`World/MysteryOutcomes.cs`, placed in `SchoolAreas.BuildOutcomes`):
+
+| Mystery | Where | Before → after | Purpose it points to |
+|---|---|---|---|
+| Ana's basil | greenhouse, back left | wilted ochre leaves → green, upright | test other solutions with the indicator |
+| Nika's battery | hallway, left of the cases | dark bulb → lit bulb with a warm glow | opens the battery research project on the research board |
+| Mariam's mineral | hallway, right of the cases | three unsorted stones → the quartz point on top | minerals turn up in the storage crates |
+| Levani's expedition | reading corner wall | map with a question mark → cave pinned in red | the same fizz on the bench: chalk + vinegar |
+
+Each prop's prompt explains what is wrong before the mystery is solved, and what the player changed afterwards. The thank-you toast now ends with where to see the result (`Mystery.Seen`). Nika's breath has no world prop (nothing natural to show). `LabOpeningChecks` passed in the live Editor with all routes reachable (hallway 10/10, greenhouse 4/4, reading 3/3), and `Core` asserts all four outcomes show their solved state at the end. [Hallway before](Docs/visual-redesign/phase-4/outcomes-hallway-before.png) · [after](Docs/visual-redesign/phase-4/outcomes-hallway-after.png) · [Greenhouse before](Docs/visual-redesign/phase-4/outcomes-greenhouse-before.png) · [after](Docs/visual-redesign/phase-4/outcomes-greenhouse-after.png) · [Reading corner after](Docs/visual-redesign/phase-4/outcomes-reading-after.png)
+
+The captures predate a final colour tweak that made the sick basil duller, with brown spots. Still open in Phase 4: watching whether players can point to what they changed (needs people).
+
+## Game feel — Lab-first opening and the crystal project
+
+**Approved order.** Verify the current restart and build, tune the first reaction, then move the opening into the player's own lab. In the later lab-first opening, the teacher points out the jars and the player pours both. Continue with a visible future project and one clear goal at a time, then test through the first exhibition before applying those changes to later chapters.
+
+**Restart and builds.** A fresh profile and Start Over now begin in the personal lab, with the workbench as the first goal. The previous source began with the classroom teacher. Continue keeps existing saved beats, including the old classroom route for saves that were already there. The Windows executable in `Builds/ChemistryLab` is dated 18 Nov 2026 and the newest APK in `Builds/Android` is dated 11 Dec 2026. Both predate this work. The exact executable or APK used in the reported session is unconfirmed.
+
+**First reaction.** In the lab-first opening, the teacher is nearby and the player starts the experiment from their workbench and pours both marked jars. The jar tips, the stream enters the flask, and foam climbs through the liquid and neck before spilling over the rim. Liquid contact and overflow have separate sounds. The discovery card carries the reward after the flask payoff. Predictions and the discovery book become useful after the first experiment with the normal bench.
+
+**Goals and ownership.** Move-in gives the player one goal at the bench and an optional Dream Board showing the crystal lamp. After foam, the next goal is to see the sample and choose its place on the shelf. Opening and closing the shelf introduces exhibition progress with one exhibit already earned. The ID card can be edited from the Dream Board or journal. After the first exhibition, the Dream Board opens the existing crystal research, shows the current step, and links to room placement after completion. The crystal reward uses a free display spot when available. The original room now has space for both the fair trophy and the lamp, with existing saved slot indices preserved.
+
+**Pacing after the first fair.** The next goal points at the storage samples the teacher just mentioned. Ideas are available by choice. Later, classmate thank-yous finish before the exhibit card appears, and postponing an exhibition waits for the player to enter its hall.
+
+**Verification.** The new lab-first tap and drag paths passed in the Editor. The full opening suite passed in 184 seconds through the Grand Fair and free play, including the Dream Board handoff to research and a completed crystal project placing its lamp in the lab. Isolated save checks confirmed that Start Over reaches the personal lab with a route to the workbench, an older demo save stays on its classroom route, and Continue after earning the foam goes to the shelf with the original reward. Physical phone testing remains pending.
+
+## Current gameplay work — Pacing and player ownership
+
+The owner chose two opening priorities. The player's first reason to care is building a lab that feels like theirs. On move-in day, the Dream Board gives them an optional glimpse of a project they could one day make for that room.
+
+Build pacing through changes in activity and intensity. Introduce novelty one idea at a time, show something worth coming back to before it becomes available, and connect each immediate goal to the exhibition and to the player's future lab. Give the player problems that call for a prediction, a choice, or evidence, then show what their work changed.
+
+1. **First exhibition.** The foam becomes the first object on the discovery shelf. Give the player a small choice about where to display it and one clear goal at a time. Once the player chooses a second exhibit, make the unknown-liquid investigation available immediately. The shop and Ana's colour reaction can enrich the opening without holding up the exhibition. Bring the trophy back to the player's own lab.
+2. **Rest of the campaign.** Give each chapter a distinct problem and a different kind of play. Revisit a teased unknown sample in the Elements Gallery, model a familiar phenomenon in Molecules, make Nika's battery work at the Reaction Festival, diagnose Ana's greenhouse basil, and let players show discoveries and projects they chose at the Grand Fair. Pay off early hints in play and show results in the lab or school. Review how many systems each milestone introduces at once.
+3. **Verification.** Play the first exhibition on a fresh profile without a tool purchase, try the optional colour path, and resume saves made at the previous shop and Ana beats. Watch first-time players on a phone and check whether they can name their immediate goal and something they want to build. Repeat across the campaign once the later chapters are revised.
+
+**First exhibition implementation.** The move-in Dream Board previews a crystal lamp, and the discovery shelf lets players move the foam jar and select their second exhibit. Selection leads directly to the teacher's unknown samples. The player can start the investigation when ready and return if they close it. The shop stays optional. Ana acknowledges a colour discovery at the first exhibition, and the teacher gives the player a reason to look at the storage samples next. Saved beat numbers are retained for profiles that were in the old shop or Ana sequence.
+
+**Verification status.** Game and Editor scripts compiled with the project's Unity Roslyn inputs. In an isolated Unity project, `LabOpeningChecks.Run` passed in 190 seconds from a fresh profile through the Grand Fair, free play, and save recovery. The opening check exercised the Dream Board, shelf placement, exhibit selection, and investigation without a purchase. Two focused load checks passed for the former shop and Ana beats. The shop save could choose a previously declined reaction, and the Ana save kept its pins, tool, and coins on the way to the investigation. The optional colour scene, later chapter redesigns, and first-time player phone testing are pending.
+
+## Visual redesign — Chemistry-first art and layout
+
+**Phase 5 — Automated verification passed. Physical phone check pending.** The whole-map overhaul is implemented locally at **24 pixels per world unit (PPU)**. The owner chose to keep the original in-game player, teacher, classmates, and visitors with their original sprites, animations, and portraits. Preserve the player's appearance and cosmetic customization. The Android phone check below covers the visual pass.
+
+**Historical character studies.** The [side-by-side comparison](Docs/visual-redesign/character-studies/character-comparison.png) records the four styles explored before the owner restored the original cast.
+
+| Option | Character density | Direction |
+|---|---:|---|
+| A | 16 PPU | Round chibi with pigtails, warm shading, and a short coat |
+| B | 24 PPU | Soft workwear with swept hair, muted teal, and a relaxed coat silhouette |
+| C | 16 PPU | Chunky retro with curls, a bold outline, and a work apron |
+| D | 24 PPU | Taller silhouette with a smaller face, straight bob, and simple work clothes |
+
+**Original character pipeline.** The cast uses the original character art and animator. Skin tone, hair colour, six hairstyles, and shirt colour use their existing saved choices. The cosmetic shop retains coats, hats, and goggles. The [Option C world preview](Docs/visual-redesign/character-studies/c-in-game.png) and [ID-card preview](Docs/visual-redesign/character-studies/c-id-card.png) document the earlier trial.
+
+**Integrated hair sprites (12 Dec 2026).** The five alternate hairstyles are drawn directly into the player's idle and walking frames in `Assets/Resources/PlayerHair`. The game and ID card use the same sheets. Short hair uses the original sheet, and the palette shader still applies the player's saved colours. The Phase 5 Android APK predates this change.
+
+**Verified in Unity.** The player, teacher, classmates, and visitors use the original sheet. A Play Mode check passed for live walking, the six hairstyles, saved player colours, an equipped coat and goggles, and the original ID-card preview. [Original cast in the redesigned lab](Docs/visual-redesign/character-studies/original-characters-world.png) · [Original customization screen](Docs/visual-redesign/character-studies/original-characters-id-card.png)
+
+Make the opening room read as a working chemistry lab through warm-white worktops, recognizable glassware, practical equipment, and experiments in progress. Keep characters simple and expressive, with visible pixel clusters and restrained shading. The owner's attached screenshot is a mood reference for a bright lab with white worktops. Draw original layouts, equipment, and sprites.
+
+### Phase 1 — Compare sprite scales
+
+Review the [side-by-side room and mixing comparison](Docs/visual-redesign/sprite-studies/comparison.png) and the [native-size sprite crops](Docs/visual-redesign/sprite-studies/native-sprite-crops.png). The folder also contains transparent sprite samples and native room and mixing compositions. These are concept assets in `Docs`, separate from Unity's imported art.
+
+| Study | Character frame | Workbench width | Flask height |
+|---|---:|---:|---:|
+| 16 pixels per world unit (PPU), existing art target | 24 × 36 px | 64 px | 12 px |
+| 24 PPU | 36 × 54 px | 96 px | 18 px |
+| 32 PPU | 48 × 72 px | 128 px | 24 px |
+
+Each study shows the same player, teacher, 4-unit bench, cabinet, and ¾-unit flask at the same phone display size, with a mixing close-up. Each world study has one density, consistent perspective, light direction, and outlines. Full-screen apparatus uses its own close-up scale.
+
+**Completed (11 Dec 2026).** All nine native PNG dimensions, the visible bench width and flask height, and the study previews were checked. The owner selected **24 PPU**, with a 36 × 54 px character frame, a 96 px workbench width, and an 18 px flask height for the approved proportions.
+
+### Phase 2 — Build the opening lab, personal lab, and mixing bench
+
+Confirm Unity framing at **24 PPU** before importing the set. Use point filtering, disable mipmaps, and align ground pivots. Replace the table grid with a demo bench visible from spawn, a wet-work area with a sink and sample storage, and an area for models and reference materials. Keep the central aisle and both door approaches open. Give the personal lab a worktop, sample storage, and a discovery display that grows through its four existing stages.
+
+Build mixing around an Erlenmeyer flask with visible liquid and reaction layers, overflow anchored at the mouth, and guess controls below the apparatus. Keep the bench canvas, Georgian labels, accessibility settings, and touch targets.
+
+**Completion check.** Compare the opening lab and mixing bench at phone size. Check the flask through a full drag and tap interaction. Use `SchoolLayout` as the source of station placement and verify reach, collision, depth, goal trails, tap-to-walk, and the lab key. Verify routes from spawn to the teacher, every station, and both doors, and check the personal lab across its four stages.
+
+**Implementation (11 Dec 2026).** The opening room has ceramic tiles, warm-white worktops, separate wet-work and model areas, a demo island, and recognizable glassware. The personal lab has a matching worktop and discovery shelf. The mixing bench has a pixel-art Erlenmeyer flask, an interior mask for liquid and reaction particles, overflow at the lip, and space below the apparatus for guesses. New fixture sprites are generated at 24 PPU with point filtering and no mipmaps. The camera retains the existing gameplay framing. At 16:9 its base view is 20 × 11.25 world units, which matches the 480 × 270 study at 24 PPU.
+
+**Verification (11 Dec 2026).** The opening suite passed in 258 seconds, including all four personal-lab stages. After the final shelf and pour refinements, Unity recompiled and a focused Play Mode check passed for a real UI tap and drag, reaction on landing, guess row separation, routes to seven classroom stations and both doors, tap-to-walk, and the lab key. Inspected the [opening lab](Docs/visual-redesign/phase-2/opening-lab.png) and [mixing bench](Docs/visual-redesign/phase-2/mixing-bench.png) captures. The four aspect-ratio camera bounds were checked from the framing formula. Full device layout checks and real-phone testing remain scheduled for Phase 5.
+
+### Phase 3 — Redesign remaining benches, investigations, and characters
+
+Give each activity a recognizable centerpiece, such as a tube rack and dropper, a solution vessel and dial, or a burner and wire loop. Make drag previews, targets, and reactions easy to distinguish. For future character additions, match the original sprite proportions, animation frames, and palette-driven customization. Keep the existing minigame rules, controls, rewards, unlocks, and save data.
+
+**Completion check.** Verify the normal interaction in each bench and investigation mode. Check drag and tap, Georgian text fit, safe areas at 16:9, 20:9, notched, and 4:3, and the existing character customization options.
+
+**Implementation (11 Dec 2026).** The benches share a simple tiled backdrop, a muted tray, and warm-white and steel apparatus. The colour lab has a six-tube rack and dropper, solutions use a graduated beaker, and the flame test uses a burner and wire loop. The folded modes share the same fixtures. Investigations now depict the actual samples, including minerals, limewater, lemon batteries, and soil. The original character pipeline is described at the top of this handoff. [Colour lab](Docs/visual-redesign/phase-3/colour-lab.png) · [Solutions](Docs/visual-redesign/phase-3/solutions.png) · [Flame test](Docs/visual-redesign/phase-3/flame-test.png)
+
+**Verification (11 Dec 2026).** The opening suite passed through free play in 257 seconds in an isolated Unity copy. It exercised the opening, ID card, hero-bench recipes and controls, and investigations. After refining the rack spacing and full-screen safe-area padding, a focused Play Mode check opened all 14 kit screens with parts and verified the primary action stays inside the safe bounds at all four simulated sizes. Real-phone testing is scheduled for Phase 5.
+
+### Phase 4 — Redesign the remaining rooms
+
+Overhaul the whole existing map, including a final consistency pass in the opening room and personal lab. Apply the same 24 PPU treatment, perspective, light direction, and restrained palette to floors, wall and baseboard trim, doors and signage, shelves and counters, furniture, equipment, and small props such as books, boxes, pots, samples, and fixtures. Give each room a distinct landmark and keep detail sparse around paths and controls. Include the hallway, storage, reading corner, greenhouse, and exhibition hall, with the existing room connections and progression.
+
+**Completion check.** Review an overview and a walking-height screenshot from each room against the shared sprite rules. Verify routes, station access, goal trails, and the lab key across the redesigned rooms.
+
+**Implementation (11 Dec 2026).** The whole map shares 24 PPU floor tiles, wall panels and caps, glazed doors, room signs, pale worktops, and muted steel fixtures with brass accents. Timber underfoot marks the reading corner, and a glazed wall and rows of planting beds mark the greenhouse. The hallway has a directory, storage has a supply counter and labeled crates, and the exhibition hall has display cases and a demonstration stage. The opening lab and all four personal lab stages use the same finishes and small props. Personal lab floor, wall, and table styles still use their existing saved selections.
+
+**Verification (11 Dec 2026).** An isolated Unity Play Mode check passed 36 routes to stations, interactables, and doors across the school, plus 50 route checks across personal lab stages 1–4. The goal trail appeared in the exhibition hall and the lab key walked the player through the hallway and classroom into the personal lab. All three expansion purchases succeeded, and the mint floor and sage wall styles appeared after purchase. Reviewed the room and gameplay camera captures at 1280 × 720. Full opening and device suite reruns and physical phone testing are next.
+
+| Room | Overview | Gameplay camera |
+|---|---|---|
+| Opening lab | [Overview](Docs/visual-redesign/phase-4/classroom-overview.png) | [Gameplay](Docs/visual-redesign/phase-4/classroom-walking.png) |
+| Hallway | [Overview](Docs/visual-redesign/phase-4/hallway-overview.png) | [Gameplay](Docs/visual-redesign/phase-4/hallway-walking.png) |
+| Storage | [Overview](Docs/visual-redesign/phase-4/storage-overview.png) | [Gameplay](Docs/visual-redesign/phase-4/storage-walking.png) |
+| Reading corner | [Overview](Docs/visual-redesign/phase-4/reading-overview.png) | [Gameplay](Docs/visual-redesign/phase-4/reading-walking.png) |
+| Greenhouse | [Overview](Docs/visual-redesign/phase-4/greenhouse-overview.png) | [Gameplay](Docs/visual-redesign/phase-4/greenhouse-walking.png) |
+| Exhibition hall | [Overview](Docs/visual-redesign/phase-4/exhibition-overview.png) | [Gameplay](Docs/visual-redesign/phase-4/exhibition-walking.png) |
+| Personal lab, stage 1 | [Overview](Docs/visual-redesign/phase-4/personal-lab-overview.png) | [Gameplay](Docs/visual-redesign/phase-4/personal-lab-walking.png) |
+| Personal lab, stage 4 | [Overview](Docs/visual-redesign/phase-4/personal-lab-expanded-overview.png) | [Gameplay](Docs/visual-redesign/phase-4/personal-lab-expanded-walking.png) |
+
+### Phase 5 — Verify the complete redesign
+
+Run one focused check per production phase, then run the full opening and device suites after integration. Verify the opening, mixing interaction, and room navigation on a real phone before closing device review.
+
+**Completion check.** Record suite results, the phone used, and any open issues in this handoff.
+
+**Opening suite (11 Dec 2026).** The final rerun passed in 266 seconds in an isolated Unity project with a fresh test profile. It exercised the opening through the fair, ending, and free play, including bench input, room routes, lab expansion, and save recovery checks. The run produced 44 resume points for the device suite.
+
+**Device suite (11 Dec 2026).** The final rerun passed all 44 save resumes, HUD and dialog safe-area checks at four simulated sizes, and the offline code check. Peak room average was 310 bytes of managed allocation per frame across the seven rooms and mixing bench, below the 1 KB/frame budget. The Editor test now keeps the profiler running between rooms to prevent missing samples during batch runs. Local reports are in `Logs/phase5-opening-result.txt`, `Logs/phase5-device-result.txt`, and `Logs/phase5-mix-result.txt`. [Notched screen dialog](Docs/visual-redesign/phase-5/device-notch-card.png)
+
+**Mixing bench layout.** The result panel now gives the Georgian reaction explanation more room. A focused Play Mode check tapped the first jar and dragged the second to the flask. It verified that the flask, worktop, and captions clear the guess controls and reaction text at 16:9, 20:9, 4:3, and simulated notched 19.5:9. The opening suite resizes and captures its canvas in one frame, so use these settled-layout captures for the mixing bench. [Notched guess controls](Docs/visual-redesign/phase-5/mixing-notched-guess.png) · [Reaction and explanation](Docs/visual-redesign/phase-5/mixing-reaction.png)
+
+**Physical phone check pending.** Android Debug Bridge found no connected device. The [Phase 5 test APK](Builds/Android/QimiaLab-phase5.apk) built successfully and passed Android signature verification. It is a local ARM64 build for Android 8.0 or later. Use a test phone or separate Android user profile for a fresh game. Play through the opening, tap one ingredient and drag the other into the flask, and check that the liquid and reaction stay visible, with the guess row below the apparatus. In landscape, check Georgian labels, both display edges, touch targets, and taps near the system gesture area. Walk from the classroom into the hallway, then return to the personal lab using the lab key. Record the model, OS version, and any clipping or missed taps.
+
+### Reference findings
+
+- Show each area's purpose through its equipment. [Potion Permit](https://pqube.co.uk/games/potion-permit/)
+- Make tool contact and ingredient movement visible during interactions. [Potion Craft](https://store.steampowered.com/app/1210320/Potion_Craft_Alchemist_Simulator/)
+- Make the motion from input to result easy to follow. [Opus Magnum](https://www.zachtronics.com/opus-magnum/)
+
+After each phase, record the chosen direction, shipped changes, verified checks, and the next task here. The prior school-first direction in `Docs/redesign/06_ART_DIRECTION.md` and existing screenshots below are historical references for this visual pass.
+
+---
+
 > **Status (10 Dec 2026), branch `redesign`, nothing pushed.**
 > - The redesign (`Docs/redesign/00–11`) and the eight-phase remaining-work plan are both finished in code. The game plays from the first second to the Grand Science Fair, its ending and free play.
 > - **Not done, and it needs people:**
@@ -625,19 +807,12 @@ On a later launch a **continue card** shows the goal and coins first. A new game
   ```
 - **Pass:** `LAB_OPENING_CHECKS_PASSED` in the log and `PASS` in `Logs/opening-checks-result.txt`, with a beat-by-beat log. `LabDeviceChecks` writes `Logs/device-checks-result.txt`.
 - **Screens:** `Logs/LabScreens/` (opening beats, benches, rooms, lab stages, device shapes). Batch mode's screen is 4:3, so the reaction strip looks oversized in the 16:9 shots.
-- **Last results:**
-  - Both suites passed on 10 Dec 2026, after the improvement plan's Phases 1–4.
-    - `LabOpeningChecks`: 257 s; routes in every room and lab stage.
-    - `LabDeviceChecks`: 43 resume points, four screen shapes, garbage at most 509 B per frame.
+- **Last results (11 Dec 2026):** Both suites passed after the whole-map and mixing text updates. See Phase 5 above for the results and pending phone check.
 
 ## 15. Known gaps, risks and open questions
 
 **Needs people:**
-- **Art:**
-  - characters (a 24×36 base with signature looks, animations, 64 px portraits);
-  - hand-made rooms and hero benches;
-  - the 48-colour palette (`Assets/Art/Redesign/palette.png`, which `AssetQC` waits for).
-  - Today everything is procedural placeholder art.
+- **Art:** the whole-map consistency pass is tracked in Phase 4 at the top of this handoff. Review legacy tiles, doors, fixtures, furniture, and small props against the 24 PPU direction, then review the result on a phone. `AssetQC` still expects a palette file at `Assets/Art/Redesign/palette.png` for imported art in that folder.
 - **Audio:** the Priority 1 sounds and music loops. Today there are synthesized beds and 8 WAVs of unknown licence.
 - **Student test** (`Docs/redesign/11`): two groups of 5–8 students, consent, an observer, and the pre/post quiz. No results exist; don't write `playtest-01-results.md` before the test.
 - **Phone matrix:**
@@ -679,5 +854,7 @@ On a later launch a **continue card** shows the goal and coins first. A new game
 | 7 Dec | Release APK built from Phase 8. |
 | 10 Dec | Bug fixes from play: wider table collision boxes; the lab key no longer walks into walls; the player no longer draws behind the classroom desk in front of them; day-part colours fade. Screenshots added to this document. |
 | 10 Dec | Gameplay improvement plan, Phases 1–4: the teacher hands over the yeast and the pour starts the foam; guesses are an optional bonus; bubbles stay on screen; objective glows and door outlines; ideas by choice; the quiz desk from chapter 4; placement buttons never overlap. Test saves made safe across recompiles. |
+| 19 Dec | Investigations Phase 3 (code part): the readable pour on every mix, a distinct sound per sign, a symbol on the result caption, and heat speeding up reactions that also happen cold. |
+| 19 Dec | Investigations Phase 4: solved classmate problems change the school (Ana's basil, Nika's lamp, Mariam's quartz, Levani's map), each pointing to a next activity. |
 
 The commits on `redesign` hold the details of each step: `git log --oneline`.

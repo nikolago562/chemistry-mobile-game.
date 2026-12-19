@@ -8,11 +8,11 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// Walks the redesigned opening (Opening on) from a fresh save, beat 1 to the chapter-2 banner, the way a player would:
-/// walk to the teacher, mix at the bench, enter the lab, print the ID card, buy a tool, solve the investigation, go to the exhibition.
+/// Walks the lab-first opening from a fresh save through the campaign and free play.
 /// Batch mode: -executeMethod LabOpeningChecks.Run (Editor closed). Result in Logs/opening-checks-result.txt.
 /// </summary>
 public static class LabOpeningChecks
@@ -23,7 +23,7 @@ public static class LabOpeningChecks
     private static readonly List<string> errors = new List<string>();
     private static readonly List<string> log = new List<string>();
     private static double started, beatSince, nextStep, mixedAt;
-    private static int beat, maxOverlays, coinsAtShop = -1;
+    private static int beat, maxOverlays;
     private static readonly Queue<string[]> mixes = new Queue<string[]>();
     private static readonly Kit[] HeroKits = { Kits.Atoms, Kits.Molecules, Kits.Potions, Kits.Solutions, LabKits.Analysis };
     // Hydrogen atom, H₂, violet cabbage potion, salt water, sodium flame (the old suite's recipes).
@@ -31,7 +31,10 @@ public static class LabOpeningChecks
     private static int kitIndex, page;
     private static bool pagesDone, foldsDone;
     private static bool kitBuilt;
-    private static bool bought, colourQueued, mixedThisOpen, sawHallway, heatDone, cardShot, discoveryShot;
+    private static bool dreamChecked, shelfArranged, projectLinkChecked, mixedThisOpen, sawHallway, heatDone, cardShot, discoveryShot;
+    private static bool foamInput, foamPeak, foamTap, foamOnly;
+    private static bool evidenceReopened, evidenceRetried, evidenceExhibitChecked;
+    private static double foamAt;
     private const double BeatTimeout = 150, Step = 0.3;
     // Force-kill points for LabDeviceChecks: the save on disk every few seconds is exactly what a killed game resumes from.
     public const string ResumeDirectory = "Logs/resume";
@@ -43,7 +46,13 @@ public static class LabOpeningChecks
         if (EditorApplication.isPlaying) throw new Exception("Stop Play mode first.");
         GameSaveManager.DevOverride = false; // the real economy: no 10k dev coins
         errors.Clear(); log.Clear(); mixes.Clear(); smallText.Clear(); newSmallText.Clear();
-        beat = 0; roomStep = 0; roomsDone = false; shot = null; loggedChapter = 0; coinLog.Clear(); maxOverlays = 0; kitIndex = 0; kitBuilt = false; page = 0; pagesDone = foldsDone = false; coinsAtShop = -1; bought = colourQueued = mixedThisOpen = sawHallway = heatDone = cardShot = discoveryShot = false;
+        foamInput = foamPeak = false;
+        evidenceReopened = evidenceRetried = evidenceExhibitChecked = false;
+        foamAt = 0;
+        var launchArgs = Environment.GetCommandLineArgs();
+        foamTap = launchArgs.Contains("-foamTapOnly");
+        foamOnly = foamTap || launchArgs.Contains("-foamDragOnly");
+        beat = 0; roomStep = 0; roomsDone = false; shot = null; loggedChapter = 0; coinLog.Clear(); maxOverlays = 0; kitIndex = 0; kitBuilt = false; page = 0; pagesDone = foldsDone = false; dreamChecked = shelfArranged = projectLinkChecked = mixedThisOpen = sawHallway = heatDone = cardShot = discoveryShot = false;
         previousOptions = EditorSettings.enterPlayModeOptions;
         previousDirectory = GameSaveManager.TestDirectory;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
@@ -128,45 +137,85 @@ public static class LabOpeningChecks
         if (CompletionCard.IsOpen && CompletionCard.Title == "ახალი წოდება!" && !rankShot) { rankShot = true; Snapshot("rank-flip"); nextStep = now + 2; return; }
         if (CompletionCard.IsOpen) { Press(LastActive("არჩევანი").GetComponentInChildren<Button>()); return; }
         var bench = game.Bench;
-        if (bench.IsOpen) { MixNext(bench); return; }
+        if (bench.IsOpen)
+        {
+            if (beat == Opening.Beats.Demo) DriveFoam(bench);
+            else MixNext(bench);
+            return;
+        }
         mixedThisOpen = false;
 
         switch (beat)
         {
             case Opening.Beats.Classroom:
-                Teleport(game.Dialogue.Teacher.transform.position + new Vector3(0, -2f));
-                break;
+                throw new Exception("A fresh profile must start in its own lab.");
             case Opening.Beats.Demo:
-                if (mixes.Count == 0) mixes.Enqueue(new[] { "peroxide", "yeast" });
-                Teleport(game.Dialogue.Teacher.transform.position + new Vector3(0, -2f)); // the bench opens itself near her
+                Ensure(Opening.FirstLabDemo && game.Personal.Inside, "The first experiment starts in the personal lab");
+                Ensure(Missions.Target == stage.BenchPoint, "The workbench is the first goal");
+                if (LabUI.AnyOpen) break;
+                if (!dreamChecked)
+                {
+                    UseOpeningProp("[E] ოცნების დაფა");
+                    Ensure(LastActive("კრისტალის ნათურა") != null, "The move-in board previews a future lab project");
+                    Snapshot("opening-dream-board");
+                    LabUI.CloseTop();
+                    dreamChecked = true;
+                }
+                else UseOpeningProp("[E] შერევის მაგიდა");
                 break;
             case Opening.Beats.ToLab:
-                if (!game.Personal.Inside) Ensure(game.Personal.Travel(false), "The lab door opens");
+            case Opening.Beats.IdCard:
+                throw new Exception("The fresh opening must stay in the lab without opening a required ID form.");
+            case Opening.Beats.Goal:
+                Ensure(foamPeak && Data.chemCoins == 25 && game.Personal.Inside, "Foam reaches the rim before the single discovery reward in the lab");
+                if (!Opening.FirstShelfVisit || LabUI.AnyOpen) break;
+                Ensure(Chapters.Count == 0 && Missions.Target == stage.ShelfPoint, "The shelf is the goal before the exhibition begins");
+                UseOpeningProp("[E] აღმოჩენების თარო");
+                Snapshot("opening-first-shelf");
+                Press(LastActive("ქაფი მარჯვნივ დადგი").GetComponent<Button>());
+                Ensure(Missions.Flag("foam_on_right"), "The shelf saves the placement choice");
+                shelfArranged = true;
                 break;
             case Opening.Beats.Mixing:
-                Ensure(MixBenchUI.JarToTry() != null, "A stuck player has a jar to try");
-                if (mixes.Count == 0) { mixes.Enqueue(new[] { "vinegar", "soda" }); mixes.Enqueue(new[] { "lemon", "chalk" }); }
-                if (game.Personal.Inside) bench.Open();
+                if (LabUI.AnyOpen || Chapters.Count >= 2) break;
+                Ensure(shelfArranged && Chapters.Pinned(Opening.FoamExhibit), "The first exhibit follows the shelf visit");
+                if (foamOnly) { Finish(null); return; }
+                if (!cardShot)
+                {
+                    UseOpeningProp("[E] ოცნების დაფა");
+                    Press(LastActive("ჩემი ბარათი").GetComponent<Button>());
+                    Press(LastActive("შეცვლა").GetComponent<Button>());
+                }
+                else if (LabProgress.Owns(Mixing.Key("vinegar", "soda")))
+                {
+                    Ensure(Missions.Guide() == stage.ShelfPoint, "The guide points to the shelf after the first free discovery");
+                    UseOpeningProp("[E] აღმოჩენების თარო");
+                    var result = Mixing.Find("vinegar", "soda");
+                    Press(LastActive(result.Title + " • " + Mixing.SignName(result.Sign)).GetComponent<Button>());
+                    Ensure(Chapters.Pinned(result.ID), "The player's chosen reaction becomes the second exhibit");
+                    Ensure(Data.tools.Count == 0, "A tool purchase is unnecessary for exhibit progress");
+                }
+                else
+                {
+                    Ensure(MixBenchUI.JarToTry() != null, "A stuck player has a jar to try");
+                    mixes.Enqueue(new[] { "vinegar", "soda" });
+                    bench.Open();
+                }
                 break;
             case Opening.Beats.Shop:
-                if (!bought)
-                {
-                    coinsAtShop = Data.chemCoins;
-                    Ensure(Data.chemCoins >= 40, "At least 40 coins before the catalogue (have " + Data.chemCoins + ")");
-                    // Through the real board: tap the price, then "ვიყიდი" on the confirm card (pressed next tick).
-                    stage.Catalogue();
-                    Snapshot("opening-catalogue");
-                    Press(LastActive("cabbage").GetComponentInChildren<Button>());
-                    Ensure(CompletionCard.IsOpen && CompletionCard.Title == "იყიდი?", "The purchase asks first");
-                    bought = true;
-                }
-                else if (!colourQueued && !CompletionCard.IsOpen)
-                {
-                    Ensure(Data.tools.Contains("cabbage") && Data.chemCoins == coinsAtShop - 40, "The indicator was bought for 40");
-                    colourQueued = true; mixes.Enqueue(new[] { "cabbage", "vinegar" }); bench.Open();
-                }
+            case Opening.Beats.Ana:
+                throw new Exception("The fresh opening should skip the old waiting beats.");
+            case Opening.Beats.Investigation:
+                if (!LabUI.AnyOpen) UseOpeningProp("[E] გამოიკვლიე უცნობი ნიმუშები");
                 break;
         }
+    }
+
+    private static void UseOpeningProp(string prompt)
+    {
+        var prop = UnityEngine.Object.FindObjectsByType<WorldInteractable>(FindObjectsSortMode.None)
+            .First(item => item.PromptText() == prompt && (item.Available?.Invoke() ?? true));
+        prop.Use();
     }
 
     // The redesign's windows (05 §2: 18 ref-px minimum, auto-size only down to 18). Old windows only warn until Phase 5.
@@ -232,27 +281,69 @@ public static class LabOpeningChecks
 
     private static string Clip(string text) { text = text.Replace("\n", " "); return text.Length > 30 ? text.Substring(0, 30) + "…" : text; }
 
-    private static void MixNext(MixBenchUI bench)
+    private static void DriveFoam(MixBenchUI bench)
     {
-        // The demo opens its own bench the moment the teacher stops talking, possibly before the Demo step below ran.
-        if (beat == Opening.Beats.Demo && mixes.Count == 0 && !mixedThisOpen && !LabProgress.Owns(Opening.Foam)) mixes.Enqueue(new[] { "peroxide", "yeast" });
-        if (mixedThisOpen || mixes.Count == 0)
+        if (foamInput)
         {
-            // The demo closes its own bench; later beats close it once the result has shown.
-            if (beat != Opening.Beats.Demo && EditorApplication.timeSinceStartup - mixedAt > 11) bench.Close(); // after the strip and the discovery card
+            if (!LabProgress.Owns(Opening.Foam)) return;
+            Ensure(!CompletionCard.IsOpen, "The discovery card leaves the reaction visible");
+            if (foamPeak || !bench.Feedback.StartsWith("ქაფი ამოვიდა")) return;
+            var now = EditorApplication.timeSinceStartup;
+            if (foamAt == 0) foamAt = now;
+            if (now - foamAt < 0.32) return;
+            foamPeak = true;
+            Snapshot("opening-foam-overflow");
+            log.Add("Foam overflow was visible before the reward after a " + (foamTap ? "tap" : "drag"));
             return;
         }
-        var pair = mixes.Dequeue();
+        if (bench.DemoEffectPlaying) return;
+        if (bench.Picked.Count == 0)
+        {
+            Press(bench.Spot("peroxide").GetComponent<Button>());
+            Ensure(bench.Picked.SequenceEqual(new[] { "peroxide" }) && bench.DemoEffectPlaying, "The player starts the first pour");
+            return;
+        }
+        Ensure(bench.Guessed == null && bench.Picked.Count == 1, "The first experiment asks only for the two pours");
+        var jar = bench.Spot("yeast");
+        Ensure(jar != null, "The yeast jar is available after the player's first pour");
+        if (foamTap) Press(jar.GetComponent<Button>());
+        else
+        {
+            Canvas.ForceUpdateCanvases();
+            var mouth = (RectTransform)typeof(MixBenchUI).GetField("pourTarget", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(bench);
+            var pointer = new PointerEventData(EventSystem.current)
+            {
+                pressPosition = RectTransformUtility.WorldToScreenPoint(null, jar.position),
+                position = RectTransformUtility.WorldToScreenPoint(null, mouth.position)
+            };
+            ExecuteEvents.Execute(jar.gameObject, pointer, ExecuteEvents.beginDragHandler);
+            ExecuteEvents.Execute(jar.gameObject, pointer, ExecuteEvents.endDragHandler);
+        }
+        Ensure(bench.Picked.Count == 2 && bench.DemoEffectPlaying, "The input starts the second pour");
+        Ensure(!LabProgress.Owns(Opening.Foam), "The reaction waits for the pour to reach the flask");
+        foamInput = true;
+    }
+
+    private static void MixNext(MixBenchUI bench)
+    {
+        if (mixedThisOpen || mixes.Count == 0)
+        {
+            if (EditorApplication.timeSinceStartup - mixedAt > 11) bench.Close(); // after the strip and the discovery card
+            return;
+        }
+        if (bench.DemoEffectPlaying) return; // each pour plays out; the second landing starts the reaction
+        var pair = mixes.Peek();
         var sign = Mixing.Find(pair[0], pair[1], bench.Heat)?.Sign ?? MixSign.Nothing;
-        // Pour, predict (the optional bonus, between the pours), pour; the demo's teacher may already have poured the first.
+        // Pour, predict (the optional bonus, between the pours), pour: one pour per tick.
         foreach (var id in pair)
         {
             if (bench.Picked.Contains(id)) continue;
             if (bench.Picked.Count == 1) bench.Guess(sign);
             bench.Pick(id);
+            Ensure(bench.Picked.Contains(id) && bench.DemoEffectPlaying, "Pouring " + id + " plays out in the flask (got " + string.Join("+", bench.Picked) + ")");
+            return;
         }
-        Ensure(bench.Picked.Count == 2, "Picked " + string.Join("+", pair) + " (got " + string.Join("+", bench.Picked) + ")");
-        bench.Mix(); // the landing of the second jar would start it; a check doesn't wait for the flight
+        mixes.Dequeue();
         mixedThisOpen = true;
         mixedAt = EditorApplication.timeSinceStartup;
         log.Add("mixed " + string.Join("+", pair) + ": " + bench.Feedback.Replace("\n", " "));
@@ -262,6 +353,7 @@ public static class LabOpeningChecks
     private static bool varyShot, rankShot;
     private static void Investigate(LabStage stage)
     {
+        if (stage.AcidInvestigationOpen) { DriveAcidEvidence(); return; }
         if (stage.Predicted < 0) stage.Predict(0); // a wrong guess first: the check must still be solvable
         else if (!stage.Tested) stage.Test();
         else if (stage.NeedsVary) { if (!varyShot) { varyShot = true; Snapshot("opening-vary"); } else stage.Vary(0); }
@@ -270,6 +362,66 @@ public static class LabOpeningChecks
             var done = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None).FirstOrDefault(b => b.GetComponentInChildren<TMP_Text>()?.text.StartsWith("ექსპონატად!") == true);
             if (done == null) stage.Conclude(stage.Answer); else Press(done);
         }
+    }
+
+    private static void DriveAcidEvidence()
+    {
+        int mask = Data.acidTestedSamples;
+        if (mask == 0)
+        {
+            Press(LastActive("acid-sample-c").GetComponent<Button>());
+            Ensure(Data.acidTestedSamples == 8, "The player can start with an unknown and observe only that sample");
+            LabUI.CloseTop();
+            GameSaveManager.Instance.Load();
+            Ensure(Data.acidTestedSamples == 8, "Reloading the save restores the first observation");
+            evidenceReopened = true;
+            return;
+        }
+        Ensure(evidenceReopened && (mask & 8) != 0, "The sample's observation survives closing and reopening the bench");
+        if ((mask & 1) == 0)
+        {
+            Canvas.ForceUpdateCanvases();
+            var tool = LastActive("acid-dropper");
+            var sample = LastActive("acid-sample-reference");
+            var pointer = new PointerEventData(EventSystem.current)
+            {
+                pressPosition = RectTransformUtility.WorldToScreenPoint(null, tool.position),
+                position = RectTransformUtility.WorldToScreenPoint(null, sample.position)
+            };
+            ExecuteEvents.Execute(tool.gameObject, pointer, ExecuteEvents.beginDragHandler);
+            ExecuteEvents.Execute(tool.gameObject, pointer, ExecuteEvents.endDragHandler);
+            Ensure(Data.acidTestedSamples == (mask | 1), "Dragging the dropper tests the selected reference only");
+            return;
+        }
+        if ((mask & 4) == 0)
+        {
+            Press(LastActive("acid-sample-b").GetComponent<Button>());
+            Ensure(Data.acidTestedSamples == (mask | 4), "A tap tests the chosen sample without changing the others");
+            return;
+        }
+        if (!evidenceRetried)
+        {
+            Press(LastActive("acid-conclude").GetComponent<Button>());
+            Press(LastActive("acid-sample-c").GetComponent<Button>());
+            Press(LastActive("acid-evidence-pink").GetComponent<Button>());
+            Ensure(Data.acidTestedSamples == mask && !Chapters.Pinned(Opening.AcidTest), "A wrong conclusion retains observations and earns no exhibit");
+            Snapshot("investigation-evidence-comparison");
+            Snapshot("investigation-evidence-4x3", 1024, 768, new Rect(0, 0, 1024, 768));
+            Snapshot("investigation-evidence-notch", 1560, 720, new Rect(96, 20, 1424, 700));
+            log.Add("The evidence controls fit the 4:3 and notched landscape safe areas.");
+            evidenceRetried = true;
+            return;
+        }
+        int coins = Data.chemCoins;
+        Press(LastActive("acid-sample-b").GetComponent<Button>());
+        Press(LastActive("acid-evidence-pink").GetComponent<Button>());
+        Ensure(Data.acidEvidenceSampleId == "b" && Data.acidEvidenceReadingId == "pink" && Chapters.Pinned(Opening.AcidTest)
+            && Data.chemCoins == coins + Chapters.PinCoins + 20, "The accepted evidence and single exhibit reward are saved together");
+        var accepted = JsonUtility.FromJson<GameSaveData>(File.ReadAllText(GameSaveManager.Instance.SavePath));
+        Ensure(accepted.acidEvidenceSampleId == "b" && accepted.acidEvidenceReadingId == "pink"
+            && accepted.exhibits.Count(id => id == "1:" + Opening.AcidTest) == 1 && accepted.chemCoins == Data.chemCoins,
+            "The saved evidence, exhibit, and reward survive loading");
+        log.Add("First investigation tested one sample at a time, preserved observations on reopen, retried and saved the evidence.");
     }
 
     private static void Done()
@@ -281,15 +433,56 @@ public static class LabOpeningChecks
             Ensure(GoalBanner.Instance != null && GoalBanner.Instance.Goal.Contains("ელემენტების გალერეა"), "Banner shows the elements gallery: \"" + GoalBanner.Instance?.Goal + "\"");
             Ensure(Data.rank >= 1, "Rank 1 after the first exhibition");
             Ensure(Data.exhibits.Count >= 3 || Chapters.Pins(1).Count() >= 3, "Three exhibits pinned for chapter 1");
-            Ensure(Opening.Instance.Stage.ShelfCount >= 3, "The shelf shows the finds (" + Opening.Instance.Stage.ShelfCount + ")");
+            Ensure(Opening.Instance.Stage.ShelfCount >= 2, "The shelf shows the finds (" + Opening.Instance.Stage.ShelfCount + ")");
             Ensure(errors.Count == 0, "Runtime errors: " + string.Join("\n", errors));
+        }
+        if (!evidenceExhibitChecked)
+        {
+            UseOpeningProp("[E] გამოკვლევის მტკიცებულება");
+            Ensure(LastActive("ნიმუში ბ") != null && LastActive("ცნობილი მჟავა") != null, "The exhibit displays the saved sample beside its reference");
+            Snapshot("investigation-evidence-exhibit");
+            LabUI.CloseTop();
+            var save = GameSaveManager.Instance;
+            string completedSave = File.ReadAllText(save.SavePath);
+            try
+            {
+                // Same-version profiles from before the redesign have no evidence fields.
+                string legacy = System.Text.RegularExpressions.Regex.Replace(completedSave, ",\"acid(?:TestedSamples|EvidenceSampleId|EvidenceReadingId)\":(?:[0-9]+|\"[^\"]*\")", "");
+                File.WriteAllText(save.SavePath, legacy);
+                save.Load();
+                Ensure(Chapters.Pins(1).Contains(Opening.AcidTest) && Data.acidTestedSamples == 0 && string.IsNullOrEmpty(Data.acidEvidenceSampleId),
+                    "A pre-redesign profile retains its earned exhibit without evidence fields");
+                UseOpeningProp("[E] გამოკვლევის მტკიცებულება");
+                Ensure(LastActive("მჟავის ნიმუში") != null, "An older exhibit opens with its standard label");
+                LabUI.CloseTop();
+            }
+            finally
+            {
+                File.WriteAllText(save.SavePath, completedSave);
+                save.Load();
+            }
+            log.Add("An older profile retained its earned acid exhibit and could inspect its standard label.");
+            evidenceExhibitChecked = true;
+            return;
+        }
+        if (!projectLinkChecked)
+        {
+            if (!game.Personal.Inside) { game.Personal.Move(false); return; }
+            UseOpeningProp("[E] ოცნების დაფა");
+            Press(LastActive("კრისტალის გაზრდა").GetComponent<Button>());
+            Ensure(LastActive("კვლევების დაფა") != null, "The future project opens from the Dream Board after the fair");
+            LabUI.CloseTop();
+            game.Personal.Move(true);
+            game.Areas.Move("exhibition");
+            projectLinkChecked = true;
+            return;
         }
         if (!heatDone)
         {
             // The burner: buy it, light it on the bench, and heat-only chemistry happens (02 beat 7).
             var bench = game.Bench;
             if (!Data.tools.Contains("burner")) { Snapshot("opening-end"); Ensure(Opening.Instance.Stage.Buy("burner"), "Buying the burner"); return; }
-            if (!bench.IsOpen) { bench.Open(); return; }
+            if (!bench.IsOpen) { mixedThisOpen = false; bench.Open(); return; }
             if (!bench.Heat)
             {
                 var heat = (Button)typeof(MixBenchUI).GetField("heatButton", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(bench);
@@ -298,8 +491,12 @@ public static class LabOpeningChecks
                 Ensure(bench.Heat, "Heat lights");
                 return;
             }
-            mixes.Enqueue(new[] { "water", "soda" });
-            MixNext(bench);
+            if (!mixedThisOpen)
+            {
+                if (mixes.Count == 0) mixes.Enqueue(new[] { "water", "soda" });
+                MixNext(bench);
+                return;
+            }
             Ensure(LabProgress.Owns("heat:soda+water"), "Heated water + soda is a new discovery: " + bench.Feedback);
             heatDone = true;
             Snapshot("opening-heat");
@@ -403,7 +600,7 @@ public static class LabOpeningChecks
         if (roomStep == 0) Snapshot("opening-hallway");
         if (!roomsDone && !(roomsDone = RoomsAndStages())) return;
         if (!ChaptersRun()) return;
-        log.Add($"done in {EditorApplication.timeSinceStartup - started:0}s; coins at shop {coinsAtShop}, max overlays {maxOverlays}, toasts shown {game.HUD.Shown} queued {game.HUD.Queued}");
+        log.Add($"done in {EditorApplication.timeSinceStartup - started:0}s; max overlays {maxOverlays}, toasts shown {game.HUD.Shown} queued {game.HUD.Queued}");
         if (smallText.Count > 0) { log.Add("warning: " + smallText.Count + " old-UI texts below 18 (fixed in Phase 5):"); log.AddRange(smallText.Select(t => "  " + t)); }
         Ensure(game.HUD.Enqueued == game.HUD.Shown, "Every toast shown: " + game.HUD.Enqueued + " queued, " + game.HUD.Shown + " shown");
         Ensure(newSmallText.Count == 0, newSmallText.Count + " interface rule breaks (05 §2-3):\n" + string.Join("\n", newSmallText.Take(80)));
@@ -664,6 +861,15 @@ public static class LabOpeningChecks
     private static void Core()
     {
         var save = GameSaveManager.Instance;
+        // Investigations Phase 4: each solved classmate problem shows its result in the school.
+        var outcomes = UnityEngine.Object.FindObjectsByType<MysteryOutcome>(FindObjectsInactive.Include);
+        Ensure(outcomes.Length == 4, "Four mystery outcomes stand in the school (got " + outcomes.Length + ")");
+        foreach (var o in outcomes)
+        {
+            typeof(MysteryOutcome).GetMethod("Apply", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(o, null); // rooms not visited lately don't Update
+            Ensure(Mysteries.Get(o.MysteryID).Solved && o.ShowsSolved && Mysteries.Get(o.MysteryID).Seen != null, o.MysteryID + " shows its solved result in the world");
+        }
+        log.Add("Mystery outcomes in the world: " + string.Join(", ", outcomes.Select(o => o.MysteryID + (o.ShowsSolved ? " (solved)" : ""))));
         foreach (var q in ChemistryChallenges.General)
             Ensure(q.Choices.Length >= 2 && q.Choices.Distinct().Count() == q.Choices.Length && q.Correct >= 0 && q.Correct < q.Choices.Length && q.Explanation != "", "Question " + q.ID);
         Ensure(ChemistryChallenges.General.Select(q => q.ID).Distinct().Count() == ChemistryChallenges.General.Length && ChemistryChallenges.General.Length >= 10, "Question IDs are unique");
@@ -698,6 +904,7 @@ public static class LabOpeningChecks
         Ensure(ResearchProjects.TryAdvance(state, out _) && ResearchProjects.Answer(state, 1) && ResearchProjects.Submittable == state, "The next day the project is ready to hand in");
         int coins = save.Data.chemCoins;
         Ensure(ResearchProjects.Submit(state) != null && save.Data.chemCoins > coins, "Handing in pays");
+        Ensure(save.Data.labPlacements.Any(p => p.itemID == "crystal_lamp"), "The completed crystal project puts the lamp in the lab");
         coins = save.Data.chemCoins;
         Ensure(ResearchProjects.Submit(state) == null && save.Data.chemCoins == coins, "A project is handed in once");
         var entry = ResearchProjects.EnterFair("crystals");
@@ -735,17 +942,22 @@ public static class LabOpeningChecks
         log.Add("core checks passed");
     }
 
-    private static void Snapshot(string name)
+    private static void Snapshot(string name, int width = 1280, int height = 720, Rect? evidenceSafeArea = null)
     {
         if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
         var camera = Camera.main;
         var canvas = LabUI.Root.GetComponent<Canvas>();
-        var target = new RenderTexture(1280, 720, 24);
+        var target = new RenderTexture(width, height, 24);
         canvas.renderMode = RenderMode.ScreenSpaceCamera;
         canvas.worldCamera = camera;
         canvas.planeDistance = 0.5f;
         camera.targetTexture = target;
-        camera.aspect = 16f / 9f;
+        camera.aspect = (float)width / height;
+        if (evidenceSafeArea.HasValue)
+        {
+            SafeInset.Simulated = evidenceSafeArea;
+            SafeInset.SimulatedScreen = new Vector2(width, height);
+        }
         camera.SendMessage("LateUpdate");
         // Batch mode's screen is 640×480 (scale 0.5); let the scaler recompute for the 1280×720 texture, or every window renders at half size.
         var scaler = canvas.GetComponent<CanvasScaler>();
@@ -753,24 +965,47 @@ public static class LabOpeningChecks
         Canvas.ForceUpdateCanvases();
         foreach (var window in UnityEngine.Object.FindObjectsByType<LabWindow>(FindObjectsSortMode.None))
         {
+            if (evidenceSafeArea.HasValue) window.Card.SendMessage("Apply", SendMessageOptions.DontRequireReceiver);
             // Capture windows fully faded in, even when opened in this same frame.
             typeof(LabWindow).GetField("opened", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(window, Time.unscaledTime - 1);
             window.SendMessage("LateUpdate");
+        }
+        if (evidenceSafeArea is Rect safe)
+        {
+            Canvas.ForceUpdateCanvases();
+            var window = LastActive("acid-sample-reference").GetComponentInParent<LabWindow>();
+            // The tray is anchored inside a panel. Rebuild after the card has applied its new insets.
+            LayoutRebuilder.ForceRebuildLayoutImmediate(window.Card);
+            var tray = (RectTransform)LastActive("acid-sample-reference").parent;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(tray);
+            foreach (var button in window.Body.GetComponentsInChildren<Button>())
+            {
+                var corners = new Vector3[4];
+                ((RectTransform)button.transform).GetWorldCorners(corners);
+                var points = corners.Select(corner => RectTransformUtility.WorldToScreenPoint(camera, corner)).ToArray();
+                Ensure(points.All(point =>
+                    point.x >= safe.xMin - 1 && point.x <= safe.xMax + 1 && point.y >= safe.yMin - 1 && point.y <= safe.yMax + 1),
+                    $"{name}: {button.name} spans {points[0]}–{points[2]} outside {safe}; scale {canvas.scaleFactor}");
+            }
         }
         foreach (var glow in UnityEngine.Object.FindObjectsByType<NextGlow>(FindObjectsSortMode.None)) glow.SendMessage("LateUpdate");
         foreach (var picture in Camera.allCameras) if (picture != camera && picture.targetTexture != null) picture.Render(); // the teacher's picture-in-picture
         camera.Render();
         var previous = RenderTexture.active;
         RenderTexture.active = target;
-        var pixels = new Texture2D(1280, 720, TextureFormat.RGB24, false);
-        pixels.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+        var pixels = new Texture2D(width, height, TextureFormat.RGB24, false);
+        pixels.ReadPixels(new Rect(0, 0, width, height), 0, 0);
         Directory.CreateDirectory("Logs/LabScreens");
         File.WriteAllBytes("Logs/LabScreens/" + name + ".png", pixels.EncodeToPNG());
         RenderTexture.active = previous;
         camera.targetTexture = null;
         camera.ResetAspect();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        if (evidenceSafeArea.HasValue) SafeInset.Simulated = null;
         typeof(CanvasScaler).GetMethod("Handle", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(scaler, null);
+        if (evidenceSafeArea.HasValue)
+            foreach (var window in UnityEngine.Object.FindObjectsByType<LabWindow>())
+                window.Card.SendMessage("Apply", SendMessageOptions.DontRequireReceiver);
         UnityEngine.Object.Destroy(pixels); UnityEngine.Object.Destroy(target);
     }
     private static void Finish(string failure)

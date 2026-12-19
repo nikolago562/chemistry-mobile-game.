@@ -410,19 +410,24 @@ namespace ChemistryGame
             // Light veil instead of the usual dark backdrop so the zoomed-in teacher stays visible.
             window.GetComponent<Image>().color = new Color(0.05f, 0.08f, 0.06f, 0);
             var card = window.Card;
+            card.GetComponent<Image>().color = UiTokens.Enamel;
             card.anchorMin = card.anchorMax = new Vector2(0.5f, 0);
             card.pivot = new Vector2(0.5f, 0);
             card.anchoredPosition = new Vector2(0, 0);
+            card.gameObject.AddComponent<SafeInset>();
             card.Find("სათაური").gameObject.SetActive(false);
             var stack = card.GetComponent<VerticalLayoutGroup>();
             stack.padding = new RectOffset(portraitId != null ? 176 : 32, 32, 18, 14);
             stack.spacing = 6;
-            speakerName = LabUI.Text(window.Body, title.Split('•')[0].Trim(), UiTokens.Label, LabUI.Muted);
+            speakerName = LabUI.Text(window.Body, title.Split('•')[0].Trim(), UiTokens.Body, UiTokens.Worktop);
             speakerName.fontStyle = FontStyles.Bold;
             LabUI.Size(speakerName.gameObject, 26);
 
             line = LabUI.Text(window.Body, "", UiTokens.Body, LabUI.Ink);
             line.richText = false;
+            line.enableAutoSizing = true;
+            line.fontSizeMin = UiTokens.Minimum;
+            line.fontSizeMax = UiTokens.Size(UiTokens.Body);
             LabUI.Size(line.gameObject, 66);
 
             var grid = LabUI.Object(window.Body, "პასუხები", typeof(GridLayoutGroup));
@@ -435,7 +440,7 @@ namespace ChemistryGame
             LabUI.Size(grid, 0);
 
             // The speaker's portrait sits on the top-left corner of the box and changes expression line by line.
-            var face = LabUI.Panel(window.Card, "პორტრეტი", LabUI.Navy);
+            var face = LabUI.Panel(window.Card, "პორტრეტი", UiTokens.LightSage);
             face.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             var faceRect = face.rectTransform;
             faceRect.anchorMin = faceRect.anchorMax = new Vector2(0, 1); faceRect.pivot = new Vector2(0, 1);
@@ -478,7 +483,7 @@ namespace ChemistryGame
             {
                 var pick = option;
                 var plain = LabUI.Secondary(choiceRoot, pick.Label, () => Choose(pick), UiTokens.Secondary);
-                plain.GetComponent<Image>().color = UiTokens.Paper;
+                plain.GetComponent<Image>().color = UiTokens.Enamel;
                 BenchScene.Ink(plain, UiTokens.Minimum, UiTokens.Label);
                 choiceButtons.Add(plain);
             }

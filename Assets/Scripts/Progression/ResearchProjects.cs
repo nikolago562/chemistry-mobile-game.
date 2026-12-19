@@ -381,7 +381,11 @@ namespace ChemistryGame
             if (!string.IsNullOrEmpty(project.Badge)) LabProgress.Collect("badge:" + project.Badge);
             LabProgress.Collect("badge:first_project");
             if (All.All(p => State(p.ID)?.timesCompleted > 0)) LabProgress.Collect("badge:all_projects");
-            if (!string.IsNullOrEmpty(project.Unlock) && !Data.ownedLabItems.Contains(project.Unlock)) Data.ownedLabItems.Add(project.Unlock);
+            if (!string.IsNullOrEmpty(project.Unlock) && !Data.ownedLabItems.Contains(project.Unlock))
+            {
+                Data.ownedLabItems.Add(project.Unlock);
+                if (project.ID == "crystals") LabGame.Instance?.Personal?.PlaceAnywhere(project.Unlock);
+            }
             if (project.ID == "crystals" && !Data.unlockedCosmeticIDs.Contains("goggles_crystal")) Data.unlockedCosmeticIDs.Add("goggles_crystal");
             // Milestone: the first finished project brings a trophy shelf for the medals still to come.
             bool shelf = !Data.ownedLabItems.Contains(TrophyShelf);

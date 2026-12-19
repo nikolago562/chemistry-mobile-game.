@@ -104,8 +104,9 @@ namespace ChemistryGame
             }
             if (frame)
             {
-                int w = Mathf.RoundToInt(size.x * 16) + 4, h = Mathf.RoundToInt(size.y * 16) + 4;
-                LaboratoryArt.Draw(parent, "ფანჯრის ჩარჩო", local, DecorArt.WindowFrame(w, h), order + 1);
+                int w = Mathf.RoundToInt(size.x * LabFixtures.PixelsPerUnit) + 4;
+                int h = Mathf.RoundToInt(size.y * LabFixtures.PixelsPerUnit) + 4;
+                LaboratoryArt.Draw(parent, "ფანჯრის ჩარჩო", local, RoomArt.Window(w, h), order + 1);
             }
             panes.Add(pane);
             Apply(true);

@@ -3,326 +3,627 @@ using UnityEngine;
 
 namespace ChemistryGame
 {
-    /// <summary>
-    /// Each school room's own identity, painted in code at 16 px per unit in the academy palette:
-    /// hallway (soft cream flagstones, oak and parchment walls), storage (worn concrete, brick,
-    /// metal and crates, a little darker), reading corner (basket-weave parquet, green damask, lamps),
-    /// greenhouse (mossy flagstones, glass wall, plants and sun) and exhibition hall (lilac marble,
-    /// plum walls, gold trim and spotlit cases). Floors and walls are one tiled sprite each.
-    /// </summary>
+    /// <summary>Shared 24 PPU architecture and fixtures for the chemistry academy.</summary>
     public static class RoomArt
     {
         private static Color32 C(byte r, byte g, byte b, byte a = 255) => new Color32(r, g, b, a);
-        private static readonly Color32 Ink = AcademyArt.Ink, Brass = AcademyArt.Brass, Cream = AcademyArt.Cream;
+        // Structure and furniture share a quiet palette. Small accents identify the room.
+        public static readonly Color32 Ink = C(41, 58, 66), Steel = C(117, 144, 140),
+            PaleSteel = C(158, 178, 164), Brass = C(186, 143, 79), Cream = C(255, 243, 214),
+            Glint = C(255, 251, 232), Glass = C(167, 202, 198);
+        private static readonly Vector2 Ground = new Vector2(0.5f, 0);
+        private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
         private static readonly Dictionary<string, Sprite> tiled = new Dictionary<string, Sprite>();
 
-        /// <summary>A sprite that repeats cleanly in SpriteDrawMode.Tiled (full-rect mesh).</summary>
         private static Sprite Tiled(string key, int w, int h, System.Action<Px> draw, Vector2 pivot)
         {
             if (tiled.TryGetValue(key, out var s) && s != null) return s;
-            var px = new Px(w, h); draw(px);
-            return tiled[key] = px.Build("room:" + key, pivot, 16, SpriteMeshType.FullRect);
+            var px = new Px(w, h);
+            draw(px);
+            return tiled[key] = px.Build("room:" + key, pivot, LabFixtures.PixelsPerUnit, SpriteMeshType.FullRect);
         }
-        private static Sprite Paint(string key, int w, int h, System.Action<Px> draw, Vector2? pivot = null) => DecorArt.Paint("room:" + key, w, h, draw, 16, pivot);
-        private static int Hash(int x, int y) { unchecked { int h = x * 374761393 + y * 668265263; h = (h ^ (h >> 13)) * 1274126177; return (h ^ (h >> 16)) & 0x7fffffff; } }
-        private static Color32 Shade(Color32 c, int by) => C((byte)Mathf.Clamp(c.r + by, 0, 255), (byte)Mathf.Clamp(c.g + by, 0, 255), (byte)Mathf.Clamp(c.b + by, 0, 255), c.a);
-
-        // ---------- floors ----------
+        private static Sprite Paint(string key, int w, int h, System.Action<Px> draw, Vector2? pivot = null) =>
+            DecorArt.Paint("room-24:" + key, w, h, draw, LabFixtures.PixelsPerUnit, pivot);
+        private static Color32 Shade(Color32 c, int by) => C((byte)Mathf.Clamp(c.r + by, 0, 255),
+            (byte)Mathf.Clamp(c.g + by, 0, 255), (byte)Mathf.Clamp(c.b + by, 0, 255), c.a);
 
         public static Sprite Floor(string room) => room switch
         {
-            "hallway" => Tiled("floor-hall", 32, 32, p =>
-            {
-                for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++)
-                {
-                    // Soft staggered flagstones: neighbours differ by a few shades, so no checkerboard.
-                    int sx = x + (y / 16 % 2) * 8;
-                    Color32 c = Shade(C(212, 204, 184), Hash(sx / 16 % 2, y / 16) % 3 * 3 - 3);
-                    int lx = sx % 16, ly = y % 16;
-                    if (lx == 0 || ly == 0) c = C(190, 180, 160);
-                    else if (lx == 1 || ly == 15) c = Shade(c, 4);
-                    else if (lx == 15 || ly == 1) c = Shade(c, -5);
-                    else if (Hash(x, y) % 23 == 0) c = Shade(c, -10);
-                    p.Dot(x, y, c);
-                }
-            }, new Vector2(0.5f, 0.5f)),
-            "storage" => Tiled("floor-storage", 32, 32, p =>
-            {
-                for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++)
-                {
-                    Color32 c = C(150, 142, 128);
-                    int n = Hash(x / 3, y / 3) % 7;
-                    c = Shade(c, n - 3);
-                    if (x % 32 == 0 || y % 16 == 0) c = C(116, 108, 98);
-                    else if (Hash(x, y) % 31 == 0) c = Shade(c, -14);
-                    p.Dot(x, y, c);
-                }
-                foreach (var (x, y) in new[] { (7, 22), (8, 23), (9, 23), (10, 24), (22, 6), (23, 7), (23, 8) }) p.Dot(x, y, C(122, 114, 102));
-                p.Disc(24, 23, 2.5f, C(138, 130, 116));
-            }, new Vector2(0.5f, 0.5f)),
-            "reading" => Tiled("floor-reading", 32, 32, p =>
-            {
-                Color32[] tones = { C(158, 100, 62), C(172, 112, 70), C(148, 94, 58), C(166, 108, 66) };
-                for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++)
-                {
-                    int bx = x / 16, by = y / 16, lx = x % 16, ly = y % 16;
-                    bool across = (bx + by) % 2 == 0;
-                    int along = across ? ly : lx, plank = along / 8;
-                    var tone = tones[(bx * 2 + by + plank) % 4];
-                    Color32 c = tone;
-                    if (along % 8 == 0) c = C(104, 64, 40);
-                    else if (along % 8 == 7) c = Shade(tone, 12);
-                    else if (Hash(x, y) % 17 == 0) c = Shade(tone, -10);
-                    if (lx == 0 || ly == 0) c = C(96, 58, 36);
-                    p.Dot(x, y, c);
-                }
-            }, new Vector2(0.5f, 0.5f)),
-            "greenhouse" => Tiled("floor-green", 48, 48, p =>
-            {
-                Color32 soil = C(96, 84, 62), moss = C(110, 140, 84);
-                p.Fill(0, 0, 47, 47, soil);
-                // irregular flagstones laid on a rough grid
-                var stones = new[] { (1, 1, 20, 14), (23, 1, 46, 10), (1, 17, 13, 32), (16, 17, 34, 28), (37, 13, 46, 30), (1, 35, 22, 46), (25, 31, 46, 46), (16, 31, 22, 33) };
-                Color32[] tone = { C(160, 164, 144), C(150, 156, 136), C(168, 170, 150), C(144, 152, 134) };
-                for (int i = 0; i < stones.Length; i++)
-                {
-                    var (x0, y0, x1, y1) = stones[i];
-                    p.Fill(x0, y0, x1, y1, tone[i % 4]);
-                    p.Fill(x0, y1, x1, y1, Shade(tone[i % 4], 12)); p.Fill(x0, y0, x1, y0, Shade(tone[i % 4], -16));
-                    for (int k = 0; k < 4; k++) p.Dot(x0 + 2 + Hash(i, k) % Mathf.Max(1, x1 - x0 - 3), y0 + 2 + Hash(k, i) % Mathf.Max(1, y1 - y0 - 3), Shade(tone[i % 4], -10));
-                }
-                for (int y = 0; y < 48; y++) for (int x = 0; x < 48; x++)
-                    if (Hash(x, y) % 5 == 0 && IsSoil(stones, x, y)) p.Dot(x, y, moss);
-            }, new Vector2(0.5f, 0.5f)),
-            _ => Tiled("floor-exhibit", 32, 32, p =>
-            {
-                for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++)
-                {
-                    Color32 c = C(204, 196, 214);
-                    float vein = Mathf.Sin((x + y * 0.6f) * 0.35f + Mathf.Sin(y * 0.3f) * 2);
-                    if (vein > 0.93f) c = C(180, 170, 194);
-                    if (Hash(x, y) % 19 == 0) c = Shade(c, 8);
-                    int lx = x % 16, ly = y % 16;
-                    if (lx == 0 || ly == 0) c = C(150, 138, 164);
-                    p.Dot(x, y, c);
-                }
-                foreach (int cx in new[] { 0, 16, 32 }) foreach (int cy in new[] { 0, 16, 32 })
-                    for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++)
-                        if (Mathf.Abs(dx) + Mathf.Abs(dy) <= 2) p.Dot(cx + dx, cy + dy, Mathf.Abs(dx) + Mathf.Abs(dy) == 0 ? Brass : C(96, 70, 112));
-            }, new Vector2(0.5f, 0.5f)),
+            "storage" => FloorTiles(room, C(153, 166, 158), C(121, 142, 134), 24),
+            "reading" => FloorTiles(room, C(200, 165, 126), C(172, 136, 105), 12),
+            "greenhouse" => FloorTiles(room, C(172, 189, 156), C(144, 162, 129), 24),
+            "exhibition" => FloorTiles(room, C(205, 198, 181), C(178, 175, 163), 24),
+            _ => FloorTiles(room, C(210, 202, 182), C(177, 177, 159), 24),
         };
-        private static bool IsSoil((int, int, int, int)[] stones, int x, int y)
-        {
-            foreach (var (x0, y0, x1, y1) in stones) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return false;
-            return true;
-        }
 
-        // ---------- walls (32 x 64 px, 2 x 4 units, tiled sideways) ----------
+        public static Sprite PersonalFloor(CozyLabArt.RoomStyle style) =>
+            FloorTiles("personal-" + style.ID, style.Base, style.Line, 24);
+
+        private static Sprite FloorTiles(string key, Color32 color, Color32 joint, int courses) =>
+            Tiled("floor:" + key, 48, 48, p =>
+            {
+                for (int y = 0; y < 48; y++)
+                {
+                    int band = y / courses;
+                    for (int x = 0; x < 48; x++)
+                    {
+                        int across = (x + (band % 2) * 12) % 24;
+                        int up = y % courses;
+                        int value = ((band + (x >= 24 ? 1 : 0)) % 3 - 1) * 2;
+                        if (up == courses - 1) value += 5;
+                        p.Dot(x, y, up == 0 || across == 0 ? joint : Shade(color, value));
+                    }
+                }
+            }, Center);
 
         public static Sprite Wall(string room) => room switch
         {
-            "hallway" => Tiled("wall-hall", 32, 64, p =>
-            {
-                Wainscot(p, C(176, 124, 78), C(140, 92, 56), C(204, 152, 98));
-                Paper(p, C(238, 226, 200), C(228, 214, 186), 8);
-                Crown(p, C(176, 124, 78), C(204, 152, 98));
-            }, new Vector2(0.5f, 0)),
-            "storage" => Tiled("wall-storage", 32, 64, p =>
-            {
-                p.Fill(0, 0, 31, 0, Ink); p.Fill(0, 1, 31, 20, C(112, 132, 120)); p.Fill(0, 20, 31, 21, C(90, 106, 96));
-                p.Fill(0, 1, 31, 2, C(80, 92, 86));
-                for (int y = 22; y < 62; y++) for (int x = 0; x < 32; x++)
-                {
-                    int row = (y - 22) / 5, off = row % 2 * 4, lx = (x + off) % 8, ly = (y - 22) % 5;
-                    Color32 brick = Shade(C(150, 100, 82), Hash((x + off) / 8, row) % 13 - 6);
-                    p.Dot(x, y, lx == 0 || ly == 0 ? C(170, 156, 136) : ly == 4 ? Shade(brick, 8) : brick);
-                }
-                p.Fill(0, 62, 31, 63, C(96, 90, 84));
-            }, new Vector2(0.5f, 0)),
-            "reading" => Tiled("wall-reading", 32, 64, p =>
-            {
-                Wainscot(p, AcademyArt.Walnut, AcademyArt.WalnutDark, AcademyArt.WalnutLight);
-                p.Fill(0, 24, 31, 57, C(64, 96, 72));
-                for (int y = 28; y < 56; y += 10) for (int x = (y / 10) % 2 * 8 + 4; x < 32; x += 16)
-                    foreach (var (dx, dy) in new[] { (0, 0), (-1, -1), (1, -1), (0, -2), (-2, -2), (2, -2), (0, -3), (-1, -4), (1, -4), (0, -5) }) p.Dot(x + dx, y + dy, C(82, 118, 88));
-                p.Fill(0, 24, 31, 24, C(50, 78, 58)); p.Fill(0, 55, 31, 55, Brass);
-                Crown(p, AcademyArt.Walnut, AcademyArt.WalnutLight);
-            }, new Vector2(0.5f, 0)),
-            "greenhouse" => Tiled("wall-green", 32, 64, p =>
-            {
-                p.Fill(0, 0, 31, 0, Ink);
-                for (int y = 1; y < 14; y++) for (int x = 0; x < 32; x++)
-                {
-                    int off = (y - 1) / 4 % 2 * 4;
-                    p.Dot(x, y, (x + off) % 8 == 0 || (y - 1) % 4 == 0 ? C(176, 140, 110) : Shade(C(186, 104, 76), Hash((x + off) / 8, (y - 1) / 4) % 11 - 5));
-                }
-                p.Fill(0, 14, 31, 15, C(230, 236, 226));
-                for (int y = 16; y < 64; y++) for (int x = 0; x < 32; x++)
-                {
-                    bool frame = x % 16 == 0 || x % 16 == 15 || y == 16 || y == 40 || y == 63;
-                    float shine = (x + y) % 23 < 3 ? 14 : 0;
-                    p.Dot(x, y, frame ? C(230, 236, 226) : Shade(C(186, 220, 214), (int)shine + (y - 16) / 6));
-                }
-                for (int y = 17; y < 63; y += 6) { p.Dot(0, y, C(170, 180, 170)); p.Dot(16, y, C(170, 180, 170)); }
-            }, new Vector2(0.5f, 0)),
-            _ => Tiled("wall-exhibit", 32, 64, p =>
-            {
-                Wainscot(p, C(78, 48, 40), C(56, 34, 30), C(108, 70, 56));
-                p.Fill(0, 24, 31, 57, C(92, 64, 110));
-                for (int x = 0; x < 32; x += 8) p.Fill(x, 24, x, 57, C(104, 74, 122));
-                p.Fill(0, 23, 31, 23, Brass); p.Fill(0, 57, 31, 57, Brass);
-                Crown(p, C(78, 48, 40), C(118, 82, 64));
-                p.Fill(0, 61, 31, 61, Brass);
-            }, new Vector2(0.5f, 0)),
+            "classroom" => PaintedWall(room, C(203, 216, 197), C(119, 153, 144)),
+            "storage" => PaintedWall(room, C(187, 199, 187), C(112, 137, 131)),
+            "reading" => PaintedWall(room, C(213, 222, 198), C(113, 143, 124)),
+            "greenhouse" => GlassWall,
+            "exhibition" => PaintedWall(room, C(219, 214, 199), C(118, 139, 143)),
+            _ => PaintedWall(room, C(226, 223, 202), C(132, 156, 149)),
         };
-        private static void Wainscot(Px p, Color32 wood, Color32 dark, Color32 light)
+
+        public static Sprite PersonalWall(CozyLabArt.RoomStyle style)
         {
-            p.Fill(0, 0, 31, 0, Ink); p.Fill(0, 1, 31, 2, dark); p.Fill(0, 3, 31, 3, light);
-            p.Fill(0, 4, 31, 19, wood);
-            foreach (int x0 in new[] { 2, 18 }) { p.Box(x0, 6, x0 + 11, 17, Shade(wood, 10), dark); p.Fill(x0 + 1, 16, x0 + 10, 16, light); }
-            p.Fill(0, 20, 31, 20, dark); p.Fill(0, 21, 31, 22, Shade(light, -20)); p.Fill(0, 23, 31, 23, light);
+            Color32 upper = Color32.Lerp(C(217, 222, 205), style.Base, 0.27f);
+            Color32 lower = Color32.Lerp(C(138, 159, 149), style.Shade, 0.50f);
+            return PaintedWall("personal-" + style.ID, upper, lower);
         }
-        private static void Paper(Px p, Color32 baseColor, Color32 stripe, int period)
+
+        private static Sprite PaintedWall(string key, Color32 plaster, Color32 panel) =>
+            Tiled("wall:" + key, 48, 96, p =>
+            {
+                p.Fill(0, 0, 47, 95, plaster);
+                p.Fill(0, 0, 47, 29, panel);
+                p.Fill(0, 0, 47, 2, Ink);
+                p.Fill(0, 3, 47, 4, Shade(panel, 12));
+                p.Fill(0, 27, 47, 29, Shade(panel, -20));
+                p.Fill(0, 30, 47, 31, Cream);
+                p.Fill(0, 32, 47, 34, Shade(plaster, -9));
+                foreach (int x in new[] { 0, 24 })
+                {
+                    p.Fill(x, 5, x, 26, Shade(panel, -15));
+                    p.Fill(x + 1, 6, x + 1, 26, Shade(panel, 9));
+                }
+                p.Fill(0, 92, 47, 95, Shade(plaster, -19));
+                p.Fill(0, 93, 47, 94, Glint);
+            }, Ground);
+
+        private static Sprite GlassWall => Tiled("wall:glass", 48, 96, p =>
         {
-            p.Fill(0, 24, 31, 57, baseColor);
-            for (int x = 0; x < 32; x += period) p.Fill(x, 24, x, 57, stripe);
-            p.Fill(0, 24, 31, 24, Shade(baseColor, -18)); p.Fill(0, 56, 31, 57, Shade(baseColor, -14));
-        }
-        private static void Crown(Px p, Color32 wood, Color32 light)
+            p.Fill(0, 0, 47, 95, Glass);
+            p.Fill(0, 0, 47, 17, Steel);
+            p.Fill(0, 0, 47, 2, Ink);
+            p.Fill(0, 17, 47, 20, Cream);
+            for (int y = 22; y < 93; y++)
+            {
+                p.Fill(0, y, 47, y, y < 53 ? C(179, 205, 184) : C(186, 216, 204));
+                int reflection = (y + 15) % 48;
+                p.Fill(reflection, y, Mathf.Min(reflection + 3, 47), y, C(205, 229, 213));
+            }
+            p.Fill(0, 21, 1, 95, Cream);
+            p.Fill(2, 21, 3, 95, Steel);
+            p.Fill(24, 21, 25, 95, Glint);
+            p.Fill(0, 60, 47, 61, Cream);
+            p.Fill(0, 92, 47, 95, Cream);
+        }, Ground);
+
+        public static Sprite Door(Color32 painted, bool doubleLeaf = false)
         {
-            p.Fill(0, 58, 31, 58, Shade(wood, -30)); p.Fill(0, 59, 31, 61, wood); p.Fill(0, 60, 31, 60, light); p.Fill(0, 62, 31, 63, Shade(wood, 16));
+            int w = doubleLeaf ? 58 : 48;
+            return Paint($"door:{painted}:{doubleLeaf}", w, 75, p =>
+            {
+                p.Box(0, 0, w - 1, 74, Shade(painted, -23), Ink);
+                p.Fill(1, 72, w - 2, 73, Cream);
+                p.Fill(2, 3, 4, 70, PaleSteel);
+                p.Fill(w - 5, 3, w - 3, 70, Shade(painted, -32));
+                if (doubleLeaf)
+                {
+                    DoorPanel(p, 5, w / 2 - 1, painted, true);
+                    DoorPanel(p, w / 2, w - 6, painted, false);
+                }
+                else DoorPanel(p, 5, w - 6, painted, true);
+                p.Fill(1, 0, w - 2, 2, Ink);
+            }, Ground);
         }
+
+        private static void DoorPanel(Px p, int first, int last, Color32 painted, bool knobRight)
+        {
+            p.Box(first, 3, last, 70, painted, Ink);
+            p.Fill(first + 1, 68, last - 1, 69, Shade(painted, 22));
+            p.Box(first + 3, 42, last - 3, 64, Glass, Ink);
+            p.Fill(first + 4, 62, last - 4, 63, Glint);
+            p.Fill(first + 4, 43, last - 4, 45, Steel);
+            p.Fill(first + 3, 8, last - 3, 10, Shade(painted, -30));
+            int latch = knobRight ? last - 5 : first + 3;
+            p.Fill(latch, 32, latch + 2, 35, Ink);
+            p.Fill(latch, 34, latch + 3, 35, Brass);
+        }
+
+        public static Sprite Plate(bool brass) => Paint("plate:" + brass, 72, 21, p =>
+        {
+            p.Box(0, 0, 71, 20, brass ? C(226, 191, 117) : C(54, 84, 80), Ink);
+            p.Fill(2, 18, 69, 19, brass ? Cream : PaleSteel);
+            p.Fill(2, 1, 69, 2, brass ? Brass : Steel);
+            foreach (int x in new[] { 4, 67 })
+            {
+                p.Dot(x, 4, Ink);
+                p.Dot(x, 16, Ink);
+            }
+        }, Center);
+
+        public static Sprite Trim => Paint("trim", 24, 6, p =>
+        {
+            p.Fill(0, 0, 23, 5, Ink);
+            p.Fill(0, 2, 23, 3, Steel);
+            p.Fill(0, 4, 23, 5, Cream);
+        }, Center);
+
+        public static void Edge(Transform parent, Vector2 size, Vector2 at = default)
+        {
+            var edge = LaboratoryArt.Draw(parent, "კედლის კიდე", at, Trim, -289);
+            bool vertical = size.y > size.x;
+            if (vertical) edge.transform.localRotation = Quaternion.Euler(0, 0, 90);
+            edge.transform.localScale = vertical ? new Vector3(size.y, size.x * 4, 1) : new Vector3(size.x, size.y * 4, 1);
+        }
+
+        public static Sprite Vent => Paint("vent", 28, 13, p =>
+        {
+            p.Box(0, 0, 27, 12, PaleSteel, Ink);
+            for (int y = 3; y <= 9; y += 3) p.Fill(4, y, 23, y, Steel);
+        }, Center);
+
+        public static Sprite Counter(int width = 48) => Paint("counter:" + width, width, 36, p =>
+        {
+            p.Box(0, 0, width - 1, 35, Steel, Ink);
+            p.Fill(1, 29, width - 2, 34, Cream);
+            p.Fill(1, 29, width - 2, 29, Glint);
+            p.Fill(1, 3, width - 2, 5, Shade(Steel, -20));
+            for (int x = 3; x + 18 < width; x += 21)
+            {
+                p.Box(x, 7, x + 18, 25, PaleSteel, Ink);
+                p.Fill(x + 7, 19, x + 11, 20, Brass);
+            }
+        });
+
+        public static Sprite Sofa => Paint("sofa", 57, 33, p =>
+        {
+            var fabric = C(126, 155, 135);
+            p.Box(5, 1, 10, 8, Steel, Ink);
+            p.Box(46, 1, 51, 8, Steel, Ink);
+            p.Box(5, 7, 51, 32, fabric, Ink);
+            p.Fill(7, 29, 49, 31, Shade(fabric, 16));
+            p.Box(0, 7, 56, 18, Shade(fabric, -17), Ink);
+            p.Fill(7, 15, 49, 17, PaleSteel);
+            p.Box(1, 10, 7, 23, fabric, Ink);
+            p.Box(49, 10, 55, 23, fabric, Ink);
+            p.Fill(28, 19, 28, 28, Shade(fabric, -15));
+        });
+
+        public static Sprite Window(int width, int height) => Paint($"window:{width}:{height}", width, height, p =>
+        {
+            p.Fill(0, 0, width - 1, 2, Ink);
+            p.Fill(0, 3, 2, height - 3, Cream);
+            p.Fill(width - 3, 3, width - 1, height - 3, Cream);
+            p.Fill(0, height - 3, width - 1, height - 1, Cream);
+            p.Fill(width / 2 - 1, 3, width / 2, height - 2, PaleSteel);
+            p.Fill(2, 2, width - 3, 3, Steel);
+        }, Center);
+
+        public static Sprite WindowView => Paint("school-outlook", 44, 40, p =>
+        {
+            p.Fill(0, 0, 43, 39, C(155, 201, 205));
+            p.Fill(0, 0, 43, 13, C(136, 163, 130));
+            p.Fill(10, 24, 25, 25, C(199, 221, 210));
+            p.Fill(15, 26, 21, 27, C(210, 228, 215));
+            for (int i = 0; i < 4; i++)
+            {
+                int x = 4 + i * 11;
+                p.Disc(x, 10, 6 + i % 2, C(116, 151, 126));
+                p.Disc(x - 2, 14, 4, C(146, 177, 136));
+            }
+            p.Fill(0, 3, 43, 4, C(191, 193, 156));
+        }, Center);
+
+        public static Sprite Planter(int crop) => Paint("planter:" + crop, 62, 36, p =>
+        {
+            p.Box(1, 1, 60, 19, Steel, Ink);
+            p.Fill(2, 8, 59, 17, PaleSteel);
+            p.Fill(4, 5, 5, 14, Steel);
+            p.Fill(56, 5, 57, 14, Steel);
+            p.Box(3, 16, 58, 26, C(109, 91, 73), Shade(Steel, -18));
+            p.Fill(3, 16, 58, 17, Cream);
+            Color32 leaf = crop % 2 == 0 ? C(103, 149, 116) : C(132, 151, 105);
+            Color32 cropColor = new[] { PaleSteel, C(222, 183, 95), C(194, 135, 155), C(216, 161, 85) }[crop];
+            for (int i = 0; i < 4; i++)
+            {
+                int x = 12 + i * 12, y = 26 + i % 2 * 2;
+                p.Disc(x - 2, y, 5, leaf);
+                p.Disc(x + 2, y + 2, 5, Shade(leaf, 13));
+                p.Disc(x, y + 1, crop == 0 ? 4 : 2.5f, cropColor);
+            }
+            p.Fill(30, 17, 30, 25, Ink);
+            p.Fill(28, 24, 32, 27, Cream);
+        });
+
+        public static Sprite PathStone(int i) => Paint("stone:" + i, 19, 11, p =>
+        {
+            p.Fill(3, 0, 15, 0, Steel);
+            p.Box(1, 1, 17, 8, C(165, 183, 162), Steel);
+            p.Fill(3, 8, 15, 9, PaleSteel);
+            p.Fill(4 + i % 3, 6, 10 + i % 3, 6, Glint);
+        }, Center);
+
+        public static Sprite Runner => Tiled("runner", 24, 24, p =>
+        {
+            p.Fill(0, 0, 23, 23, Color.white);
+            p.Fill(0, 0, 23, 1, C(214, 220, 210));
+        }, Center);
 
         // ---------- props ----------
 
-        public static Sprite Sconce => Paint("sconce", 8, 12, p =>
+        public static Sprite Sconce => Paint("sconce", 12, 18, p =>
         {
-            p.Fill(2, 0, 5, 2, Ink); p.Fill(3, 1, 4, 1, Brass); p.Fill(3, 3, 4, 5, Brass);
-            p.Fill(1, 6, 6, 11, Ink); p.Fill(2, 7, 5, 10, C(255, 226, 160)); p.Fill(2, 10, 5, 10, C(255, 244, 214));
-        }, new Vector2(0.5f, 0.5f));
+            p.Box(2, 2, 9, 16, Steel, Ink);
+            p.Fill(3, 10, 8, 14, Cream);
+            p.Fill(4, 14, 7, 15, Glint);
+            p.Fill(4, 4, 7, 6, Brass);
+        }, Center);
 
-        public static Sprite Barrel => Paint("barrel", 16, 20, p =>
+        public static Sprite Barrel => Paint("barrel", 24, 30, p =>
         {
-            for (int y = 0; y < 20; y++) { int bulge = y > 3 && y < 16 ? 1 : 0; p.Fill(1 - bulge, y, 14 + bulge, y, Ink); }
-            for (int y = 1; y < 19; y++) { int bulge = y > 3 && y < 16 ? 1 : 0; for (int x = 2 - bulge; x <= 13 + bulge; x++) p.Dot(x, y, x % 4 == 0 ? AcademyArt.WalnutDark : AcademyArt.Walnut); }
-            p.Fill(1, 4, 14, 5, C(110, 116, 124)); p.Fill(1, 14, 14, 15, C(110, 116, 124));
-            p.Fill(3, 18, 12, 19, AcademyArt.WalnutLight);
+            p.Box(2, 0, 21, 24, Steel, Ink);
+            p.Fill(3, 5, 6, 23, PaleSteel);
+            p.Fill(18, 5, 20, 23, Shade(Steel, -16));
+            p.Fill(2, 4, 21, 5, Ink);
+            p.Fill(2, 19, 21, 20, Ink);
+            p.Box(1, 23, 22, 28, PaleSteel, Ink);
+            p.Fill(3, 26, 20, 27, Glint);
+            p.Fill(10, 6, 14, 8, Brass);
+            p.Dot(14, 5, Brass);
         });
 
-        public static Sprite Sacks => Paint("sacks", 24, 16, p =>
+        public static Sprite Crates(int stack = 0) => Paint("crates:" + stack, 52, 35, p =>
         {
-            foreach (var (cx, cy, r) in new[] { (7f, 6f, 6f), (17f, 6f, 6f), (12f, 11f, 5f) })
-            { p.Disc(cx, cy, r, Ink); p.Disc(cx, cy, r - 1, C(208, 186, 140)); p.Disc(cx - 1.5f, cy + 1.5f, r - 3, C(224, 206, 160)); }
-            p.Fill(10, 9, 13, 10, C(150, 120, 80)); p.Fill(5, 4, 8, 4, C(170, 100, 80));
+            Color32 wood = C(177, 144, 104);
+            Crate(p, 1, 1, 26, 17, wood);
+            Crate(p, 27, 1, 50, 20, Shade(wood, -10));
+            if (stack > 0) Crate(p, 12, 18, 34, 34, wood);
         });
 
-        public static Sprite MetalCabinet => Paint("metalcab", 26, 40, p =>
+        private static void Crate(Px p, int x, int y, int right, int top, Color32 wood)
         {
-            p.Fill(0, 0, 25, 39, Ink); p.Fill(1, 1, 24, 38, C(120, 140, 138)); p.Fill(1, 37, 24, 38, C(150, 168, 164));
-            p.Fill(12, 2, 13, 36, C(90, 106, 104));
-            for (int y = 26; y < 34; y += 2) { p.Fill(3, y, 10, y, C(96, 112, 110)); p.Fill(15, y, 22, y, C(96, 112, 110)); }
-            p.Fill(10, 16, 10, 19, Brass); p.Fill(15, 16, 15, 19, Brass);
-            p.Fill(3, 7, 9, 11, Cream); p.Fill(4, 9, 8, 9, C(170, 90, 80)); p.Fill(16, 7, 22, 11, Cream); p.Fill(17, 9, 21, 9, C(80, 130, 170));
-        });
+            p.Box(x, y, right, top, wood, Ink);
+            p.Fill(x + 1, top - 3, right - 1, top - 1, Shade(wood, 19));
+            p.Fill(x + 3, y + 2, x + 4, top - 4, Shade(wood, -19));
+            p.Fill(right - 4, y + 2, right - 3, top - 4, Shade(wood, -19));
+            p.Fill(x + 7, y + 5, right - 7, y + 8, Cream);
+        }
 
-        public static Sprite Ladder => Paint("ladder", 12, 40, p =>
+        public static Sprite Sacks => Paint("sacks", 36, 24, p =>
         {
-            p.Fill(1, 0, 2, 39, Ink); p.Fill(9, 0, 10, 39, Ink); p.Fill(1, 0, 1, 39, C(190, 140, 90)); p.Fill(9, 0, 9, 39, C(190, 140, 90));
-            for (int y = 4; y < 40; y += 6) { p.Fill(2, y, 9, y + 1, Ink); p.Fill(2, y, 9, y, C(204, 152, 98)); }
-        });
-
-        /// <summary>A small wall sign: yellow hazard triangle, flask label or a bin label, by kind.</summary>
-        public static Sprite Sign(int kind) => Paint("sign" + kind, 14, 12, p =>
-        {
-            p.Fill(0, 0, 13, 11, Ink); p.Fill(1, 1, 12, 10, kind == 0 ? C(250, 214, 90) : Cream);
-            if (kind == 0) { for (int y = 2; y < 9; y++) { int half = (9 - y) / 2; p.Dot(6 - half, y, Ink); p.Dot(7 + half, y, Ink); } p.Fill(4, 2, 9, 2, Ink); p.Fill(6, 4, 7, 6, Ink); }
-            else if (kind == 1) { p.Fill(5, 6, 8, 8, C(110, 170, 200)); p.Fill(4, 3, 9, 5, C(110, 170, 200)); p.Fill(6, 9, 7, 9, Ink); }
-            else { p.Fill(3, 7, 10, 7, Ink); p.Fill(3, 4, 8, 4, Ink); }
-        }, new Vector2(0.5f, 0.5f));
-
-        public static Sprite ReadingDesk => Paint("readdesk", 40, 28, p =>
-        {
-            p.Fill(3, 0, 5, 12, Ink); p.Fill(34, 0, 36, 12, Ink); p.Fill(4, 1, 4, 11, AcademyArt.WalnutDark); p.Fill(35, 1, 35, 11, AcademyArt.WalnutDark);
-            p.Fill(0, 11, 39, 20, Ink); p.Fill(1, 12, 38, 15, AcademyArt.Walnut); p.Fill(1, 16, 38, 19, AcademyArt.Oak); p.Fill(1, 19, 38, 19, AcademyArt.OakLight);
-            p.Box(14, 12, 25, 15, AcademyArt.Walnut, AcademyArt.WalnutDark); p.Dot(19, 13, Brass); p.Dot(20, 13, Brass);
-            // open book
-            p.Fill(8, 18, 23, 22, Ink); p.Fill(9, 19, 15, 21, Cream); p.Fill(16, 19, 22, 21, Cream); p.Fill(15, 19, 16, 21, C(200, 186, 160));
-            for (int x = 10; x < 15; x += 2) p.Dot(x, 20, C(150, 140, 130)); for (int x = 17; x < 22; x += 2) p.Dot(x, 20, C(150, 140, 130));
-            // brass desk lamp with a green shade
-            p.Fill(29, 18, 33, 19, Ink); p.Fill(31, 20, 31, 24, Brass); p.Fill(27, 24, 35, 27, Ink); p.Fill(28, 25, 34, 26, C(70, 120, 86)); p.Fill(29, 24, 33, 24, C(255, 232, 170));
-        });
-
-        public static Sprite SideTable => Paint("sidetable", 16, 18, p =>
-        {
-            p.Fill(3, 0, 4, 8, Ink); p.Fill(11, 0, 12, 8, Ink);
-            p.Fill(0, 7, 15, 13, Ink); p.Fill(1, 8, 14, 11, AcademyArt.Oak); p.Fill(1, 12, 14, 12, AcademyArt.OakLight); p.Fill(1, 8, 14, 8, AcademyArt.WalnutDark);
-            p.Fill(5, 13, 9, 16, Ink); p.Fill(6, 13, 8, 15, Cream); p.Fill(6, 15, 8, 15, C(160, 100, 60)); p.Dot(10, 14, Cream); p.Dot(10, 15, Ink);
-        });
-
-        public static Sprite BookStack => Paint("bookstack", 14, 12, p =>
-        {
-            Color32[] c = { C(200, 96, 84), C(92, 150, 120), C(226, 186, 96), C(96, 130, 196) };
-            for (int i = 0; i < 4; i++) { int x0 = 1 + i % 2, w = 11 - i % 3; p.Fill(x0, i * 3, x0 + w, i * 3 + 2, Ink); p.Fill(x0 + 1, i * 3, x0 + w - 1, i * 3 + 1, c[i]); p.Fill(x0 + w - 2, i * 3, x0 + w - 1, i * 3 + 1, Cream); }
-        });
-
-        public static Sprite PotStack => Paint("potstack", 24, 18, p =>
-        {
-            foreach (var (x0, y0, w) in new[] { (1, 0, 10), (13, 0, 10), (6, 8, 11) })
+            foreach (int x in new[] { 10, 25 })
             {
-                p.Fill(x0, y0, x0 + w, y0 + 7, Ink); p.Fill(x0 + 1, y0 + 1, x0 + w - 1, y0 + 5, DecorArt.Pot); p.Fill(x0, y0 + 6, x0 + w, y0 + 7, C(150, 76, 54));
+                p.Disc(x, 9, 8, Ink);
+                p.Disc(x, 10, 7, C(194, 180, 146));
+                p.Box(x - 3, 16, x + 3, 20, C(194, 180, 146), Ink);
+                p.Fill(x - 3, 16, x + 3, 16, Brass);
+                p.Fill(x - 4, 11, x - 2, 13, Cream);
             }
-            foreach (var (x, y) in new[] { (11, 16), (12, 17), (10, 17), (13, 16) }) p.Dot(x, y, DecorArt.Leaf);
         });
 
-        public static Sprite WateringCan => Paint("can", 16, 12, p =>
+        public static Sprite MetalCabinet => Paint("locker", 39, 60, p =>
         {
-            p.Fill(3, 0, 11, 8, Ink); p.Fill(4, 1, 10, 7, C(110, 160, 150)); p.Fill(4, 6, 10, 6, C(150, 200, 190));
-            for (int i = 0; i < 4; i++) p.Dot(11 + i, 4 + i, Ink); p.Fill(14, 8, 15, 9, Ink);
-            p.Fill(5, 9, 9, 9, Ink); p.Dot(5, 10, Ink); p.Dot(9, 10, Ink); p.Fill(5, 11, 9, 11, Ink);
-        });
-
-        /// <summary>A trailing vine for the greenhouse glass, hanging from the frame.</summary>
-        public static Sprite Vine => Paint("vine", 12, 40, p =>
-        {
-            for (int y = 0; y < 40; y++)
+            p.Box(0, 0, 38, 59, Steel, Ink);
+            p.Fill(1, 55, 37, 58, PaleSteel);
+            p.Fill(19, 3, 19, 53, Ink);
+            foreach (int left in new[] { 3, 22 })
             {
-                int x = 5 + Mathf.RoundToInt(Mathf.Sin(y * 0.35f) * 2);
-                p.Dot(x, y, DecorArt.LeafDark);
-                if (y % 4 == 0) { p.Dot(x - 1, y, DecorArt.Leaf); p.Dot(x - 2, y + 1, DecorArt.Leaf); p.Dot(x - 1, y + 1, DecorArt.Leaf); }
-                if (y % 4 == 2) { p.Dot(x + 1, y, DecorArt.Leaf); p.Dot(x + 2, y + 1, DecorArt.Leaf); p.Dot(x + 1, y + 1, DecorArt.Leaf); }
-                if (y % 11 == 5) p.Dot(x + 2, y, C(240, 170, 190));
+                p.Fill(left, 5, left + 10, 7, Shade(Steel, -18));
+                for (int y = 43; y < 52; y += 3) p.Fill(left, y, left + 10, y, Ink);
+                p.Fill(left + 9, 23, left + 12, 24, Brass);
+                p.Fill(left + 1, 32, left + 7, 35, Cream);
+            }
+        });
+
+        public static Sprite Ladder => Paint("ladder", 18, 60, p =>
+        {
+            p.Box(1, 0, 4, 59, PaleSteel, Ink);
+            p.Box(13, 0, 16, 59, PaleSteel, Ink);
+            for (int y = 6; y < 59; y += 9)
+            {
+                p.Fill(3, y, 14, y + 2, Ink);
+                p.Fill(3, y + 1, 14, y + 1, Cream);
+            }
+        });
+
+        public static Sprite Sign(int kind) => Paint("sign:" + kind, 21, 18, p =>
+        {
+            p.Box(0, 0, 20, 17, kind == 0 ? C(221, 173, 98) : Cream, Ink);
+            if (kind == 0)
+            {
+                for (int y = 4; y <= 13; y++) p.Fill(10 - (13 - y) / 2, y, 10 + (13 - y) / 2, y, Ink);
+                p.Fill(10, 8, 10, 10, Cream);
+                p.Dot(10, 6, Cream);
+            }
+            else if (kind == 1)
+            {
+                p.Fill(8, 8, 12, 12, Ink);
+                p.Fill(6, 4, 14, 8, Steel);
+                p.Fill(7, 4, 13, 5, PaleSteel);
+            }
+            else
+            {
+                p.Fill(4, 11, 16, 12, Steel);
+                p.Fill(4, 7, 13, 8, Steel);
+                p.Fill(4, 4, 9, 4, Brass);
+            }
+        }, Center);
+
+        public static Sprite ReadingDesk => Paint("reading-desk", 60, 42, p =>
+        {
+            Worktop(p, 60, 25, C(147, 116, 92));
+            p.Box(11, 25, 35, 32, Cream, Ink);
+            p.Fill(23, 26, 23, 31, Brass);
+            p.Fill(14, 28, 20, 28, Steel);
+            p.Fill(26, 29, 32, 29, Steel);
+            p.Fill(43, 25, 53, 27, Ink);
+            p.Fill(48, 27, 49, 36, Brass);
+            p.Box(40, 35, 55, 41, Steel, Ink);
+            p.Fill(42, 36, 53, 37, Glint);
+        });
+
+        public static Sprite SideTable => Paint("side-table", 24, 25, p => Worktop(p, 24, 23, Steel));
+
+        private static void Worktop(Px p, int width, int top, Color32 legs)
+        {
+            p.Box(4, 1, 8, top - 5, legs, Ink);
+            p.Box(width - 9, 1, width - 5, top - 5, legs, Ink);
+            p.Box(0, top - 12, width - 1, top, Cream, Ink);
+            p.Fill(1, top - 11, width - 2, top - 8, Shade(legs, -13));
+            p.Fill(1, top - 7, width - 2, top - 7, Glint);
+        }
+
+        public static Sprite BookStack => Paint("books", 23, 17, p =>
+        {
+            Color32[] bindings = { C(114, 150, 136), C(188, 125, 109), C(203, 164, 99) };
+            for (int i = 0; i < bindings.Length; i++)
+            {
+                int left = i % 2 + 1, y = i * 5, right = 21 - i * 2;
+                p.Box(left, y, right, y + 5, bindings[i], Ink);
+                p.Fill(left + 4, y + 2, right - 1, y + 3, Cream);
+            }
+        });
+
+        public static Sprite PotStack => Paint("pots", 36, 27, p =>
+        {
+            Pot(p, 1, 1, 15, 10, C(183, 126, 103));
+            Pot(p, 17, 1, 34, 11, Steel);
+            Pot(p, 9, 12, 25, 22, C(183, 126, 103));
+            p.Fill(17, 22, 17, 25, Ink);
+            p.Fill(14, 23, 19, 24, PaleSteel);
+        });
+
+        private static void Pot(Px p, int left, int bottom, int right, int rim, Color32 color)
+        {
+            p.Box(left + 2, bottom, right - 2, rim, color, Ink);
+            p.Box(left, rim - 3, right, rim, color, Ink);
+            p.Fill(left + 1, rim - 1, right - 1, rim - 1, Shade(color, 18));
+        }
+
+        public static Sprite Plant(int variant) => Paint("plant:" + variant, 30, 39, p =>
+        {
+            Pot(p, 7, 0, 22, 13, variant % 2 == 0 ? C(183, 126, 103) : Steel);
+            var leaf = variant % 2 == 0 ? C(105, 150, 125) : C(125, 156, 112);
+            p.Fill(14, 13, 16, 33, Ink);
+            foreach (var (x, y, radius) in new[] { (8, 22, 5), (21, 26, 6), (12, 32, 5), (18, 34, 4) })
+            {
+                p.Disc(x, y, radius, Ink);
+                p.Disc(x, y, radius - 1, leaf);
+                p.Fill(x - 2, y + 1, x + 1, y + 1, Shade(leaf, 18));
+            }
+        });
+
+        public static Sprite WateringCan => Paint("can", 24, 18, p =>
+        {
+            p.Box(5, 0, 17, 13, Steel, Ink);
+            p.Fill(6, 10, 16, 11, PaleSteel);
+            p.Fill(8, 13, 14, 16, Ink);
+            p.Fill(9, 14, 13, 15, Cream);
+            for (int k = 0; k < 6; k++) p.Fill(17 + k, 5 + k, 17 + k, 7 + k, PaleSteel);
+            p.Fill(21, 10, 23, 12, Ink);
+        });
+
+        public static Sprite Vine => Paint("vine", 18, 60, p =>
+        {
+            Color32 leaf = C(110, 150, 117);
+            for (int y = 3; y < 60; y++)
+            {
+                int x = 8 + Mathf.RoundToInt(Mathf.Sin(y * 0.23f) * 3);
+                p.Dot(x, y, Ink);
+                if (y % 9 == 0) p.Disc(x + 3, y, 2.5f, leaf);
+                if (y % 9 == 4) p.Disc(x - 3, y, 2.5f, PaleSteel);
             }
         }, new Vector2(0.5f, 1));
 
-        /// <summary>A glass display case on a walnut plinth with a specimen and a brass plaque.</summary>
-        public static Sprite DisplayCase(int kind) => Paint("case" + kind, 22, 32, p =>
+        public static Sprite DisplayCase(int kind) => Paint("case:" + kind, 33, 48, p =>
         {
-            Color32[] gems = { C(170, 120, 230), C(90, 200, 180), C(240, 130, 110), C(240, 200, 90) };
-            p.Fill(1, 0, 20, 14, Ink); p.Fill(2, 1, 19, 13, AcademyArt.Walnut); p.Fill(2, 12, 19, 13, AcademyArt.WalnutLight); p.Fill(7, 5, 14, 8, Brass); p.Fill(8, 6, 13, 6, C(150, 110, 50));
-            p.Fill(2, 14, 19, 31, Ink); p.Fill(3, 15, 18, 30, C(206, 232, 240)); p.Fill(3, 30, 18, 30, C(236, 248, 252));
-            for (int i = 0; i < 5; i++) p.Dot(5 + i, 28 - i, Color.white);
-            var g = gems[kind % 4];
-            if (kind % 2 == 0) { p.Fill(8, 15, 13, 16, AcademyArt.WalnutDark); for (int y = 17; y < 25; y++) { int half = y < 21 ? y - 16 : 25 - y; p.Fill(10 - half / 2, y, 11 + half / 2, y, g); } p.Dot(10, 22, Color.white); }
-            else { p.Disc(10.5f, 20, 3.6f, Ink); p.Disc(10.5f, 20, 2.8f, g); p.Dot(9, 21, Color.white); p.Fill(9, 15, 12, 16, AcademyArt.WalnutDark); }
+            p.Box(2, 0, 30, 19, Steel, Ink);
+            p.Fill(3, 16, 29, 18, Cream);
+            p.Fill(11, 7, 21, 10, Brass);
+            p.Box(4, 19, 28, 47, C(95, 131, 135), Ink);
+            p.Fill(5, 44, 27, 46, Glass);
+            p.Fill(6, 22, 7, 43, PaleSteel);
+            p.Fill(8, 41, 11, 42, Glint);
+            p.Fill(5, 19, 27, 21, Shade(Steel, -16));
+            if (kind == 3)
+            {
+                p.Fill(12, 23, 20, 25, Ink);
+                p.Fill(15, 25, 17, 35, Brass);
+                p.Box(10, 31, 22, 38, Brass, Ink);
+                p.Fill(11, 36, 21, 37, Cream);
+            }
+            else if (kind != 1)
+            {
+                p.Fill(11, 23, 21, 25, Ink);
+                var sample = kind == 0 ? C(172, 145, 200) : C(106, 184, 171);
+                p.Disc(16, 31, 5, sample);
+                p.Dot(14, 34, Glint);
+            }
         });
 
-        /// <summary>A soft cone of light falling from the ceiling (white; tinted at runtime).</summary>
-        public static Sprite Spot => Paint("spot", 40, 64, p =>
+        public static Sprite Stage => Paint("stage", 96, 66, p =>
         {
-            for (int y = 0; y < 64; y++)
+            p.Box(0, 0, 95, 15, Steel, Ink);
+            p.Fill(1, 12, 94, 14, Cream);
+            p.Fill(1, 5, 94, 6, PaleSteel);
+            Color32 drape = C(153, 92, 104);
+            foreach (int side in new[] { 0, 78 })
             {
-                float t = y / 63f, half = 6 + (1 - t) * 13;
-                for (int x = 0; x < 40; x++)
+                p.Box(side + 1, 15, side + 16, 64, drape, Ink);
+                p.Fill(side + 4, 18, side + 5, 62, Shade(drape, 15));
+                p.Fill(side + 10, 18, side + 12, 62, Shade(drape, -20));
+                p.Fill(side + 1, 27, side + 16, 28, Brass);
+            }
+            p.Box(0, 61, 95, 65, Brass, Ink);
+            p.Fill(1, 64, 94, 64, Cream);
+            p.Box(37, 15, 58, 34, Steel, Ink);
+            p.Fill(38, 31, 57, 33, Cream);
+            p.Fill(44, 25, 51, 27, Brass);
+        });
+
+        public static Sprite Bench => Paint("waiting-bench", 40, 21, p =>
+        {
+            p.Box(3, 0, 7, 13, Steel, Ink);
+            p.Box(32, 0, 36, 13, Steel, Ink);
+            p.Box(1, 7, 38, 14, PaleSteel, Ink);
+            p.Box(1, 15, 38, 20, PaleSteel, Ink);
+            p.Fill(2, 13, 37, 13, Cream);
+            p.Fill(2, 19, 37, 19, Cream);
+        });
+
+        public static Sprite Cabinet(int variant, bool books = false) => Paint($"cabinet:{variant}:{books}", 48, 62, p =>
+        {
+            p.Box(0, 0, 47, 61, Steel, Ink);
+            p.Fill(1, 57, 46, 60, Cream);
+            p.Fill(3, 8, 44, 54, Shade(Steel, -28));
+            Color32[] tones = { C(188, 125, 110), C(126, 163, 153), C(206, 169, 109), C(122, 146, 165) };
+            for (int shelf = 0; shelf < 3; shelf++)
+            {
+                int bottom = 9 + shelf * 15;
+                p.Fill(3, bottom, 44, bottom + 1, Cream);
+                for (int item = 0; item < (books ? 7 : 4); item++)
                 {
-                    float u = Mathf.Abs(x - 19.5f);
-                    if (u > half) continue;
-                    float a = Mathf.Clamp01((half - u) / 4f) * (0.35f + 0.65f * t);
-                    p.Dot(x, y, new Color(1, 1, 1, a));
+                    int x = 5 + item * (books ? 5 : 10), h = 6 + (item + variant + shelf) % 4;
+                    var tint = tones[(shelf + item + variant) % tones.Length];
+                    p.Box(x, bottom + 2, x + (books ? 4 : 7), bottom + 2 + h, tint, Ink);
+                    p.Fill(x + 1, bottom + h - 1, x + (books ? 3 : 6), bottom + h, books ? tint : Cream);
                 }
             }
-        }, new Vector2(0.5f, 1));
+            p.Fill(2, 2, 45, 6, PaleSteel);
+        });
 
-        // ---------- dressing ----------
+        public static Sprite Noticeboard => Paint("directory", 65, 38, p =>
+        {
+            p.Box(0, 1, 64, 37, Steel, Ink);
+            p.Fill(2, 32, 62, 35, Cream);
+            for (int note = 0; note < 3; note++)
+            {
+                int x = 5 + note * 19, y = 6 + note % 2 * 4;
+                p.Box(x, y, x + 16, y + 20, Cream, Shade(Steel, -13));
+                p.Fill(x + 3, y + 13, x + 13, y + 14, Steel);
+                p.Fill(x + 3, y + 9, x + 11, y + 10, PaleSteel);
+                p.Fill(x + 3, y + 6, x + 9, y + 7, PaleSteel);
+                p.Dot(x + 8, y + 18, Brass);
+            }
+        }, Center);
+
+        public static Sprite Vials => Paint("vial-shelf", 48, 25, p =>
+        {
+            p.Box(0, 0, 47, 4, Steel, Ink);
+            p.Fill(1, 3, 46, 3, Cream);
+            var liquids = new[] { C(176, 152, 197), C(125, 177, 169), C(219, 167, 102), C(190, 127, 141) };
+            for (int i = 0; i < liquids.Length; i++)
+            {
+                int x = 5 + i * 10, top = 18 + (i % 2) * 4;
+                p.Box(x, 5, x + 7, top - 3, Glass, Ink);
+                p.Fill(x + 1, 6, x + 6, 10, liquids[i]);
+                p.Fill(x + 1, top - 2, x + 6, top, Cream);
+                p.Fill(x + 2, 12, x + 2, top - 5, Glint);
+            }
+        });
+
+        public static Sprite Lamp => Paint("floor-lamp", 18, 45, p =>
+        {
+            p.Box(2, 0, 15, 5, Steel, Ink);
+            p.Fill(8, 5, 9, 36, Brass);
+            p.Box(1, 34, 16, 44, Cream, Ink);
+            p.Fill(2, 35, 15, 36, Shade(Cream, -26));
+            p.Fill(4, 42, 13, 43, Glint);
+        });
+
+        public static Sprite Boiler => Paint("boiler", 84, 72, p =>
+        {
+            var copper = C(188, 131, 94);
+            p.Box(7, 0, 17, 20, Steel, Ink);
+            p.Box(59, 0, 69, 20, Steel, Ink);
+            p.Box(1, 8, 75, 41, copper, Ink);
+            p.Fill(2, 32, 74, 39, Shade(copper, 22));
+            p.Fill(2, 10, 74, 12, Shade(copper, -26));
+            p.Box(13, 14, 50, 31, Steel, Ink);
+            foreach (int x in new[] { 24, 39 })
+            {
+                p.Disc(x, 23, 5, Cream);
+                p.Fill(x, 22, x + 2, 23, Ink);
+            }
+            p.Fill(53, 15, 63, 18, Ink);
+            p.Fill(55, 16, 60, 17, PaleSteel);
+            p.Box(60, 40, 66, 62, copper, Ink);
+            p.Box(45, 57, 66, 63, copper, Ink);
+            p.Disc(40, 61, 9, Ink);
+            p.Disc(40, 61, 7, Glass);
+            p.Fill(37, 64, 40, 65, Glint);
+        });
+
+        public static Sprite Banner => Paint("banner", 25, 33, p =>
+        {
+            p.Box(2, 4, 22, 32, C(153, 92, 104), Ink);
+            p.Fill(0, 30, 24, 32, Brass);
+            p.Fill(7, 13, 17, 18, Cream);
+            p.Fill(10, 9, 14, 13, Brass);
+            p.Fill(7, 8, 17, 9, Brass);
+            for (int x = 2; x < 23; x++) p.Fill(x, x <= 12 ? x / 3 : (24 - x) / 3, x, 5, C(153, 92, 104));
+        }, Center);
+
+        public static Sprite AwardShelf => Paint("award-shelf", 45, 33, p =>
+        {
+            p.Box(0, 0, 44, 32, Steel, Ink);
+            p.Fill(1, 29, 43, 30, Cream);
+            p.Fill(2, 15, 42, 16, PaleSteel);
+            p.Fill(2, 2, 42, 3, PaleSteel);
+        });
+
+        public static Sprite Medal => Paint("medal", 11, 14, p =>
+        {
+            p.Fill(3, 7, 7, 13, C(153, 92, 104));
+            p.Disc(5, 5, 4, Ink);
+            p.Disc(5, 5, 3, Brass);
+            p.Dot(4, 6, Cream);
+        });
+
+        /// <summary>A shadow-free cone from a gallery light, tinted at runtime.</summary>
+        public static Sprite Spot => Paint("spot", 60, 96, p =>
+        {
+            for (int y = 0; y < 96; y++)
+            {
+                int half = Mathf.RoundToInt(Mathf.Lerp(25, 5, y / 95f));
+                byte alpha = (byte)Mathf.RoundToInt(155 * (y / 95f));
+                p.Fill(30 - half, y, 30 + half, y, C(255, 251, 230, alpha));
+            }
+        }, Center);
 
         public delegate SpriteRenderer PropMaker(Transform room, string name, Vector2 local, Sprite sprite, Vector2 footprint, int order = 6);
 
@@ -330,7 +631,7 @@ namespace ChemistryGame
         public static void Build(string id, Transform room, int halfWidth, float backWall, float front = -5.7f)
         {
             // From just above the front wall to half a unit under the back wall's foot.
-            float bottom = front + 0.7f, top = backWall + 0.5f;
+            float bottom = front + 0.25f, top = backWall + 0.5f;
             var floor = LaboratoryArt.Draw(room, "იატაკი", new Vector2(0, (bottom + top) / 2), Floor(id), -300);
             floor.drawMode = SpriteDrawMode.Tiled; floor.size = new Vector2(halfWidth * 2, top - bottom);
             // A soft band of shade along the foot of the back wall.
@@ -359,16 +660,16 @@ namespace ChemistryGame
             }
             void Runner(Vector2 centre, Vector2 size, Color color)
             {
-                var rug = LaboratoryArt.Draw(room, "ხალიჩა", centre, AcademyArt.Rug(), -295);
+                var rug = LaboratoryArt.Draw(room, "ხალიჩა", centre, RoomArt.Runner, -295);
                 rug.color = color; rug.drawMode = SpriteDrawMode.Tiled; rug.size = size;
             }
             switch (id)
             {
                 case "hallway":
-                    Runner(new Vector2(0, 0.9f), new Vector2(SchoolLayout.HallHalfWidth * 2 - 3, 2.0f), new Color(0.62f, 0.36f, 0.32f));
+                    Runner(new Vector2(0, 0.9f), new Vector2(SchoolLayout.HallHalfWidth * 2 - 3, 1.5f), new Color(0.46f, 0.62f, 0.57f));
                     foreach (float x in SchoolLayout.HallPlants) Lamp(new Vector2(x, backWall + 2.3f), 1);
-                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(-7.2f, SchoolLayout.HallFront + 0.9f), AcademyArt.BigPlant, 0.9f).transform);
-                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(7.2f, SchoolLayout.HallFront + 0.9f), AcademyArt.BigPlant, 0.9f).transform);
+                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(-7.2f, SchoolLayout.HallFront + 0.9f), Plant(0), 0.9f).transform);
+                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(7.2f, SchoolLayout.HallFront + 0.9f), Plant(1), 0.9f).transform);
                     Loose("წიგნები", new Vector2(-6, SchoolLayout.HallFront + 0.8f), BookStack);
                     break;
                 case "storage":
@@ -383,18 +684,15 @@ namespace ChemistryGame
                     Thing("ტომრები", new Vector2(3.2f, -3.7f), Sacks, 1.4f);
                     Loose("დავიწყებული ჩანაწერები", new Vector2(4.9f, -3.9f), BookStack);
                     atmosphere?.AddGlow(room, new Vector2(0, 2), new Color(1f, 0.85f, 0.55f), 5, false);
-                    // The supply room sits in a little shade of its own.
-                    var dim = LaboratoryArt.Draw(room, "ჩრდილი ოთახში", new Vector2(0, 1.5f), DecorArt.Square(), 9);
-                    dim.transform.localScale = new Vector3(16 * 18, 16 * 15, 1); dim.color = new Color(0.08f, 0.06f, 0.1f, 0.14f);
                     break;
                 case "reading":
-                    Wall("სურათი", new Vector2(2.4f, backWall + 2.0f), AcademyArt.Picture(1));
-                    Wall("სურათი", new Vector2(7.2f, backWall + 2.0f), AcademyArt.Picture(0));
+                    Wall("ფორმულა", new Vector2(2.4f, backWall + 2.0f), Sign(1));
+                    Wall("შენიშვნა", new Vector2(7.2f, backWall + 2.0f), Sign(2));
                     Lamp(new Vector2(-7.3f, backWall + 2.2f), 1.2f);
                     Thing("საკითხავი მაგიდა", new Vector2(-5.2f, -2.6f), ReadingDesk, 2.4f);
                     atmosphere?.AddGlow(room, new Vector2(-4.5f, -1.0f), new Color(1f, 0.85f, 0.5f), 2.4f, false);
                     Thing("პატარა მაგიდა", new Vector2(2.2f, 1.0f), SideTable, 0.9f);
-                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(-7.3f, 3.9f), AcademyArt.BigPlant, 0.9f).transform);
+                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(-7.3f, 3.9f), Plant(0), 0.9f).transform);
                     Loose("წიგნები", new Vector2(7.2f, -3.4f), BookStack);
                     Loose("წიგნები", new Vector2(-2.3f, -3.7f), BookStack);
                     break;
@@ -407,14 +705,14 @@ namespace ChemistryGame
                         ambience.Beams.Add((beam, 0.3f));
                     }
                     foreach (float x in new[] { -7.6f, -4.4f, 4.4f, 7.6f })
-                        ambience.Sway(Thing("ქოთნის მცენარე", new Vector2(x, -4.3f), x < 0 ? AcademyArt.BigPlant : DecorArt.Plant(x > 6 ? 1 : 0), 0.9f).transform);
+                        ambience.Sway(Thing("ქოთნის მცენარე", new Vector2(x, -4.3f), Plant(x > 0 ? 1 : 0), 0.9f).transform);
                     Thing("ქოთნები", new Vector2(-7.8f, 4.0f), PotStack, 1.4f);
                     Loose("სარწყავი", new Vector2(6.0f, 3.9f), WateringCan);
-                    Thing("ბაღის სკამი", new Vector2(0, -4.3f), DecorArt.Bench(), 1.6f);
+                    Thing("ბაღის სკამი", new Vector2(0, -4.3f), Bench, 1.6f);
                     Loose("სარწყავი", new Vector2(1.9f, -3.0f), WateringCan);
                     break;
                 case "exhibition":
-                    Runner(new Vector2(0, -0.6f), new Vector2(2.4f, 10.6f), new Color(0.7f, 0.26f, 0.3f));
+                    Runner(new Vector2(0, -0.6f), new Vector2(2.4f, 10.6f), new Color(0.59f, 0.37f, 0.41f));
                     foreach (float x in new[] { -7.5f, -2.5f, 2.5f, 7.5f })
                     {
                         var cone = LaboratoryArt.Draw(room, "პროჟექტორის შუქი", new Vector2(x, 5.0f), Spot, 2);
@@ -422,16 +720,14 @@ namespace ChemistryGame
                     }
                     Thing("ვიტრინა", new Vector2(-10.0f, 4.0f), DisplayCase(0), 1.3f);
                     Thing("ვიტრინა", new Vector2(9.9f, 4.0f), DisplayCase(1), 1.3f);
-                    Thing("ჯილდოების კარადა", new Vector2(7.7f, 4.0f), DecorArt.TrophyCase(), 1.6f);
-                    Wall("სურათი", new Vector2(-2.6f, backWall + 2.0f), AcademyArt.Picture(0));
-                    Wall("სურათი", new Vector2(7.6f, backWall + 2.6f), AcademyArt.Picture(1));
+                    Thing("ჯილდოების კარადა", new Vector2(7.7f, 4.0f), DisplayCase(3), 1.6f);
                     foreach (float x in new[] { -9.6f, -1.4f, 1.4f, 9.6f }) Lamp(new Vector2(x, backWall + 3.0f), 1);
-                    Thing("დიდი მცენარე", new Vector2(-10.3f, -4.2f), AcademyArt.BigPlant, 0.9f);
-                    Thing("სტუმრების სკამი", new Vector2(-6.2f, -4.1f), DecorArt.Bench(), 1.6f);
-                    Thing("სტუმრების სკამი", new Vector2(6.2f, -4.1f), DecorArt.Bench(), 1.6f);
-                    ambience.Sway(Thing("ქოთნის მცენარე", new Vector2(-3.0f, -4.2f), DecorArt.Plant(0), 0.7f).transform);
-                    ambience.Sway(Thing("ქოთნის მცენარე", new Vector2(3.0f, -4.2f), DecorArt.Plant(1), 0.7f).transform);
-                    Thing("დიდი მცენარე", new Vector2(10.3f, -4.2f), AcademyArt.BigPlant, 0.9f);
+                    Thing("დიდი მცენარე", new Vector2(-10.3f, -4.2f), Plant(0), 0.9f);
+                    Thing("სტუმრების სკამი", new Vector2(-6.2f, -4.1f), Bench, 1.6f);
+                    Thing("სტუმრების სკამი", new Vector2(6.2f, -4.1f), Bench, 1.6f);
+                    ambience.Sway(Thing("ქოთნის მცენარე", new Vector2(-3.0f, -4.2f), Plant(0), 0.7f).transform);
+                    ambience.Sway(Thing("ქოთნის მცენარე", new Vector2(3.0f, -4.2f), Plant(1), 0.7f).transform);
+                    Thing("დიდი მცენარე", new Vector2(10.3f, -4.2f), Plant(1), 0.9f);
                     break;
             }
         }

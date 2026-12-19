@@ -67,6 +67,9 @@ namespace ChemistryGame
         public int chapter;
         /// <summary>Pinned exhibits as "chapter:id", in pin order.</summary>
         public List<string> exhibits = new List<string>();
+        // The opening investigation uses stable sample slots and records the accepted evidence with its exhibit.
+        public int acidTestedSamples;
+        public string acidEvidenceSampleId = "", acidEvidenceReadingId = "";
         public int rank;
         public int labStage;
         /// <summary>Fixed lab slots as "slot:item" (the opening has slot A beside the bench).</summary>

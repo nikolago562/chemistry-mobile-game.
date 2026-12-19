@@ -356,14 +356,16 @@ namespace ChemistryGame
         {
             var room = game.classroom;
             RetileClassroom(room);
-            for (float x = SchoolLayout.FloorMinX + 1; x <= SchoolLayout.FloorMaxX; x += 2) Draw(root, "კედელი", new Vector2(x, 11), Wall, 0);
+            var backWall = Draw(root, "კედელი", new Vector2(SchoolLayout.RoomCentre.x, 11), RoomArt.Wall("classroom"), 0);
+            backWall.drawMode = SpriteDrawMode.Tiled;
+            backWall.size = new Vector2(SchoolLayout.FloorMaxX - SchoolLayout.FloorMinX + 1, 4);
 
             var ambience = root.gameObject.AddComponent<AcademyAmbience>();
             foreach (float x in SchoolLayout.Windows)
             {
-                var view = Draw(root, "ხედი ფანჯრიდან", new Vector2(x, 13.17f), View, 2);
+                var view = Draw(root, "ხედი ფანჯრიდან", new Vector2(x, 13.17f), RoomArt.WindowView, 2);
                 ambience.Views.Add(view);
-                Draw(root, "ფანჯრის ჩარჩო", new Vector2(x, 13.17f), Window, 3);
+                Draw(root, "ფანჯრის ჩარჩო", new Vector2(x, 13.17f), RoomArt.Window(48, 45), 3);
                 // A shaft of sunlight from the sill down onto the floor, and the window's bright patch where it lands.
                 var beam = Draw(root, "მზის სხივი", new Vector2(x - 0.95f, 12.3f), Beam, 2);
                 ambience.Beams.Add((beam, 0.28f));
@@ -374,25 +376,24 @@ namespace ChemistryGame
             // Back wall, left to right (the noticeboard and periodic chart are drawn with their interactables).
             Draw(root, "საათი", new Vector2(SchoolLayout.ClockX, 13.95f), Clock, 4);
             Draw(root, "დაფა", new Vector2(SchoolLayout.ChalkboardX, 13.35f), Chalkboard, 3);
-            Draw(root, "ბოთლების თარო", new Vector2(SchoolLayout.VialShelfX, 11.75f), CozyLabArt.VialShelf, 3);
-            Draw(root, "სურათი: კოლბა", new Vector2(SchoolLayout.FlaskPictureX, 12.95f), Picture(1), 3);
-            Draw(root, "სურათი: წყლის მოლეკულა", new Vector2(SchoolLayout.MoleculePictureX, 12.85f), Picture(2), 3);
-            Draw(root, "კედლის თარო", new Vector2(SchoolLayout.WallShelfX, 13.1f), WallShelf, 3);
+            Draw(root, "ბოთლების თარო", new Vector2(SchoolLayout.VialShelfX, 11.75f), RoomArt.Vials, 3);
+            Draw(root, "სურათი: კოლბა", new Vector2(SchoolLayout.FlaskPictureX, 12.95f), RoomArt.Sign(1), 3);
+            Draw(root, "კედლის თარო", new Vector2(SchoolLayout.WallShelfX, 13.1f), RoomArt.Vials, 3);
 
             // Side-wall furniture, flush with the walls and clear of the table aisles.
             float left = SchoolLayout.LeftWall, right = SchoolLayout.RightWall;
-            Furniture(root, "წიგნების კარადა", new Vector2(left, 3.2f), CozyLabArt.Bookshelf, 1.8f);
-            ambience.Sway(Furniture(root, "დიდი მცენარე", new Vector2(left - 0.1f, 1.5f), BigPlant, 1.0f).transform);
-            var scope = Furniture(root, "მიკროსკოპის მაგიდა", new Vector2(left + 0.5f, -3.9f), CozyLabArt.Table, 2.8f, 3.8f);
+            Furniture(root, "წიგნების კარადა", new Vector2(left, 3.2f), RoomArt.Cabinet(0, books: true), 1.8f);
+            ambience.Sway(Furniture(root, "დიდი მცენარე", new Vector2(left - 0.1f, 1.5f), RoomArt.Plant(0), 1.0f).transform);
+            var scope = Furniture(root, "მიკროსკოპის მაგიდა", new Vector2(left + 0.5f, -3.9f), LabFixtures.Bench(LabWorktop.Models, compact: true), 2.8f, 3.8f);
             Draw(scope.transform, "მიკროსკოპი", new Vector2(-0.6f, 1.1f), Microscope, 7);
             Draw(scope.transform, "მოლეკულის მოდელი", new Vector2(0.7f, 1.1f), MoleculeModel, 7);
             ambience.Blink(Draw(scope.transform, "ინდიკატორი", new Vector2(-1.15f, 0.82f), DecorArt.Square(), 7), new Color(0.4f, 1f, 0.6f), 1.6f);
-            Furniture(root, "წიგნების კარადა", new Vector2(right, 3.2f), CozyLabArt.Bookshelf, 1.8f);
-            ambience.Sway(Furniture(root, "დიდი მცენარე", new Vector2(right + 0.1f, 1.5f), BigPlant, 1.0f).transform);
-            var still = Furniture(root, "გამოხდის მაგიდა", new Vector2(right - 0.3f, SchoolLayout.P(0, -16).y), CozyLabArt.Table, 2.8f, 3.8f);
+            Furniture(root, "წიგნების კარადა", new Vector2(right, 3.2f), RoomArt.Cabinet(1, books: true), 1.8f);
+            ambience.Sway(Furniture(root, "დიდი მცენარე", new Vector2(right + 0.1f, 1.5f), RoomArt.Plant(1), 1.0f).transform);
+            var still = Furniture(root, "გამოხდის მაგიდა", new Vector2(right - 0.3f, SchoolLayout.P(0, -16).y), LabFixtures.Bench(LabWorktop.Storage, compact: true), 2.8f, 3.8f);
             Draw(still.transform, "გამოხდის აპარატი", new Vector2(0, 1.1f), Still, 7);
             ambience.Blink(Draw(still.transform, "ინდიკატორი", new Vector2(1.2f, 0.82f), DecorArt.Square(), 7), new Color(1f, 0.6f, 0.3f), 2.3f);
-            ambience.Sway(Furniture(root, "დიდი მცენარე", new Vector2(left - 0.1f, SchoolLayout.FloorMinY + 0.4f), BigPlant, 1.0f).transform);
+            ambience.Sway(Furniture(root, "დიდი მცენარე", new Vector2(left - 0.1f, SchoolLayout.FloorMinY + 0.4f), RoomArt.Plant(0), 1.0f).transform);
 
             // Soft contact shadows under the furniture other code builds (closet, collection and shop cabinets).
             ContactShadow(root, game.lockerPosition, 2.2f);
@@ -402,7 +403,7 @@ namespace ChemistryGame
         }
 
         /// <summary>
-        /// Rebuilds the scene's classroom tilemaps for the compact room in <see cref="SchoolLayout"/>: oak planks with gentle
+        /// Rebuilds the scene's classroom tilemaps for the compact room in <see cref="SchoolLayout"/>: ceramic with gentle
         /// colour drift on the floor, the old back-wall tiles kept only as invisible colliders over the new width, the old
         /// decor tiles removed, and the wooden trim (with its colliders) laid around the new edge.
         /// </summary>
@@ -412,7 +413,8 @@ namespace ChemistryGame
             for (int i = 0; i < planks.Length; i++)
             {
                 planks[i] = ScriptableObject.CreateInstance<Tile>();
-                planks[i].sprite = Floor(i); planks[i].colliderType = Tile.ColliderType.None; planks[i].flags = TileFlags.None;
+                planks[i].sprite = LabFixtures.Floor((i * 7 + i / FloorW) % 4);
+                planks[i].colliderType = Tile.ColliderType.None; planks[i].flags = TileFlags.None;
             }
             const int minX = SchoolLayout.FloorMinX, maxX = SchoolLayout.FloorMaxX, minY = SchoolLayout.FloorMinY, maxY = SchoolLayout.FloorMaxY;
             foreach (var map in Object.FindObjectsByType<Tilemap>(FindObjectsSortMode.None))

@@ -87,10 +87,10 @@ namespace ChemistryGame
             SpriteRenderer Draw(string name, Vector2 at, Sprite sprite, int order) => LaboratoryArt.Draw(root, name, at, sprite, order);
 
             // Floor pieces along the side walls (solid feet, depth zones, shadows).
-            furniture(root, "აპარატურის თარო", new Vector2(SchoolLayout.LeftWall + 0.1f, -1.0f), Rack, 1.4f);
-            furniture(root, "რეაქტივების თარო", new Vector2(SchoolLayout.LeftWall, -6.7f), DecorArt.Shelf(0), 1.8f);
-            furniture(root, "აპარატურის თარო", new Vector2(SchoolLayout.RightWall + 0.1f, -11.0f), Rack, 1.4f);
-            furniture(root, "რეაქტივების თარო", SchoolLayout.FrontShelf, DecorArt.Shelf(2), 1.8f);
+            furniture(root, "აპარატურის თარო", new Vector2(SchoolLayout.LeftWall + 0.1f, -1.0f), RoomArt.MetalCabinet, 1.4f);
+            furniture(root, "რეაქტივების თარო", new Vector2(SchoolLayout.LeftWall, -6.7f), RoomArt.Cabinet(0), 1.8f);
+            furniture(root, "აპარატურის თარო", new Vector2(SchoolLayout.RightWall + 0.1f, -11.0f), RoomArt.MetalCabinet, 1.4f);
+            furniture(root, "რეაქტივების თარო", SchoolLayout.FrontShelf, RoomArt.Cabinet(2), 1.8f);
 
             // Pendant lamps hang in front of the back wall between its pictures; they glow warmly all day.
             foreach (float x in SchoolLayout.Pendants)
@@ -99,32 +99,16 @@ namespace ChemistryGame
                 atmosphere?.AddGlow(root, new Vector2(x, 13.95f), new Color(1f, 0.82f, 0.52f), 1.5f, false);
             }
 
-            // Bench-top clutter: every working table gets a notebook stack on one end and glass or tools on the other.
-            Sprite[] tools = { AcademyArt.Microscope, Mortar, Burner, Specimen(0), Specimen(1), Specimen(2) };
-            Color[] liquids = { new Color(0.95f, 0.45f, 0.6f), new Color(0.45f, 0.75f, 0.95f), new Color(0.98f, 0.82f, 0.35f), new Color(0.55f, 0.88f, 0.5f) };
-            var benches = new[] { SchoolLayout.AtomBench, SchoolLayout.PotionBench, SchoolLayout.MixBench, SchoolLayout.MoleculeBench,
-                SchoolLayout.SolutionBench, SchoolLayout.ElementBench, SchoolLayout.QuizBench, SchoolLayout.LessonBench };
-            for (int i = 0; i < benches.Length; i++)
-            {
-                var top = benches[i] + new Vector2(0, 1.42f);
-                bool flip = i % 2 == 1;
-                Draw("სქელი რვეულები", top + new Vector2(flip ? 1.35f : -1.35f, 0), RoomArt.BookStack, 7);
-                Draw("ხელსაწყო", top + new Vector2(flip ? -1.45f : 1.45f, 0), tools[i % tools.Length], 7);
-                Draw("კოლბა", top + new Vector2(flip ? -0.85f : 0.85f, 0), Glassware.Get((GlassShape)(i % 3), liquids[i % liquids.Length], 0.5f, 26), 7);
-            }
-            // The side tables and the sink get their own odds and ends.
-            Draw("ნიმუშის ქილა", SchoolLayout.SinkBench + new Vector2(1.5f, 1.42f), Specimen(2), 7);
-            Draw("ნიმუშის ქილა", SchoolLayout.TeacherBench + new Vector2(0.2f, 1.42f), Specimen(0), 7);
+            // Give each work area one or two working notes or samples beside the station's hero apparatus.
+            foreach (var at in new[] { SchoolLayout.AtomBench, SchoolLayout.MoleculeBench, SchoolLayout.ElementBench })
+                Draw("სქელი რვეულები", at + new Vector2(-1.28f, 1.44f), RoomArt.BookStack, 7);
+            Draw("მინის ჭურჭელი", SchoolLayout.MixBench + new Vector2(1.12f, 1.48f),
+                LabFixtures.Sample(GlassShape.Round, C(214, 158, 126)), 7);
+            Draw("მინის ჭურჭელი", SchoolLayout.SinkBench + new Vector2(1.28f, 1.45f),
+                LabFixtures.Sample(GlassShape.Tube, C(136, 179, 179)), 7);
+            Draw("მინის ჭურჭელი", SchoolLayout.TeacherBench + new Vector2(1.28f, 1.45f),
+                LabFixtures.Sample(GlassShape.Erlenmeyer, C(169, 156, 195)), 7);
 
-            // Faint stains where experiments happen: a pink splash, a blue drip and a dusting of white powder.
-            foreach (var (at, color) in new[]
-            {
-                (SchoolLayout.MixBench + new Vector2(2.1f, -1.9f), new Color(0.9f, 0.45f, 0.55f, 0.28f)),
-                (SchoolLayout.SolutionBench + new Vector2(-2.0f, -1.6f), new Color(0.4f, 0.6f, 0.9f, 0.25f)),
-                (SchoolLayout.AtomBench + new Vector2(2.2f, -2.1f), new Color(1f, 1f, 0.95f, 0.3f)),
-                (SchoolLayout.ElementBench + new Vector2(-2.2f, -1.8f), new Color(0.65f, 0.5f, 0.85f, 0.22f)),
-            })
-                Draw("ლაქა", at, DecorArt.Puddle(Mathf.Abs((int)(at.x * 7)) % 2), 2).color = color;
         }
     }
 }

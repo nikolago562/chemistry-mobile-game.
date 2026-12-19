@@ -13,12 +13,13 @@ namespace ChemistryGame
         /// <summary>An 88×88 button in the top right corner that stays above the dialogue; destroy it when the scene ends.</summary>
         public static GameObject Skip(Action pressed)
         {
-            var button = LabUI.Button(LabUI.Root, ">>", pressed, UiTokens.Icon);
+            var button = LabUI.Button(LabUI.Root, "გამოტოვება", pressed, UiTokens.Secondary);
             button.name = "გამოტოვება";
-            button.GetComponent<Image>().color = UiTokens.Paper;
-            BenchScene.Ink(button, UiTokens.Title, UiTokens.Title);
+            button.GetComponent<Image>().color = UiTokens.Enamel;
+            BenchScene.Ink(button, UiTokens.Minimum, UiTokens.Label);
             var r = (RectTransform)button.transform;
-            r.anchorMin = r.anchorMax = r.pivot = Vector2.one; r.anchoredPosition = new Vector2(-20, -66); r.sizeDelta = Vector2.one * UiTokens.Icon;
+            r.anchorMin = r.anchorMax = r.pivot = Vector2.one; r.anchoredPosition = new Vector2(-20, -66); r.sizeDelta = new Vector2(178, UiTokens.Secondary);
+            button.gameObject.AddComponent<SafeInset>();
             button.gameObject.AddComponent<OnTop>();
             return button.gameObject;
         }
@@ -31,11 +32,13 @@ namespace ChemistryGame
         /// <summary>The player's card on the completion card; it flips from the old rank to the new one.</summary>
         public static void FlipRank(LabWindow window, string before, string after)
         {
-            var card = LabUI.Panel(window.Body, "ბარათი", new Color32(0xF3, 0xE6, 0xC2, 255));
+            var card = LabUI.Panel(window.Body, "ბარათი", UiTokens.LightSage);
             LabUI.Size(card.gameObject, 170);
             card.transform.SetSiblingIndex(1);
-            var star = LabUI.Icon(card.transform, LabIcon.Star, Color.white);
-            var s = star.rectTransform; s.anchorMin = s.anchorMax = s.pivot = new Vector2(0, 0.5f); s.anchoredPosition = new Vector2(28, 0); s.sizeDelta = Vector2.one * 88;
+            var seal = LabUI.Panel(card.transform, "წოდების ნიშანი", UiTokens.Brass);
+            var s = seal.rectTransform; s.anchorMin = s.anchorMax = s.pivot = new Vector2(0, 0.5f); s.anchoredPosition = new Vector2(24, 0); s.sizeDelta = Vector2.one * 92;
+            var star = LabUI.Icon(seal.transform, LabIcon.Star, Color.white);
+            LabUI.Fill(star.rectTransform, 18);
             var name = LabUI.Text(card.transform, GameSaveManager.Instance.Data.playerName, UiTokens.Body, UiTokens.Ink);
             name.richText = false; name.alignment = TextAlignmentOptions.Center;
             var n = name.rectTransform; n.anchorMin = new Vector2(0, 0.6f); n.anchorMax = Vector2.one; n.offsetMin = new Vector2(120, 0); n.offsetMax = new Vector2(-24, -12);
@@ -93,7 +96,7 @@ namespace ChemistryGame
             var tap = window.Card.gameObject.AddComponent<Button>();
             tap.transition = Selectable.Transition.None;
             tap.onClick.AddListener(() => next = true);
-            var plate = LabUI.Panel(window.Card, "წარწერა", new Color(UiTokens.Night.r, UiTokens.Night.g, UiTokens.Night.b, 0.85f));
+            var plate = LabUI.Panel(window.Card, "წარწერა", UiTokens.Worktop);
             plate.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             var p = plate.rectTransform; p.anchorMin = Vector2.zero; p.anchorMax = new Vector2(1, 0); p.pivot = new Vector2(0.5f, 0); p.offsetMin = new Vector2(120, 76); p.offsetMax = new Vector2(-120, 226);
             var caption = LabUI.Text(plate.transform, "", UiTokens.Body, UiTokens.Paper);

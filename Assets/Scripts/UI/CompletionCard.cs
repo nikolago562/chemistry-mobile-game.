@@ -22,6 +22,7 @@ namespace ChemistryGame
             if (open != null) open.Close();
             bool chosen = false;
             var window = LabUI.Window(title, 720, 200);
+            window.Card.GetComponent<Image>().color = UiTokens.Enamel;
             window.GetComponent<Image>().color = new Color(UiTokens.Night.r, UiTokens.Night.g, UiTokens.Night.b, 0.4f);
             window.Card.Find("სათაური").gameObject.SetActive(false);
             var stack = window.Card.GetComponent<VerticalLayoutGroup>();
@@ -37,7 +38,7 @@ namespace ChemistryGame
             LabUI.Size(row.gameObject, 96);
             void Pick(Action act) { if (chosen) return; chosen = true; window.Close(); act?.Invoke(); }
             var main = LabUI.Button(row.transform, primary, () => Pick(onPrimary), UiTokens.Primary);
-            main.GetComponent<Image>().color = UiTokens.Accent;
+            main.GetComponent<Image>().color = UiTokens.Brass;
             Label(main, UiTokens.Ink);
             LabUI.Size(main.gameObject, UiTokens.Primary, 280, 0);
             if (secondary != null)

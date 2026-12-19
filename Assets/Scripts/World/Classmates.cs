@@ -506,7 +506,7 @@ namespace ChemistryGame
             visual.transform.SetParent(root.transform, false);
             var playerSprite = lab.player.transform.Find("Sprite").GetComponent<SpriteRenderer>();
             var renderer = visual.GetComponent<SpriteRenderer>();
-            renderer.sprite = playerSprite.sprite;
+            renderer.sprite = lab.player.GetComponent<PlayerCosmetics>().OriginalFrame;
             var material = new Material(playerSprite.sharedMaterial);
             material.SetColor("_SkinColor", def.Skin); material.SetColor("_HairColor", def.Hair); material.SetColor("_ShirtColor", def.Shirt);
             material.SetFloat("_HasCoat", def.ID == "ketevan" || def.ID == "levani" ? 1 : 0);
