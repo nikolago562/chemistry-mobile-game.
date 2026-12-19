@@ -2,6 +2,26 @@
 
 A cozy chemistry life-sim in Georgian for grades 7–12. It is built phone-first, and is free and offline, with no ads, no purchases and no data collected.
 
+## Current state (19 Dec 2026)
+
+Branch `redesign`, last commit `4164886`, nothing pushed. The game plays from move-in day in the personal lab through six chapters, the Grand Science Fair, the ending and free play.
+
+| Area | State |
+|---|---|
+| **Look** | Visual redesign finished at 24 PPU across the opening lab, personal lab (4 stages), hallway, storage, reading corner, greenhouse and exhibition hall. Original cast and customization kept; hairstyles are drawn into the player sheets. |
+| **Interface** | The warm school lab style (cream enamel, sage, brass) covers benches, the acid investigation, dialogue, HUD, journal, shops and exhibitions. |
+| **Opening** | Lab-first: the first pour at your own workbench, the foam on the discovery shelf, the Dream Board's crystal lamp, the evidence-based unknown-liquid investigation, then the first exhibition. |
+| **Mixing** | Every mix shows the jar tip, the stream and the contact. Each sign has its own motion and sound, the result caption has a symbol, and a lit burner speeds up reactions that also happen cold. |
+| **World consequences** | Ana's basil, Nika's lamp, Mariam's quartz and Levani's map show the problem before the mystery is solved and the result afterwards, each with a next thing to try. |
+| **Checks** | `LabOpeningChecks` passed on 19 Dec in the live Editor through Unity MCP (fresh profile to free play, all routes). `LabDeviceChecks` last passed on 11 Dec. |
+| **Builds** | Newest APK: `Builds/Android/QimiaLab-warm-school-lab.apk` (19 Dec, 13:17). It has the warm UI and the hair sprites, but predates the mixing (Phase 3) and world consequence (Phase 4) changes. No build has been run on a phone. |
+
+**Next steps:**
+- **Needs people:** a physical phone run, the first-time player comparison and observation from Investigations Phases 3–4, the student playtest, final art and audio, and a native-speaker proof-read.
+- **Code, when wanted:** rerun `LabDeviceChecks` and build a fresh APK with the 19 Dec changes. Optional follow-ups: a world prop for Nika's breath, and the side-by-side "vary" flasks on the mixing bench.
+
+**Unity MCP:** the `unity-mcp` server connects to the open Editor. `Unity_RunCommand` can compile, run `LabOpeningChecks.Run()` (not in Play mode) and capture cameras. In Play mode, point `GameSaveManager.TestDirectory` at a throwaway profile such as `Logs/opening-qa-profile`, then set it back to `null`.
+
 ## Investigations and warm school lab UI
 
 The design goal is for players to decide what to test, use the evidence to reach a conclusion, and see what their work changed. The redesign starts with the teacher's unknown-liquid mystery before the first exhibition.
@@ -184,15 +204,15 @@ After each phase, record the chosen direction, shipped changes, verified checks,
 
 ---
 
-> **Status (10 Dec 2026), branch `redesign`, nothing pushed.**
+> **Earlier status (10 Dec 2026).** For the state today, see **Current state** at the top.
 > - The redesign (`Docs/redesign/00–11`) and the eight-phase remaining-work plan are both finished in code. The game plays from the first second to the Grand Science Fair, its ending and free play.
 > - **Not done, and it needs people:**
 >   - final art and audio;
 >   - the student playtest;
 >   - phone testing;
 >   - a native-speaker proof-read of the Georgian.
-> - **Latest release APK:** `Builds/Android/ChemistryLab.apk`, 33 MB, 7 Dec 2026. It has not been run on a phone, and it predates the 10 Dec fixes (section 16).
-> - **Screenshots** in this document are in `Docs/screenshots/`. They come from the 7 Dec check run (1280×720), and today's fixes don't change how any of them look.
+> - **APK at the time:** `Builds/Android/ChemistryLab.apk`, 33 MB, 7 Dec 2026. Newer builds are listed under Current state.
+> - **Screenshots** in sections 2–10 are in `Docs/screenshots/` and come from the 7 Dec run (1280×720), before the visual redesign. Current captures are in `Docs/visual-redesign/` and `Logs/LabScreens/`.
 
 **Contents**
 1. Working on the project
@@ -376,7 +396,7 @@ Every bench opens full screen on the shared `UI/BenchScene.cs` frame:
 
 | Bench | Where | How it plays | Finds |
 |---|---|---|---|
-| **Mixing** (`UI/MixBenchUI.cs`, rules in `Progression/Mixing.cs`) | Classroom and your lab, always open | Pour two jars into the flask: **the second jar's landing starts the reaction**. Between the pours, a row of six guesses below the flask (gas, colour, heat, precipitate, dissolves, nothing) is an optional bonus (+2 when right). Tapping the first jar again takes it back; after a reaction, the next pour starts a new pair. A first find gets 3.6 s to play before the strip. Each sign has its own effect: foam snake with a screen shake, colour bloom, precipitate snow, a balloon (from chapter 4), a thermometer. With the burner, „გაცხელება" adds three heat-only results. Ionic results show the ions chip. | 22 jars (16 bought or grown, 6 made by mixing and reusable); 43 results incl. the 3 heated. The shelf grows: 7 starter jars, then more after 2/4/6/8/10 discoveries. Water is free; one of each other ingredient is used; an empty jar buys one at the storage price. |
+| **Mixing** (`UI/MixBenchUI.cs`, rules in `Progression/Mixing.cs`) | Classroom and your lab, always open | Pour two jars into the flask: each jar tips and its stream lands with a splash and a sound, and **the second jar's landing starts the reaction** (`Pour`). Between the pours, a row of six guesses below the flask (gas, colour, heat, precipitate, dissolves, nothing) is an optional bonus (+2 when right). Tapping the first jar again takes it back; after a reaction, the next pour starts a new pair. A first find gets 3.6 s to play before the strip. Each sign has its own effect and sound: foam snake with a screen shake, colour bloom with a rising swirl, precipitate snow with low taps that settles and stays, fizzing pops, a balloon (from chapter 4), a thermometer. The caption under the flask repeats the guess-tile symbol. With the burner, „გაცხელება" adds three heat-only results and runs other reactions 1.6× faster, with the reason in the explanation. Ionic results show the ions chip. | 22 jars (16 bought or grown, 6 made by mixing and reusable); 43 results incl. the 3 heated. The shelf grows: 7 starter jars, then more after 2/4/6/8/10 discoveries. Water is free; one of each other ingredient is used; an empty jar buys one at the storage price. |
 | **Atom forge** (`Kits.Atoms`) | Classroom, always open | Drop protons, neutrons and electrons into the nucleus and shells; a live element card follows. A wrong neutron count makes the nucleus tremble and burst; an ion shows on the card. A new element's tile flips and lights up on the periodic table. | Elements 1–12 |
 | **Molecule builder** (`Kits.Molecules`) | Classroom (lent in chapter 3) or owned | Atoms show their free "hands". Drag between atoms to bond (repeat for double or triple); when every hand is used, the molecule snaps into shape. „შეერთება!" also builds from the formula. | 18 molecules + 3 owner-only |
 | **Colour lab** (`Kits.Potions`) | Classroom (lent in chapter 5) or owned | Six tubes and a pH strip from 1 to 14. One dropper drag = one drop; emptying a tube swirls. All six different makes a **rainbow rack**. From chapter 4 its **colour race** mode (chromatography, `LabKits.Paper`) asks which colour wins first. | 6 potions + 2 owner-only; colour race 5 |
@@ -470,7 +490,9 @@ Every bench opens full screen on the shared `UI/BenchScene.cs` frame:
 - **Mysteries** (`Progression/Mysteries.cs`):
   - Played full screen as **Predict → Run → Vary → Conclude**, with 2–3 setups side by side. Nika's breath and the acid test have no Vary step.
   - Every wrong conclusion gets its own reply, and a wrong guess still solves the mystery.
-  - Solving pays coins (30 / 35 / 40 / 45 / 50) and brings the owner in to thank you.
+  - Solving pays coins (30 / 35 / 40 / 45 / 50) and brings the owner in to thank you; the toast says where to see the result.
+  - Four leave a mark in the school (`World/MysteryOutcomes.cs`): Ana's basil (greenhouse), Nika's lamp and Mariam's quartz (hallway), Levani's map (reading corner). Each prop shows the problem before and the result after, with a next activity.
+  - The opening's unknown-liquid investigation uses its own evidence bench (`UI/AcidInvestigation.cs`).
   - The opening's acid test runs on the same code (`Mysteries.Acid`).
 - **Research projects** (`Progression/ResearchProjects.cs`, the research board, key R): seven longer projects:
   - grow crystals;
@@ -733,6 +755,7 @@ On a later launch a **continue card** shows the goal and coins first. A new game
 | `LabUI.cs`, `UiTokens.cs` | Window and widget builders; tokens. |
 | `BenchScene.cs`, `BenchDrag.cs` | The bench frame; drag. |
 | `MixBenchUI.cs` | The mixing bench. |
+| `AcidInvestigation.cs`, `BenchArt.cs` | The opening's evidence bench; shared bench backdrop and fixtures. |
 | `KitBenchUI.cs` + `KitBenchHero.cs` + `KitBenchLab.cs` | Kit benches (frame, hero stages, lab-kit stages). |
 | `ChemFx.cs` | Formula parser, ball-and-stick models, the reaction strip. |
 | `CompletionCard.cs`, `GoalBanner.cs`, `NextGlow.cs`, `GhostHand.cs` | Cards; the banner; hint ring and hand. |
@@ -755,6 +778,8 @@ On a later launch a **continue card** shows the goal and coins first. A new game
 | `SchoolAreas.cs`, `SchoolLayout.cs` | Rooms and doors; positions. |
 | `Classmates.cs` | Data, dialogue, `SchoolNPC`. |
 | `TeacherNPC.cs`, `ActTwo.cs` | The teacher; chapter 2 props. |
+| `MysteryOutcomes.cs` | Before and after props for solved classmate mysteries. |
+| `LabFixtures.cs` | 24 PPU fixtures: flask, tube rack, worktops. |
 | `Trail.cs`, `GridPath.cs`, `Focus.cs`, `InteractableStation.cs` | Trail, A*, glows and focus, classroom stations. |
 | `LabAtmosphere.cs` | Light, weather, clock, ambient audio. |
 | Art: `AcademyArt`, `AlchemyArt`, `CozyLabArt`, `DecorArt`, `RoomArt`, `PixelArt`, `Glassware`, `LaboratoryArt` | All procedural pixel art. |
@@ -807,13 +832,15 @@ On a later launch a **continue card** shows the goal and coins first. A new game
   ```
 - **Pass:** `LAB_OPENING_CHECKS_PASSED` in the log and `PASS` in `Logs/opening-checks-result.txt`, with a beat-by-beat log. `LabDeviceChecks` writes `Logs/device-checks-result.txt`.
 - **Screens:** `Logs/LabScreens/` (opening beats, benches, rooms, lab stages, device shapes). Batch mode's screen is 4:3, so the reaction strip looks oversized in the 16:9 shots.
-- **Last results (11 Dec 2026):** Both suites passed after the whole-map and mixing text updates. See Phase 5 above for the results and pending phone check.
+- **Last results:** `LabOpeningChecks` passed on 19 Dec 2026 in the live Editor (about 3½ minutes), including the pour on every mix and the four mystery outcomes. `LabDeviceChecks` last passed on 11 Dec 2026, before the warm UI, mixing and outcome changes.
+- The mixing driver pours one jar per tick and waits for each pour (`DemoEffectPlaying`) before the next.
 
 ## 15. Known gaps, risks and open questions
 
 **Needs people:**
-- **Art:** the whole-map consistency pass is tracked in Phase 4 at the top of this handoff. Review legacy tiles, doors, fixtures, furniture, and small props against the 24 PPU direction, then review the result on a phone. `AssetQC` still expects a palette file at `Assets/Art/Redesign/palette.png` for imported art in that folder.
+- **Art:** the 24 PPU whole-map pass is done (Visual redesign, Phase 4); review it on a phone. `AssetQC` still expects a palette file at `Assets/Art/Redesign/palette.png` for imported art in that folder.
 - **Audio:** the Priority 1 sounds and music loops. Today there are synthesized beds and 8 WAVs of unknown licence.
+- **Investigation playtests:** compare the old and new mystery with first-time players, and watch whether players can point to what their work changed (Investigations Phases 3–4).
 - **Student test** (`Docs/redesign/11`): two groups of 5–8 students, consent, an observer, and the pre/post quiz. No results exist; don't write `playtest-01-results.md` before the test.
 - **Phone matrix:**
   - boot < 10 s and ≥ 30 FPS on a low-end Android;
@@ -835,7 +862,8 @@ On a later launch a **continue card** shows the goal and coins first. A new game
 - The scene file still stores the old, larger classroom tiles. The compact room exists only at play time, so editing the scene by hand shows the old room.
 - **Asset licences unknown:** the classroom tilesets in `Art/tilesets` and the 8 WAVs in `Assets/Audio`. Replace them before release.
 - **Never verified by hand:** handing in research to the teacher, the quiz desk, buying through Ketevan, a bench's colour change, the foam snake, crystal growth and spectrum matching by touch.
-- **Not built:** the side-by-side "vary" flasks on the mixing bench, and a "balance it" step after a discovery (balance stays its own mode).
+- **Not built:** the side-by-side "vary" flasks on the mixing bench, a "balance it" step after a discovery (balance stays its own mode), and a world prop for Nika's breath.
+- **Mixing pace:** each pour now takes about 0.6 s; check on a phone that repeated free mixing still feels quick.
 - `ReactionCategory` is stored as ints in assets: append new values only.
 
 **Open questions:**
@@ -854,7 +882,10 @@ On a later launch a **continue card** shows the goal and coins first. A new game
 | 7 Dec | Release APK built from Phase 8. |
 | 10 Dec | Bug fixes from play: wider table collision boxes; the lab key no longer walks into walls; the player no longer draws behind the classroom desk in front of them; day-part colours fade. Screenshots added to this document. |
 | 10 Dec | Gameplay improvement plan, Phases 1–4: the teacher hands over the yeast and the pour starts the foam; guesses are an optional bonus; bubbles stay on screen; objective glows and door outlines; ideas by choice; the quiz desk from chapter 4; placement buttons never overlap. Test saves made safe across recompiles. |
+| 11 Dec | Visual redesign Phases 1–5 at 24 PPU: opening lab, personal lab, benches, every room; both suites passed; Phase 5 APK. |
+| 12 Dec | Hairstyles drawn into the player sheets. |
+| 11–19 Dec | Investigations Phases 0–2 and 5: the evidence-based acid investigation and the warm school lab UI across every screen; warm-school-lab APK. |
 | 19 Dec | Investigations Phase 3 (code part): the readable pour on every mix, a distinct sound per sign, a symbol on the result caption, and heat speeding up reactions that also happen cold. |
-| 19 Dec | Investigations Phase 4: solved classmate problems change the school (Ana's basil, Nika's lamp, Mariam's quartz, Levani's map), each pointing to a next activity. |
+| 19 Dec | Investigations Phase 4: solved classmate problems change the school (Ana's basil, Nika's lamp, Mariam's quartz, Levani's map), each pointing to a next activity. Commit `4164886`. |
 
 The commits on `redesign` hold the details of each step: `git log --oneline`.
