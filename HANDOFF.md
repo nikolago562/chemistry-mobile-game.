@@ -4,22 +4,23 @@ A cozy chemistry life-sim in Georgian for grades 7–12. It is built phone-first
 
 ## Current state (19 Dec 2026)
 
-Branch `redesign`, last commit `4164886`, nothing pushed. The game plays from move-in day in the personal lab through six chapters, the Grand Science Fair, the ending and free play.
+Branch `redesign`, last commit `8667cad`, nothing pushed. The game plays from move-in day in the personal lab through six chapters, the Grand Science Fair, the ending and free play. A new profile's first minute is now the reaction machine (below).
 
 | Area | State |
 |---|---|
 | **Look** | Visual redesign finished at 24 PPU across the opening lab, personal lab (4 stages), hallway, storage, reading corner, greenhouse and exhibition hall. Original cast and customization kept; hairstyles are drawn into the player sheets. |
 | **Interface** | The warm school lab style (cream enamel, sage, brass) covers benches, the acid investigation, dialogue, HUD, journal, shops and exhibitions. |
-| **Opening** | New profiles: machine first (see the workbench plan, Phase 4). Earlier saves, lab-first: the first pour at your own workbench, the foam on the discovery shelf, the Dream Board's crystal lamp, the evidence-based unknown-liquid investigation, then the first exhibition. |
+| **Opening** | New profiles and Start Over: the reaction machine is the first screen. The first bell pays 25 coins once, the machine stands in the lab as exhibit 1, and one teacher line sends the player to the mixing bench. Free mixing, the second exhibit, the investigation and the first exhibition follow. Saves begun earlier keep their route, lab-first: the first pour at your own workbench, the foam on the discovery shelf, the Dream Board's crystal lamp, the evidence-based unknown-liquid investigation, then the first exhibition. |
 | **Mixing** | Every mix shows the jar tip, the stream and the contact. Each sign has its own motion and sound, the result caption has a symbol, and a lit burner speeds up reactions that also happen cold. |
 | **World consequences** | Ana's basil, Nika's lamp, Mariam's quartz and Levani's map show the problem before the mystery is solved and the result afterwards, each with a next thing to try. |
-| **Workbench** | Move-in day starts on the machine for new profiles (Phase 4). Nika's battery is played on the workbench (Phase 5). Reaction workbench Phases 0–2: three playable boards (cup, dropper, piston, gate, bell) from Settings → „რეაქციის მანქანა (საცდელი)". Separate from the opening; saves nothing. |
-| **Checks** | `LabOpeningChecks` passed on 19 Dec in the live Editor through Unity MCP (fresh profile to free play, all routes). `LabDeviceChecks` last passed on 11 Dec. |
-| **Builds** | Newest APK: `Builds/Android/QimiaLab-warm-school-lab.apk` (19 Dec, 13:17). It has the warm UI and the hair sprites, but predates the mixing (Phase 3) and world consequence (Phase 4) changes. No build has been run on a phone. |
+| **Reaction machine** | `UI/ReactionWorkbench.cs`: one gesture (aim the dropper, release) on a cup riding to a fork. Gas lifts the piston, the gate flips, the cup rings the bell. Misses, no-gas drops and late gas send the cup round for a free retry, each with its own word and symbol. Three boards: vinegar; water or lemon; chalk's slow start. It opens on move-in day, from the machine in the lab, from Settings → „რეაქციის მანქანა (საცდელი)", and in chapter 4 as Nika's lamp. |
+| **School problems** | Nika's battery is played on the machine: copper stays dark, zinc or iron lights her lamp, and the 40-coin reward is paid once. Mariam's, Nika's breath, Ana's and Levani's mysteries keep the predict / run / vary / conclude screen until Nika's lamp passes the player checks. |
+| **Checks** | `LabOpeningChecks` passed on 19 Dec in the live Editor through Unity MCP (289 s, fresh profile on the machine route to free play, every board, Nika's lamp and all routes). Only the final lamp-glow tweak was checked by hand in Play mode. `LabDeviceChecks` last passed on 11 Dec. |
+| **Builds** | Newest APK: `Builds/Android/QimiaLab-warm-school-lab.apk` (19 Dec, 13:17). It has the warm UI and the hair sprites, but none of the mixing, world consequence or reaction machine work. No build has been run on a phone. |
 
 **Next steps**
 
-- **Gameplay priority.** Prototype and playtest the reaction workbench below. Start with one machine and one repeatable action. Use voluntary replay and the player's ability to apply the chemistry in a fresh setup to decide when to integrate it.
+- **Gameplay priority: the owner's playtest.** Build a fresh APK, then playtest the machine (workbench plan Phase 3, plus the Phase 5 checks on Nika's lamp). Watch voluntary replay and whether players apply a rule in a fresh setup. Then adapt the next classmate problem to the machine.
 - **Existing verification work.** The latest source still needs a physical phone run, first-time player observation, final art and audio, and a Georgian proofread. Rerun `LabDeviceChecks` when preparing a fresh APK. The prop for Nika's breath and the side-by-side mixing comparison are optional follow-ups.
 
 **Unity MCP:** the `unity-mcp` server connects to the open Editor. `Unity_RunCommand` can compile, run `LabOpeningChecks.Run()` (not in Play mode) and capture cameras. In Play mode, point `GameSaveManager.TestDirectory` at a throwaway profile such as `Logs/opening-qa-profile`, then set it back to `null`.
@@ -377,6 +378,8 @@ After each phase, record the chosen direction, shipped changes, verified checks,
 4. The phenomenon first, words second.
 5. Phone-first and cozy.
 
+**The reaction machine** is the game's one repeatable action: aim a dropper, release, and watch the reaction drive an apparatus (gas lifts a piston, a gate flips, a bell rings). It opens move-in day and comes back as a lab item and in classmates' problems. The chemistry comes from the mixing bench's curated results, and names and formulas follow the payoff.
+
 **Shape of a playthrough:**
 - a 15-minute scripted opening (chapter 1);
 - five free-form chapters, each ending in an exhibition;
@@ -400,6 +403,13 @@ Nothing has a deadline, nothing can be failed, and there is no daily login: a sc
 
 ### Chapter 1: the opening (`World/Opening.cs`, beats 1–12, about 15 minutes)
 There is no menu, no form and no HUD at first. The beat is saved, so a quit resumes at the start of that beat. From beat 3 on, the player always wakes up in their own lab.
+
+**New profiles (machine route, since 19 Dec 2026).** `Opening.Prepare` sets `lab_first_opening` and `machine_opening`. The player starts at beat 2 in their own lab, on the reaction machine's first board.
+- **Beat 2, Demo.** Leaving early is fine: the lab workbench („[E] რეაქციის მანქანა") reopens the board, and so does resuming at this beat. The first bell pays **+25 coins** once (`first_machine_built`). „ლაბორატორიაში დადგმა" places the `first_machine` lab item, and one teacher line says it is the first exhibit and points to the mixing bench.
+- **Beat 5, Goal.** The machine is pinned as exhibit 1 („ჩემი რეაქციის მანქანა"). There is no foam and no shelf visit.
+- **Beats 6 and later.** Unchanged: free mixing for exhibit 2 (picked on the shelf), the unknown-liquid investigation, then the first exhibition.
+
+The table below is the older classroom route. Saves already past beat 2 on the lab-first route skip beats 1, 3 and 4 and use the foam.
 
 | Beat | What happens |
 |---|---|
@@ -499,6 +509,20 @@ Every bench opens full screen on the shared `UI/BenchScene.cs` frame:
 
 **Input:** drag from the tray onto the stage, or tap-tap. Failures are funny, never punishing. A first find shows the reaction strip (atoms fly from reactants to products, up to 2×) and then the discovery card.
 
+**Reaction machine** (`UI/ReactionWorkbench.cs`). It shares the bench frame, but plays differently: the tray picks what the dropper holds, and pressing or dragging on the stage aims the dropper; releasing drops it.
+
+| Board | Tray | Cup | The point |
+|---|---|---|---|
+| 1 · აამოძრავე | vinegar | baking soda | Bubbles move the piston. |
+| 2 · სხვა სითხე | water, lemon juice | baking soda | Lemon makes gas too; water only dissolves the soda. |
+| 3 · დროზე | vinegar, water | chalk | Chalk's gas starts 3 s after the drop: dose early. |
+| ნიკას ნათურა | copper, zinc, iron | lemon + copper | Two different metals make current; it lights the lamp instead of lifting the piston. |
+
+- **Outcomes,** each with a word and a symbol: miss (puddle, „ასცდა"), no gas („ბუშტუკები არა"), late gas („დაგვიანდა"), and the bell. After the bell come „კიდევ ერთხელ" and „შემდეგი დაფა"; on the move-in board it is „ლაბორატორიაში დადგმა", and on a problem board „დასრულება".
+- **Help and pace:** one ghost-hand hint after 4 s idle. „მშვიდი ტემპი" halves the cup speed and stretches the fizz to match. Reduced motion keeps every result readable.
+- **Rules:** retries cost nothing, and the boards save nothing. The only rewards are the opening bell (once) and Nika's mystery (once).
+
+
 | Bench | Where | How it plays | Finds |
 |---|---|---|---|
 | **Mixing** (`UI/MixBenchUI.cs`, rules in `Progression/Mixing.cs`) | Classroom and your lab, always open | Pour two jars into the flask: each jar tips and its stream lands with a splash and a sound, and **the second jar's landing starts the reaction** (`Pour`). Between the pours, a row of six guesses below the flask (gas, colour, heat, precipitate, dissolves, nothing) is an optional bonus (+2 when right). Tapping the first jar again takes it back; after a reaction, the next pour starts a new pair. A first find gets 3.6 s to play before the strip. Each sign has its own effect and sound: foam snake with a screen shake, colour bloom with a rising swirl, precipitate snow with low taps that settles and stays, fizzing pops, a balloon (from chapter 4), a thermometer. The caption under the flask repeats the guess-tile symbol. With the burner, „გაცხელება" adds three heat-only results and runs other reactions 1.6× faster, with the reason in the explanation. Ionic results show the ions chip. | 22 jars (16 bought or grown, 6 made by mixing and reusable); 43 results incl. the 3 heated. The shelf grows: 7 starter jars, then more after 2/4/6/8/10 discoveries. Water is free; one of each other ingredient is used; an empty jar buys one at the storage price. |
@@ -594,6 +618,7 @@ Every bench opens full screen on the shared `UI/BenchScene.cs` frame:
 
 - **Mysteries** (`Progression/Mysteries.cs`):
   - Played full screen as **Predict → Run → Vary → Conclude**, with 2–3 setups side by side. Nika's breath and the acid test have no Vary step.
+  - **Except Nika's battery,** which is played on the reaction machine (`ReactionWorkbench.OpenProblem`, from the same notes-board card). Copper stays dark; zinc or iron lights her lamp. Both screens pay through `LabStage.Reward`, so the coins, flag and thank-you come once.
   - Every wrong conclusion gets its own reply, and a wrong guess still solves the mystery.
   - Solving pays coins (30 / 35 / 40 / 45 / 50) and brings the owner in to thank you; the toast says where to see the result.
   - Four leave a mark in the school (`World/MysteryOutcomes.cs`): Ana's basil (greenhouse), Nika's lamp and Mariam's quartz (hallway), Levani's map (reading corner). Each prop shows the problem before and the result after, with a next activity.
@@ -860,6 +885,7 @@ On a later launch a **continue card** shows the goal and coins first. A new game
 | `LabUI.cs`, `UiTokens.cs` | Window and widget builders; tokens. |
 | `BenchScene.cs`, `BenchDrag.cs` | The bench frame; drag. |
 | `MixBenchUI.cs` | The mixing bench. |
+| `ReactionWorkbench.cs` | The reaction machine: its boards, move-in mode (`OpenFirst`) and problem mode (`OpenProblem`). |
 | `AcidInvestigation.cs`, `BenchArt.cs` | The opening's evidence bench; shared bench backdrop and fixtures. |
 | `KitBenchUI.cs` + `KitBenchHero.cs` + `KitBenchLab.cs` | Kit benches (frame, hero stages, lab-kit stages). |
 | `ChemFx.cs` | Formula parser, ball-and-stick models, the reaction strip. |
@@ -894,6 +920,7 @@ On a later launch a **continue card** shows the goal and coins first. A new game
 | File | What |
 |---|---|
 | `LabOpeningChecks.cs`, `LabDeviceChecks.cs` | The two suites (section 14). |
+| `WorkbenchMenu.cs` | Chemistry Lab → Reaction workbench prototype (Play mode). |
 | `BuildChemistryLab.cs` | Builds. |
 | `AssetQC.cs` | Checks new art in `Assets/Art/Redesign`. |
 | `RainPerfProbe.cs`, `LabPlayModePerformance.cs` | Performance probes. |
@@ -916,6 +943,7 @@ On a later launch a **continue card** shows the goal and coins first. A new game
    - lab stages 2–4 and zones;
    - an A* route to every door and interactable in every room;
    - all chapters and mysteries, the olympiad, the fair, the ending and free play;
+   - the reaction machine: move-in day (first screen, leave and reopen, one bell, the 25 coins, the machine placed and pinned, replay pays nothing); the three boards (hint, miss, touch hit, relaxed pace, water vs lemon, late vs early on chalk); and Nika's lamp (copper dark, zinc lights it, 40 coins once);
    - lent benches with 0 coins, and 3 heart-free options per chapter;
    - a coin log per chapter;
    - at the end, **`Core`**: question-bank integrity, equation balance, research end to end, the weekly fair, buy-once styles and coats, photo mode, JSON reload, `.bak` recovery and the v3 backup.
@@ -937,7 +965,7 @@ On a later launch a **continue card** shows the goal and coins first. A new game
   ```
 - **Pass:** `LAB_OPENING_CHECKS_PASSED` in the log and `PASS` in `Logs/opening-checks-result.txt`, with a beat-by-beat log. `LabDeviceChecks` writes `Logs/device-checks-result.txt`.
 - **Screens:** `Logs/LabScreens/` (opening beats, benches, rooms, lab stages, device shapes). Batch mode's screen is 4:3, so the reaction strip looks oversized in the 16:9 shots.
-- **Last results:** `LabOpeningChecks` passed on 19 Dec 2026 in the live Editor (about 3½ minutes), including the pour on every mix and the four mystery outcomes. `LabDeviceChecks` last passed on 11 Dec 2026, before the warm UI, mixing and outcome changes.
+- **Last results:** `LabOpeningChecks` passed on 19 Dec 2026 in the live Editor (289 s), including the machine route, every board, Nika's lamp, the pour on every mix and the four mystery outcomes. `LabDeviceChecks` last passed on 11 Dec 2026, before the warm UI, mixing and outcome changes.
 - The mixing driver pours one jar per tick and waits for each pour (`DemoEffectPlaying`) before the next.
 
 ## 15. Known gaps, risks and open questions
@@ -945,6 +973,7 @@ On a later launch a **continue card** shows the goal and coins first. A new game
 **Needs people:**
 - **Art:** the 24 PPU whole-map pass is done (Visual redesign, Phase 4); review it on a phone. `AssetQC` still expects a palette file at `Assets/Art/Redesign/palette.png` for imported art in that folder.
 - **Audio:** the Priority 1 sounds and music loops. Today there are synthesized beds and 8 WAVs of unknown licence.
+- **Reaction machine playtest** (owner's choice: after all phases): first-time players on a phone. Do they find the gesture, replay voluntarily, and use the rule in a rearranged setup? Do they come back to Nika's lamp? This decides when to adapt the next classmate problem.
 - **Investigation playtests:** compare the old and new mystery with first-time players, and watch whether players can point to what their work changed (Investigations Phases 3–4).
 - **Student test** (`Docs/redesign/11`): two groups of 5–8 students, consent, an observer, and the pre/post quiz. No results exist; don't write `playtest-01-results.md` before the test.
 - **Phone matrix:**
