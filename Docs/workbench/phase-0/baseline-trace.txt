@@ -1,0 +1,34 @@
+PASS
+
+beat 0 → 2 after 0.2s, coins 0, banner "ჩემი ლაბორატორია" / "ჩაატარე პირველი ცდა შერევის მაგიდასთან"
+Foam overflow was visible before the reward after a drag
+beat 2 → 5 after 4.3s, coins 25, banner "ჩემი ლაბორატორია" / "ნახე შენი პირველი აღმოჩენა თაროზე"
+beat 5 → 6 after 0.6s, coins 40, banner "პირველი გამოფენა" / "აღმოაჩინე ახალი რეაქცია მაგიდასთან"
+mixed vinegar+soda: აირის ბუშტუკები!  სწორად გამოიცანი! მჟავა კარბონატს შლის და ნახშირორჟანგი გამოიყოფა — აქედანაა ბუშტუკები.  +12 ქიმქოინი  ახალი ქილები თაროზე: ცარცი, სპილენძის სულფატი!
+beat 6 → 9 after 16.7s, coins 67, banner "პირველი გამოფენა" / "მასწავლებელს უცნობი ნიმუშები აქვს"
+The evidence controls fit the 4:3 and notched landscape safe areas.
+First investigation tested one sample at a time, preserved observations on reopen, retried and saved the evidence.
+beat 9 → 10 after 3.3s, coins 102, banner "პირველი გამოფენა" / "გამოფენის დარბაზისკენ!"
+beat 10 → 11 after 5.3s, coins 152, banner "პირველი გამოფენა" / "გამოფენის დარბაზისკენ!"
+beat 11 → 12 after 1.5s, coins 152, banner "ელემენტების გალერეა" / "სათავსოში ამოიცანი სამი ნიმუში: 0/3"
+An older profile retained its earned acid exhibit and could inspect its standard label.
+mixed water+soda: აირის ბუშტუკები!  სწორად გამოიცანი! გაცხელებისას სოდა იშლება და ნახშირორჟანგი გამოიყოფა — ამიტომაც აფუებს ცომს ღუმელში.  +12 ქიმქოინი  ნიკა: შეკვეთა შესრულდა! +12 ქიმქოინი
+routes in hallway: 10/10
+routes in storage: 9/9
+routes in reading: 3/3
+routes in greenhouse: 4/4
+routes in exhibition: 3/3
+routes in classroom: 4/4
+routes in lab stage 1: 3/3
+routes in lab stage 2: 12/12
+routes in lab stage 3: 12/12
+routes in lab stage 4: 12/12
+orders, 3 a day for 3 days a chapter: +108 now, +270 with Orders.Rich
+chapter 2 → rank 2 (ახალგაზრდა მკვლევარი): coins 359, earned in the scripted run 175, 03 §7.3 estimate ≈580
+chapter 3 → rank 3 (გამოცდილი ქიმიკოსი): coins 589, earned in the scripted run 230, 03 §7.3 estimate ≈765
+chapter 4 → rank 4 (ახალგაზრდა მეცნიერი): coins 874, earned in the scripted run 285, 03 §7.3 estimate ≈995
+chapter 5 → rank 4 (ახალგაზრდა მეცნიერი): coins 1214, earned in the scripted run 340, 03 §7.3 estimate ≈1270
+chapter 6 → rank 5 (სკოლის ლეგენდა): coins 1809, earned in the scripted run 595, 03 §7.3 estimate ≈1825
+done in 206s; max overlays 1, toasts shown 24 queued 0
+Mystery outcomes in the world: nika_battery (solved), mariam_mineral (solved), levani_expedition (solved), yellow_basil (solved)
+core checks passed

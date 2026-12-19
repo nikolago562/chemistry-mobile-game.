@@ -10,17 +10,122 @@ Branch `redesign`, last commit `4164886`, nothing pushed. The game plays from mo
 |---|---|
 | **Look** | Visual redesign finished at 24 PPU across the opening lab, personal lab (4 stages), hallway, storage, reading corner, greenhouse and exhibition hall. Original cast and customization kept; hairstyles are drawn into the player sheets. |
 | **Interface** | The warm school lab style (cream enamel, sage, brass) covers benches, the acid investigation, dialogue, HUD, journal, shops and exhibitions. |
-| **Opening** | Lab-first: the first pour at your own workbench, the foam on the discovery shelf, the Dream Board's crystal lamp, the evidence-based unknown-liquid investigation, then the first exhibition. |
+| **Opening** | New profiles: machine first (see the workbench plan, Phase 4). Earlier saves, lab-first: the first pour at your own workbench, the foam on the discovery shelf, the Dream Board's crystal lamp, the evidence-based unknown-liquid investigation, then the first exhibition. |
 | **Mixing** | Every mix shows the jar tip, the stream and the contact. Each sign has its own motion and sound, the result caption has a symbol, and a lit burner speeds up reactions that also happen cold. |
 | **World consequences** | Ana's basil, Nika's lamp, Mariam's quartz and Levani's map show the problem before the mystery is solved and the result afterwards, each with a next thing to try. |
+| **Workbench** | Move-in day starts on the machine for new profiles (Phase 4). Nika's battery is played on the workbench (Phase 5). Reaction workbench Phases 0–2: three playable boards (cup, dropper, piston, gate, bell) from Settings → „რეაქციის მანქანა (საცდელი)". Separate from the opening; saves nothing. |
 | **Checks** | `LabOpeningChecks` passed on 19 Dec in the live Editor through Unity MCP (fresh profile to free play, all routes). `LabDeviceChecks` last passed on 11 Dec. |
 | **Builds** | Newest APK: `Builds/Android/QimiaLab-warm-school-lab.apk` (19 Dec, 13:17). It has the warm UI and the hair sprites, but predates the mixing (Phase 3) and world consequence (Phase 4) changes. No build has been run on a phone. |
 
-**Next steps:**
-- **Needs people:** a physical phone run, the first-time player comparison and observation from Investigations Phases 3–4, the student playtest, final art and audio, and a native-speaker proof-read.
-- **Code, when wanted:** rerun `LabDeviceChecks` and build a fresh APK with the 19 Dec changes. Optional follow-ups: a world prop for Nika's breath, and the side-by-side "vary" flasks on the mixing bench.
+**Next steps**
+
+- **Gameplay priority.** Prototype and playtest the reaction workbench below. Start with one machine and one repeatable action. Use voluntary replay and the player's ability to apply the chemistry in a fresh setup to decide when to integrate it.
+- **Existing verification work.** The latest source still needs a physical phone run, first-time player observation, final art and audio, and a Georgian proofread. Rerun `LabDeviceChecks` when preparing a fresh APK. The prop for Nika's breath and the side-by-side mixing comparison are optional follow-ups.
 
 **Unity MCP:** the `unity-mcp` server connects to the open Editor. `Unity_RunCommand` can compile, run `LabOpeningChecks.Run()` (not in Play mode) and capture cameras. In Play mode, point `GameSaveManager.TestDirectory` at a throwaway profile such as `Logs/opening-qa-profile`, then set it back to `null`.
+
+## Planned gameplay redesign — The reaction workbench
+
+**Status (19 Dec 2026).** Phases 0–2, 4 and the first Phase 5 problem are built. New profiles start move-in day on the machine, and Nika's battery mystery is played on the workbench. The owner deferred the Phase 3 playtest until every phase is done. Phase 5 expands to more problems only after Nika's lamp meets its player checks, so the playtest (Phase 3 plus the Phase 5 checks) is the next step. The committed APK predates all of this. The completed investigation, visual, and interface work is recorded below.
+
+The owner's timing-game example has one satisfying move and a rule that makes the player better at that move. Qimia Lab should have the same relationship between play and chemistry. The player aims and releases a drop into a moving glass cup. The reaction changes what the apparatus does next. The material determines the effect. Timing and placement determine where that effect is useful. The player can see the entire chain in one view.
+
+**How the player learns.** The player is thinking about getting the cup through the machine. As they play, they notice which actions make bubbles and start to expect the same result in other setups. The game lets them use that expectation before asking them to name a gas or read a formula. New boards give them a reason to apply a rule again, with a different material or a different layout. That is the owner's intended learning experience. Understanding shows up in what the player tries, what they change after a miss, and what they can do when the clues look different. Offer the explanation, name, or formula in the journal or exhibit after the discovery. Progress comes from getting the apparatus to work.
+
+**What the player sees and does**
+
+- **One gesture.** Aim the dropper and release. Give the first cup a slow, predictable path and a big target. Offer a tap alternative and a relaxed pace that preserve the choice of material and destination. Pair colours with labels or symbols. The essential feedback must work without sound and with reduced motion.
+- **One visible problem.** A cup already holding bicarbonate approaches a fork toward the return tray. An acid drop makes it fizz. In the virtual apparatus, the gas lifts a piston, the piston flips the gate, and the cup reaches the bell. Water wets or dissolves the bicarbonate in this unheated setup without producing gas, so the gate stays where it was. A missed drop lands in the tray. Give a miss and a landed drop with the wrong effect different feedback so the player knows what to change.
+- **Free and immediate retries.** A cup loops back after a miss or a weak result. Give the player control again quickly. Keep the decisive change and the payoff visible before any card. No materials or coins are spent on retries.
+- **An object worth coming back for.** The first working machine can be kept in the player's own lab. Leave a visible connection or display spot that previews a future project. Let the player choose to try another board, replay the machine, or see it working in the room. Give later machines a purpose in a classmate's problem so the payoff is visible in the school.
+- **Pacing.** Start with one object in motion and one usable control. A first reaction makes the next problem imaginable. Put quieter lab activities between short bouts of workbench play. Introduce novelty through a new cup route, an unfamiliar sample, or a different reaction speed while keeping the same interaction.
+
+### Phase 0 — Establish the comparison and define the loop
+
+Use the current Unity source as the comparison. The newest listed APK predates the latest mixing and world-outcome changes. Record a fresh run from the first playable frame through the first reaction and the next voluntary action. Use the latest suite trace and screenshots as a functional baseline and observe first-time players separately. Sketch the incoming cup, dropper, piston, gate, bell, and return tray at phone scale. Use a simple visual goal such as getting the cup to the bell.
+
+**Completion check.** The first goal, player decision, and mechanical result are identifiable from the board. Keep the comparison and prototype separately playable. Use the workspace on D: for test copies and build staging.
+
+**Done (19 Dec 2026).** The baseline is in [`Docs/workbench/phase-0`](Docs/workbench/phase-0): the [suite trace](Docs/workbench/phase-0/baseline-trace.txt) from the current source, plus captures of the [first frame](Docs/workbench/phase-0/baseline-first-frame.png), the [shelf after the first reaction](Docs/workbench/phase-0/baseline-after-first-reaction.png) and [free mixing](Docs/workbench/phase-0/baseline-mixing.png). In that trace the fresh profile reaches the first pour in about 4 s and the foam reward in 4.3 s. The [board sketch](Docs/workbench/phase-0/board-sketch.png) lays out the incoming cup, dropper, piston, gate, bell and return tray on a 20:9 screen. The first-time player observation still needs people.
+
+### Phase 1 — Make the first drop worth playing
+
+Build one self-contained workbench with the existing bench frame and glassware where they fit. Show the cup already moving on the first playable frame. Set a pacing target of about three seconds to the first input and ten seconds to the first full payoff after the bench is ready. Let the drop land, bubbles rise, the gate move, and the bell ring before a message appears. Offer one short gesture hint if the player hesitates. Let the player try again immediately after a miss. Keep the prototype independently replayable while testing the hook.
+
+**Completion check.** A first-time player can discover the gesture, see how their input changed the apparatus, and retry without instructions or resource loss. The tap alternative and relaxed pace can complete the board.
+
+**Built (19 Dec 2026).** `UI/ReactionWorkbench.cs` sits on the shared `BenchScene` frame. Open it from **Settings → „რეაქციის მანქანა (საცდელი)"** (also on a phone) or, in the Editor's Play mode, **Chemistry Lab → Reaction workbench prototype**. It saves nothing and does not touch the opening.
+
+- **The board.** A cup of baking soda (labelled „საცხობი სოდა") is already moving along the rail on the first frame. The tray shows the vinegar jar. The dropper follows a press or drag along its rail, a faint line shows where a drop will fall, and releasing lets one drop go. A tap works the same way.
+- **The chain.** A hit fizzes at once: foam, bubbles, pops and a „შიშინებს!" label with the gas symbol. Gas caught by the hood lifts the piston, the piston flips the gate, and the cup knocks the bell (swing, flash, sparkle and sound). The words („ზარი დარეკა!" and why) come 0.9 s after the bell, with a „კიდევ ერთხელ" replay button. The gate and piston stay up while the payoff shows.
+- **Misses.** A miss leaves a puddle and an „ასცდა" label with the dash symbol. A flat cup goes to the „უკან" tray and comes back round along the bottom lane for a free retry. Nothing is spent.
+- **Help and pace.** After 4 s with no input there is one ghost-hand drag from the dropper to the cup and one line of text. It clears on the first touch. „მშვიდი ტემპი" (relaxed pace) halves the cup speed and stretches the fizz to cover the same stretch of rail. With reduced motion the dropper jumps straight to the finger, there are fewer bubbles, and the bell flashes without swinging. The piston, gate and labels still show every result.
+- **Pacing.** At normal speed the cup reaches the fork 6.7 s after opening, so a drop in the first 3–4 s gives the bell at about 7.5 s. That is inside the 10 s target.
+
+**Verified.** `LabOpeningChecks` passed in the live Editor (229 s). Its new workbench step waits for the hint, misses once and checks that the cup stays flat and loops back. It then hits through real pointer events (bell, gate up) and completes the board again at relaxed pace. That step first caught relaxed cups arriving flat, which is now fixed. [First frame](Docs/workbench/phase-1/first-frame.png) · [Bell payoff](Docs/workbench/phase-1/bell.png). Not yet tested by people: whether a first-time player finds the gesture without the hint, and how it feels on a phone.
+
+### Phase 2 — Teach one rule across three boards
+
+| Board | What the player does | What the player can learn in play |
+|---|---|---|
+| **1. Make it move** | Release vinegar into the slow bicarbonate cup and reach the bell. | The bubbles move the piston. The player sees the cause and effect before it is named. |
+| **2. Make it work with a different liquid** | Choose lemon juice or water, with different jar positions and readable labels. Let either choice play out in the same apparatus. | Another familiar acid can make gas with bicarbonate. Water gives a different outcome in the unheated setup. The player can apply the rule to a fresh choice. |
+| **3. Use the timing of the reaction** | Use the same gesture on a route where the drop can be released earlier or later. Try the existing acid–chalk and acid–bicarbonate examples if their speed difference can be shown clearly. | A reaction can give the desired effect and still be too late for this gate. An earlier dose can make a slower reaction useful. |
+
+Use the curated reactions in `Progression/Mixing.cs` where they fit. Keep the chemistry result distinct from the apparatus timing. The virtual machine can amplify the motion or speed up a wait, with a clear time-lapse cue when needed. Preserve which inputs produce gas. Accept any route that creates the needed effect in time. Give the player physical results they can read, with no persistent highlight on the correct jar and no required answer buttons.
+
+**Completion check.** The three boards use the same action. A player has reasons to vary the material or release point based on what they observed. The later boards work as trials of the same rule with different layouts or visible cues.
+
+**Built (19 Dec 2026).** All three boards share one board, one gesture and one apparatus (`ReactionWorkbench.Setups`). What a landed drop does comes from `Mixing.Find(drop, cup)`, the bench's curated, unheated results, so the chemistry matches free mixing.
+
+| Board | Tray (in order) | Cup | What happens |
+|---|---|---|---|
+| 1 · აამოძრავე | vinegar | baking soda | as in Phase 1 |
+| 2 · სხვა სითხე | water, lemon juice | baking soda | Water lands and the soda layer turns wet: „იხსნება, ბუშტუკები არა" with the dissolves symbol, then the cup goes round. Lemon juice fizzes and rings. Water is first in the tray, and the tray marks only the current choice. |
+| 3 · დროზე | vinegar, water | chalk | Chalk's gas starts 3 s after the drop: „ნელა იწყება…", a few tiny bubbles, then the full fizz. A late dose reaches the fork before its gas: „დაგვიანდა" plus a dash symbol, and the cup goes to the tray. An early dose rings. Water on chalk does nothing („ბუშტუკები არა"). |
+
+There are four distinct outcomes, each with a word and a symbol: miss (puddle), no gas (wet cup), late gas, and the bell. The dropper names its liquid beside the tube, and the cup names its substance. The top-left of the stage shows „დაფა N/3 · name". After the bell, „შემდეგი დაფა" leads on (the last board loops back to the first) and „კიდევ ერთხელ" replays. There are no answer buttons and no persistent highlight on the right jar. The 3 s chalk delay is a design value for the gate's timing. Mixing only says vinegar and chalk make gas, not how fast.
+
+**Verified.** `LabOpeningChecks` passed (272 s) through all three boards. On board 2, water landed without gas and never rang, then lemon rang. On board 3, a dose at x ≥ 0 was flagged late and never rang, then an early dose rang. [Board 2 payoff](Docs/workbench/phase-2/workbench-board-2.png) · [Board 3 payoff](Docs/workbench/phase-2/workbench-board-3.png)
+
+### Phase 3 — Test voluntary play and learning transfer
+
+Compare the current opening and the workbench with first-time players on a phone. Observe time to first action, hesitation, recovery after a miss, and what they do after the first success. Offer an obvious replay and a next board with no instruction to continue. Then give them a fresh setup with the jars rearranged and the answer cue removed. Record what they try first and how they change their approach after seeing the result. Bring the rule back after a short unrelated activity if the session allows. Ask what they expected after they have acted. Using the rule is evidence even when the player never says “carbon dioxide.”
+
+**Decision gate.** Look for both voluntary replay or progression and independent use of the rule in a fresh setup. Record observations only after a real playtest. If players aim well and choose liquids randomly, make the chemical effects easier to read and more consequential. If they understand the rule and stop, improve the gesture, board design, and payoff before adding content. Passing the existing automated suite verifies functionality. First-time player choices answer whether the loop is enjoyable and whether the knowledge carries over.
+
+### Phase 4 — Put the proven loop into move-in day
+
+Start close on the apparatus inside the player's own lab. Give them the first turn as soon as the screen is ready. After the bell, pull back to the room so they can keep or place their first working machine. Use one short teacher line after the payoff to frame the next goal. Let the Dream Board preview a future apparatus or the crystal lamp and show what it will let them do. Keep free mixing available for open-ended experiments. Give the first exhibition a chance to show a machine or result the player made and can revisit. Keep the existing saved-beat route for Continue and award the opening reward once.
+
+**Completion check.** A fresh player acts promptly, can show what changed because of their work, and can point to something they want to make next. Check Start Over, Continue, exit and resume, replay, and a single reward. Compare the revised first minute with the baseline.
+
+**Built (19 Dec 2026).** New profiles (and Start Over, which uses the same `Opening.Prepare`) get the `machine_opening` flag and play the **machine route**. Saves that already have a beat keep the route they started on: the lab-first foam route or the older classroom route.
+
+- **First turn.** The move-in board (`ReactionWorkbench.OpenFirst`: board 1 only, no board counter) is the first screen, in the player's own lab. The banner reads „დარეკე ზარი რეაქციის მანქანით". Leaving early is fine: the lab workbench („[E] რეაქციის მანქანა") reopens the board, and resuming the game at this beat reopens it too.
+- **Payoff and reward.** The first bell pays the 25-coin opening reward once and sets `first_machine_built`. After the bell, „ლაბორატორიაში დადგმა" closes the board. The `first_machine` item („რეაქციის მანქანა", drawn as a small machine with a cup, piston and brass bell) is added and placed in a free display spot with `PlaceAnywhere`, the way the steam wheel is. One teacher line follows: the machine works and stands in the lab, it will be the first exhibit, and the second needs a new reaction at the mixing bench.
+- **What follows.** The first exhibit is the machine (`Opening.FirstExhibit`, named „ჩემი რეაქციის მანქანა", in brass). The foam shelf visit is skipped, and the existing Dream Board (crystal lamp), free mixing, second exhibit, investigation and first exhibition all follow unchanged. Using the machine in the room opens the workbench with all three boards and pays nothing more. The shelf's second-exhibit picker now opens on this route too, and the foam position button appears only when the foam is owned.
+- **Resume.** At the Demo beat, the machine route returns to the board until the bell has rung once, then always resumes at the Goal beat. The foam route's resume rules are unchanged.
+
+**Verified.** `LabOpeningChecks` passed from a fresh profile on the machine route through the fair and free play (267 s). It checked that the board is the first screen, that leaving before the first drop and reopening from the bench keeps the beat, and that the Dream Board previews the lamp. It then hit by touch and checked one bell, the 25 coins and the built flag, and that the machine was placed in the lab and pinned as the first exhibit. Finally, using the machine in the room opened the boards without paying. A hand run in Play mode repeated the bell, the single reward, the teacher line and the placement. [First screen](Docs/workbench/phase-4/opening-machine-first.png) · [Bell](Docs/workbench/phase-4/opening-machine-bell.png) · [Machine in the lab](Docs/workbench/phase-4/machine-in-lab.png)
+
+**Not covered.** Resuming a real saved game at the Demo beat across an app restart is not automated; the rule is in `Opening.Initialize`. The suite's `-foamTapOnly` and `-foamDragOnly` launch flags expect the foam route, which new profiles no longer take, so they would need a pre-machine save. The starting room has two display spots: the machine takes one and the crystal lamp the other. A player who never expands the lab before winning the fair gets the fair trophy in storage rather than auto-placed.
+
+### Phase 5 — Extend the core loop through school problems
+
+Adapt one classmate problem at a time. For example, let the player choose and test a setup that lights Nika's lamp, then see it still working in the hallway. The property they discover should determine the result. Reuse the same interaction and readable feedback where they fit. Bring earlier ideas back across new settings so players benefit from remembering them. Let free mixing, lab ownership, and the exhibition support that play. Keep the rollout focused on problems that make the shared loop more interesting.
+
+**Completion check.** Test each integrated problem at phone size, including accessibility and saves. Watch whether players come back to play again and whether they apply a familiar rule in a new context. Expand the campaign after the first integrated problem meets both checks.
+
+**First problem built (19 Dec 2026): Nika's lamp.** In chapter 4, the „ნიკას ბატარეა" exhibit (notes board, at two hearts) now opens a workbench problem board (`ReactionWorkbench.OpenProblem`) instead of the mystery screen. The other four mysteries keep their screens until this one passes the player checks.
+
+- **Same gesture, same apparatus.** The cup holds lemon with a copper plate already in it („ლიმონი + სპილენძი"). The tray offers the copper plate, the zinc plate and the iron nail, with copper first, as Nika had it. The dropper drops the chosen metal as a plate. The piston is replaced by Nika's lamp.
+- **The property decides.** The same metal again gives „ერთნაირი ლითონი — დენი არა" with the dash symbol: the lamp stays dark and the cup goes round. A different metal (zinc *or* iron) gives „დენი!": the lamp lights with a warm glow as the cup passes under the contacts, the gate flips and the bell rings. The words („ნათურა ანთია!" and why) follow the payoff. „დასრულება" closes the board and „კიდევ ერთხელ" replays it. The rule is "two different metals", not "pick zinc": iron works too.
+- **Saves and reward.** The first bell calls `LabStage.Reward(m)`, the same coins, flag and thank-you the mystery screen used, which now live in one shared method. It pays once, and a dark lamp never solves it. Her hallway lamp (Investigations Phase 4) then shows lit, and the thank-you toast still says where to see it.
+
+**Verified.** `LabOpeningChecks` passed (289 s). In chapter 4 the suite opens Nika's problem from the notes board. Copper stays dark, does not solve the mystery and never rings. Zinc then lights the lamp, rings the bell and solves the mystery, with exactly 40 coins paid. The end-of-run check confirms the hallway lamp shows lit. A hand run in Play mode checked the lit lamp's look. [Nika's lamp lit](Docs/workbench/phase-5/nika-lamp.png)
+
+**Not done yet, by design:** the other classmate problems (Mariam's quartz, Nika's breath, Ana's basil, Levani's expedition). The plan expands only after this first problem meets both player checks: players come back to it and apply a known rule in a new context.
 
 ## Investigations and warm school lab UI
 
@@ -887,5 +992,9 @@ On a later launch a **continue card** shows the goal and coins first. A new game
 | 11–19 Dec | Investigations Phases 0–2 and 5: the evidence-based acid investigation and the warm school lab UI across every screen; warm-school-lab APK. |
 | 19 Dec | Investigations Phase 3 (code part): the readable pour on every mix, a distinct sound per sign, a symbol on the result caption, and heat speeding up reactions that also happen cold. |
 | 19 Dec | Investigations Phase 4: solved classmate problems change the school (Ana's basil, Nika's lamp, Mariam's quartz, Levani's map), each pointing to a next activity. Commit `4164886`. |
+| 19 Dec | Reaction workbench Phases 0–1: baseline and board sketch; the playable prototype board (Settings or the Editor menu), with misses, free loops, a hint, relaxed pace and a suite check. |
+| 19 Dec | Reaction workbench Phase 2: three boards (vinegar; water or lemon; chalk's slow start), outcomes from Mixing's curated results, distinct no-gas and too-late feedback. |
+| 19 Dec | Reaction workbench Phase 4: new profiles start on the machine; the bell pays the opening reward once, the machine stands in the lab and is the first exhibit. Phase 3 playtest deferred by the owner. |
+| 19 Dec | Reaction workbench Phase 5, first problem: Nika's battery is played on the workbench (copper stays dark, zinc or iron lights her lamp), sharing the mystery reward once. |
 
 The commits on `redesign` hold the details of each step: `git log --oneline`.

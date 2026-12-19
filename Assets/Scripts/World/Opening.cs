@@ -24,12 +24,19 @@ namespace ChemistryGame
 
         public const string Foam = "mix:peroxide+yeast", AcidTest = "acid_test", FoamExhibit = "foam";
         private const string LabFirstFlag = "lab_first_opening", FoamShelfFlag = "first_foam_shelf_seen";
+        /// <summary>Workbench plan Phase 4: new profiles open on the reaction machine; older saves keep the foam route they started.</summary>
+        private const string MachineFlag = "machine_opening", MachineBuiltFlag = "first_machine_built";
+        /// <summary>The first machine: a lab item, and the first exhibit on the machine route.</summary>
+        public const string FirstMachine = "first_machine";
         public static readonly (string id, int count)[] StarterJars = { ("vinegar", 4), ("soda", 4), ("lemon", 3), ("chalk", 3), ("yeast", 2), ("sugar", 3) };
 
         private static GameSaveData Data => GameSaveManager.Instance.Data;
         public static int Beat => GameSaveManager.Instance != null && GameSaveManager.Instance.Data != null ? GameSaveManager.Instance.Data.openingBeat : 0;
         public static bool LabFirst => Beat > 0 && Missions.Flag(LabFirstFlag);
         public static bool FirstLabDemo => Beat == Beats.Demo && LabFirst;
+        public static bool MachineFirst => LabFirst && Missions.Flag(MachineFlag);
+        /// <summary>The first exhibit: the machine on the machine route, the foam before it.</summary>
+        public static string FirstExhibit => MachineFirst ? FirstMachine : FoamExhibit;
         public static bool FirstShelfVisit => Beat == Beats.Goal && LabFirst && !Missions.Flag(FoamShelfFlag);
         public static bool ShowCoins => !ScreenFade.Cinema && Beat >= (LabFirst ? Beats.Mixing : Beats.ToLab);
         public static bool ShowJournal => !ScreenFade.Cinema && Beat >= Beats.Investigation;
@@ -59,6 +66,7 @@ namespace ChemistryGame
             if (data.openingBeat > 0) return;
             data.openingBeat = Beats.Demo;
             data.missionFlags.Add(LabFirstFlag);
+            data.missionFlags.Add(MachineFlag);
             data.profileCompleted = true;
             if (!data.unlockedCosmeticIDs.Contains("coat_white")) data.unlockedCosmeticIDs.Add("coat_white");
             data.equippedLabCoatID = "coat_white";
@@ -91,7 +99,9 @@ namespace ChemistryGame
             // Resume rules (02 §9): the demo restarts; from beat 3 on the player always wakes up in their own lab.
             if (Beat == Beats.Demo)
             {
-                if (LabProgress.Owns(Foam)) Data.openingBeat = LabFirst ? Beats.Goal : Beats.ToLab;
+                // The machine route resumes on the board until the bell has rung once; after that, never again.
+                if (MachineFirst) { if (Missions.Flag(MachineBuiltFlag)) Data.openingBeat = Beats.Goal; }
+                else if (LabProgress.Owns(Foam)) Data.openingBeat = LabFirst ? Beats.Goal : Beats.ToLab;
                 else if (!LabFirst) Data.openingBeat = Beats.Classroom;
             }
             if (Beat == Beats.Investigation && Chapters.Count < 2) Data.openingBeat = Beats.Mixing;
@@ -233,7 +243,8 @@ namespace ChemistryGame
                 Step = () => m.Open ? m.Owner + "ს გამოკვლევა: ჩანაწერების დაფა ლაბორატორიაში" : "ჯერ დაუმეგობრდი: " + m.Owner + " (2 გული)",
                 // shortcut: the hall, where everyone passes; lead to the classmate's own room if players ask.
                 Target = () => m.Open ? Lab(stage.NotesPoint) : Route("hallway", SchoolAreas.Def("hallway").Origin),
-                Start = () => { if (m.Open) stage.Investigate(m); } };
+                // Nika's lamp is the first school problem on the workbench (workbench plan, Phase 5); the others keep their mystery screen.
+                Start = () => { if (!m.Open) return; if (m.ID == "nika_battery") ReactionWorkbench.OpenProblem(() => stage.Reward(m)); else stage.Investigate(m); } };
         }
 
         /// <summary>The mixing results of each reaction type (04 §3): decomposition, neutralisation, exchange, displacement.</summary>
@@ -316,6 +327,7 @@ namespace ChemistryGame
                 if (Instance == null) return "";
                 switch (Beat)
                 {
+                    case Beats.Demo when MachineFirst: return "დარეკე ზარი რეაქციის მანქანით";
                     case Beats.Demo when LabFirst: return "ჩაატარე პირველი ცდა შერევის მაგიდასთან";
                     case Beats.Goal when FirstShelfVisit: return "ნახე შენი პირველი აღმოჩენა თაროზე";
                     case Beats.Goal:
@@ -436,6 +448,7 @@ namespace ChemistryGame
 
         private IEnumerator Demo()
         {
+            if (MachineFirst) { yield return MachineDemo(); yield break; }
             if (LabProgress.Has("peroxide") < 1) LabProgress.Give("peroxide", 1);
             if (LabProgress.Has("yeast") < 1) LabProgress.Give("yeast", 1);
             GameSaveManager.Instance.Commit();
@@ -465,8 +478,34 @@ namespace ChemistryGame
             Trail.Instance?.Pulse();
         }
 
+        /// <summary>
+        /// Move-in day on the machine route: the board opens as soon as the screen is ready. The bell pays the opening
+        /// reward once; leaving the board keeps the machine in the lab, and one teacher line frames the next goal.
+        /// </summary>
+        private IEnumerator MachineDemo()
+        {
+            yield return new WaitUntil(() => Free || ReactionWorkbench.Current != null);
+            if (!Missions.Flag(MachineBuiltFlag)) ReactionWorkbench.OpenFirst();
+            yield return new WaitUntil(() => Missions.Flag(MachineBuiltFlag) || (ReactionWorkbench.Current?.Rings ?? 0) > 0);
+            if (!Missions.Flag(MachineBuiltFlag))
+            {
+                Missions.Set(MachineBuiltFlag);
+                Data.chemCoins += 25; // the same opening reward the foam paid
+                GameSaveManager.Instance.Commit();
+            }
+            yield return new WaitUntil(() => ReactionWorkbench.Current == null && Free);
+            if (!Data.ownedLabItems.Contains(FirstMachine)) { Data.ownedLabItems.Add(FirstMachine); game.Personal.PlaceAnywhere(FirstMachine); }
+            Missions.Set(FoamShelfFlag); // this route has no foam on the shelf to visit
+            AmbientAudio.Instance?.Sparkle();
+            Advance(Beats.Goal);
+            yield return Talk(labTeacher, "მასწავლებელი", "შენი პირველი მანქანა მუშაობს და ახლა შენს ლაბორატორიაში დგას!",
+                "გამოფენაზე ის პირველი ექსპონატი იქნება. მეორისთვის შერევის მაგიდასთან ახალი რეაქცია აღმოაჩინე.");
+            Trail.Instance?.Pulse();
+        }
+
         internal void OpenFirstExperiment()
         {
+            if (MachineFirst) { if (FirstLabDemo && !Missions.Flag(MachineBuiltFlag)) ReactionWorkbench.OpenFirst(); return; }
             if (!FirstLabDemo || LabProgress.Owns(Foam)) return;
             Say("");
             MixBenchUI.Allowed = new[] { "peroxide", "yeast" };
@@ -534,7 +573,7 @@ namespace ChemistryGame
         {
             if (LabFirst) yield return new WaitUntil(() => !FirstShelfVisit && game.Personal.Inside && Free);
             if (Data.chapter == 0) Chapters.Begin(1);
-            Chapters.Pin(FoamExhibit);
+            Chapters.Pin(FirstExhibit);
             stage.Refresh();
             if (!LabFirst)
                 yield return Talk(labTeacher, "მასწავლებელი", "გამოფენაზე შენი ქაფი პირველი ექსპონატი იქნება.",

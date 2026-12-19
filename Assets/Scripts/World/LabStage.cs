@@ -243,7 +243,7 @@ namespace ChemistryGame
             Solid(BenchLocal, new Vector2(3.8f, 1.3f), new Vector2(0, 0.73f));
             LaboratoryArt.Draw(bench.transform, "კოლბა", new Vector2(-0.55f, 1.3f), LabFixtures.Flask(false, new Color32(105, 180, 191, 255)), 1);
             LaboratoryArt.Draw(bench.transform, "სინჯარები", new Vector2(0.55f, 1.24f), LabFixtures.Tubes, 1);
-            WorldInteractable.Create(root, BenchLocal + new Vector2(0, -0.5f), new Vector2(3.1f, 2f), 3.4f, () => "[E] შერევის მაგიდა",
+            WorldInteractable.Create(root, BenchLocal + new Vector2(0, -0.5f), new Vector2(3.1f, 2f), 3.4f, () => Opening.FirstLabDemo && Opening.MachineFirst ? "[E] რეაქციის მანქანა" : "[E] შერევის მაგიდა",
                 () =>
                 {
                     if (Opening.FirstLabDemo) Opening.Instance.OpenFirstExperiment();
@@ -311,6 +311,7 @@ namespace ChemistryGame
         public static Color ExhibitColor(string id)
         {
             if (id == Opening.FoamExhibit) return Mixing.Results.First(r => r.ID == Opening.Foam).Color;
+            if (id == Opening.FirstMachine) return new Color32(228, 186, 84, 255); // the bell's brass
             if (id == Opening.AcidTest) return UiTokens.Sage;
             var mix = Mixing.Results.FirstOrDefault(r => r.ID == id);
             return mix != null ? mix.Color : UiTokens.Gold;
@@ -361,7 +362,8 @@ namespace ChemistryGame
 
         private void OpenShelf()
         {
-            if (Data.rank >= 1 || !LabProgress.Owns(Opening.Foam))
+            // The chapter 1 shelf picks the second exhibit on either opening route; afterwards it is the collection.
+            if (Data.rank >= 1 || !LabProgress.Owns(Opening.Foam) && !Opening.MachineFirst)
             {
                 CollectionScreen.Open("reactions", true);
                 return;
@@ -384,15 +386,18 @@ namespace ChemistryGame
             }
             var row = LabUI.Row(window.Body, "თაროს არჩევანი", 16);
             LabUI.Size(row.gameObject, UiTokens.Secondary);
-            string opposite = Missions.Flag("foam_on_right") ? "ქაფი მარცხნივ დადგი" : "ქაფი მარჯვნივ დადგი";
-            var position = LabUI.Secondary(row.transform, opposite, () =>
+            if (LabProgress.Owns(Opening.Foam))
             {
-                if (!Data.missionFlags.Remove("foam_on_right")) Data.missionFlags.Add("foam_on_right");
-                GameSaveManager.Instance.Commit();
-                PopShelf();
-                window.Close();
-            }, UiTokens.Secondary);
-            LabUI.Size(position.gameObject, UiTokens.Secondary, -1, 1);
+                string opposite = Missions.Flag("foam_on_right") ? "ქაფი მარცხნივ დადგი" : "ქაფი მარჯვნივ დადგი";
+                var position = LabUI.Secondary(row.transform, opposite, () =>
+                {
+                    if (!Data.missionFlags.Remove("foam_on_right")) Data.missionFlags.Add("foam_on_right");
+                    GameSaveManager.Instance.Commit();
+                    PopShelf();
+                    window.Close();
+                }, UiTokens.Secondary);
+                LabUI.Size(position.gameObject, UiTokens.Secondary, -1, 1);
+            }
             if (Opening.FirstShelfVisit)
             {
                 var back = LabUI.Secondary(row.transform, "კარგი", window.Close, UiTokens.Secondary);
@@ -510,6 +515,7 @@ namespace ChemistryGame
         public static string ExhibitName(string id)
         {
             if (id == Opening.FoamExhibit) return "სპილოს კბილის პასტა";
+            if (id == Opening.FirstMachine) return "ჩემი რეაქციის მანქანა";
             if (id == Opening.AcidTest) return "რომელი სითხეა მჟავა?";
             var mix = Mixing.Results.FirstOrDefault(r => r.ID == id);
             if (mix != null) return mix.Title;
@@ -708,16 +714,16 @@ namespace ChemistryGame
         public int Answer => mystery?.Truth ?? 0;
 
         /// <summary>A classmate's mystery (03 §3); pays its coins, sets its flag and wins a heart, once.</summary>
-        public void Investigate(Mystery m, Action solved = null) => Begin(m, () =>
+        public void Investigate(Mystery m, Action solved = null) => Begin(m, () => { Reward(m); solved?.Invoke(); }, null);
+
+        /// <summary>A solved mystery's coins, flag and thank-you, once, whichever screen solved it.</summary>
+        public void Reward(Mystery m)
         {
-            if (!m.Solved)
-            {
-                Missions.Set(m.Flag); Data.chemCoins += m.Coins; game.HUD.Coins(m.Coins);
-                Opening.Instance.Thank(m);
-                GameSaveManager.Instance.Commit();
-            }
-            solved?.Invoke();
-        }, null);
+            if (m.Solved) return;
+            Missions.Set(m.Flag); Data.chemCoins += m.Coins; game.HUD.Coins(m.Coins);
+            Opening.Instance.Thank(m);
+            GameSaveManager.Instance.Commit();
+        }
 
         /// <summary>The opening's "which liquid is the acid?". No purchase gate.</summary>
         public void Investigation(Action<string, string> solved, Action closed)

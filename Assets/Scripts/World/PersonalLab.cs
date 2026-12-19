@@ -65,6 +65,7 @@ namespace ChemistryGame
             new LabEquipment("glow_jar", "მანათობელი ქილა", "ფერცვალებადი ხსნარის სუვენირი.", 0, LabUI.Mint, true, 0, "პროექტი: ფერცვალებადი ხსნარი"),
             new LabEquipment("mineral_case", "მინერალების ყუთი", "იშვიათი მინერალების ვიტრინა.", 0, LabUI.Gold, true, 0, "პროფესორი ლევანი (ხუთშაბათი, პარასკევი)"),
             new LabEquipment("fair_trophy", "ბაზრობის თასი", "სამეცნიერო ბაზრობის პირველი ადგილი.", 0, LabUI.Gold, true, 0, "სამეცნიერო ბაზრობის გამარჯვება"),
+            new LabEquipment("first_machine", "რეაქციის მანქანა", "შენი პირველი მანქანა: ბუშტუკები დგუშს წევს და ზარი რეკავს.", 0, LabUI.Mint, true, 0, "პირველი დღე: რეაქციის მანქანა"),
             new LabEquipment("steam_wheel", "ორთქლის ბორბალი", "შენი პირველი ორთქლის მანქანა.", 0, LabUI.Mint, true, 0, "ექსპონატი: ორთქლის ბორბალი"),
         };
         /// <summary>Expansions are lab stages 2–4 (07 §1), opened by the chapter 3/4/5 ranks.</summary>
@@ -96,7 +97,7 @@ namespace ChemistryGame
             {
                 case "storage": case "samples": case "mineral_case": return Zone.Storage;
                 case "poster_table": case "poster_safety": case "photos": case "research": case "season": return Zone.Wall;
-                case "display": case "trophy": case "fair_trophy": case "crystal_lamp": case "glow_jar": case "plasma": case "cradle": case "steam_wheel": return Zone.Display;
+                case "display": case "trophy": case "fair_trophy": case "crystal_lamp": case "glow_jar": case "plasma": case "cradle": case "steam_wheel": case "first_machine": return Zone.Display;
                 default: return Zone.Cozy;
             }
         }

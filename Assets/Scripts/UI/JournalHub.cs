@@ -155,6 +155,11 @@ namespace ChemistryGame
                 BenchScene.Ink(b, UiTokens.Minimum, UiTokens.Label);
                 LabUI.Size(b.gameObject, UiTokens.Secondary, 150, 0);
             }
+            // The workbench prototype stays separate from the opening so the two can be compared on a phone (workbench plan, Phase 3).
+            var prototype = LabUI.Button(list, "რეაქციის მანქანა (საცდელი)", () => { window.Close(); ReactionWorkbench.Open(); }, UiTokens.Secondary);
+            prototype.GetComponent<Image>().color = UiTokens.Paper;
+            BenchScene.Ink(prototype, UiTokens.Minimum, UiTokens.Label);
+            LabUI.Size(prototype.gameObject, UiTokens.Secondary);
             var about = LabUI.Text(list, "პროგრესი ავტომატურად ინახება ამ ტელეფონზე. თამაში ინტერნეტს არ იყენებს და მონაცემებს არ აგროვებს.\n"
                 + "შრიფტი: FiraGO (SIL Open Font License). სხვა გრაფიკისა და ხმების სია გამოშვებამდე შეივსება.", UiTokens.Minimum, LabUI.Muted);
             LabUI.Size(about.gameObject, 64);

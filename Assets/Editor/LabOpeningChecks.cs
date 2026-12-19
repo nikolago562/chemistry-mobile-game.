@@ -31,7 +31,9 @@ public static class LabOpeningChecks
     private static int kitIndex, page;
     private static bool pagesDone, foldsDone;
     private static bool kitBuilt;
-    private static bool dreamChecked, shelfArranged, projectLinkChecked, mixedThisOpen, sawHallway, heatDone, cardShot, discoveryShot;
+    private static bool dreamChecked, shelfArranged, projectLinkChecked, mixedThisOpen, sawHallway, heatDone, cardShot, discoveryShot, workbenchDone;
+    private static int workbenchStep, moveInStep, problemStep, problemCoins;
+    private static bool machineRang, replayChecked;
     private static bool foamInput, foamPeak, foamTap, foamOnly;
     private static bool evidenceReopened, evidenceRetried, evidenceExhibitChecked;
     private static double foamAt;
@@ -52,7 +54,7 @@ public static class LabOpeningChecks
         var launchArgs = Environment.GetCommandLineArgs();
         foamTap = launchArgs.Contains("-foamTapOnly");
         foamOnly = foamTap || launchArgs.Contains("-foamDragOnly");
-        beat = 0; roomStep = 0; roomsDone = false; shot = null; loggedChapter = 0; coinLog.Clear(); maxOverlays = 0; kitIndex = 0; kitBuilt = false; page = 0; pagesDone = foldsDone = false; dreamChecked = shelfArranged = projectLinkChecked = mixedThisOpen = sawHallway = heatDone = cardShot = discoveryShot = false;
+        beat = 0; roomStep = 0; roomsDone = false; shot = null; loggedChapter = 0; coinLog.Clear(); maxOverlays = 0; kitIndex = 0; kitBuilt = false; page = 0; pagesDone = foldsDone = false; dreamChecked = shelfArranged = projectLinkChecked = mixedThisOpen = sawHallway = heatDone = cardShot = discoveryShot = workbenchDone = false; workbenchStep = 0; moveInStep = 0; problemStep = 0; machineRang = replayChecked = false;
         previousOptions = EditorSettings.enterPlayModeOptions;
         previousDirectory = GameSaveManager.TestDirectory;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
@@ -136,6 +138,8 @@ public static class LabOpeningChecks
         if (CompletionCard.IsOpen && game.Bench.FullScreen && !discoveryShot) { discoveryShot = true; Snapshot("opening-discovery"); }
         if (CompletionCard.IsOpen && CompletionCard.Title == "ახალი წოდება!" && !rankShot) { rankShot = true; Snapshot("rank-flip"); nextStep = now + 2; return; }
         if (CompletionCard.IsOpen) { Press(LastActive("არჩევანი").GetComponentInChildren<Button>()); return; }
+        var machine = ReactionWorkbench.Current;
+        if (machine != null && beat == Opening.Beats.Demo) { DriveMoveIn(machine, now); return; }
         var bench = game.Bench;
         if (bench.IsOpen)
         {
@@ -161,11 +165,22 @@ public static class LabOpeningChecks
                     LabUI.CloseTop();
                     dreamChecked = true;
                 }
+                else if (Opening.MachineFirst)
+                {
+                    Ensure(moveInStep == 1 && !Missions.Flag("first_machine_built"), "Leaving the board early keeps move-in day on the machine");
+                    UseOpeningProp("[E] რეაქციის მანქანა");
+                    Ensure(ReactionWorkbench.Current != null && ReactionWorkbench.Current.MoveIn, "The workbench reopens the move-in board");
+                    moveInStep = 2;
+                }
                 else UseOpeningProp("[E] შერევის მაგიდა");
                 break;
             case Opening.Beats.ToLab:
             case Opening.Beats.IdCard:
                 throw new Exception("The fresh opening must stay in the lab without opening a required ID form.");
+            case Opening.Beats.Goal when Opening.MachineFirst:
+                Ensure(machineRang && Data.chemCoins == 25 && game.Personal.Inside, "The bell pays the single opening reward in the lab");
+                Ensure(Data.ownedLabItems.Contains(Opening.FirstMachine) && Data.labPlacements.Any(p => p.itemID == Opening.FirstMachine), "The first machine stands in the lab");
+                break;
             case Opening.Beats.Goal:
                 Ensure(foamPeak && Data.chemCoins == 25 && game.Personal.Inside, "Foam reaches the rim before the single discovery reward in the lab");
                 if (!Opening.FirstShelfVisit || LabUI.AnyOpen) break;
@@ -178,7 +193,18 @@ public static class LabOpeningChecks
                 break;
             case Opening.Beats.Mixing:
                 if (LabUI.AnyOpen || Chapters.Count >= 2) break;
-                Ensure(shelfArranged && Chapters.Pinned(Opening.FoamExhibit), "The first exhibit follows the shelf visit");
+                Ensure((Opening.MachineFirst || shelfArranged) && Chapters.Pinned(Opening.FirstExhibit), "The first exhibit is the machine (or, on the older route, the foam after the shelf visit)");
+                if (Opening.MachineFirst && !replayChecked)
+                {
+                    // The machine in the room replays the boards and pays nothing more.
+                    int coins = Data.chemCoins;
+                    PersonalDecor.Use(game, Opening.FirstMachine);
+                    Ensure(ReactionWorkbench.Current != null && !ReactionWorkbench.Current.MoveIn, "The machine in the lab opens the workbench boards");
+                    LabUI.CloseTop();
+                    Ensure(Data.chemCoins == coins, "Replaying the machine pays nothing");
+                    replayChecked = true;
+                    break;
+                }
                 if (foamOnly) { Finish(null); return; }
                 if (!cardShot)
                 {
@@ -281,6 +307,28 @@ public static class LabOpeningChecks
 
     private static string Clip(string text) { text = text.Replace("\n", " "); return text.Length > 30 ? text.Substring(0, 30) + "…" : text; }
 
+    /// <summary>Move-in day on the machine: the board is the first screen; leave early, come back, ring, keep it.</summary>
+    private static void DriveMoveIn(ReactionWorkbench machine, double now)
+    {
+        switch (moveInStep)
+        {
+            case 0:
+                Ensure(machine.MoveIn && now - beatSince < 5, "The machine is the first screen of a fresh profile");
+                Snapshot("opening-machine-first");
+                LabUI.CloseTop(); moveInStep = 1; return; // leave before the first drop
+            case 2:
+                if (!machine.Running || machine.CupX > -380) return;
+                Tap(machine, machine.CupX + 40); moveInStep = 3; return;
+            case 3:
+                if (!machine.WaitingForRetry) return;
+                Snapshot("opening-machine-bell"); moveInStep = 4; return;
+            case 4:
+                Ensure(machine.Rings == 1 && Missions.Flag("first_machine_built") && Data.chemCoins == 25, "The bell pays the opening reward once");
+                machine.NextBoard(); // "ლაბორატორიაში დადგმა"
+                machineRang = true; moveInStep = 5; return;
+        }
+    }
+
     private static void DriveFoam(MixBenchUI bench)
     {
         if (foamInput)
@@ -322,6 +370,116 @@ public static class LabOpeningChecks
         Ensure(bench.Picked.Count == 2 && bench.DemoEffectPlaying, "The input starts the second pour");
         Ensure(!LabProgress.Owns(Opening.Foam), "The reaction waits for the pour to reach the flask");
         foamInput = true;
+    }
+
+    /// <summary>The workbench prototype: the hint for an idle player, a miss, a hit through real pointer events, and the relaxed pace.</summary>
+    private static void DriveWorkbench()
+    {
+        var bench = ReactionWorkbench.Current;
+        if (bench == null)
+        {
+            Ensure(workbenchStep == 0, "The workbench stayed open through its check");
+            ReactionWorkbench.Open(); workbenchStep = 1; return;
+        }
+        switch (workbenchStep)
+        {
+            case 1: // an idle player gets one gesture hint
+                if (!bench.Hinted) return;
+                Ensure(bench.Rings == 0 && bench.Misses == 0, "Nothing happens before the first input");
+                workbenchStep = 2; return;
+            case 2: // a miss: well behind the cup
+                if (bench.CupX < -340) return;
+                bench.Aim(bench.CupX - 170); bench.Release(); workbenchStep = 3; return;
+            case 3:
+                if (bench.Misses == 0) return;
+                Ensure(bench.Hits == 0 && !bench.Fizzing, "A missed drop leaves the cup flat");
+                workbenchStep = 4; return;
+            case 4: // the flat cup goes to the tray and comes round again; then a hit by touch, leading the cup
+                if (bench.WaitingForRetry) { Ensure(false, "A flat cup never rings the bell"); return; }
+                if (!bench.Running || bench.CupX > -380) return;
+                Tap(bench, bench.CupX + 40); workbenchStep = 5; return; // the drop falls ~0.4 s: lead the cup
+            case 5:
+                if (!bench.WaitingForRetry) return;
+                Ensure(bench.Hits >= 1 && bench.Rings == 1 && bench.GateUp, "A hit fizzes, lifts the piston, flips the gate and rings the bell");
+                Snapshot("workbench-bell");
+                log.Add($"Workbench: first input {bench.FirstInputSeconds:0.0}s, bell {bench.PayoffSeconds:0.0}s after opening (scripted, includes the hint wait and a missed lap).");
+                bench.ToggleRelaxed(); bench.Restart(); workbenchStep = 6; return;
+            case 6: // the relaxed pace finishes the board with the same tap
+                if (!bench.Running || bench.CupX < -300) return;
+                Tap(bench, bench.CupX + 20); workbenchStep = 7; return;
+            case 7:
+                if (!bench.WaitingForRetry) return;
+                Ensure(bench.Rings == 2 && bench.Relaxed, "The relaxed pace completes the board");
+                log.Add("Workbench: the miss, the touch hit and the relaxed pace all completed the board.");
+                bench.ToggleRelaxed(); bench.NextBoard(); workbenchStep = 8; return;
+            case 8: // board 2: water first. It lands, wets the soda and makes no gas.
+                Ensure(bench.BoardIndex == 1 && bench.Jar == "water", "Board 2 offers water first and lemon second");
+                if (!bench.Running || bench.CupX > -380) return;
+                Tap(bench, bench.CupX + 40); workbenchStep = 9; return;
+            case 9: // the wet cup goes round; then lemon juice
+                if (bench.WaitingForRetry) { Ensure(false, "Water on soda never rings the bell"); return; }
+                if (bench.Wets == 0 || !bench.Running || bench.CupX > -380) return;
+                bench.SelectJar("lemon");
+                Tap(bench, bench.CupX + 40); workbenchStep = 10; return;
+            case 10:
+                if (!bench.WaitingForRetry) return;
+                Ensure(bench.Rings == 3 && bench.Wets == 1, "Lemon juice rings the bell where water only wet the soda");
+                Snapshot("workbench-board-2");
+                bench.NextBoard(); workbenchStep = 11; return;
+            case 11: // board 3: chalk starts slowly; a late dose has the right effect too late for the gate
+                Ensure(bench.BoardIndex == 2 && bench.Jar == "vinegar", "Board 3 rides chalk with vinegar loaded");
+                if (!bench.Running || bench.CupX < 0) return;
+                Tap(bench, bench.CupX + 40); workbenchStep = 12; return;
+            case 12:
+                if (bench.WaitingForRetry) { Ensure(false, "A late dose on chalk never rings the bell"); return; }
+                if (bench.Late == 0 || !bench.Running || bench.CupX > -380) return;
+                Tap(bench, bench.CupX + 40); workbenchStep = 13; return; // early this time
+            case 13:
+                if (!bench.WaitingForRetry) return;
+                Ensure(bench.Rings == 4 && bench.Late == 1, "An early dose on chalk rings the bell");
+                Snapshot("workbench-board-3");
+                log.Add("Workbench boards 2–3: water wet the soda without gas, lemon rang; a late dose on chalk was flagged late, an early one rang.");
+                LabUI.CloseTop(); workbenchDone = true; return;
+        }
+    }
+
+    /// <summary>Nika's lamp on the workbench (Phase 5): her copper-on-copper stays dark, a different metal lights the lamp and solves her mystery once.</summary>
+    private static void DriveProblem(ReactionWorkbench bench)
+    {
+        switch (problemStep)
+        {
+            case 0:
+                Ensure(bench.Jar == "copper" && !Mysteries.Get("nika_battery").Solved, "Nika's lamp opens on the workbench with copper loaded");
+                if (!bench.Running || bench.CupX > -380) return;
+                Tap(bench, bench.CupX + 40); problemStep = 1; return;
+            case 1:
+                if (bench.WaitingForRetry) { Ensure(false, "Copper on copper never lights the lamp"); return; }
+                if (bench.Wets == 0 || !bench.Running || bench.CupX > -380) return;
+                Ensure(!Mysteries.Get("nika_battery").Solved, "A dark lamp does not solve the mystery");
+                problemCoins = Data.chemCoins;
+                bench.SelectJar("zinc");
+                Tap(bench, bench.CupX + 40); problemStep = 2; return;
+            case 2:
+                if (!bench.WaitingForRetry) return;
+                Ensure(bench.LampLit && bench.Rings == 1, "Zinc with copper lights Nika's lamp and rings the bell");
+                Ensure(Mysteries.Get("nika_battery").Solved && Data.chemCoins == problemCoins + Mysteries.Get("nika_battery").Coins, "The lamp solves Nika's mystery and pays once");
+                Snapshot("problem-nika-lamp");
+                log.Add("Nika's lamp on the workbench: copper stayed dark, zinc lit the lamp and solved her mystery.");
+                bench.NextBoard(); // "დასრულება"
+                problemStep = 3; return;
+        }
+    }
+
+    /// <summary>A tap on the workbench board at a board x, sent as real pointer events.</summary>
+    private static void Tap(ReactionWorkbench bench, float x)
+    {
+        var board = bench.BoardRect;
+        var canvas = board.GetComponentInParent<Canvas>().rootCanvas;
+        var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        var screen = RectTransformUtility.WorldToScreenPoint(camera, board.TransformPoint(new Vector3(x, 0)));
+        var data = new PointerEventData(EventSystem.current) { position = screen }; // an overlay canvas: no event camera
+        ExecuteEvents.Execute(board.gameObject, data, ExecuteEvents.pointerDownHandler);
+        ExecuteEvents.Execute(board.gameObject, data, ExecuteEvents.pointerUpHandler);
     }
 
     private static void MixNext(MixBenchUI bench)
@@ -426,6 +584,8 @@ public static class LabOpeningChecks
 
     private static void Done()
     {
+        var problem = ReactionWorkbench.Current;
+        if (problem != null && problem.Problem) { DriveProblem(problem); return; }
         if (game.HUD.Queued > 0) return; // every held toast still gets its turn
         if (loggedChapter == 0)
         {
@@ -433,7 +593,7 @@ public static class LabOpeningChecks
             Ensure(GoalBanner.Instance != null && GoalBanner.Instance.Goal.Contains("ელემენტების გალერეა"), "Banner shows the elements gallery: \"" + GoalBanner.Instance?.Goal + "\"");
             Ensure(Data.rank >= 1, "Rank 1 after the first exhibition");
             Ensure(Data.exhibits.Count >= 3 || Chapters.Pins(1).Count() >= 3, "Three exhibits pinned for chapter 1");
-            Ensure(Opening.Instance.Stage.ShelfCount >= 2, "The shelf shows the finds (" + Opening.Instance.Stage.ShelfCount + ")");
+            Ensure(Opening.Instance.Stage.ShelfCount >= (Opening.MachineFirst ? 1 : 2), "The shelf shows the finds; the machine stands in the room (" + Opening.Instance.Stage.ShelfCount + ")");
             Ensure(errors.Count == 0, "Runtime errors: " + string.Join("\n", errors));
         }
         if (!evidenceExhibitChecked)
@@ -477,6 +637,7 @@ public static class LabOpeningChecks
             projectLinkChecked = true;
             return;
         }
+        if (!workbenchDone) { DriveWorkbench(); return; }
         if (!heatDone)
         {
             // The burner: buy it, light it on the bench, and heat-only chemistry happens (02 beat 7).
