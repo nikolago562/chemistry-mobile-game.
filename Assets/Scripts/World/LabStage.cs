@@ -312,6 +312,7 @@ namespace ChemistryGame
         {
             if (id == Opening.FoamExhibit) return Mixing.Results.First(r => r.ID == Opening.Foam).Color;
             if (id == Opening.FirstMachine) return new Color32(228, 186, 84, 255); // the bell's brass
+            if (id == Opening.NikaLamp) return new Color32(255, 232, 120, 255);
             if (id == Opening.AcidTest) return UiTokens.Sage;
             var mix = Mixing.Results.FirstOrDefault(r => r.ID == id);
             return mix != null ? mix.Color : UiTokens.Gold;
@@ -413,9 +414,15 @@ namespace ChemistryGame
 
             if (Data.chapter != 1 || Chapters.Count >= 2) return;
             var candidates = Opening.ExhibitCandidates.ToArray();
-            if (candidates.Length == 0) return;
-            Line(window.Body, "აირჩიე მეორე ექსპონატი", UiTokens.Title, UiTokens.Ink, 44);
+            bool lamp = Opening.LampReady;
+            if (candidates.Length == 0 && !lamp) return;
+            Line(window.Body, Opening.MachineFirst ? "რას წაიღებ გამოფენაზე მანქანასთან ერთად?" : "აირჩიე მეორე ექსპონატი", UiTokens.Title, UiTokens.Ink, 44);
             var list = LabUI.Scroll(window.Body);
+            if (lamp)
+            {
+                var pickLamp = LabUI.Secondary(list, ExhibitName(Opening.NikaLamp), () => { Chapters.Pin(Opening.NikaLamp, quiet: true); Refresh(); window.Close(); }, UiTokens.Secondary);
+                LabUI.Size(pickLamp.gameObject, UiTokens.Secondary);
+            }
             foreach (var result in candidates)
             {
                 var pick = LabUI.Secondary(list, result.Title + " • " + Mixing.SignName(result.Sign), () =>
@@ -459,7 +466,7 @@ namespace ChemistryGame
             row.childAlignment = TextAnchor.MiddleCenter;
             LabUI.Fill((RectTransform)row.transform, 40);
             var chalk = new Color(0.95f, 0.95f, 0.88f, 0.85f);
-            for (int i = 0; i < Chapters.Needed; i++)
+            for (int i = 0; i < Chapters.NeededIn(Mathf.Max(1, Data.chapter)); i++)
             {
                 bool has = i < pinned.Count;
                 var frame = LabUI.Panel(row.transform, "ექსპონატი", chalk);
@@ -516,6 +523,7 @@ namespace ChemistryGame
         {
             if (id == Opening.FoamExhibit) return "სპილოს კბილის პასტა";
             if (id == Opening.FirstMachine) return "ჩემი რეაქციის მანქანა";
+            if (id == Opening.NikaLamp) return "ნიკას ანთებული ნათურა";
             if (id == Opening.AcidTest) return "რომელი სითხეა მჟავა?";
             var mix = Mixing.Results.FirstOrDefault(r => r.ID == id);
             if (mix != null) return mix.Title;
@@ -717,10 +725,11 @@ namespace ChemistryGame
         public void Investigate(Mystery m, Action solved = null) => Begin(m, () => { Reward(m); solved?.Invoke(); }, null);
 
         /// <summary>A solved mystery's coins, flag and thank-you, once, whichever screen solved it.</summary>
-        public void Reward(Mystery m)
+        /// <param name="quiet">The balance updates without a coin toast (the thanks is the acknowledgement).</param>
+        public void Reward(Mystery m, bool quiet = false)
         {
             if (m.Solved) return;
-            Missions.Set(m.Flag); Data.chemCoins += m.Coins; game.HUD.Coins(m.Coins);
+            Missions.Set(m.Flag); Data.chemCoins += m.Coins; if (!quiet) game.HUD.Coins(m.Coins);
             Opening.Instance.Thank(m);
             GameSaveManager.Instance.Commit();
         }
@@ -865,7 +874,7 @@ namespace ChemistryGame
             new Vector2((chapter % 2 == 1 ? -6.6f : 6.6f) + (i - 1) * 1.6f, new[] { 1.4f, -1.1f, -3.6f }[Mathf.Clamp((chapter - 1) / 2, 0, 2)]);
         private readonly SpriteRenderer[] cases = new SpriteRenderer[6 * Chapters.Needed];
         /// <summary>Cases lit now, for checks.</summary>
-        public int LitCases => casesBuilt.Count * Chapters.Needed;
+        public int LitCases => casesBuilt.Sum(Chapters.NeededIn);
 
         /// <summary>Three spotlit cases per finished goal; the hall keeps showing them afterwards. Unearned cases stand dark.</summary>
         public void BuildCases()
@@ -884,13 +893,15 @@ namespace ChemistryGame
             for (int chapter = 1; chapter <= 6; chapter++)
             {
                 var pinned = Chapters.Pins(chapter);
-                if (pinned.Count < Chapters.Needed || casesBuilt.Contains(chapter)) continue;
+                if (pinned.Count < Chapters.NeededIn(chapter) || casesBuilt.Contains(chapter)) continue;
                 casesBuilt.Add(chapter);
-                for (int i = 0; i < Chapters.Needed; i++)
+                for (int i = 0; i < Chapters.NeededIn(chapter); i++)
                 {
                     var art = cases[(chapter - 1) * Chapters.Needed + i];
                     art.color = Color.white;
-                    var specimen = LabFixtures.Sample(Glassware.ShapeFor(pinned[i]), ExhibitColor(pinned[i]));
+                    // What the player made working stands in its case as itself: the machine, the lit lamp; other finds as a sample.
+                    var specimen = pinned[i] == Opening.FirstMachine ? DecorArt.Decor(Opening.FirstMachine) : pinned[i] == Opening.NikaLamp ? OutcomeArt.Lamp(true)
+                        : LabFixtures.Sample(Glassware.ShapeFor(pinned[i]), ExhibitColor(pinned[i]));
                     LaboratoryArt.Draw(art.transform, "ნიმუში", new Vector2(0, 0.94f), specimen, art.sortingOrder + 1);
                     if (pinned[i] == Opening.AcidTest)
                         WorldInteractable.Create(hall, CasePoint(chapter, i) + new Vector2(0, -0.65f), new Vector2(1.5f, 1.4f), 2.6f,

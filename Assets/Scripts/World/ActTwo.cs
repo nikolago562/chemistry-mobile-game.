@@ -9,7 +9,8 @@ namespace ChemistryGame
     public sealed class ActTwo : MonoBehaviour
     {
         // Room-local positions in open floor (storage props sit along the walls).
-        public static readonly Vector2[] BoxPoints = { new Vector2(-2.6f, 0.6f), new Vector2(0, 0.6f), new Vector2(2.6f, 0.6f) };
+        // On the open floor right of the burner table, clear of Ketevan's counter and its buy zone (x −4.8…−1.2).
+        public static readonly Vector2[] BoxPoints = { new Vector2(2.6f, -0.6f), new Vector2(4.2f, -0.6f), new Vector2(5.8f, -0.6f) };
         public static readonly Vector2 BurnerPoint = new Vector2(0, -2.4f), GalleryPoint = new Vector2(-1.2f, SchoolLayout.HallFront + 1.0f);
 
         /// <summary>Mystery samples: what you see, the right element, the three choices and the line that names it.</summary>

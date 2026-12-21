@@ -28,6 +28,12 @@ namespace ChemistryGame
         private const string MachineFlag = "machine_opening", MachineBuiltFlag = "first_machine_built";
         /// <summary>The first machine: a lab item, and the first exhibit on the machine route.</summary>
         public const string FirstMachine = "first_machine";
+        /// <summary>Next pass, Phase 2: on the machine route Nika's dark lamp is the opening's first school problem.</summary>
+        private const string LampAskedFlag = "lamp_asked";
+        public const string NikaLamp = "nika_battery";
+        /// <summary>Next pass, Phase 3: the lit lamp is an earned result the player may bring to the first exhibition.</summary>
+        public static bool LampReady => MachineFirst && Data.chapter == 1 && Mysteries.Get(NikaLamp).Solved && !Chapters.Pinned(NikaLamp);
+        public static bool LampPending => MachineFirst && Beat >= Beats.Goal && Beat <= Beats.Mixing && !Mysteries.Get(NikaLamp).Solved;
         public static readonly (string id, int count)[] StarterJars = { ("vinegar", 4), ("soda", 4), ("lemon", 3), ("chalk", 3), ("yeast", 2), ("sugar", 3) };
 
         private static GameSaveData Data => GameSaveManager.Instance.Data;
@@ -104,6 +110,7 @@ namespace ChemistryGame
                 else if (LabProgress.Owns(Foam)) Data.openingBeat = LabFirst ? Beats.Goal : Beats.ToLab;
                 else if (!LabFirst) Data.openingBeat = Beats.Classroom;
             }
+            ReconcileMachine();
             if (Beat == Beats.Investigation && Chapters.Count < 2) Data.openingBeat = Beats.Mixing;
             if (Beat >= Beats.Goal || LabFirst) game.Personal.SetDoorName(LabTitle);
             if (Beat > Beats.ToLab || FirstLabDemo) game.Personal.Move(false);
@@ -220,6 +227,8 @@ namespace ChemistryGame
             var two = Chapters.All[1];
             two.Options = two.Options.Concat(new[] { Solve("mariam_mineral") }).ToArray();
             if (LabFirst) two.Options = two.Options.OrderBy(exhibit => exhibit.ID != "mystery_boxes").ToArray();
+            // On the machine route Nika's lamp is solved in the opening; chapter 4 keeps its other five options, so her case and payout never come twice.
+            if (MachineFirst) { var four = Chapters.All[3]; four.Options = four.Options.Where(exhibit => exhibit.ID != NikaLamp).ToArray(); }
         }
 
         // ---------- exhibit helpers ----------
@@ -307,6 +316,7 @@ namespace ChemistryGame
                 case Beats.Goal when FirstShelfVisit: return Lab(stage.ShelfPoint);
                 case Beats.IdCard:
                 case Beats.Goal: return null;
+                case Beats.Mixing when LampPending: return Lab(MachineSpot ?? stage.BenchPoint);
                 case Beats.Mixing:
                 case Beats.Shop:
                 case Beats.Ana:
@@ -330,12 +340,13 @@ namespace ChemistryGame
                     case Beats.Demo when MachineFirst: return "დარეკე ზარი რეაქციის მანქანით";
                     case Beats.Demo when LabFirst: return "ჩაატარე პირველი ცდა შერევის მაგიდასთან";
                     case Beats.Goal when FirstShelfVisit: return "ნახე შენი პირველი აღმოჩენა თაროზე";
+                    case Beats.Mixing when LampPending: return "ნიკას ნათურა ჩამქრალია: შეამოწმე შენი მანქანით";
                     case Beats.Goal:
                     case Beats.Mixing:
                     case Beats.Shop:
                     case Beats.Ana:
                         return Chapters.Count >= 2 ? "მესამე ექსპონატი: პატარა გამოკვლევა"
-                            : HasExhibitCandidate ? "თაროზე აირჩიე მეორე ექსპონატი" : "აღმოაჩინე ახალი რეაქცია მაგიდასთან";
+                            : HasExhibitCandidate ? (MachineFirst ? "თაროზე აირჩიე, რას წაიღებ გამოფენაზე" : "თაროზე აირჩიე მეორე ექსპონატი") : "აღმოაჩინე ახალი რეაქცია მაგიდასთან";
                     case Beats.Investigation: return "მასწავლებელს უცნობი ნიმუშები აქვს";
                     case Beats.Exhibition: return "გამოფენის დარბაზისკენ!";
                 }
@@ -487,20 +498,115 @@ namespace ChemistryGame
             yield return new WaitUntil(() => Free || ReactionWorkbench.Current != null);
             if (!Missions.Flag(MachineBuiltFlag)) ReactionWorkbench.OpenFirst();
             yield return new WaitUntil(() => Missions.Flag(MachineBuiltFlag) || (ReactionWorkbench.Current?.Rings ?? 0) > 0);
+            bool grantedNow = false;
             if (!Missions.Flag(MachineBuiltFlag))
             {
+                // The reward and the machine are saved together, so a quit before leaving the board loses neither.
                 Missions.Set(MachineBuiltFlag);
                 Data.chemCoins += 25; // the same opening reward the foam paid
+                GrantMachine();
                 GameSaveManager.Instance.Commit();
+                grantedNow = true;
             }
             yield return new WaitUntil(() => ReactionWorkbench.Current == null && Free);
-            if (!Data.ownedLabItems.Contains(FirstMachine)) { Data.ownedLabItems.Add(FirstMachine); game.Personal.PlaceAnywhere(FirstMachine); }
-            Missions.Set(FoamShelfFlag); // this route has no foam on the shelf to visit
-            AmbientAudio.Instance?.Sparkle();
+            // Placing can be refused while the player stands on the spot; try once more now that they are back in the room.
+            if (grantedNow && !Data.labPlacements.Exists(p => p.itemID == FirstMachine)) game.Personal.PlaceAnywhere(FirstMachine);
+            // One beat for the payoff: the move-in objective leaves, the camera shows the machine in the room, one line, then the next objective.
             Advance(Beats.Goal);
-            yield return Talk(labTeacher, "მასწავლებელი", "შენი პირველი მანქანა მუშაობს და ახლა შენს ლაბორატორიაში დგას!",
-                "გამოფენაზე ის პირველი ექსპონატი იქნება. მეორისთვის შერევის მაგიდასთან ახალი რეაქცია აღმოაჩინე.");
+            yield return RevealMachine();
+            yield return Talk(labTeacher, "მასწავლებელი", "შენი პირველი მანქანა მუშაობს და ახლა შენს ლაბორატორიაშია. გამოფენაზეც მას წაიღებ!");
             Trail.Instance?.Pulse();
+        }
+
+        /// <summary>The chapter 1 exhibits as one phrase, e.g. „ჩემი რეაქციის მანქანა და ნიკას ანთებული ნათურა".</summary>
+        private static string ShowList() => string.Join(" და ", Chapters.Pins(1).Select(id =>
+            id == FirstMachine ? "რეაქციის მანქანა" : id == AcidTest ? "მჟავის გამოკვლევა" : LabStage.ExhibitName(id)));
+
+        /// <summary>Where the first machine stands in the lab, or null if it is in storage.</summary>
+        private Vector3? MachineSpot
+        {
+            get
+            {
+                var spot = Data.labPlacements.Find(p => p.itemID == FirstMachine);
+                return spot == null ? (Vector3?)null : (Vector3)(game.Personal.RoomOrigin + game.Personal.Spot(spot.column, spot.row));
+            }
+        }
+
+        /// <summary>
+        /// Nika brings her dark lamp to the lab (no hearts, rank or purchase needed); the player tests it on their machine.
+        /// Solving it pays once, quietly, and Nika's thanks is the one acknowledgement, naming where the lit lamp stands.
+        /// </summary>
+        private IEnumerator DarkLamp()
+        {
+            var m = Mysteries.Get(NikaLamp);
+            if (m.Solved) yield break;
+            if (!Missions.Flag(LampAskedFlag))
+            {
+                yield return new WaitUntil(() => Free && game.Personal.Inside);
+                var guest = Guest(m.Owner, m.OwnerID, null);
+                guest.Show((Vector2)game.player.transform.position + new Vector2(1.4f, 0));
+                LaboratoryArt.Draw(guest.transform, "ჩამქრალი ნათურა", new Vector2(0.9f, 0), OutcomeArt.Lamp(false), 20); // a reason to look closely
+                yield return Talk(guest, m.Owner, "ჩემი ნათურა ჩაქრა — ლიმონის ბატარეა აღარ მუშაობს. შენს მანქანაზე ხომ ვერ შევამოწმებთ?");
+                Destroy(guest.gameObject);
+                Missions.Set(LampAskedFlag);
+                GameSaveManager.Instance.Commit();
+                Trail.Instance?.Pulse();
+            }
+            yield return new WaitUntil(() => m.Solved && ReactionWorkbench.Current == null && Free);
+            // Reward queued her thanks for after the opening: play it now, once.
+            var rest = pendingThanks.Where(t => t != m).ToArray();
+            pendingThanks.Clear();
+            foreach (var t in rest) pendingThanks.Enqueue(t);
+            yield return Thanks(m);
+            // One invitation, after the thanks has landed: bring the lit lamp, or keep experimenting (the shelf lists every earned result).
+            if (Chapters.Count >= Chapters.NeededIn(1) || !LampReady) yield break;
+            // The thanks' toast gets its own moment before the invitation appears.
+            yield return new WaitUntil(() => Free && game.HUD.Queued == 0);
+            yield return new WaitForSecondsRealtime(GameHUD.ToastSeconds);
+            yield return new WaitUntil(() => Free);
+            bool? bring = null;
+            CompletionCard.Show(InvitationTitle, "ნიკას ანთებული ნათურა შენი მანქანის გვერდით წავიღოთ გამოფენაზე?", "ნათურას წავიღებ", () => bring = true, "ჯერ კიდევ ვცდი", () => bring = false);
+            yield return new WaitUntil(() => bring != null);
+            if (bring == true) { Chapters.Pin(NikaLamp, quiet: true); stage.Refresh(); straightToHall = true; }
+        }
+        public const string InvitationTitle = "გამოფენა";
+        /// <summary>The invitation was accepted: the hall follows without a second "ready" card.</summary>
+        private bool straightToHall;
+
+        /// <summary>The machine in the lab opens Nika's lamp while it is the open problem.</summary>
+        public void OpenLamp() => ReactionWorkbench.OpenProblem(() => stage.Reward(Mysteries.Get(NikaLamp), quiet: true));
+
+        /// <summary>The camera rests on the machine where it now stands in the lab, with a sparkle (next pass, Phase 1).</summary>
+        private IEnumerator RevealMachine()
+        {
+            var spot = Data.labPlacements.Find(p => p.itemID == FirstMachine);
+            if (spot == null || !game.Personal.Inside) yield break;
+            var mark = new GameObject("მანქანა ლაბორატორიაში").transform;
+            mark.position = game.Personal.RoomOrigin + game.Personal.Spot(spot.column, spot.row) + new Vector2(0, 0.8f);
+            var view = Camera.main.GetComponent<ClassroomCamera>();
+            view.Focus(mark, Vector2.zero, 4.6f);
+            AmbientAudio.Instance?.Sparkle();
+            yield return new WaitForSecondsRealtime(1.6f);
+            view.Release();
+            Destroy(mark.gameObject);
+        }
+
+        /// <summary>The machine and "no foam shelf to visit" (this route never makes foam). Idempotent; never moves a placed or stored machine.</summary>
+        private void GrantMachine()
+        {
+            if (!Data.ownedLabItems.Contains(FirstMachine)) { Data.ownedLabItems.Add(FirstMachine); game.Personal.PlaceAnywhere(FirstMachine); }
+            Missions.Set(FoamShelfFlag);
+        }
+
+        /// <summary>
+        /// On Continue: a machine-route save whose bell was rung but whose machine was never granted (saved by a build that granted
+        /// it only on leaving the board) gets the machine back, without paying the 25 coins again.
+        /// </summary>
+        public void ReconcileMachine()
+        {
+            if (!MachineFirst || !Missions.Flag(MachineBuiltFlag) || Data.ownedLabItems.Contains(FirstMachine) && Missions.Flag(FoamShelfFlag)) return;
+            GrantMachine();
+            GameSaveManager.Instance.Commit();
         }
 
         internal void OpenFirstExperiment()
@@ -573,7 +679,7 @@ namespace ChemistryGame
         {
             if (LabFirst) yield return new WaitUntil(() => !FirstShelfVisit && game.Personal.Inside && Free);
             if (Data.chapter == 0) Chapters.Begin(1);
-            Chapters.Pin(FirstExhibit);
+            Chapters.Pin(FirstExhibit, quiet: MachineFirst); // the bell already had its moment; the balance updates quietly
             stage.Refresh();
             if (!LabFirst)
                 yield return Talk(labTeacher, "მასწავლებელი", "გამოფენაზე შენი ქაფი პირველი ექსპონატი იქნება.",
@@ -584,7 +690,7 @@ namespace ChemistryGame
                 Missions.Set("starter_jars");
             }
             Advance(Beats.Mixing);
-            stage.GlowBoard();
+            if (!MachineFirst) stage.GlowBoard(); // on the machine route the Dream Board stays a quiet invitation: one call to action
         }
 
         /// <summary>Discoveries after the foam that show something (a "nothing happens" card is not an exhibit).</summary>
@@ -594,14 +700,17 @@ namespace ChemistryGame
         private static bool IsExhibitCandidate(MixResult result) =>
             result.ID != Foam && result.Sign != MixSign.Nothing && LabProgress.Owns(result.ID);
 
-        private static bool HasExhibitCandidate => Array.Exists(Mixing.Results, IsExhibitCandidate);
+        private static bool HasExhibitCandidate => Array.Exists(Mixing.Results, IsExhibitCandidate) || LampReady;
 
         private IEnumerator FreeMixing()
         {
+            if (MachineFirst) yield return DarkLamp();
             float started = Time.unscaledTime;
             int hints = 0;
-            while (Chapters.Count < 2 || !Free)
+            while (Chapters.Count < Chapters.NeededIn(1) || !Free)
             {
+                // On the machine route the acid investigation is optional, offered by the teacher while the player picks what to show.
+                if (MachineFirst && investigationRequested && Free) { investigationRequested = false; yield return AcidAttempt(null); continue; }
                 // Once there is something to display, the shelf is the suggested next step.
                 if (HasExhibitCandidate) MixBenchUI.HintJar = null;
                 else if (!Data.knowsChemistry)
@@ -629,17 +738,29 @@ namespace ChemistryGame
 
         private IEnumerator Investigation()
         {
-            if (Chapters.Pinned(AcidTest)) { Advance(Beats.Exhibition); yield break; }
+            // The machine route's exhibition is already complete here (the acid test was optional, during the Mixing beat).
+            if (Chapters.Pinned(AcidTest) || MachineFirst) { Advance(Beats.Exhibition); yield break; }
             bool solved = false;
-            bool introduced = false;
             while (!solved)
             {
                 yield return new WaitUntil(() => investigationRequested && game.Personal.Inside && Free);
                 investigationRequested = false;
-                if (!introduced)
+                yield return AcidAttempt(() => solved = true);
+            }
+            stage.Refresh();
+            Advance(Beats.Exhibition);
+        }
+
+        private bool acidIntroduced;
+        /// <summary>One go at the teacher's unknown liquids; a correct conclusion pins the acid test (once) and calls <paramref name="solved"/>.</summary>
+        private IEnumerator AcidAttempt(Action solved)
+        {
+            {
+                if (!acidIntroduced)
                 {
-                    yield return Talk(labTeacher, "მასწავლებელი", "სამი უცნობი სითხე მაქვს. ერთ-ერთი მჟავაა.", "თუ იპოვი, შენი გამოკვლევა მესამე ექსპონატი გახდება.");
-                    introduced = true;
+                    yield return Talk(labTeacher, "მასწავლებელი", "სამი უცნობი სითხე მაქვს. ერთ-ერთი მჟავაა.",
+                        MachineFirst ? "თუ იპოვი, ესეც გამოფენაზე წასაღები შედეგი იქნება." : "თუ იპოვი, შენი გამოკვლევა მესამე ექსპონატი გახდება.");
+                    acidIntroduced = true;
                 }
                 bool closed = false;
                 stage.Investigation((sample, reading) =>
@@ -651,20 +772,21 @@ namespace ChemistryGame
                         if (!Data.stamps.Contains("researcher")) Data.stamps.Add("researcher");
                         Chapters.Pin(AcidTest, bonus: 20);
                     }
-                    solved = true;
+                    solved?.Invoke();
                 }, () => closed = true);
                 yield return new WaitUntil(() => closed);
             }
             stage.Refresh();
-            Advance(Beats.Exhibition);
         }
 
         private IEnumerator FirstExhibition()
         {
             if (Data.rank >= 1) { Advance(Beats.NextGoal); yield break; }
             yield return new WaitUntil(() => Free);
-            bool? go = null;
-            CompletionCard.Show("სამივე ექსპონატი მზადაა!", "გამოფენის დარბაზი გელოდება.", "წავიდეთ", () => go = true, "ცოტა ხანში", () => go = false);
+            bool? go = straightToHall ? true : (bool?)null; // the accepted invitation already was the "ready" moment
+            if (go == null)
+                CompletionCard.Show(MachineFirst ? "გამოფენა მზადაა!" : "სამივე ექსპონატი მზადაა!", MachineFirst ? ShowList() + " დარბაზში გელოდება." : "გამოფენის დარბაზი გელოდება.",
+                    "წავიდეთ", () => go = true, "ცოტა ხანში", () => go = false);
             yield return new WaitUntil(() => go != null);
             if (go == false) yield return new WaitUntil(() => !game.Personal.Inside && game.Areas.Current == "exhibition" && Free);
             yield return Exhibition(1);
@@ -778,6 +900,8 @@ namespace ChemistryGame
             string after = LabProgress.RankTitles[Data.rank];
             bool promoted = after != before;
             if (chapter == Chapters.Last) yield return Talk(hallTeacher, "ჟიური", JudgeLines());
+            // The first exhibition credits what the player made work (machine route), before the rank.
+            if (chapter == 1 && MachineFirst) yield return Talk(hallTeacher, "მასწავლებელი", ShowList() + " — ეს ყველაფერი შენ აამუშავე!");
             yield return Talk(hallTeacher, "მასწავლებელი", chapter == 1 ? "ჩვენს სკოლას ახალი ლაბორანტი ჰყავს!"
                 : promoted ? "ყოჩაღ! გამოფენა ყველას მოეწონა. ახალი წოდება: " + after + "!" : "ყოჩაღ! ეს გამოფენა ყველაზე ლამაზი იყო. სათბური შენი წყალობით ყვავის!");
             if (skip != null) Destroy(skip);
@@ -875,7 +999,9 @@ namespace ChemistryGame
             foreach (var teacher in new[] { labTeacher, hallTeacher })
             {
                 var who = teacher;
-                bool OffersInvestigation() => who == labTeacher && Beat == Beats.Investigation;
+                // On the machine route the acid test is an optional extra once Nika's lamp is done and the exhibition still has room.
+                bool OffersInvestigation() => who == labTeacher && (Beat == Beats.Investigation
+                    || MachineFirst && Beat == Beats.Mixing && !LampPending && !Chapters.Pinned(AcidTest) && Chapters.Count < Chapters.NeededIn(1));
                 WorldInteractable.Create(who.transform, new Vector2(0, -0.2f), new Vector2(2, 1.8f), 3.2f,
                     () => OffersInvestigation() ? "[E] გამოიკვლიე უცნობი ნიმუშები" : "[E] მასწავლებელი",
                     () =>

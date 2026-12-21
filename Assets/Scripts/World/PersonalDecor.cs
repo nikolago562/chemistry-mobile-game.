@@ -144,7 +144,7 @@ namespace ChemistryGame
                 case "samples": game.Collection.Open(CollectionKind.Sample); break;
                 case "mineral_case": game.Collection.Open(CollectionKind.Mineral); break;
                 case "trophy": case "fair_trophy": game.Collection.Open(CollectionKind.Award); break;
-                case "first_machine": ReactionWorkbench.Open(); break; // replay it, or try the other boards
+                case "first_machine": if (Opening.LampPending) Opening.Instance.OpenLamp(); else ReactionWorkbench.Open(); break; // Nika's lamp first, then replays and the other boards
                 case "steam_wheel":
                     AmbientAudio.Instance?.Sparkle();
                     game.HUD.Notify("ბორბალი ისევ ტრიალებს. ორთქლს მოძრაობის ძალა აქვს!");

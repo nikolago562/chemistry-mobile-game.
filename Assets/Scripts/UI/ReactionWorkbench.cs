@@ -36,8 +36,10 @@ namespace ChemistryGame
             public bool Electric => Strip != null;
         }
         /// <summary>Workbench plan Phase 5, the first school problem: Nika's lamp. Copper is first in the tray, as Nika had it.</summary>
-        private static readonly Setup NikaLamp = new Setup { Name = "ნიკას ნათურა", Cup = "lemon", Strip = "copper", Jars = new[] { "copper", "zinc", "nail" },
-            Done = "ორი სხვადასხვა ლითონი ლიმონში დენს იძლევა: ნიკას ნათურა აინთო!" };
+        private static readonly Setup NikaLamp = new Setup { Name = "ნიკას ნათურა", Cup = "lemon", Strip = "copper", Jars = new[] { "copper", "zinc", "nail" } };
+        /// <summary>A second lamp with zinc already in the cup: does the player carry over "a different metal"? Optional, unpaid.</summary>
+        private static readonly Setup SecondLamp = new Setup { Name = "მეორე ნათურა", Cup = "lemon", Strip = "zinc", Jars = new[] { "zinc", "copper", "nail" } };
+        private string litWith;
         private Setup problem;
         private Action solvedAction;
         private Image bulb, strip, glow;
@@ -92,6 +94,7 @@ namespace ChemistryGame
         public bool WaitingForRetry => leg == Leg.Rang;
         public bool Hinted => hinted;
         public bool Running => leg == Leg.Run;
+        public float OpenSeconds => Time.unscaledTime - openedAt;
         /// <summary>Drops that landed in the cup but made no gas, and cups whose gas started after the fork.</summary>
         public int Wets { get; private set; }
         public int Late { get; private set; }
@@ -114,6 +117,7 @@ namespace ChemistryGame
             scene.Window.Closed = () => { closed?.Invoke(); if (Current == bench) Current = null; };
             bench.Build();
             bench.Restart();
+            bench.board.localScale = Vector3.zero; // laid out on its first Update, so no frame shows the board at the wrong size
             bench.openedAt = Time.unscaledTime;
             return bench;
         }
@@ -141,7 +145,8 @@ namespace ChemistryGame
 
         /// <summary>Press or drag: the dropper follows the finger along its rail. Release: one drop falls.</summary>
         public void Aim(float x) { aimX = Mathf.Clamp(x, StartX - 30, ForkX - 40); if (FirstInputSeconds < 0) { FirstInputSeconds = Time.unscaledTime - openedAt; if (hinted) Say("", ""); } }
-        public void Release() { if (dropPos == null) releasing = true; }
+        public void Release() { if (dropPos == null) { releasing = true; releaseJar = jar; } } // the liquid chosen at release stays with the drop
+        private string releaseJar, dropJar;
 
         private sealed class BoardInput : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
         {
@@ -216,7 +221,7 @@ namespace ChemistryGame
             dropperLiquid = Rect(dropper, "სითხე პიპეტში", new Vector2(0, -16), new Vector2(14, 30), Color.white);
             // What is loaded, in words, next to the dropper (colours alone never carry the choice).
             dropperLabel = Label("", new Vector2(84, -10), 24, RoomArt.Cream, dropper);
-            dropperLabel.alignment = TextAlignmentOptions.Left; dropperLabel.rectTransform.sizeDelta = new Vector2(120, 30);
+            dropperLabel.alignment = TextAlignmentOptions.Left; dropperLabel.rectTransform.sizeDelta = new Vector2(220, 30); // two-word metal names stay on one line
 
             puddle = Rect(board, "გუბე", Vector2.zero, new Vector2(46, 10), Mixing.Get("vinegar").Color, Disc);
             puddle.enabled = false;
@@ -240,6 +245,7 @@ namespace ChemistryGame
         public void NextBoard()
         {
             AudioManager.Instance?.Click();
+            if (problem == NikaLamp) { problem = SecondLamp; ShowBoard(0); return; } // a fresh setup for the same rule
             if (moveIn || problem != null) { scene.Window.Close(); return; } // the machine goes to the lab / the problem is done
             ShowBoard((index + 1) % Setups.Length);
         }
@@ -249,10 +255,10 @@ namespace ChemistryGame
             index = board;
             jar = Here.Jars[0];
             boardLabel.text = problem != null ? Here.Name : "დაფა " + (index + 1) + "/" + Setups.Length + " · " + Here.Name;
-            next.GetComponentInChildren<TMP_Text>().text = moveIn ? "ლაბორატორიაში დადგმა" : problem != null ? "დასრულება" : index + 1 < Setups.Length ? "შემდეგი დაფა" : "პირველი დაფა";
+            next.GetComponentInChildren<TMP_Text>().text = moveIn ? "ლაბორატორიაში დადგმა" : problem == NikaLamp ? "მეორე ნათურა" : problem != null ? "დასრულება" : index + 1 < Setups.Length ? "შემდეგი დაფა" : "პირველი დაფა";
             // The electric board swaps the piston for Nika's lamp and the drop for a metal plate; the gesture stays.
             rod.gameObject.SetActive(!Here.Electric); bulb.gameObject.SetActive(Here.Electric); glow.gameObject.SetActive(Here.Electric); strip.gameObject.SetActive(Here.Electric);
-            pistonLabel.text = Here.Electric ? "ნიკას ნათურა" : "დგუში";
+            pistonLabel.text = !Here.Electric ? "დგუში" : problem == SecondLamp ? "ნათურა" : "ნიკას ნათურა";
             if (Here.Electric) strip.color = Mixing.Get(Here.Strip).Color;
             dropImage.sprite = Here.Electric ? null : Disc; dropImage.rectTransform.sizeDelta = Here.Electric ? new Vector2(10, 34) : new Vector2(18, 22);
             boardLabel.gameObject.SetActive(!moveIn); // move-in day is one board, not "1/3"
@@ -287,9 +293,11 @@ namespace ChemistryGame
                 name.alignment = TextAlignmentOptions.Bottom; name.rectTransform.offsetMin = new Vector2(4, 11); name.rectTransform.offsetMax = new Vector2(-4, -54);
             }
             var loaded = Mixing.Get(jar);
-            dropperLiquid.color = loaded.Color; dropImage.color = loaded.Color;
+            dropperLiquid.color = loaded.Color; // a drop already falling keeps its own liquid
             dropperLabel.text = Name(jar);
         }
+
+        private static string Metal(string id) => id == "copper" ? "სპილენძი" : id == "zinc" ? "თუთია" : id == "nail" ? "რკინა" : Mixing.Get(id).Name;
 
         /// <summary>On the electric board the metals are plates, as in Nika's battery; elsewhere the bench's own names.</summary>
         private string Name(string id) => !Here.Electric ? Mixing.Get(id).Name : id == "copper" ? "სპილენძის ფირფიტა" : id == "zinc" ? "თუთიის ფირფიტა" : Mixing.Get(id).Name;
@@ -315,7 +323,7 @@ namespace ChemistryGame
             fizz = 0; onsetLeft = 0; current = false;
             var substance = Mixing.Get(Here.Cup);
             cupLayer.color = substance.Color;
-            cupLabel.text = Here.Electric ? "ლიმონი + სპილენძი" : substance.Name;
+            cupLabel.text = Here.Electric ? "ლიმონი + " + Metal(Here.Strip) : substance.Name;
         }
 
         // ------------------------------------------------------------ the machine
@@ -336,8 +344,16 @@ namespace ChemistryGame
 
             dropperX = Juice.Calm ? aimX : Mathf.MoveTowards(dropperX, aimX, 2400 * dt);
             dropper.anchoredPosition = new Vector2(dropperX, DropperY - 10);
+            // The dropper's name sits on the side away from the piston's label, so the two never overlap.
+            bool labelLeft = dropperX > -60;
+            dropperLabel.rectTransform.anchoredPosition = new Vector2(labelLeft ? -134 : 134, -10);
+            dropperLabel.alignment = labelLeft ? TextAlignmentOptions.Right : TextAlignmentOptions.Left;
             guide.anchoredPosition = new Vector2(dropperX, (DropperY - 60 + RailY) / 2); guide.sizeDelta = new Vector2(3, DropperY - 60 - RailY);
-            if (releasing && Mathf.Abs(dropperX - aimX) < 1) { releasing = false; dropPos = new Vector2(dropperX, DropperY - 58); dropV = 0; }
+            if (releasing && Mathf.Abs(dropperX - aimX) < 1)
+            {
+                releasing = false; dropPos = new Vector2(dropperX, DropperY - 58); dropV = 0;
+                dropJar = releaseJar; dropImage.color = Mixing.Get(dropJar).Color;
+            }
             Fall(dt);
             Move(dt);
             Fizz(dt);
@@ -368,7 +384,9 @@ namespace ChemistryGame
             if (messageAt >= 0 && now >= messageAt)
             {
                 messageAt = -1;
-                Say(Here.Electric ? "ნათურა ანთია!" : "ზარი დარეკა!", Here.Done);
+                // The note names what was actually tested.
+                Say(Here.Electric ? "ნათურა ანთია!" : "ზარი დარეკა!", Here.Electric
+                    ? Metal(Here.Strip) + " და " + Metal(litWith) + " ორი სხვადასხვა ლითონია: ლიმონის მჟავაში მათ შორის დენი გადის და ნათურა ანთებს." : Here.Done);
                 again.gameObject.SetActive(true); next.gameObject.SetActive(true);
             }
             Pops(dt);
@@ -391,15 +409,15 @@ namespace ChemistryGame
                 {
                     // Two different metals in the lemon make current; the same metal twice makes none.
                     Effects(1.3f);
-                    if (jar != Here.Strip) { current = true; Pop("დენი!", new Vector2(cupPos.x, top + 40), LabIcons.Get(LabIcon.Star)); }
-                    else { Wets++; Pop("ერთნაირი ლითონი — დენი არა", new Vector2(cupPos.x, top + 40), MixBenchUI.SignSprite(MixSign.Nothing)); }
+                    if (dropJar != Here.Strip) { current = true; litWith = dropJar; Pop("დენი!", new Vector2(cupPos.x, top + 40), LabIcons.Get(LabIcon.Star)); }
+                    else { Wets++; Pop("ორივე " + Metal(dropJar) + " — დენი არა", new Vector2(cupPos.x, top + 40), MixBenchUI.SignSprite(MixSign.Nothing)); }
                     return;
                 }
                 // A landed drop does what the curated result says, before any words: gas, or only a wet cup.
-                var result = Mixing.Find(jar, Here.Cup);
+                var result = Mixing.Find(dropJar, Here.Cup);
                 var sign = result?.Sign ?? MixSign.Nothing;
                 Effects(1);
-                if (!Juice.Calm) UIFx.Burst(board, new Vector2(cupPos.x, top), Mixing.Get(jar).Color, 8);
+                if (!Juice.Calm) UIFx.Burst(board, new Vector2(cupPos.x, top), Mixing.Get(dropJar).Color, 8);
                 if (sign == MixSign.Gas)
                 {
                     if (Here.Onset > 0 && fizz <= 0) { onsetLeft = Here.Onset; Pop("ნელა იწყება…", new Vector2(cupPos.x, top + 40), MixBenchUI.SignSprite(MixSign.Gas)); }
@@ -408,7 +426,7 @@ namespace ChemistryGame
                 else
                 {
                     Wets++;
-                    cupLayer.color = Color.Lerp(Mixing.Get(Here.Cup).Color, Mixing.Get(jar).Color, 0.6f);
+                    cupLayer.color = Color.Lerp(Mixing.Get(Here.Cup).Color, Mixing.Get(dropJar).Color, 0.6f);
                     Pop(sign == MixSign.Dissolves ? "იხსნება, ბუშტუკები არა" : "ბუშტუკები არა", new Vector2(cupPos.x, top + 40), MixBenchUI.SignSprite(sign));
                 }
                 return;
@@ -417,7 +435,7 @@ namespace ChemistryGame
             {
                 // A miss looks different from a dull hit: a puddle on the bench and the word.
                 Misses++; dropPos = null;
-                puddle.enabled = true; puddle.color = Mixing.Get(jar).Color;
+                puddle.enabled = true; puddle.color = Mixing.Get(dropJar).Color;
                 puddle.rectTransform.anchoredPosition = new Vector2(p.x, RailY + 2);
                 Effects(0.6f);
                 Pop("ასცდა", new Vector2(p.x, RailY + 44), MixBenchUI.SignSprite(MixSign.Nothing));
@@ -440,8 +458,9 @@ namespace ChemistryGame
                     // The right gas, too late for this gate: said apart from a miss or a drop that made no gas.
                     if (!gateUp && onsetLeft > 0) { Late++; Pop("დაგვიანდა", new Vector2(ForkX, RailY + 70), MixBenchUI.SignSprite(MixSign.Nothing)); }
                     if (gateUp) Go(BellFoot, 0.9f, Ring);
-                    else Go(TrayFoot, 0.8f, () => Go(new Vector2(TrayAt.x, ReturnY), 0.35f, () => Go(new Vector2(StartX, ReturnY), Relaxed ? 2.4f : 1.4f,
-                        () => Go(new Vector2(StartX, RailY), 0.3f, () => { FreshCup(); leg = Leg.Run; }))));
+                    // A flat cup lands in the tray long enough to read, then is back on the rail in about 1.7 s (3 s relaxed).
+                    else Go(TrayFoot, 0.6f, () => Go(new Vector2(TrayAt.x, ReturnY), 0.2f, () => Go(new Vector2(StartX, ReturnY), Relaxed ? 2.0f : 0.7f,
+                        () => Go(new Vector2(StartX, RailY), 0.2f, () => { FreshCup(); leg = Leg.Run; }))));
                 }
             }
             else if (leg == Leg.Moving)

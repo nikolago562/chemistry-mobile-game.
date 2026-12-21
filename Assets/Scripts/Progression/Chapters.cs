@@ -55,7 +55,9 @@ namespace ChemistryGame
             return Data.exhibits.Where(e => e.StartsWith(prefix, StringComparison.Ordinal)).Select(e => e.Substring(prefix.Length)).ToList();
         }
         public static int Count => Data.chapter <= 0 ? 0 : Pins(Data.chapter).Count;
-        public static bool Ready => Current != null && Count >= Needed;
+        /// <summary>Exhibits a chapter needs. On the machine route chapter 1 shows the machine and one result the player chooses (next pass, Phase 3); <see cref="Needed"/> stays the cases per chapter.</summary>
+        public static int NeededIn(int chapter) => chapter == 1 && Opening.MachineFirst ? 2 : Needed;
+        public static bool Ready => Current != null && Count >= NeededIn(Data.chapter);
         public static bool Pinned(string id) => Data.exhibits.Contains(Data.chapter + ":" + id);
 
         public static void Begin(int chapter)
@@ -66,7 +68,8 @@ namespace ChemistryGame
         }
 
         /// <summary>Pins an exhibit of the current chapter and pays for it; <paramref name="replace"/> swaps out an earlier pin (no pay).</summary>
-        public static void Pin(string id, string replace = null, int bonus = 0)
+        /// <param name="quiet">The balance updates without a coin toast (a payoff that already has its own beat).</param>
+        public static void Pin(string id, string replace = null, int bonus = 0, bool quiet = false)
         {
             if (Data.chapter <= 0 || Pinned(id)) return;
             string key = Data.chapter + ":" + id;
@@ -74,11 +77,11 @@ namespace ChemistryGame
             if (at >= 0) Data.exhibits[at] = key;
             else
             {
-                if (Count >= Needed) return;
+                if (Count >= NeededIn(Data.chapter)) return;
                 Data.exhibits.Add(key);
                 int reward = PinCoins + bonus;
                 Data.chemCoins += reward;
-                LabGame.Instance?.HUD?.Coins(reward);
+                if (!quiet) LabGame.Instance?.HUD?.Coins(reward);
             }
             if (Focus == id) Focus = null;
             GameSaveManager.Instance.Commit();
@@ -91,7 +94,7 @@ namespace ChemistryGame
         public static Exhibit Settle()
         {
             var chapter = Current;
-            if (chapter == null || chapter.Scripted || Count >= Needed) return null;
+            if (chapter == null || chapter.Scripted || Count >= NeededIn(Data.chapter)) return null;
             var done = chapter.Options.FirstOrDefault(o => !Pinned(o.ID) && o.Done());
             if (done != null) Pin(done.ID);
             return done;

@@ -193,6 +193,8 @@ namespace ChemistryGame
         /// <summary>Messages waiting, and how many were shown (no notification is ever dropped).</summary>
         public int Queued => queued.Count;
         public int Shown { get; private set; }
+        /// <summary>The toast on screen now (for the opening trace).</summary>
+        public string LastToast { get; private set; } = "";
         public int Enqueued { get; private set; }
         public string Showing => toastCard.gameObject.activeSelf ? toast.text : "";
 
@@ -206,7 +208,7 @@ namespace ChemistryGame
             if (paused) toastUntil += Time.unscaledDeltaTime;
             else if (now >= toastUntil && queued.Count > 0)
             {
-                toast.text = queued.Dequeue();
+                toast.text = LastToast = queued.Dequeue();
                 Shown++;
                 toastUntil = now + ToastSeconds;
                 toastCard.transform.SetAsLastSibling();

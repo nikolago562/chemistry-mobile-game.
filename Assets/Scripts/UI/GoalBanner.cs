@@ -108,7 +108,7 @@ namespace ChemistryGame
             bool free = data.chapter > Chapters.Last;
             if (star.enabled != free) star.enabled = free;
             bool showExhibits = data.chapter > 0 && !free;
-            string marks = showExhibits ? count + "/" + Chapters.Needed : "";
+            string marks = showExhibits ? count + "/" + Chapters.NeededIn(GameSaveManager.Instance.Data.chapter) : "";
             // 05 §5.1: 640 wide, 560 on a 4:3 tablet.
             var root = ((RectTransform)LabUI.Root).rect;
             float width = root.width / Mathf.Max(1, root.height) < 1.5f ? 560 : 640;

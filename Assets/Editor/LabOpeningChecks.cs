@@ -33,7 +33,7 @@ public static class LabOpeningChecks
     private static bool kitBuilt;
     private static bool dreamChecked, shelfArranged, projectLinkChecked, mixedThisOpen, sawHallway, heatDone, cardShot, discoveryShot, workbenchDone;
     private static int workbenchStep, moveInStep, problemStep, problemCoins;
-    private static bool machineRang, replayChecked;
+    private static bool machineRang, replayChecked, invited;
     private static bool foamInput, foamPeak, foamTap, foamOnly;
     private static bool evidenceReopened, evidenceRetried, evidenceExhibitChecked;
     private static double foamAt;
@@ -47,14 +47,14 @@ public static class LabOpeningChecks
     {
         if (EditorApplication.isPlaying) throw new Exception("Stop Play mode first.");
         GameSaveManager.DevOverride = false; // the real economy: no 10k dev coins
-        errors.Clear(); log.Clear(); mixes.Clear(); smallText.Clear(); newSmallText.Clear();
+        errors.Clear(); log.Clear(); mixes.Clear(); smallText.Clear(); newSmallText.Clear(); trace.Clear(); tGoal = tPage = tCard = tToast = null;
         foamInput = foamPeak = false;
         evidenceReopened = evidenceRetried = evidenceExhibitChecked = false;
         foamAt = 0;
         var launchArgs = Environment.GetCommandLineArgs();
         foamTap = launchArgs.Contains("-foamTapOnly");
         foamOnly = foamTap || launchArgs.Contains("-foamDragOnly");
-        beat = 0; roomStep = 0; roomsDone = false; shot = null; loggedChapter = 0; coinLog.Clear(); maxOverlays = 0; kitIndex = 0; kitBuilt = false; page = 0; pagesDone = foldsDone = false; dreamChecked = shelfArranged = projectLinkChecked = mixedThisOpen = sawHallway = heatDone = cardShot = discoveryShot = workbenchDone = false; workbenchStep = 0; moveInStep = 0; problemStep = 0; machineRang = replayChecked = false;
+        beat = 0; roomStep = 0; roomsDone = false; shot = null; loggedChapter = 0; coinLog.Clear(); maxOverlays = 0; kitIndex = 0; kitBuilt = false; page = 0; pagesDone = foldsDone = false; dreamChecked = shelfArranged = projectLinkChecked = mixedThisOpen = sawHallway = heatDone = cardShot = discoveryShot = workbenchDone = false; workbenchStep = 0; moveInStep = 0; problemStep = 0; machineRang = replayChecked = invited = false;
         previousOptions = EditorSettings.enterPlayModeOptions;
         previousDirectory = GameSaveManager.TestDirectory;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
@@ -105,6 +105,7 @@ public static class LabOpeningChecks
             beat = Opening.Beat; beatSince = now;
             Snapshot("opening-" + beat.ToString("00"));
         }
+        Trace(now);
         Ensure(now - beatSince < BeatTimeout, "Stuck at beat " + beat + "; windows: " + string.Join(", ", UnityEngine.Object.FindObjectsByType<LabWindow>(FindObjectsSortMode.None).Select(w => w.name))
             + "; dialogue " + game.Dialogue.IsOpen + " \"" + game.Dialogue.Page + "\"; bench " + game.Bench.IsOpen + "; card " + CompletionCard.IsOpen
             + "; player " + game.player.transform.position + " teacher " + game.Dialogue.Teacher.transform.position + " in area " + game.Areas.InArea + "\n" + string.Join("\n", log));
@@ -137,9 +138,18 @@ public static class LabOpeningChecks
         if (QuizScreen.IsOpen) { DriveQuiz(); return; }
         if (CompletionCard.IsOpen && game.Bench.FullScreen && !discoveryShot) { discoveryShot = true; Snapshot("opening-discovery"); }
         if (CompletionCard.IsOpen && CompletionCard.Title == "ახალი წოდება!" && !rankShot) { rankShot = true; Snapshot("rank-flip"); nextStep = now + 2; return; }
+        if (CompletionCard.IsOpen && CompletionCard.Title == Opening.InvitationTitle && !invited)
+        {
+            // One invitation after Nika's thanks: the lit lamp is offered; this run keeps experimenting and brings the acid test instead.
+            Ensure(Opening.LampReady && Chapters.Count == 1, "The invitation offers the lit lamp beside the machine");
+            Snapshot("opening-invitation");
+            Press(LastActive("არჩევანი").GetComponentsInChildren<Button>()[1]); // "ჯერ კიდევ ვცდი"
+            invited = true; return;
+        }
         if (CompletionCard.IsOpen) { Press(LastActive("არჩევანი").GetComponentInChildren<Button>()); return; }
         var machine = ReactionWorkbench.Current;
         if (machine != null && beat == Opening.Beats.Demo) { DriveMoveIn(machine, now); return; }
+        if (machine != null && machine.Problem) { DriveProblem(machine); return; }
         var bench = game.Bench;
         if (bench.IsOpen)
         {
@@ -194,12 +204,21 @@ public static class LabOpeningChecks
             case Opening.Beats.Mixing:
                 if (LabUI.AnyOpen || Chapters.Count >= 2) break;
                 Ensure((Opening.MachineFirst || shelfArranged) && Chapters.Pinned(Opening.FirstExhibit), "The first exhibit is the machine (or, on the older route, the foam after the shelf visit)");
+                if (Opening.LampPending)
+                {
+                    // Nika asks first (no hearts needed); then the machine in the room opens her lamp.
+                    if (!Missions.Flag("lamp_asked") || LabUI.AnyOpen) break;
+                    Ensure(Missions.Target != null && GoalBanner.Instance.Step.Contains("ნიკას ნათურა"), "Nika's dark lamp is the one objective after the lab reveal");
+                    PersonalDecor.Use(game, Opening.FirstMachine);
+                    Ensure(ReactionWorkbench.Current != null && ReactionWorkbench.Current.Problem, "The machine in the lab opens Nika's lamp");
+                    break;
+                }
                 if (Opening.MachineFirst && !replayChecked)
                 {
                     // The machine in the room replays the boards and pays nothing more.
                     int coins = Data.chemCoins;
                     PersonalDecor.Use(game, Opening.FirstMachine);
-                    Ensure(ReactionWorkbench.Current != null && !ReactionWorkbench.Current.MoveIn, "The machine in the lab opens the workbench boards");
+                    Ensure(ReactionWorkbench.Current != null && !ReactionWorkbench.Current.MoveIn && !ReactionWorkbench.Current.Problem, "After the lamp, the machine in the lab opens the workbench boards");
                     LabUI.CloseTop();
                     Ensure(Data.chemCoins == coins, "Replaying the machine pays nothing");
                     replayChecked = true;
@@ -211,6 +230,13 @@ public static class LabOpeningChecks
                     UseOpeningProp("[E] ოცნების დაფა");
                     Press(LastActive("ჩემი ბარათი").GetComponent<Button>());
                     Press(LastActive("შეცვლა").GetComponent<Button>());
+                }
+                else if (Opening.MachineFirst)
+                {
+                    // Keep experimenting: the teacher's optional acid test becomes the second exhibit; no new reaction or shelf pick is required.
+                    if (!invited || Chapters.Pinned(Opening.AcidTest)) break;
+                    Ensure(Opening.LampReady && GoalBanner.Instance.Step.Contains("რას წაიღებ"), "After the invitation, one objective: choose what to show");
+                    UseOpeningProp("[E] გამოიკვლიე უცნობი ნიმუშები");
                 }
                 else if (LabProgress.Owns(Mixing.Key("vinegar", "soda")))
                 {
@@ -313,6 +339,7 @@ public static class LabOpeningChecks
         switch (moveInStep)
         {
             case 0:
+                if (machine.OpenSeconds < 0.5f) return; // let the push-in and the first layout settle before the capture
                 Ensure(machine.MoveIn && now - beatSince < 5, "The machine is the first screen of a fresh profile");
                 Snapshot("opening-machine-first");
                 LabUI.CloseTop(); moveInStep = 1; return; // leave before the first drop
@@ -324,6 +351,8 @@ public static class LabOpeningChecks
                 Snapshot("opening-machine-bell"); moveInStep = 4; return;
             case 4:
                 Ensure(machine.Rings == 1 && Missions.Flag("first_machine_built") && Data.chemCoins == 25, "The bell pays the opening reward once");
+                Ensure(Data.ownedLabItems.Contains(Opening.FirstMachine) && Missions.Flag("first_foam_shelf_seen") && File.ReadAllText(GameSaveManager.Instance.SavePath).Contains(Opening.FirstMachine),
+                    "The bell saves the machine with its reward, before the player leaves the board");
                 machine.NextBoard(); // "ლაბორატორიაში დადგმა"
                 machineRang = true; moveInStep = 5; return;
         }
@@ -415,7 +444,9 @@ public static class LabOpeningChecks
             case 8: // board 2: water first. It lands, wets the soda and makes no gas.
                 Ensure(bench.BoardIndex == 1 && bench.Jar == "water", "Board 2 offers water first and lemon second");
                 if (!bench.Running || bench.CupX > -380) return;
-                Tap(bench, bench.CupX + 40); workbenchStep = 9; return;
+                Tap(bench, bench.CupX + 40);
+                bench.SelectJar("lemon"); // switched while the water drop falls: the drop stays water
+                workbenchStep = 9; return;
             case 9: // the wet cup goes round; then lemon juice
                 if (bench.WaitingForRetry) { Ensure(false, "Water on soda never rings the bell"); return; }
                 if (bench.Wets == 0 || !bench.Running || bench.CupX > -380) return;
@@ -463,10 +494,27 @@ public static class LabOpeningChecks
                 if (!bench.WaitingForRetry) return;
                 Ensure(bench.LampLit && bench.Rings == 1, "Zinc with copper lights Nika's lamp and rings the bell");
                 Ensure(Mysteries.Get("nika_battery").Solved && Data.chemCoins == problemCoins + Mysteries.Get("nika_battery").Coins, "The lamp solves Nika's mystery and pays once");
+                Ensure(File.ReadAllText(GameSaveManager.Instance.SavePath).Contains("mystery:nika_battery"), "The solved lamp is in the save file");
                 Snapshot("problem-nika-lamp");
-                log.Add("Nika's lamp on the workbench: copper stayed dark, zinc lit the lamp and solved her mystery.");
-                bench.NextBoard(); // "დასრულება"
+                log.Add("Nika's lamp on the workbench (beat " + Opening.Beat + "): copper stayed dark, zinc lit the lamp and solved her mystery.");
+                bench.NextBoard(); // "მეორე ნათურა"
                 problemStep = 3; return;
+            case 3: // the second lamp: zinc is in the cup now; zinc again stays dark
+                Ensure(bench.Problem && bench.Jar == "zinc", "The second lamp rides zinc, with zinc loaded");
+                if (!bench.Running || bench.CupX > -380) return;
+                Tap(bench, bench.CupX + 40); problemStep = 4; return;
+            case 4:
+                if (bench.WaitingForRetry) { Ensure(false, "Zinc on zinc never lights the lamp"); return; }
+                if (bench.Wets < 2 || !bench.Running || bench.CupX > -380) return;
+                bench.SelectJar("copper");
+                Tap(bench, bench.CupX + 40); problemStep = 5; return;
+            case 5:
+                if (!bench.WaitingForRetry) return;
+                Ensure(bench.Rings == 2 && bench.LampLit && Data.chemCoins == problemCoins + Mysteries.Get("nika_battery").Coins, "Copper lights the second lamp, and nothing is paid twice");
+                Snapshot("problem-second-lamp");
+                log.Add("The second lamp: zinc on zinc stayed dark, copper lit it; no second payout.");
+                bench.NextBoard(); // "დასრულება"
+                problemStep = 6; return;
         }
     }
 
@@ -592,8 +640,9 @@ public static class LabOpeningChecks
             Ensure(Data.chapter == 2, "Chapter 2 began (chapter " + Data.chapter + ")");
             Ensure(GoalBanner.Instance != null && GoalBanner.Instance.Goal.Contains("ელემენტების გალერეა"), "Banner shows the elements gallery: \"" + GoalBanner.Instance?.Goal + "\"");
             Ensure(Data.rank >= 1, "Rank 1 after the first exhibition");
-            Ensure(Data.exhibits.Count >= 3 || Chapters.Pins(1).Count() >= 3, "Three exhibits pinned for chapter 1");
-            Ensure(Opening.Instance.Stage.ShelfCount >= (Opening.MachineFirst ? 1 : 2), "The shelf shows the finds; the machine stands in the room (" + Opening.Instance.Stage.ShelfCount + ")");
+            Ensure(Chapters.Pins(1).Count() == Chapters.NeededIn(1), "Chapter 1 has its exhibits (" + Chapters.NeededIn(1) + " on this route)");
+            if (Opening.MachineFirst) Ensure(Chapters.Pins(1).SequenceEqual(new[] { Opening.FirstMachine, Opening.AcidTest }), "The first exhibition shows the machine and the result the player chose");
+            Ensure(Opening.MachineFirst || Opening.Instance.Stage.ShelfCount >= 2, "The shelf shows the finds; on the machine route mixing is optional (" + Opening.Instance.Stage.ShelfCount + ")");
             Ensure(errors.Count == 0, "Runtime errors: " + string.Join("\n", errors));
         }
         if (!evidenceExhibitChecked)
@@ -790,7 +839,7 @@ public static class LabOpeningChecks
             GridPath.SelfTest();
             var wall = UnityEngine.Object.FindAnyObjectByType<TrophyWall>(FindObjectsInactive.Include);
             Ensure(wall != null && wall.Filled == Data.rank, "The hallway trophy wall shows one trophy per exhibition (" + wall?.Filled + " of rank " + Data.rank + ")");
-            Ensure(Opening.Instance.Stage.LitCases >= 3, "The first exhibition's cases are lit (" + Opening.Instance.Stage.LitCases + ")");
+            Ensure(Opening.Instance.Stage.LitCases >= Chapters.NeededIn(1), "The first exhibition's cases are lit (" + Opening.Instance.Stage.LitCases + ")");
             return false;
         }
         if (step <= Rooms.Length)
@@ -914,7 +963,8 @@ public static class LabOpeningChecks
             Ensure(Data.stamps.Contains("legend"), "The legend stamp is on the ID card");
             Ensure(GoalBanner.Instance.Goal == "თავისუფალი კვლევა", "Free play on the banner: \"" + GoalBanner.Instance.Goal + "\"");
             Ensure(Data.ownedLabItems.Contains("steam_wheel"), "The steam wheel exhibit landed in the lab");
-            Ensure(Opening.Instance.Stage.LitCases == Chapters.Last * Chapters.Needed, "All 18 hall cases are lit (" + Opening.Instance.Stage.LitCases + ")");
+            int cases = Enumerable.Range(1, Chapters.Last).Sum(Chapters.NeededIn);
+            Ensure(Opening.Instance.Stage.LitCases == cases, "All " + cases + " hall cases are lit (" + Opening.Instance.Stage.LitCases + ")");
             foreach (var m in new[] { "mariam_mineral", "nika_breath", "nika_battery", "yellow_basil", "levani_expedition" })
                 Ensure(Mysteries.Get(m).Solved, "Mystery solved: " + m);
             Ensure(Data.olympiadScore == 10, "The olympiad round counted 10/10 (" + Data.olympiadScore + ")");
@@ -923,7 +973,8 @@ public static class LabOpeningChecks
             return true;
         }
         if (Chapters.Ready || LabUI.AnyOpen || game.Dialogue.IsOpen) return false; // the exhibition runs itself
-        var next = Tasks.FirstOrDefault(t => t.chapter == chapter && !Chapters.Pinned(t.id) && !(Chapters.Current.Options.First(o => o.ID == t.id).Done()));
+        // An option a route leaves out (Nika's lamp on the machine route) is simply skipped.
+        var next = Tasks.FirstOrDefault(t => t.chapter == chapter && !Chapters.Pinned(t.id) && Chapters.Current.Options.FirstOrDefault(o => o.ID == t.id) is var option && option != null && !option.Done());
         if (next.id == null) return false; // finished ones pin themselves on the chapter's half-second tick
         next.act();
         return false;
@@ -960,6 +1011,7 @@ public static class LabOpeningChecks
         (4, "four_types", () => Collect(Mixing.Key("hcl", "naoh"), Mixing.Key("cuso4", "naoh"), Mixing.Key("hcl", "zinc"))),
         (4, "luka_quiz", () => Board("luka_quiz")),
         (4, "nika_battery", () => Board("nika_battery")),
+        (4, "balloon", () => Collect(LabKits.Valve.Key(LabKits.Valve.Finds[0]))), // the machine route's third: Nika's lamp was solved in the opening
         (5, "my_crystal", () => Collect("kit:solution:saltcrystals")),
         (5, "steam_wheel", () => Collect("kit:thermo:boil")),
         (5, "yellow_basil", () => Board("yellow_basil")),
@@ -1022,6 +1074,30 @@ public static class LabOpeningChecks
     private static void Core()
     {
         var save = GameSaveManager.Instance;
+        // Next gameplay pass, Phase 0: a save from between the bell and the machine grant gets the machine back, once, unpaid.
+        if (Opening.MachineFirst)
+        {
+            var owned = new List<string>(Data.ownedLabItems);
+            var placed = Data.labPlacements.Select(p => new LabPlacement { itemID = p.itemID, column = p.column, row = p.row }).ToList();
+            int machineCoins = Data.chemCoins;
+            Data.ownedLabItems.Remove(Opening.FirstMachine); Data.labPlacements.RemoveAll(p => p.itemID == Opening.FirstMachine);
+            Data.missionFlags.Remove("first_foam_shelf_seen");
+            Opening.Instance.ReconcileMachine();
+            Ensure(Data.ownedLabItems.Count(i => i == Opening.FirstMachine) == 1 && Data.chemCoins == machineCoins && Missions.Flag("first_foam_shelf_seen"),
+                "An affected save gets its machine back without a second reward or a foam-shelf objective");
+            int placements = Data.labPlacements.Count(p => p.itemID == Opening.FirstMachine);
+            Opening.Instance.ReconcileMachine();
+            Ensure(Data.labPlacements.Count(p => p.itemID == Opening.FirstMachine) == placements && Data.ownedLabItems.Count(i => i == Opening.FirstMachine) == 1 && Data.chemCoins == machineCoins,
+                "Continue again changes nothing");
+            Data.labPlacements.RemoveAll(p => p.itemID == Opening.FirstMachine); // the player stored it
+            Opening.Instance.ReconcileMachine();
+            Ensure(!Data.labPlacements.Any(p => p.itemID == Opening.FirstMachine), "A machine the player stored stays stored");
+            Data.ownedLabItems.Clear(); Data.ownedLabItems.AddRange(owned);
+            Data.labPlacements.Clear(); Data.labPlacements.AddRange(placed);
+            save.Commit(); game.Personal.BuildEquipment();
+            log.Add("The machine grant survives a quit between the bell and the board closing; Continue repairs older saves once, unpaid.");
+        }
+
         // Investigations Phase 4: each solved classmate problem shows its result in the school.
         var outcomes = UnityEngine.Object.FindObjectsByType<MysteryOutcome>(FindObjectsInactive.Include);
         Ensure(outcomes.Length == 4, "Four mystery outcomes stand in the school (got " + outcomes.Length + ")");
@@ -1169,11 +1245,32 @@ public static class LabOpeningChecks
                 window.Card.SendMessage("Apply", SendMessageOptions.DontRequireReceiver);
         UnityEngine.Object.Destroy(pixels); UnityEngine.Object.Destroy(target);
     }
+    // ---------------------------------------------------------------- the first-session trace (next gameplay pass, Phase 0)
+
+    /// <summary>Every objective, line, card and toast from the first frame through the first exhibition, timed from the start.</summary>
+    private static readonly List<string> trace = new List<string>();
+    private static string tGoal, tPage, tCard, tToast;
+    private static void Trace(double now)
+    {
+        if (beat > Opening.Beats.Exhibition) return;
+        void Note(ref string last, string value, string kind)
+        {
+            if (value == last) return;
+            last = value;
+            if (!string.IsNullOrEmpty(value)) trace.Add($"{now - started,6:0.0}s  beat {beat,2}  {kind,-9} {value.Replace("\n", " / ")}");
+        }
+        Note(ref tGoal, Opening.ShowBanner && GoalBanner.Instance != null ? GoalBanner.Instance.Goal + " — " + GoalBanner.Instance.Step : "", "objective");
+        Note(ref tPage, game.Dialogue.IsOpen ? game.Dialogue.Page : "", "line");
+        Note(ref tCard, CompletionCard.IsOpen ? CompletionCard.Title : "", "card");
+        Note(ref tToast, game.HUD.LastToast, "toast");
+    }
+
     private static void Finish(string failure)
     {
         Application.logMessageReceived -= Observe;
         EditorApplication.update -= Tick;
         File.WriteAllText("Logs/opening-checks-result.txt", (failure ?? "PASS") + "\n\n" + string.Join("\n", log));
+        File.WriteAllLines("Logs/opening-trace.txt", trace);
         if (failure != null) Debug.LogError(failure); else Debug.Log("LAB_OPENING_CHECKS_PASSED\n" + string.Join("\n", log));
         EditorSettings.enterPlayModeOptions = previousOptions;
         GameSaveManager.TestDirectory = previousDirectory;

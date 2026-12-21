@@ -20,14 +20,131 @@ Branch `redesign`, last commit `8667cad`, nothing pushed. The game plays from mo
 
 **Next steps**
 
-- **Gameplay priority: the owner's playtest.** Build a fresh APK, then playtest the machine (workbench plan Phase 3, plus the Phase 5 checks on Nika's lamp). Watch voluntary replay and whether players apply a rule in a fresh setup. Then adapt the next classmate problem to the machine.
+- **Gameplay priority.** Improve the first ten minutes using the bell-to-exhibition plan below. Fix the bell reward handoff, stage the systems so each gets its own moment, and give the player one school problem to see through. Compare the two openings with first-time players.
 - **Existing verification work.** The latest source still needs a physical phone run, first-time player observation, final art and audio, and a Georgian proofread. Rerun `LabDeviceChecks` when preparing a fresh APK. The prop for Nika's breath and the side-by-side mixing comparison are optional follow-ups.
 
 **Unity MCP:** the `unity-mcp` server connects to the open Editor. `Unity_RunCommand` can compile, run `LabOpeningChecks.Run()` (not in Play mode) and capture cameras. In Play mode, point `GameSaveManager.TestDirectory` at a throwaway profile such as `Logs/opening-qa-profile`, then set it back to `null`.
 
+## Next gameplay pass — From the first bell to the first exhibition
+
+**Status.** Phases 0–3 done (21 Dec 2026). Phase 4, the phone playtest of the first ten minutes, needs people. Planned after the source audit. The reaction machine, the existing first exhibition route, and the chapter 4 version of Nika's lamp are playable today. Start the next pass with the bell-to-lab handoff and the first ten minutes. Use Nika's dark lamp as the proposed first school problem.
+
+**What this pass addresses.** The bell gives the player a concrete goal, an action, and a visible result. The route that follows asks them to discover a reaction, choose an exhibit, run a separate investigation, and go to the fair. Those tasks introduce several goals without one shared purpose. Later chapters also award exhibits automatically from counters and flags. The first exhibition should express what the player made work, with a clear reason for each step along the way.
+
+### Target first-session sequence
+
+Use these as beats to playtest. Let the player move on as soon as they are ready.
+
+| Beat | The player sees and does | What the game introduces |
+|---|---|---|
+| **The bell** | Aim a drop, watch it react, and ring the bell. Give the player back control quickly after a miss. | One action and one obvious target. Let the reaction and bell finish before the next prompt or reward appears. |
+| **My lab** | See the machine in their room. They can inspect it, replay it, or move on. | One short teacher line after the payoff. Show the lab as theirs. The Dream Board may quietly preview the crystal lamp or a future apparatus they could make. |
+| **The dark lamp** | Notice that Nika's lamp is dark and choose to help get it working. Keep the initial route short and the problem visible at arrival. | One immediate goal and one new apparatus. Provide the parts for this first attempt. |
+| **Try, notice, change** | Connect a part, see whether the lamp responds, and swap one part. Let the player make a second attempt immediately. | A single meaningful variable. Explain the chemistry in a short optional note after a result, with a chance to use the observation again in another setup. |
+| **See it working** | See the lamp lit in the actual school. Pause long enough to notice the result, then let the player choose what to do. | One acknowledgement. The next objective appears after the payoff has had room to land. |
+| **The first exhibition** | Choose whether to bring the working lamp demonstration, the machine, or another ready result that the player can show. | One invitation and a clear purpose for the fair. Give the chosen result a meaningful case label or replay. |
+
+**Pacing rules**
+
+- Keep one active story objective and one primary call to action. The banner, trail, and nearby interaction can point at the same thing. An optional activity can wait in the world or journal for the player to find.
+- Introduce one new idea at a time. Let players use it before introducing another tool, counter, menu, or rule. Offer a hint after hesitation where the choice happens.
+- Give each payoff its own beat. Show the reaction or changed object first. Follow with the acknowledgement. Show the next objective when control returns. Let the balance update quietly and avoid a balance toast, exhibit card, and new task for the same event.
+- Use short action, observation, and quiet room time. A miss should lead quickly to a new attempt. A success should give the player room to notice what changed. Keep quiet moments optional and leave a visible next action available.
+- Stage the other systems by use. Keep free mixing available for curiosity and let the shelf or journal wait until the player has a reason to open it. Introduce shop tools with a problem they can help solve, the collection after a personally meaningful find, and explicit exhibition progress once the player has something worth showing. Leave friendship levels, orders, research, and optional quizzes for later encounters. The crystal project can be visible early as a future goal without starting its steps.
+- Reuse inputs where they make sense for the apparatus. The gas piston and rail make sense at the bell. A lamp should respond to the connection the player makes. Show both a landed attempt that did nothing and an execution error clearly enough that the player knows what to adjust.
+
+### Phase 0 — Record the opening and fix the bell handoff
+
+Record the current source route from the first playable frame through the first exhibition. Count prompts and introductions, record when an objective changes, and measure time until the next useful action after a missed drop or first success. The current scripted check reports 17.1 seconds to the bell with a hint wait and one miss. Use this as a reproduction trace. Measure first-time behaviour separately. Stage comparisons on D:.
+
+Fix the save sequence in `Opening.cs`. The bell currently saves the completion flag and coins before the machine is granted on leaving the board. On resume the saved flag can advance past that grant. Persist the reward and ownership together, or reconcile any partial save before advancing. For an older affected profile, restore the machine without paying the 25 coins again or overwriting a player's display choice. Test a quit just after the bell and before placement, a normal close, and repeated Continue. Also test that the liquid selected at release stays attached to the drop until it lands, including if the player taps a different jar during the fall.
+
+**Completion check.** The player has an owned machine or a valid inventory entry on every successful resume, no duplicate reward, and no foam-shelf objective on a machine-route save that never made foam.
+
+**Done (20 Dec 2026).**
+
+- **The save fix (`Opening.cs`).** The bell now saves the 25 coins, `first_machine_built`, ownership of `first_machine` (placed in a free display spot) and the "no foam shelf to visit" flag in one commit (`GrantMachine`). Leaving the board only retries placement if the spot was refused while the player stood on it. `ReconcileMachine` runs on every Continue. A machine-route save with the bell rung but no machine gets it back, unpaid. It changes nothing on a second Continue, and never moves a machine the player has placed or put in storage.
+- **The drop keeps its liquid (`ReactionWorkbench.cs`).** The liquid is captured when the player releases (`releaseJar` becomes `dropJar` when the drop spawns). Tapping another jar while the drop falls changes only the dropper, never the falling drop or its result.
+- **Verified.** `LabOpeningChecks` passed (297 s). At the bell it checks that the machine is owned and already written to the save file on disk, before the board closes. `Core` simulates an affected save (machine and flag removed). Continue restores the machine once, with no second reward and no foam-shelf objective. Continue again changes nothing, and a stored machine stays stored. Board 2 switches to lemon while the water drop is falling, and the cup still only gets wet.
+- **The trace.** The suite now writes every objective, teacher line, card and toast from the first frame through the first exhibition to `Logs/opening-trace.txt` ([this run](Docs/next-pass/phase-0/opening-trace.txt)). It is scripted and faster than a person. Counted from bell to hall: **6 objective changes, 7 teacher lines, 4 cards, 3 coin toasts.** Within about 2 s of the bell the player gets two teacher lines, a new objective („აღმოაჩინე ახალი რეაქცია მაგიდასთან") and a „+15 ქიმქოინი" toast for the auto-pinned exhibit. That is the stacking Phase 1 should remove. The second exhibit, the investigation and the hall then each add an objective, a line or two and a card. Bubbles above the teacher are not in the trace.
+- **Retry timing on the board (from the code).** After a miss, the next drop can be released as soon as the previous one has landed, about 0.4 s of fall, on the same lap. A cup that arrives flat reaches the tray and is back on the rail about 2.9 s after the fork. After the bell the words come at 0.9 s, together with „კიდევ ერთხელ". The scripted bell came 17.1 s after opening, including the hint wait and one missed lap.
+- **Still needs people:** first-time behaviour (the plan measures it separately), and a quit at the bell on a real phone.
+
+### Phase 1 — Tighten the first interaction and simplify the handoff
+
+Separate the cup and dropper labels in the opening view and keep the aim area clear on a phone. Distinguish a miss, a no-effect reaction, and a late effect. Give players a quick way to retry once they can read the outcome. Aim for another actionable attempt within a couple of seconds of a resolved miss. Test whether a fast reset or a visible immediate retry keeps the result understandable. Keep relaxed pace, tap input, and reduced-motion feedback.
+
+After the bell, reveal the lab, show the machine there, and point to one available next action. Keep replays on the owned machine and let the Dream Board stay a quiet invitation. Review every banner, bubble, toast, and card in this transition. Give prompts that repeat the same information one place to appear.
+
+**Completion check.** A fresh player sees what their drop changed, can retry promptly, and can identify the next action without having to close a stack of messages.
+
+**Done (20 Dec 2026).**
+
+- **The board (`ReactionWorkbench.cs`).**
+  - The board stays hidden until its first layout. Before this, one frame could show it at the wrong size, with the cup and dropper labels on top of each other (the Phase 4 first-screen capture).
+  - The dropper's name now sits on the side away from the piston's label.
+  - Miss, no gas and late gas already had their own word and symbol.
+  - Retry is faster. A drop can follow as soon as the last one lands (about 0.4 s), and a flat cup is back on the rail about **1.7 s** after the fork instead of 2.9 s (3 s at relaxed pace instead of 4.3 s). It still lands in the „უკან" tray long enough to read.
+  - Relaxed pace, tap input and reduced motion are unchanged.
+- **The handoff (`Opening.MachineDemo`).** When the board closes, the move-in objective leaves the banner. The camera rests on the machine where it now stands in the lab for 1.6 s, with a sparkle (`RevealMachine`). Then **one** teacher line: „შენი პირველი მანქანა მუშაობს და ახლა შენს ლაბორატორიაშია. გამოფენაზეც მას წაიღებ!" After that the banner and trail show the one next action.
+- **Removed or quietened.** The second teacher line, which repeated the banner's next step, is gone. The first-exhibit pin pays its 15 coins with no toast (`Chapters.Pin(..., quiet: true)`). On this route the Dream Board no longer glows at the same moment; it stays a quiet invitation. Replays stay on the machine in the room.
+- **Trace, before and after** ([Phase 0](Docs/next-pass/phase-0/opening-trace.txt), [Phase 1](Docs/next-pass/phase-1/opening-trace.txt)). Bell to next objective went from two lines, an objective, a toast and the Dream Board glow to **one line, then one objective**. Through the first exhibition: 6 teacher lines instead of 7, 2 coin toasts instead of 3, and the same 4 cards and 6 objective changes. Those belong to the later exhibit, investigation and hall steps, which Phase 3 revisits.
+- **Verified.** `LabOpeningChecks` passed (287 s). [First screen](Docs/next-pass/phase-1/first-screen.png) · [The machine reveal starting](Docs/next-pass/phase-1/machine-reveal.png). Not checked by people: whether players read the faster loop-back, and how the reveal feels on a phone.
+
+### Phase 2 — Make Nika's lamp the first complete school problem
+
+Bring the dark lamp into the opening route after the lab reveal. Offer the introductory problem without a friendship, rank, or purchase requirement. Give the player a reason to look closely. At the bench, keep one visible setup with the lamp and a small choice of parts. Use the connection and the lamp's response as the action and payoff. A failed combination stays dark and leaves the parts ready to swap. A useful combination lights the lamp, and the hallway version stays lit afterwards. Use the curated working setups and an optional explanation specific to what was tested.
+
+Use a second setup or a useful variation to see whether players act on what they noticed. Keep the input consistent and let the result do the teaching. Preserve existing chapter 4 completion and reward state for returning players. When the problem moves earlier, check the remaining chapter 4 exhibit options and route so there is still a way to finish that chapter without duplicating Nika's case or payout.
+
+**Completion check.** The player can see the problem, try an alternative cheaply, verify the outcome in the school, and use the same observation in a fresh setup. The solved state and any reward survive a reload.
+
+**Done (20 Dec 2026), machine route only.**
+
+- **The problem arrives.** At the start of the Mixing beat, right after the lab reveal, Nika comes into the lab holding her dark lamp. She says one line: „ჩემი ნათურა ჩაქრა — ლიმონის ბატარეა აღარ მუშაობს. შენს მანქანაზე ხომ ვერ შევამოწმებთ?" (`Opening.DarkLamp`, saved as `lamp_asked`). No hearts, rank or purchase are needed. The one objective is „ნიკას ნათურა ჩამქრალია: შეამოწმე შენი მანქანით", and the trail leads to the machine standing in the room. Using the machine opens her lamp (`Opening.LampPending`, `OpenLamp`); free mixing stays open on the bench.
+- **Try, notice, change.** Her lamp board is unchanged: lemon with copper; tray: copper, zinc and iron. A dark result now names what was tried („ორივე სპილენძი — დენი არა"), and the parts stay ready to swap. A lit result's note names the pair tested, for example „სპილენძი და თუთია ორი სხვადასხვა ლითონია: ლიმონის მჟავაში მათ შორის დენი გადის და ნათურა ანთებს.". After the bell, „მეორე ნათურა" offers a **fresh setup for the same rule**: zinc is now in the cup and loaded first. Zinc again stays dark, while copper or iron lights it. It is optional and unpaid, and „დასრულება" closes it.
+- **See it working.** The first lit lamp solves her mystery through `LabStage.Reward(m, quiet: true)`: the 40 coins arrive with no toast, and the flag is saved. When the board closes, Nika's own thanks is the one acknowledgement. Her line plays, then a toast: „+1 გული: ნიკა • ნახე დერეფანში: ნიკას ნათურა". The hallway lamp (Investigations Phase 4) shows lit from then on. Only after that does the next objective, the mixing bench, show on the banner. The banner stays hidden while the board is open.
+- **Returning players and chapter 4.** On the machine route, chapter 4 drops Nika's option. It keeps four types, balanced, fast and slow, the balloon and Luka's quiz (any three), so her case and payout never come twice. Older saves keep her chapter 4 option and any reward they already have; its notes-board card opens the same lamp board.
+- **Verified.** `LabOpeningChecks` passed (294 s). In the opening (beat 6) the suite waits for Nika's request, checks the objective, and opens the lamp from the machine in the room. Copper stays dark, then zinc lights the lamp, pays exactly 40 and writes `mystery:nika_battery` to the save file. On the second lamp, zinc on zinc stays dark and copper lights it, with no second payout. Afterwards the machine opens the normal boards, and chapter 4 finishes with the balloon in place of Nika. The suite's fixed chapter task list needed that third chapter 4 task. [Nika's lamp](Docs/next-pass/phase-2/nika-lamp.png) · [Second lamp](Docs/next-pass/phase-2/second-lamp.png) · [trace](Docs/next-pass/phase-2/opening-trace.txt)
+- **Fixed after the captures, compiled but not rerun:** the dropper's two-word metal name fits on one line, and the second lamp is labelled „ნათურა".
+- **Open for Phase 3:** the route still asks for a new reaction, a shelf pick and the acid investigation after the lamp. In the scripted trace that is 4 objectives, 4 lines, 2 toasts and 3 cards between Nika's thanks and the hall.
+
+### Phase 3 — Make the first exhibition about what the player did
+
+Replace the required disconnected opening tasks with a route from the bell to the school problem and its result. Offer an exhibition choice from outcomes the player actually earned. A player who wants to keep experimenting can still mix freely or try the acid investigation, and can bring an eligible result to the fair. Decide the opening exhibit requirement together with this route. Check that relaxing or postponing the fair leaves a clear way back and preserves existing pins on older saves.
+
+Show one exhibition invitation after the school payoff. In the hall, show what the chosen result does and credit the player for it. After the exhibition, introduce the next chapter's first decision. Review future chapters for overlapping counters that earn several exhibit credits from the same underlying action. Start with the first exhibition and use that comparison before revising chapter-wide rules.
+
+**Completion check.** After the exhibit the player can explain in their own words what they got working and pick something they want to try next. Free mixing, older saved routes, and the chapter transition continue to work.
+
+**Done (20–21 Dec 2026), machine route.**
+
+- **The requirement.** On the machine route chapter 1 needs **two** exhibits: the machine (pinned at the bell) and one result the player chooses (`Chapters.NeededIn`). Every other chapter, and the older routes, still need three. `Chapters.Needed` stays the number of cases per chapter. The pin limit, `Ready`, the banner's „N/2", the Dream Board frames and the hall case lighting all use the per-chapter count. The hall lights two cases for chapter 1 here, so 17 in total.
+- **No disconnected required tasks.** After Nika's lamp the route no longer requires a new reaction, a shelf pick or the acid investigation.
+  1. After her thanks, and once its toast has finished, there is **one invitation**: „ნიკას ანთებული ნათურა შენი მანქანის გვერდით წავიღოთ გამოფენაზე?"
+  2. „ნათურას წავიღებ" pins the lamp quietly and goes straight to the hall, with no second "ready" card.
+  3. „ჯერ კიდევ ვცდი" leaves one objective, „თაროზე აირჩიე, რას წაიღებ გამოფენაზე". The shelf lists every earned result: the lit lamp first, then any mixing discovery. Meanwhile the teacher offers the acid test as an optional extra (`AcidAttempt`, shared with the older route), and solving it pins it.
+  4. With two exhibits the hall opens: „გამოფენა მზადაა!" with what the player is bringing, or straight in after accepting the invitation.
+- **Credit in the hall.** The machine and the lit lamp stand in their cases as themselves; other finds show as samples. The teacher says what the player made work before the rank card, for example „რეაქციის მანქანა და მჟავის გამოკვლევა — ეს ყველაფერი შენ აამუშავე!". Chapter 2's first decision (the storage samples) follows unchanged.
+- **Older saves.** The lab-first foam route and the classroom route keep three exhibits, the shelf pick and the required investigation. Their pins are untouched.
+- **Verified.** `LabOpeningChecks` passed (287 s, final run after the toast spacing). The run declines the invitation, takes the optional acid test (all its evidence checks still run), and checks that chapter 1 is exactly the machine plus the acid test. It also checks the lit-case counts and that chapters 2–6 and free play continue. [Trace](Docs/next-pass/phase-3/opening-trace.txt) · [The invitation](Docs/next-pass/phase-3/invitation.png). The lamp-first path, accepting the invitation, is not driven by the suite. It is a single quiet pin and goes straight to the hall.
+- **Trace, bell to hall** (scripted): Phase 0 had 6 objectives, 7 lines, 4 cards and 3 toasts, with a required mix, shelf pick and investigation. Now there are **4 objectives, 7 lines, 3 cards and 1 toast before the rank card**: the bell, the reveal, Nika's lamp and thanks, the invitation, the optional acid test this run took, and the hall. The extra lines are Nika's request and thanks plus the hall credit, each in its own beat.
+- **Overlapping counters in later chapters (reviewed, not changed).** One action can still earn several exhibit credits:
+  - chapter 2: the first three atoms also count toward the six elements;
+  - chapter 3: water, CO₂ and methane each count toward „five molecules";
+  - chapter 4: the four reaction types can come from mixes that also feed the balanced and speed modes.
+
+  Revisit these one chapter at a time after the first-session playtest, as the plan says.
+
+### Phase 4 — Playtest the first ten minutes and decide what to expand
+
+Compare the current source opening with the revised first session on a phone. Observe first action, recovery after a mistake, whether players notice the lamp and connect their action to its result, and what they voluntarily do after the bell and after fixing the lamp. Record where they ask what to do, read several prompts in a row, or head toward more than one suggested activity. Ask what they were trying to do only after they have acted. Give them a fresh setup in which the same property is useful and record what they try without a hint.
+
+**Decision gate.** Proceed when first-time players can follow the opening without losing the immediate goal, have room to notice each payoff, and choose to keep playing. Verify fresh start, Continue at each opening boundary, retries, older saves, touch layout, and reduced motion. Use the observations to pace later problems one at a time.
+
 ## Planned gameplay redesign — The reaction workbench
 
-**Status (19 Dec 2026).** Phases 0–2, 4 and the first Phase 5 problem are built. New profiles start move-in day on the machine, and Nika's battery mystery is played on the workbench. The owner deferred the Phase 3 playtest until every phase is done. Phase 5 expands to more problems only after Nika's lamp meets its player checks, so the playtest (Phase 3 plus the Phase 5 checks) is the next step. The committed APK predates all of this. The completed investigation, visual, and interface work is recorded below.
+**Status (19 Dec 2026).** Phases 0–2, 4 and the first Phase 5 problem are built. New profiles start move-in day on the machine, and Nika's battery mystery is played on the workbench. The owner deferred the Phase 3 playtest until every phase is done. The first-time player checks for the machine and Nika's lamp are carried forward into the bell-to-exhibition plan above. Use that plan to sequence the next implementation and playtest. The committed APK predates all of this. The completed investigation, visual, and interface work is recorded below.
 
 The owner's timing-game example has one satisfying move and a rule that makes the player better at that move. Qimia Lab should have the same relationship between play and chemistry. The player aims and releases a drop into a moving glass cup. The reaction changes what the apparatus does next. The material determines the effect. Timing and placement determine where that effect is useful. The player can see the entire chain in one view.
 
@@ -1025,5 +1142,9 @@ On a later launch a **continue card** shows the goal and coins first. A new game
 | 19 Dec | Reaction workbench Phase 2: three boards (vinegar; water or lemon; chalk's slow start), outcomes from Mixing's curated results, distinct no-gas and too-late feedback. |
 | 19 Dec | Reaction workbench Phase 4: new profiles start on the machine; the bell pays the opening reward once, the machine stands in the lab and is the first exhibit. Phase 3 playtest deferred by the owner. |
 | 19 Dec | Reaction workbench Phase 5, first problem: Nika's battery is played on the workbench (copper stays dark, zinc or iron lights her lamp), sharing the mystery reward once. |
+| 20 Dec | Next gameplay pass Phase 0: the bell saves the machine with its reward; Continue repairs affected saves once; a falling drop keeps its liquid; the opening trace. Storage mystery boxes moved off Ketevan's counter. |
+| 20 Dec | Next gameplay pass Phase 1: no wrong-size first frame, dropper label clear of the piston's, a flat cup back in 1.7 s; after the bell the camera shows the machine in the lab, then one teacher line and one objective (quiet pin, no Dream Board glow). |
+| 20 Dec | Next gameplay pass Phase 2: on the machine route Nika brings her dark lamp after the lab reveal; the machine tests it, a second lamp reuses the rule, her thanks points to the lit hallway lamp; chapter 4 drops her option on that route. |
+| 21 Dec | Next gameplay pass Phase 3: machine-route chapter 1 needs the machine plus one chosen result; one invitation after Nika's thanks; the acid test is optional; the hall credits what the player made work. |
 
 The commits on `redesign` hold the details of each step: `git log --oneline`.
