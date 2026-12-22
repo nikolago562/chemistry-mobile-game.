@@ -4,9 +4,69 @@
 
 **Status** — Connected-lab phases 0–8 are built. The owner has played the build and identified the opening, pacing, economy and lab layout as areas to improve. The phone and newcomer tests documented below remain open. The playable Unity project at `324e034` is the previous demo. Its full handoff is available through `git show 324e034:HANDOFF.md`.
 
-**Next rework** — A clear first-project tutorial, a compact and connected map, activities in and beyond the school building, and a focused pass on pacing, prices and feedback. Reworks 0–5 are built (22 December 2026). The next step is the observed phone playtest in Rework 5.
+**Current roadmap** — The tutorial, compact map, school and courtyard, and pacing work in Reworks 0–5 are built (22 December 2026). Chapter 2 covers reasons to return, meaningful upgrades, NPC follow-ups and connected benches. Phase 2.1 uses the existing Rework 5 phone playtest as its baseline.
 
-## Next design pass
+## Chapter 2 — Give each session a project to come back to
+
+**Starting point.** The owner likes the compact layout, salt line and visible packer. Keep the existing filter → dish → packer flow and bench art. Reworks 0–5 are built. The borrowed lamp already gives the first batch a second use, the courtyard already grows flowers overnight, and Nika and Ana already have school projects. Use those pieces to create a clearer reason to resume. The ideas below are planned work. The observed first-session phone test is still open.
+
+### What Stardew Valley does across sessions
+
+There are several reasons to resume the same save. A player can have a result ready at home, plans for another place, and a larger project underway at the same time. Closing the game at the end of a day can leave the player with a specific thought about tomorrow. These are observations about the game's design. The sources describe mechanics rather than measuring which ones cause players to return.
+
+| Pattern | What Stardew does | Qimia Lab application |
+|---|---|---|
+| A near-term result you set up | Crop growth is counted in nights, and the mill gives its processed output the next morning. The player can see what they prepared and anticipate the result. [Crops](https://stardewvalleywiki.com/Crops) · [Mill](https://stardewvalleywiki.com/Mill) | Show what is still running and what the result can be used for. When the player sleeps, reveal the already-supported overnight production. If they quit mid-day, remember the setup and let them resume. |
+| Upgrades with different jobs | A sprinkler takes care of watering. A hopper supplies a neighboring machine. A Bee House makes honey, with nearby flowers changing the product. The mill handles a batch for tomorrow. Each leaves different work for the player. [Sprinkler](https://stardewvalleywiki.com/Sprinkler) · [Hopper](https://stardewvalleywiki.com/Hopper) · [Bee House](https://stardewvalleywiki.com/Bee_House) · [Mill](https://stardewvalleywiki.com/Mill) | Keep continuous salt handling as one type of automation. Let the next bench automate a different step, such as lifting a comparison strip at the right point. Keep the part where the player makes a choice and uses the result. |
+| Outputs used in several places | Wool becomes cloth through the Loom. Cloth has uses in clothing and crafting, including the Mill. A product matters because of what else it lets the player do. [Loom](https://stardewvalleywiki.com/Loom) · [Cloth](https://stardewvalleywiki.com/Cloth) | Give outputs a sale, experiment, display or project use where it fits. Preserve the existing brine → lamp and salt plus flowers → Ana's art connections. The next connection can be an observation or a useful piece of equipment. |
+| Long goals and reasons to leave home | The calendar shows birthdays and festivals. Restoring the greenhouse through the Pantry bundles changes what the player can grow. Some requests unlock equipment. Clint's Cave Patrol unlocks the Geode Crusher recipe. [Calendar](https://stardewvalleywiki.com/Calendar) · [Bundles](https://stardewvalleywiki.com/Bundles) · [Geode Crusher](https://stardewvalleywiki.com/Geode_Crusher) | A classmate's request can lead to something useful in the lab and a visible change at school. Let the player see an ongoing project in the room before it becomes a request. Reveal its next step only after the first one has a visible payoff. |
+
+### Let the player feel why they want the upgrade
+
+The owner specifically wants the sprinkler progression pattern. A player does a useful task by hand, sees equipment that will save them effort, visits another part of the world for something that makes sense for the build, then sees the improvement in use. Use one working example before adding more machine recipes. Keep manual runs short enough that the player learns what the machine does while making their first useful output.
+
+**First prototype suggestion — earn a valve for the existing feed tank.**
+
+1. The player filters and refills by hand during their first useful work. After a batch, show the existing tank plan next to the funnel with the empty valve slot visible. Explain what the upgrade does in one line. One fill feeds three portions when there is room below. The existing tube carries the filtered liquid onward if installed.
+2. Introduce a school route to the tank through Mariam at the courtyard or greenhouse. Use the existing water setup as the setting for a short hands-on puzzle. Let the player see a float valve stop water at a marked level, then apply it to one small demonstration. Preview a valve-kit icon with a readable label after her offer. Let the player do it without bringing a delivery, and give them a valve kit to install.
+3. Install the kit in the home tank and keep the current 50-coin tank purchase as another route in the prototype. Both routes unlock the same tank once. Test whether the reward should cover the whole upgrade or leave a small cost after the free school trial. Protect earlier owners and keep the free tube or fan choice available.
+4. Let one full feed cycle become visibly useful. The player fills the tank, chooses an activity at school or the courtyard, and comes back to see which portion went through. The line runs on saved game time and still respects capacity. Use the existing sleep and resume behaviour. Show an actual saved setup or a finished result when they return.
+
+**Follow the same pattern where it fits.** The packer solves a different problem the player can feel once they already have salt to handle. The proposed ink lift would solve getting back in time to remove a comparison strip. Choose an acquisition activity that demonstrates what each upgrade does. Keep the salt line and equipment layout the owner likes. Ship the tank example first if it works in the first-session test.
+
+**Verify with a newcomer.** Before showing the plan, ask what they would like to improve. After they see it, can they explain why the courtyard visit is useful? After installing it, do they choose to spend their freed time on something interesting? Check duplicate purchase and reward, capacity, and quit/resume before and after installation with existing saves.
+
+### A second bench with its own rhythm
+
+**Recommended prototype — an ink comparison bench.** Reuse the demo's paper chromatography interaction. Ana brings two inks that look the same and asks which matches a reference for a school display. The player selects which inks to compare, runs a strip, watches bands separate and makes the comparison. Use selected water-soluble inks under the same test conditions. Treat a pattern match as evidence within the supplied set. [Royal Society of Chemistry teaching resource](https://edu.rsc.org/outreach/chromatography-how-black-is-a-black-pen/1612.article)
+
+| | Existing salt line | Proposed ink bench |
+|---|---|---|
+| Main decision | Configure the flow and decide how much to produce and keep. | Choose the samples and decide what the pattern means. |
+| First payoff | A clear liquid collects and dries into crystals. The packer turns dry salt into jars. | Two similar-looking inks leave visibly different patterns. Save a finished strip as a reference for another comparison or the school display. |
+| Upgrade | The tube transfers liquid, the tank refills the line and the packer handles dry output. | An optional lift removes the strip when the liquid reaches the target mark. Show the mark, lift and finished strip. Keep comparison, interpretation and use of the result in the player's hands. |
+
+**Cross-system use.** Start with Ana using the comparison at the school display and showing what she has made on a later visit. Keep the existing salt-and-flower artwork as another contribution to the same display. Later, test whether Nika's lamp project can supply a viewing light for the completed strips. The display and a reused tool connect the projects. Pitch an equipment connection if it can be seen and its role makes sense. No packer, funnel or overnight timer is needed for every bench. If ink comparison feels like passive waiting, test the old mixing interaction as a different bench based on measured manual actions and a repeatable dispenser upgrade.
+
+### Requests and rewards that are easy to read
+
+- After a classmate explains a visible problem, show one compact card with the **task icon and name**, a short action and place, and the **reward icon and name** with the amount where relevant. Use the actual blueprint, item or coin icon. Preview what the reward does in one short line. Keep the Georgian text readable and the icons understandable without relying on color.
+- Example after Ana's dialogue. The task shows a strip icon, “Compare two inks at the school bench,” and what counts as done. The reward shows a blueprint icon and “Ink bench for your lab.” Give the player a free school try first. Revisit the same card through the classmate or notebook, with progress and the next action. On completion, show the resulting display and confirm the reward once.
+- Offer one follow-up once the first request is finished and the player has used the relevant tool. Example after Ana mounts the first strip: bring back a comparison with a different reference using the home bench. The reward could be the strip-lift blueprint. Keep “Later” available. Tuck away the preview when declined and leave it available to revisit. Use existing school routines to reveal the offer.
+
+### Chapter 2 implementation phases
+
+| Phase | Work | Verify |
+|---|---|---|
+| 2.1 · Observe the current build | Use the Rework 5 phone route. At the first natural stop, ask what the player is looking forward to. Let them close the game and check what they can remember and find when they resume. Record the salt, borrowed lamp and school choices they actually notice. | Baseline distinguishes “I have a project I chose” from “there may be more content.” Treat scripted progress as regression coverage. |
+| 2.2 · Make a project survive the session | Use the already-built lamp trial and school project. Offer one optional pinned plan containing a next action and place. Show it near the bench or notebook and restore it after relaunch. Keep the morning result visible when work actually finished. Preserve the saved game clock and mid-day saves. | Quit after a pour, on the way to school, and after sleeping. The resume cue reflects actual state and stale or completed plans clear. One newcomer can stop and later resume a project without asking for directions. |
+| 2.3 · Show rewards and add the first follow-up | Prototype the tank valve route and add the offer and completion cards to one existing classmate interaction first. In the request state, persist offered, accepted, complete and claimed separately where needed. Test “Later,” reopen, completion, reward claim and relaunch. Add the ink request once its bench trial is ready. | A player can say what to do, where to do it and what they will get after reading the card once. The task and reward icons stay distinct, and a reward cannot be collected twice. |
+| 2.4 · Prototype the ink bench | Reuse the demo interaction, build a quick manual test at school, then connect it to one authored request and one saved strip. Add the lifting upgrade and home bench after the manual comparison proves readable. Keep the animation in sync with the saved result. | A first-time player knows when to collect a strip and wants to try another comparison. Compare the two benches in the same session. The ink upgrade removes a different step than the salt automation. |
+| 2.5 · Connect and tune | Make one project use two existing systems and the new bench only where the link is useful. Try the display route first. Use the yard and other school activities during production. Review costs, time between decisions, tutorial prompts and physical layout at phone size. | Watch a stop-and-resume test on a fresh profile. Ask what changed, what the player wants to try next and whether they chose to return. Verify the original salt, packer, save and school routes on a returning-player profile. |
+
+Keep rewards and readiness tied to work the player did in the world. Keep the sample, lamp trial or its result playable in the same session. The reason to return is the next idea the player can picture. Use actual voluntary return and observed play as evidence when available.
+
+## Previous rework — Compact lab, first project and school
 
 The owner likes how the current tables look. Keep that art and change how the room is laid out and how its machines work together. The lab feels oversized, the automatic packer appears to pull salt from across the room, and the first session needs stronger guidance. Model activities from the old game should have a use in the new lab. The school also needs a distinct identity and things the player wants to do outside the lab. This section records design direction. The phase records below describe the playable build.
 
