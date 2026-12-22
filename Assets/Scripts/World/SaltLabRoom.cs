@@ -13,7 +13,7 @@ namespace ChemistryGame
         /// <summary>When the latest first crystals showed (unscaled time).</summary>
         public static float CrystalsAt { get; private set; } = -1;
 
-        private static readonly Vector2 FilterBench = new Vector2(-3.4f, 1.4f), DishBench = new Vector2(3.4f, 1.4f), PlanBoard = new Vector2(7.6f, 1.6f);
+        private static readonly Vector2 FilterBench = new Vector2(-3.4f, 1.4f), DishBench = new Vector2(3.4f, 1.4f), PlanBoard = new Vector2(6.8f, 3.15f);
         public static readonly Vector2 LampAt = new Vector2(-7.2f, -3.2f);
         /// <summary>Free floor where the shelf can stand; the shelf's place in the save counts from 1.</summary>
         public static readonly Vector2[] ShelfSpots = { new Vector2(-7.6f, 1.6f), new Vector2(-3.4f, -2.8f), new Vector2(3.4f, -2.8f) };
@@ -47,6 +47,7 @@ namespace ChemistryGame
             CrystalsAt = -1; Spilling = MovingShelf = false;
             root = new GameObject("ორი მაგიდა").transform;
             root.position = game.Personal.RoomOrigin;
+            LaboratoryArt.Draw(root, "სამუშაო ხალიჩა", new Vector2(0, -0.45f), WorkRug, -299);
             Bench(FilterBench, "საფილტრავი მაგიდა", LabWorktop.Storage, () => SaltBench.Open(true), () => Lab.pours == 0 && !CarryingFull || Lab.planPinned && !Lab.Built(SaltLab.Idea.Tube) || Lab.tankPinned && !Lab.tankBuilt);
             Bench(DishBench, "კრისტალების მაგიდა", LabWorktop.Models, () => SaltBench.Open(false), () => CarryingFull || Lab.fanPinned && !Lab.Built(SaltLab.Idea.Fan));
             sheet = Draw("გაშლილი ნახაზი", FilterBench, new Vector2(0.95f, Top), 2); sheet.sprite = SheetSprite;
@@ -345,11 +346,42 @@ namespace ChemistryGame
             if (level > 0) p.Fill(2, 1, 13, 1 + level * 3 / 2, kind == 2 ? Salt : kind == 1 ? Murky : Water);
         }, LabFixtures.PixelsPerUnit);
 
+        private static Sprite WorkRug => DecorArt.Paint("salt_work_rug", 228, 44, p =>
+        {
+            var edge = new Color32(100, 55, 53, 255);
+            var weave = new Color32(151, 90, 73, 255);
+            var thread = new Color32(217, 167, 105, 255);
+            p.Box(4, 1, 223, 42, weave, edge);
+            p.Box(9, 5, 218, 38, new Color32(166, 103, 80, 255), thread);
+            for (int x = 0; x < 228; x++)
+            {
+                if (x % 3 == 1)
+                {
+                    p.Dot(x, 0, thread);
+                    p.Dot(x, 43, thread);
+                }
+                if (x <= 9 || x >= 218) continue;
+                for (int y = 7; y < 37; y++)
+                    if ((x + 3 * y) % 13 == 0) p.Dot(x, y, weave);
+            }
+            for (int x = 16; x < 218; x += 12)
+            {
+                p.Dot(x, 8, thread);
+                p.Dot(x, 35, thread);
+                p.Dot(x + 1, 9, thread);
+                p.Dot(x + 1, 34, thread);
+            }
+        }, LabFixtures.PixelsPerUnit);
+
         private static Sprite PlanSprite(bool pinned) => DecorArt.Paint("salt_plan_" + pinned, 44, 46, p =>
         {
             p.Fill(6, 0, 8, 12, Ink); p.Fill(35, 0, 37, 12, Ink);
             p.Box(0, 10, 43, 45, new Color32(150, 104, 60, 255), Ink);
+            p.Fill(2, 43, 41, 44, RoomArt.Brass);
             p.Fill(3, 13, 40, 42, Blue);
+            var grid = new Color32(48, 86, 120, 255);
+            for (int x = 4; x <= 40; x += 4) p.Fill(x, 13, x, 42, grid);
+            for (int y = 14; y <= 42; y += 4) p.Fill(3, y, 40, y, grid);
             for (int i = 0; i < 7; i++) { p.Dot(8 + i, 38 - i, Pale); p.Dot(21 - i, 38 - i, Pale); } // the funnel
             p.Fill(8, 38, 21, 38, Pale);
             for (int i = 0; i < 12; i++) p.Fill(15 + i, 31 - i * 2 / 3, 16 + i, 31 - i * 2 / 3, Gold);        // the tube falling

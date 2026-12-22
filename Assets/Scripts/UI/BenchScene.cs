@@ -27,7 +27,7 @@ namespace ChemistryGame
             window.EnterSeconds = 0.25f; window.Spring = false;
             var card = window.Card;
             card.anchorMin = Vector2.zero; card.anchorMax = Vector2.one; card.sizeDelta = Vector2.zero;
-            card.GetComponent<Image>().color = new Color32(0xE9, 0xDF, 0xC4, 255);
+            card.GetComponent<Image>().color = UiTokens.Enamel;
             card.Find("სათაური").gameObject.SetActive(false);
             var stack = card.GetComponent<VerticalLayoutGroup>();
             stack.padding = new RectOffset(20, 20, 14, 14); stack.spacing = 8;
@@ -73,12 +73,12 @@ namespace ChemistryGame
             LabUI.Fill(cog.rectTransform, 20);
 
             // The stage: about 60% of the screen, "virtual experiment" in one corner and the model chip in the other.
-            var stage = LabUI.Panel(window.Body, "სცენა", new Color32(0x39, 0x58, 0x59, 255));
+            var stage = LabUI.Panel(window.Body, "სცენა", Color.white);
             stage.type = Image.Type.Simple;
             stage.sprite = BenchArt.Backdrop;
             LabUI.FlexibleHeight(stage.gameObject);
             scene.Stage = stage.rectTransform;
-            var virtualLabel = LabUI.Text(stage.transform, "ვირტუალური ცდა", UiTokens.Minimum, new Color(1, 1, 1, 0.6f));
+            var virtualLabel = LabUI.Text(stage.transform, "ვირტუალური ცდა", UiTokens.Minimum, UiTokens.Ink);
             var v = virtualLabel.rectTransform; v.anchorMin = v.anchorMax = v.pivot = Vector2.zero; v.anchoredPosition = new Vector2(16, 10); v.sizeDelta = new Vector2(220, 30);
             stage.raycastTarget = true; // things are dropped on it
             if (chip != null) scene.Chip(chip, chipWhy);
@@ -105,7 +105,11 @@ namespace ChemistryGame
 
             // The tray: slots scroll sideways.
             var view = LabUI.Object(window.Body, "უჯრა", typeof(Image), typeof(ScrollRect), typeof(RectMask2D));
-            view.GetComponent<Image>().color = new Color32(0x9C, 0xAB, 0x9E, 255);
+            var traySkin = view.GetComponent<Image>();
+            traySkin.sprite = LabUI.Frame();
+            traySkin.type = Image.Type.Sliced;
+            traySkin.pixelsPerUnitMultiplier = 1 / LabUI.PixelScale;
+            traySkin.color = new Color32(192, 157, 107, 255);
             LabUI.Size(view, 128);
             var content = LabUI.Row(view.transform, "ქილები", 10);
             content.padding = new RectOffset(10, 10, 8, 8);

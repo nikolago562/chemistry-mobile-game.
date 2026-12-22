@@ -8,9 +8,9 @@ namespace ChemistryGame
     {
         private static Color32 C(byte r, byte g, byte b, byte a = 255) => new Color32(r, g, b, a);
         // Structure and furniture share a quiet palette. Small accents identify the room.
-        public static readonly Color32 Ink = C(41, 58, 66), Steel = C(117, 144, 140),
-            PaleSteel = C(158, 178, 164), Brass = C(186, 143, 79), Cream = C(255, 243, 214),
-            Glint = C(255, 251, 232), Glass = C(167, 202, 198);
+        public static readonly Color32 Ink = C(62, 43, 47), Steel = C(112, 143, 121),
+            PaleSteel = C(163, 183, 140), Brass = C(194, 138, 70), Cream = C(247, 225, 175),
+            Glint = C(255, 242, 198), Glass = C(160, 204, 190);
         private static readonly Vector2 Ground = new Vector2(0.5f, 0);
         private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
         private static readonly Dictionary<string, Sprite> tiled = new Dictionary<string, Sprite>();
@@ -30,14 +30,40 @@ namespace ChemistryGame
         public static Sprite Floor(string room) => room switch
         {
             "storage" => FloorTiles(room, C(153, 166, 158), C(121, 142, 134), 24),
-            "reading" => FloorTiles(room, C(200, 165, 126), C(172, 136, 105), 12),
+            "reading" => WoodFloor(room, C(190, 138, 91), C(147, 97, 67)),
             "greenhouse" => FloorTiles(room, C(172, 189, 156), C(144, 162, 129), 24),
             "exhibition" => FloorTiles(room, C(205, 198, 181), C(178, 175, 163), 24),
-            _ => FloorTiles(room, C(210, 202, 182), C(177, 177, 159), 24),
+            _ => FloorTiles(room, C(210, 174, 129), C(184, 142, 108), 24),
         };
 
-        public static Sprite PersonalFloor(CozyLabArt.RoomStyle style) =>
-            FloorTiles("personal-" + style.ID, style.Base, style.Line, 24);
+        public static Sprite PersonalFloor(CozyLabArt.RoomStyle style) => style.ID == "cream"
+            ? WoodFloor("personal-oak", C(213, 161, 110), C(169, 116, 77))
+            : FloorTiles("personal-" + style.ID, style.Base, style.Line, 24);
+
+        private static Sprite WoodFloor(string key, Color32 wood, Color32 joint) =>
+            Tiled("oak:" + key, 96, 72, p =>
+            {
+                const int boardHeight = 12;
+                for (int row = 0; row < 6; row++)
+                {
+                    int y = row * boardHeight;
+                    int offset = row % 3 * 16;
+                    for (int x = 0; x < p.W; x++)
+                    {
+                        int shifted = x + offset;
+                        int plank = shifted / 48 % 2;
+                        int position = shifted % 48;
+                        var tone = Shade(wood, (row * 3 + plank * 7) % 15 - 7);
+                        p.Fill(x, y, x, y + 11, tone);
+                        p.Dot(x, y, joint);
+                        p.Dot(x, y + 1, Shade(tone, 11));
+                        if (position == 0) p.Fill(x, y + 1, x, y + 11, Shade(joint, 12));
+                        if (position >= 7 && position < 20) p.Dot(x, y + 4 + row % 3, Shade(tone, -7));
+                        if (position >= 30 && position < 44) p.Dot(x, y + 8, Shade(tone, 6));
+                        if (position == 24 || position == 25) p.Dot(x, y + 5, Shade(tone, -16));
+                    }
+                }
+            }, Center);
 
         private static Sprite FloorTiles(string key, Color32 color, Color32 joint, int courses) =>
             Tiled("floor:" + key, 48, 48, p =>
@@ -51,6 +77,7 @@ namespace ChemistryGame
                         int up = y % courses;
                         int value = ((band + (x >= 24 ? 1 : 0)) % 3 - 1) * 2;
                         if (up == courses - 1) value += 5;
+                        if (up > 2 && across > 2 && (x * 31 + y * 17 + band * 7) % 41 < 2) value -= 7;
                         p.Dot(x, y, up == 0 || across == 0 ? joint : Shade(color, value));
                     }
                 }
@@ -68,8 +95,8 @@ namespace ChemistryGame
 
         public static Sprite PersonalWall(CozyLabArt.RoomStyle style)
         {
-            Color32 upper = Color32.Lerp(C(217, 222, 205), style.Base, 0.27f);
-            Color32 lower = Color32.Lerp(C(138, 159, 149), style.Shade, 0.50f);
+            Color32 upper = Color32.Lerp(C(241, 217, 168), style.Base, 0.18f);
+            Color32 lower = Color32.Lerp(C(139, 161, 111), style.Shade, 0.34f);
             return PaintedWall("personal-" + style.ID, upper, lower);
         }
 
@@ -81,8 +108,12 @@ namespace ChemistryGame
                 p.Fill(0, 0, 47, 2, Ink);
                 p.Fill(0, 3, 47, 4, Shade(panel, 12));
                 p.Fill(0, 27, 47, 29, Shade(panel, -20));
-                p.Fill(0, 30, 47, 31, Cream);
-                p.Fill(0, 32, 47, 34, Shade(plaster, -9));
+                p.Fill(0, 29, 47, 34, C(123, 79, 62));
+                p.Fill(0, 32, 47, 33, C(192, 139, 86));
+                p.Fill(0, 35, 47, 36, Shade(plaster, -12));
+                for (int y = 40; y < 91; y++)
+                for (int x = 0; x < 48; x++)
+                    if ((x * 23 + y * 17) % 127 < 2) p.Dot(x, y, Shade(plaster, -5));
                 foreach (int x in new[] { 0, 24 })
                 {
                     p.Fill(x, 5, x, 26, Shade(panel, -15));

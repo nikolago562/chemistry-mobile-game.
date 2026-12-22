@@ -95,7 +95,9 @@ namespace ChemistryGame
             board = (RectTransform)LabUI.Object(scene.Stage, "დაფა").transform;
             board.anchorMin = board.anchorMax = new Vector2(0.5f, 0.5f); board.sizeDelta = Board;
             Box("მაგიდის წინა მხარე", new Vector2(0, Table - 45), new Vector2(2600, 90), new Color32(150, 112, 74, 255));
-            Box("მაგიდა", new Vector2(0, Table - 7), new Vector2(2600, 14), new Color32(214, 180, 132, 255));
+            Box("მაგიდა", new Vector2(0, Table - 7), new Vector2(2600, 14), new Color32(214, 166, 108, 255));
+            Box("მაგიდის კიდე", new Vector2(0, Table - 2), new Vector2(2600, 4), UiTokens.Paper);
+            Box("მაგიდის ჩრდილი", new Vector2(0, Table - 17), new Vector2(2600, 6), new Color32(108, 68, 51, 255));
             for (int i = 0; i < 2; i++) halos[i] = Box("სად დაიდოს", Vector2.zero, Vector2.one * 270, Color.clear, DecorArt.Soft());
             // The tabletop runs where the stage's caption normally sits: the caption goes to the top corner.
             var caption = scene.Stage.GetComponentInChildren<TMP_Text>().rectTransform;

@@ -2,9 +2,132 @@
 
 **Active design stage.** The player builds a laboratory that keeps working and grows more capable through their inventions. Start with two benches. A useful result from one should make the player want to try something at the other, then return to improve the first.
 
-**Status** — Phases 0 and 1 are done; Phases 2 to 8 are built (22 Dec 2026, evidence in §5). Every launch now opens the lab, also for players with a demo save. No player has tried it, so Phase 2's phone test and Phase 3's newcomer test are still open. The owner chose to build Phases 4 to 8 before those tests. The playable Unity project at `324e034` is the **demo**. Its campaign, first bell and exhibition requirements describe that version. The phases below start fresh. Full previous handoff, including old plans, code map and test history, is preserved in Git via `git show 324e034:HANDOFF.md`.
+**Status** — Connected-lab phases 0–8 are built. The owner has played the build and identified the opening, pacing, economy and lab layout as areas to improve. The phone and newcomer tests documented below remain open. The playable Unity project at `324e034` is the previous demo. Its full handoff is available through `git show 324e034:HANDOFF.md`.
 
-**Next implementation task** — No phase is left; phases 0 to 8 are built. What is missing is players: put a dev build on a phone and watch a few newcomers (playtest below). It tests the opening, prices, the length of a day, whether anyone tinkers at the lamp bench unprompted, and which workshop people pick. Do not add more content before that. A was chosen for the trial only; keep B as a comparison if A lacks an immediate payoff.
+**Next rework** — A clear first-project tutorial, a compact and connected map, activities in and beyond the school building, and a focused pass on pacing, prices and feedback. These are design plans.
+
+## Next design pass
+
+The owner likes how the current tables look. Keep that art and change how the room is laid out and how its machines work together. The lab feels oversized, the automatic packer appears to pull salt from across the room, and the first session needs stronger guidance. Model activities from the old game should have a use in the new lab. The school also needs a distinct identity and things the player wants to do outside the lab. This section records design direction. The phase records below describe the playable build.
+
+### 1. Teach the first build and show what it can become
+
+- Start in the personal lab with the teacher beside the first bench. In a short exchange, show a blueprint of the connected filter and crystal bench, then explain the immediate goal in Georgian. The player should see both what they can make now and what the two benches could become.
+- Let the teacher demonstrate one placement. The player places the remaining parts and pours. Keep the current instruction and the highlighted target visible until that action succeeds. Once the beaker fills, guide the player to the second bench and let them make their first crystals. Keep the blueprint available and fade guidance after the player has completed the action.
+- Let the completed build settle before offering the first improvement. Show the effect in the blueprint and the room. Observe a fresh player on a phone. They should find the first bench, make and transfer a sample, and describe one thing they want to build next without coaching from the observer.
+
+### 2. Rearrange the map around real connections
+
+- **A smaller working room.** Reduce empty floor in both the starting and expanded lab. Try benches along walls or in corners with a clear central aisle. Put the filter and crystal benches next to each other, place the shelf and planning board within a few steps, and leave space in front for touch interaction. Give expansions a specific job and size them for that job. Keep the current bench artwork.
+- **The packer belongs beside the crystal bench.** The current Works occupies an extension while the model collects salt from the dishes. Move the packing equipment to the dish outlet or directly beside it. Show the path from dry crystals to jar to box in the room and during operation. A short tray, chute or clearly reaching arm is a design candidate. Show where work pauses when a box is full or an output is blocked. If one device also services the filter, show how it reaches that equipment or handle filter servicing at the filter.
+- **Layout check.** Watch one sample carried by hand, one automated batch and one packed jar. The player should be able to point to the source, destination and connection for each without opening a menu. Walk every route on touch controls and confirm the shorter paths leave enough space around the benches and doors.
+
+- **The school route.** Put the personal lab exit directly off the central hall. From the hall, make the science room, reading room and courtyard exit easy to identify by what happens there. Keep related areas one door apart where possible, especially the greenhouse and courtyard. Use signs, open doorways and recognizable room props. A first-time player should be able to walk to a named place and back without a waypoint.
+- **Review the route before dressing it.** Walk lab → hall → courtyard → lab and carry a sample from filter to crystals → packer. Mark any unnecessary backtracking, dead floor space or unclear equipment link. Keep the current bench art and test reach on a phone.
+
+### 3. Give the school and grounds something worth doing
+
+Bring the classic benches back into the active game in stages. Introduce the Atom Forge and Molecule Builder at school and reuse their interactions at relevant workbenches in the personal lab. Keep the original interactions that were satisfying, such as snapping particles into the atom model and dragging a bond between atoms. Give each activity a reason to appear in a current project. The model interaction should help the player understand or make a choice at an apparatus they already use. Keep it available for free play and optional during the first project.
+
+| Returning bench | Role in the connected lab |
+|---|---|
+| Colour lab and investigation | A school testing station. Pick a test for an unfamiliar sample and use the result to decide how to handle it. This is the first returning bench to prototype. |
+| Atom Forge | Prototype an optional model linked to the existing lamp bench. Compare an atom and an ion for an electrode material the player has used. Let the player return to the same circuit immediately and try a different metal pair. Review the model so it teaches charge without implying that charge alone determines which pair gives a useful voltage. |
+| Molecule Builder | Prototype a model linked to the filter or crystal bench. Build water, then use a separate view of dissolved salt ions to see why a clear solution can still contain salt. Let the player try the same idea in a changed sample. Keep diagrams of molecules and diagrams of ionic solids distinct. |
+| Mixing and reaction activities | Reuse tactile pouring and visible reaction feedback in a later project with a useful output. |
+| Solutions and crystals | Use the current connected benches for this role. Bring over useful demonstrations when they give those benches a new capability. |
+| Flame and light | Give the existing battery bench the first light project. Review the rest of the demo activities for a distinct later use. |
+
+Reuse the existing bench controls and art where they fit. Review the old rules and explanations for accuracy. Atom and molecule activities represent models. Physical samples and production stay in the working lab. The [demo bench designs](Docs/redesign/04_CHEMISTRY_MINIGAME_REDESIGN.md) are a reference for the original interactions.
+
+#### In the school
+
+**Owner direction.** Give players a visible problem they can help with and classmates they enjoy spending time with. Use a busy central hall with changing student projects as the school's shared space. Give the smaller rooms distinct purposes, familiar regulars and activities of their own. Introduce the Atom Forge and Molecule Builder at school, then bring those tools into the player's lab when they fit a project there.
+
+**What to learn from Stardew Valley.** Away from the farm, players can make friends, fish, forage, explore caves, donate museum finds and attend festivals. Different places support different activities, while characters and events give players reasons to revisit. For Qimia Lab, give the hall something to notice today and give at least one room a hands-on activity worth doing without a quest, order or shopping list. The machinery can keep working while the player is out. [Official game overview](https://www.stardewvalley.net/) · [Pelican Town](https://stardewvalleywiki.com/Pelican_Town) · [Festivals](https://stardewvalleywiki.com/Festivals)
+
+**First prototype suggestion.** A student is working on an unfinished demonstration in the hall. The player can stop to talk, see what is going wrong and try one fix right there using shared materials. The room still offers a short, repeatable activity if the player has no project to deliver. Try an open sample-testing table where they can compare two samples with a classmate, then follow up on a later visit to see what the classmate has made with the result. The first demonstration, the room it takes place in and its repeatable activity are open for discussion.
+
+**Playtest.** Observe an unprompted visit while the bench line runs. Look for whether the player notices a change in the hall, chooses to spend time with someone or tries something in a side room, and has a reason to return after the immediate problem is solved.
+
+#### Outside the school building
+
+**Prototype one destination.** Put a school garden in the courtyard, with a working area next to the greenhouse. A classmate is trying to get water to different planters. Let the player place or turn a few short channels and open a gate to watch which bed fills. Swap one layout condition to make repeat visits interesting. The materials are already there, and the activity can be played while the lab is running. Come back later to see what grew and what the classmate has changed. This is a candidate for the first outdoor activity.
+
+**Why it belongs.** The garden has a person worth visiting, an immediate hands-on action and a payoff the next day. It also lets the player apply what they know about flow from building the lab tube. Add occasional student demonstrations in the hall when the everyday school and yard are working. Keep exhibitions optional.
+
+### 4. Tune pacing, prices and feedback
+
+- Prototype a borrowed lamp kit when the first bench upgrade works. Let the player use brine from their own setup to try lighting a lamp. Keep the permanent lamp bench as an equipment goal. The trial should be available during production so the machine frees the player to do something interesting.
+- Track hands-on time, idle time, jars sold, first upgrade purchase and first lamp attempt. The current permanent lamp bench costs 60 coins, equivalent to six ordinary jar sales before discounts. Test a useful first school commission or a lower first meaningful purchase against the current economy. Pick prices after seeing where players stop or repeat batches.
+- **Give each result a moment.** Show the clean sample or first crystals before presenting the next action. Introduce the board, shop and school through a reason to use them. Surface the first active thing to do while a batch runs. Keep a quiet option for the player who wants to stay and tinker.
+- **Preserve the art direction.** Refine the contrast of interactable parts, the visibility of material moving through apparatus, and the labels at doors and stations. Give the garden and rooms distinct uses and recognizable props within the current pixel-art style.
+- **Play the four changes together.** On a fresh profile, observe one first build, one trip around the school and courtyard while the line works, and one useful purchase. Record where players wait or repeat salt batches, what they choose to do outside, and what they expect to find when they return. Use that observation to tune costs and timing.
+
+### Implementation phases for the next rework
+
+These phases apply to the connected-lab game. The original phases 0–8 farther down record the existing build. Start with the map because the tutorial cues need to point to the final bench positions. Treat timing and balance targets as playtest questions.
+
+#### Rework 0 — Capture the current opening
+
+1. Open `MainLab.unity` via Unity MCP and use a fresh test profile with dev coins off. Record the first bench, first successful transfer, first crystals, one packed jar, the current packer location and a round trip through the school. Keep the first-batch hands-on time and waiting time separate.
+2. Save a second test profile with an installed tube, built packer, boxed jars and a purchased extension. Use it to check that moving equipment preserves progression. Keep the player's real profile out of these tests.
+3. Sketch the target layout at phone scale. Label doors, interactable approach sides and the salt path. Compare the sketch against actual room footprints before drawing new environment art.
+
+**Done when** there is a baseline route, a fresh profile and a returning-player fixture. The first can be replayed from the same starting conditions.
+
+#### Rework 1 — Make the map compact and connect the packer
+
+1. In `PersonalLab` and `SaltLabRoom`, set room bounds around the actual work area. Sketch the filter and crystal benches along a wall or in an L, with their approach points facing a clear aisle. Place the shelf and board nearby. Leave room for the lamp and make extensions sized for their equipment. Keep the existing bench art. Update the door landing, camera limits, floor, collision, glow and interaction anchors together.
+2. Position the packer at the crystal bench. Keep the existing purchase or unlock in `SaltWing` and preserve stored output. Make the working path visible from the dishes through a short dry tray or reachable arm into the packer and box. Show an idle or stopped state where the player can see why nothing is moving. If cleaning the filter remains automated, place the servicing action at the filter and show it there.
+3. Keep the physical simulation authoritative while the player is away. Drive the visible transfer from the same collection event. Check that it takes the same salt only once and that starting, stopping or reopening the view cannot create extra jars. Handle full boxes, no dry salt and incompatible or missing apparatus. Load the returning-player fixture and confirm it has exactly the same workshop and inventory.
+4. In `SchoolAreas`, connect the lab directly to the central hall and give the greenhouse and courtyard a readable route. Set doors and return spawn points early. Update location signs, camera bounds and path previews together. Seed only the space the next phases will use.
+
+**Done when** a player can trace one batch from filter to crystals to jar, can reach every interactable using touch controls, and can walk lab → hall → courtyard → lab without hunting for a door. Run the relevant parts of `ConnectedLabChecks` with the returning-player fixture plus a manual walking pass.
+
+#### Rework 2 — Teach one complete project with the teacher
+
+1. Start a fresh profile beside the teacher and first bench. Show one small blueprint with the build the player will make now and one visible future connection. Use Georgian dialogue for the current goal. Let the player finish reading before resuming guidance.
+2. Demonstrate one drop into a slot. Keep a short instruction and a visible target until the player completes the next step. Sequence the actions through filter paper, receiver and pour. Let the first result happen before showing the carry cue.
+3. On picking up the beaker, highlight the crystal bench. Guide the player through setting a dish and pouring into it. Show a visible payoff during that visit and let the player keep experimenting or return later. Reveal the more advanced blueprint only once the player can relate it to the two benches they have used.
+4. Put the first-project steps across `ConnectedLab`, `SaltLabRoom` and `SaltBench`. Base completion on real apparatus or transfer events. Make help reopenable and let experienced players continue freely. Check leaving midway, taking the wrong part, spilling, and closing or relaunching the game during the first transfer. Resume with the next useful instruction.
+
+**Done when** a newcomer can make and carry one sample without coaching and can point to something they want to build later. Check first-time behaviour on a phone separately from script and save coverage.
+
+#### Rework 3 — Give the school an everyday activity and bring back the model benches
+
+1. Use the main hall for a changing student project and a visible reason to talk to someone. Start with one existing classmate and one side room. Make the classmate's problem visible in the room before opening dialogue.
+2. Give players an activity using equipment and supplies available there. The proposed first version is a sample-testing table where the player can compare samples, make a choice and see a project change. Make it replayable without a delivery quest. Give a later visit a recognizable change in the classmate's work.
+3. Introduce Atom Forge and Molecule Builder at school through relevant projects. Reuse the old drag-and-snap and bond interactions in `KitBenchHero`. Use existing spaces before adding rooms. Add optional links from the lamp and solution workbenches to the corresponding model so the player can apply something they just observed. Keep model progress separate from physical material inventory and review the chemistry before changing outcomes.
+4. Use `LabSchool` and `SaltSchool` for the first routine, visit state and durable visible outcomes. Leave room for another purpose for each side room. Keep any school access independent of exhibitions and ensure the lab continues processing while the player is there.
+
+**Done when** a player can choose an activity at school while carrying nothing, see whom it helped or what changed, and name a reason they would return. Verify save/reload and make one full lab-to-school trip with real controls.
+
+#### Rework 4 — Build one outdoor activity in the courtyard
+
+1. Greybox the garden beside the greenhouse before producing final art. Show the supply, short channels, one gate and the planter that needs water in one view. Use a compact layout with clear flow paths and shared supplies, so the player can begin right away.
+2. Let the player move or turn a channel, open the gate and see which bed gets water. Provide an immediate reset or adjustment when the water misses. Once the basic setup feels good, try one changed arrangement using the same parts.
+3. Persist the arrangement and watered beds. Show a later change on the next game day and a classmate tending the result. Use game time and verify that work in the lab can complete during the visit. Keep the garden optional and use compressed time consistently.
+4. After the route and interaction work, add garden art, readable entrances and a gathering spot. Keep the school and current workbenches in their existing art direction.
+
+**Done when** a newcomer can route water to a bed, notice a later result and get back to the lab without a quest marker. Watch whether they choose to try another arrangement or return later.
+
+#### Rework 5 — Tune the full first session
+
+1. Observe the same route as the baseline, including a school or courtyard visit while a batch runs. Track first meaningful input, first independent transfer, idle time, voluntary repeats, salt sold before a useful purchase and when guidance appears. Ask what the player thinks their machine is for and what they want to try next.
+2. Check the first useful fork in play. Compare a borrowed lamp trial using the player's own brine with a useful first commission or a lower entry price. Change one price or reward at a time. Check how each route affects mass-selling, keeping salt for projects and motivation to build the next tool.
+3. Tune only the friction observed. Improve placement cues, visible transfers, blocked states and door labels. Give successes time to read before a prompt arrives. Keep the current bench artwork and typography. Verify touch targets and Georgian text on a phone.
+4. Run the full connected-lab regression from a fresh fixture and the pre-rework returning-player fixture. Check save/resume, the packer, overnight production, school travel, and optional exhibitions. Record the build, screenshots and known gaps in the handoff.
+
+**Done when** players can get started independently, choose something to do while the lab runs, and return with a purpose. Record remaining experience questions even if the automated checks all pass.
+
+### Visual art reference
+
+Use Stardew Valley as a reference for a warm, lived-in room, readable prop silhouettes and frames that feel like part of the world. Keep the school setting and the art specific to Qimia Lab. Share a palette across the world, equipment and interface. Keep the Georgian type crisp and the touch targets generous.
+
+**Visual pass implemented.** The starter lab has oak planks, a woven work rug and a repositioned blueprint stand. Shared school art uses warmer walls, casework and workstations. Shared close-ups have illustrated backdrops and framed trays. The UI uses stepped frames and parchment tones. In-world characters use warmer outlines and new shading while retaining their animation sheets and customization. Dialogue portraits have framed backgrounds and new shading. The full `ConnectedLabChecks` suite passed through Unity MCP after a clean Play Mode restart. Physical phone review is still open.
+
+[Starter lab](Docs/connected-lab/visual-pass/starter-lab.png) · [Filtration](Docs/connected-lab/visual-pass/filtration.png) · [Crystallization](Docs/connected-lab/visual-pass/crystallization.png) · [Blueprints](Docs/connected-lab/visual-pass/blueprints.png) · [Dialogue](Docs/connected-lab/visual-pass/dialogue.png) · [School hall](Docs/connected-lab/visual-pass/school-hall.png) · [Expanded lab](Docs/connected-lab/visual-pass/expanded-lab.png)
 
 ## 1. What the player comes back for
 
@@ -29,7 +152,7 @@ The test of the core is whether someone would voluntarily spend 15–20 minutes 
 
 **Prototype boundary.** One prepared input, two small setups, one useful transfer, one variable the player can change and one improvement worth keeping. Give enough supplies to experiment freely. Offer a simple illustrated build and allow a different valid arrangement. Leave the economy, school and day timer out of this test. Simulate the return with a short run elsewhere in the room. No overnight gate.
 
-### Proposed first session using A
+### Original prototype sequence using A
 
 | Moment | What happens | Guidance and pacing |
 |---|---|---|
@@ -70,7 +193,7 @@ The original timing-game analogy is about remembering a relationship through rep
 - **World.** Aim for roughly 60% lab and 40% outside in ordinary play. Let the player set the balance. Exploration, shops, friendships, personal stories and NPC expertise feed projects. Reuse school problems with visible outcomes. Exhibitions are optional opportunities for recognition and money. Ensure a player who skips every fair can still expand and progress.
 - **Long-term freedom.** Builder, scientist, entrepreneur or inventor are player choices. Offer increasingly ambitious possibilities and let players choose their own end goal. Preserve time to enjoy a working lab between discoveries.
 
-## 5. Implementation order and acceptance checks
+## 5. Original connected-lab roadmap and built phase records
 
 These are development phases, not a mandatory tutorial sequence. Keep each change small enough to finish and check in one session. Record evidence here as phases land.
 

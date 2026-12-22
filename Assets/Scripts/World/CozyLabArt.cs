@@ -26,7 +26,7 @@ namespace ChemistryGame
         private static Color32 C(byte r, byte g, byte b) => new Color32(r, g, b, 255);
         public static readonly RoomStyle[] Floors =
         {
-            new RoomStyle("cream", "კრემისფერი ფილა", 0, Tile, TileShade, Grout, Speck, Tile),
+            new RoomStyle("cream", "მუხის იატაკი", 0, Tile, TileShade, Grout, Speck, Tile),
             new RoomStyle("mint", "პიტნისფერი ფილა", 80, C(204, 232, 214), C(186, 216, 198), C(150, 190, 170), C(170, 206, 188), C(220, 244, 228)),
             new RoomStyle("slate", "ნაცრისფერი ქვა", 100, C(178, 182, 192), C(162, 166, 178), C(126, 130, 144), C(142, 148, 160), C(196, 200, 208)),
             new RoomStyle("rose", "ვარდისფერი ფილა", 120, C(242, 208, 204), C(230, 190, 188), C(204, 156, 158), C(220, 176, 176), C(250, 224, 220)),

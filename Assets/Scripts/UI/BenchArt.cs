@@ -12,14 +12,41 @@ namespace ChemistryGame
         private static readonly Color32 Glass = new Color32(199, 228, 219, 120);
         private static readonly Color32 Shine = new Color32(230, 247, 231, 200);
 
-        public static Sprite Backdrop => DecorArt.Paint("bench_backdrop", 120, 48, p =>
+        public static Sprite Backdrop => DecorArt.Paint("bench_backdrop", 192, 72, p =>
         {
-            p.Fill(0, 0, 119, 47, new Color32(238, 241, 235, 255));
-            p.Fill(0, 0, 119, 8, new Color32(196, 201, 191, 255));
-            p.Fill(0, 8, 119, 8, Color.white);
-            p.Fill(0, 21, 119, 21, new Color32(217, 224, 213, 255));
-            for (int x = 11; x < 120; x += 12)
-                p.Fill(x, 9, x, 20, new Color32(223, 228, 219, 255));
+            var plaster = new Color32(214, 187, 142, 255);
+            var panel = new Color32(121, 144, 113, 255);
+            var walnut = new Color32(116, 81, 60, 255);
+            var oak = new Color32(188, 135, 87, 255);
+            p.Fill(0, 0, 191, 71, plaster);
+            p.Fill(0, 0, 191, 35, panel);
+            for (int x = 7; x < 191; x += 16)
+            {
+                p.Fill(x, 2, x, 33, new Color32(96, 115, 96, 255));
+                p.Fill(x + 1, 3, x + 1, 33, new Color32(132, 153, 117, 255));
+            }
+            p.Fill(0, 35, 191, 39, walnut);
+            p.Fill(0, 38, 191, 38, oak);
+            p.Fill(0, 40, 191, 41, new Color32(187, 159, 117, 255));
+            for (int y = 42; y < 72; y++)
+            for (int x = 0; x < 192; x++)
+                if ((x * 31 + y * 7) % 109 == 0) p.Dot(x, y, new Color32(203, 176, 133, 255));
+
+            // Small shelves frame the bench without competing with the apparatus.
+            foreach (int x in new[] { 5, 156 })
+            {
+                p.Fill(x + 2, 46, x + 30, 51, new Color32(176, 148, 106, 255));
+                p.Box(x, 50, x + 30, 54, oak, walnut);
+                p.Fill(x + 1, 53, x + 29, 53, RoomArt.Brass);
+                for (int i = 0; i < 3; i++)
+                {
+                    int left = x + 4 + i * 8, top = 59 + i % 2 * 3;
+                    var glass = i == 1 ? new Color32(170, 124, 100, 255) : RoomArt.Steel;
+                    p.Box(left, 54, left + 5, top, glass, walnut);
+                    p.Fill(left + 1, top + 1, left + 4, top + 2, oak);
+                    p.Fill(left + 1, 56, left + 1, top - 1, RoomArt.Cream);
+                }
+            }
         });
 
         public static Sprite Tube => DecorArt.Paint("bench_tube", 30, 72, p =>

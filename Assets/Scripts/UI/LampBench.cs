@@ -113,6 +113,7 @@ namespace ChemistryGame
             Box("ათინათი", LampAt + new Vector2(-15, 16), new Vector2(16, 12), new Color(1, 1, 1, 0.55f), ReactionWorkbench.Disc);
             SaltBench.Label("+", LampAt + new Vector2(-46, -48), 30, board); SaltBench.Label("−", LampAt + new Vector2(46, -48), 30, board);
             light = SaltBench.Label("", LampAt + new Vector2(0, 66), 24, board);
+            light.color = UiTokens.Ink;
 
             Box("ვოლტმეტრი", MeterAt, new Vector2(128, 140), RoomArt.Ink); Box("ვოლტმეტრი", MeterAt + new Vector2(0, 18), new Vector2(112, 92), RoomArt.Cream);
             for (int i = -4; i <= 4; i++) Tick(i, i % 2 == 0 ? 14 : 8, 3, RoomArt.Ink);

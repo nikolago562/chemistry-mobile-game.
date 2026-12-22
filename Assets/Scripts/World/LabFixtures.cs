@@ -8,22 +8,23 @@ namespace ChemistryGame
     public static class LabFixtures
     {
         public const int PixelsPerUnit = 24;
-        private static readonly Color32 Ink = new Color32(41, 58, 66, 255);
-        private static readonly Color32 Steel = new Color32(158, 178, 164, 255);
-        private static readonly Color32 Shade = new Color32(68, 90, 96, 255);
-        private static readonly Color32 Porcelain = new Color32(255, 243, 214, 255);
-        private static readonly Color32 Edge = new Color32(185, 169, 148, 255);
-        private static readonly Color32 Glint = new Color32(255, 251, 232, 255);
+        private static readonly Color32 Ink = RoomArt.Ink;
+        private static readonly Color32 Steel = RoomArt.Steel;
+        private static readonly Color32 Shade = new Color32(112, 72, 53, 255);
+        private static readonly Color32 Porcelain = RoomArt.Cream;
+        private static readonly Color32 Edge = new Color32(185, 125, 77, 255);
+        private static readonly Color32 Glint = RoomArt.Glint;
         private static readonly Color32 Glazed = new Color32(214, 238, 225, 255);
         private static readonly Vector2 Feet = new Vector2(0.5f, 0);
 
         public static Sprite Floor(int variant) => DecorArt.Paint($"lab_ceramic_{variant}", 24, 24, p =>
         {
-            var grout = new Color32(143, 163, 153, 255);
-            byte tone = (byte)(176 + variant * 2);
+            var grout = new Color32(163, 122, 88, 255);
             p.Fill(0, 0, 23, 23, grout);
-            p.Fill(1, 1, 23, 23, new Color32(tone, (byte)(tone + 11), (byte)(tone + 1), 255));
-            p.Fill(1, 22, 23, 22, new Color32(197, 204, 184, 255));
+            p.Fill(1, 1, 23, 23, new Color32((byte)(207 + variant * 3), (byte)(169 + variant * 3), (byte)(118 + variant * 3), 255));
+            p.Fill(1, 22, 23, 22, new Color32(226, 189, 136, 255));
+            p.Fill(5 + variant, 7, 12 + variant, 7, new Color32(206, 165, 114, 255));
+            p.Dot(16, 14 + variant, new Color32(186, 146, 104, 255));
         }, PixelsPerUnit, new Vector2(0.5f, 0.5f));
 
         public static Sprite Bench(LabWorktop kind, bool compact = false)
@@ -54,8 +55,10 @@ namespace ChemistryGame
                 {
                     int inset = (y - face - 5) / 2;
                     p.Fill(inset, y, w - inset - 1, y, Ink);
-                    if (y < h - 1) p.Fill(inset + 1, y, w - inset - 2, y, Porcelain);
+                    if (y < h - 1) p.Fill(inset + 1, y, w - inset - 2, y, y < face + 8 ? Edge : Porcelain);
                 }
+                p.Fill(12, h - 5, w - 13, h - 5, Glint);
+                p.Fill(8, face + 2, w - 9, face + 2, new Color32(212, 153, 93, 255));
                 if (kind != LabWorktop.Sink) return;
                 p.Fill(w - 38, face + 6, w - 11, h - 4, Edge);
                 p.Fill(w - 36, face + 7, w - 13, h - 5, Shade);
@@ -69,8 +72,9 @@ namespace ChemistryGame
         private static void Door(Px p, int left, int right, int top)
         {
             p.Box(left, 7, right, top, Steel, Ink);
-            p.Fill(left + 2, top - 3, right - 2, top - 3, Glazed);
-            p.Fill((left + right) / 2 - 2, top - 7, (left + right) / 2 + 2, top - 6, Ink);
+            p.Box(left + 3, 10, right - 3, top - 3, Steel, Shade);
+            p.Fill(left + 4, top - 4, right - 4, top - 4, RoomArt.PaleSteel);
+            p.Fill((left + right) / 2 - 2, top - 7, (left + right) / 2 + 2, top - 6, RoomArt.Brass);
         }
 
         public static Sprite Cabinet => DecorArt.Paint("lab_sample_cabinet", 44, 56, p =>

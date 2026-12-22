@@ -8,12 +8,12 @@ namespace ChemistryGame
 {
     public static class LabUI
     {
-        public static readonly Color Ink = new Color32(39, 57, 48, 255);
+        public static readonly Color Ink = UiTokens.Ink;
         public static readonly Color Muted = new Color32(103, 113, 96, 255);
         public static readonly Color Green = new Color32(45, 105, 82, 255);
         public static readonly Color Mint = new Color32(105, 199, 164, 255);
         public static readonly Color Coral = new Color32(224, 133, 102, 255);
-        public static readonly Color Paper = new Color32(247, 239, 215, 255);
+        public static readonly Color Paper = UiTokens.Paper;
         public static readonly Color Gold = new Color32(239, 194, 102, 255);
         public static readonly Color Navy = new Color32(33, 57, 48, 255);
         public static readonly Color Soft = new Color32(228, 223, 199, 255);
@@ -95,12 +95,16 @@ namespace ChemistryGame
         }
 
         /// <summary>Panels and cards: a 1px dark outline with notched corners and a darker bottom edge.</summary>
-        public static Sprite Frame() => frame ??= Pixel9(10, 10, Vector4.one * 3, (x, y) =>
+        public static Sprite Frame() => frame ??= Pixel9(14, 14, Vector4.one * 5, (x, y) =>
         {
-            bool corner = (x == 0 || x == 9) && (y == 0 || y == 9);
-            if (corner) return -1;
-            if (x == 0 || x == 9 || y == 0 || y == 9) return 0.42f;
-            return y == 1 ? 0.84f : 1;
+            int side = Mathf.Min(x, 13 - x);
+            int end = Mathf.Min(y, 13 - y);
+            if (side + end < 2) return -1;
+            if (side == 0 || end == 0 || side + end == 2) return 0.34f;
+            if (end == 1) return y < 7 ? 0.54f : 0.79f;
+            if (side == 1) return 0.66f;
+            if (side == 2 || end == 2) return y < 3 ? 0.74f : 0.93f;
+            return 1;
         });
 
         /// <summary>Buttons: the same outline plus a thick darker lip underneath, so they look pressable.</summary>
@@ -109,8 +113,10 @@ namespace ChemistryGame
             bool corner = (x == 0 || x == 9) && (y == 0 || y == 12);
             if (corner) return -1;
             if (x == 0 || x == 9 || y == 0 || y == 12) return 0.32f;
-            if (y <= 3) return 0.68f;
-            return y == 11 ? 1 : 0.96f;
+            if (y <= 2) return 0.57f;
+            if (y == 3) return 0.75f;
+            if (x == 1 || x == 8) return 0.87f;
+            return y == 11 ? 1 : 0.94f;
         });
 
         public static Sprite Rounded()

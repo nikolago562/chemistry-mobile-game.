@@ -17,7 +17,7 @@ namespace ChemistryGame
         private sealed class Look { public Color32 Skin, HairColor, Shirt, Back; public Hair Hair; public Extra Extra; public bool Coat, Tweed; }
 
         private static Color32 C(byte r, byte g, byte b, byte a = 255) => new Color32(r, g, b, a);
-        private static readonly Color32 Ink = AcademyArt.Ink;
+        private static readonly Color32 Ink = RoomArt.Ink;
         private static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
 
         private static Look For(string id)
@@ -71,9 +71,13 @@ namespace ChemistryGame
 
         private static void Paint(Px p, Look k, Mood mood, bool talking)
         {
-            // backdrop: soft vertical gradient with a lighter halo behind the head
-            for (int y = 0; y < 40; y++) p.Fill(0, y, 39, y, Shade(k.Back, (y - 20) / 3));
-            p.Disc(20, 22, 15, Shade(k.Back, 18));
+            // A small framed color field, with light from the same side as the classroom window.
+            p.Box(0, 0, 39, 39, Shade(k.Back, -19), Ink);
+            p.Fill(2, 3, 37, 36, k.Back);
+            p.Disc(16, 25, 13, Shade(k.Back, 13));
+            p.Fill(2, 37, 37, 37, RoomArt.Brass);
+            p.Dot(2, 2, RoomArt.Brass);
+            p.Dot(37, 2, RoomArt.Brass);
             Color32 hair = k.HairColor, hairDark = Shade(hair, -34), hairLight = Shade(hair, 26), skin = k.Skin, skinDark = Shade(skin, -30);
 
             // long hair falls behind the shoulders
@@ -81,9 +85,15 @@ namespace ChemistryGame
             if (k.Hair == Hair.Bob) { p.Fill(9, 12, 31, 24, Ink); p.Fill(10, 13, 30, 24, hairDark); }
 
             // shoulders and clothes
-            Color32 cloth = k.Coat ? C(244, 244, 240) : k.Tweed ? C(150, 116, 76) : k.Shirt;
+            Color32 cloth = k.Coat ? C(245, 233, 208) : k.Tweed ? C(154, 107, 76) : k.Shirt;
             for (int y = 0; y < 11; y++) { int half = 13 + Mathf.Min(y, 3) - (y > 7 ? y - 7 : 0); p.Fill(20 - half - 1, y, 19 + half + 1, y, Ink); p.Fill(20 - half, y, 19 + half, y, cloth); }
             p.Fill(7, 0, 32, 1, Shade(cloth, -26));
+            for (int y = 2; y <= 7; y++)
+            {
+                int left = 8 - y / 3, right = 32 + y / 3;
+                p.Fill(left, y, left + 4, y, Shade(cloth, 12));
+                p.Fill(right - 5, y, right, y, Shade(cloth, -21));
+            }
             if (k.Coat)
             {   // lab coat lapels over a coloured shirt
                 p.Fill(17, 0, 22, 9, k.Shirt); p.Fill(16, 2, 16, 9, Shade(cloth, -40)); p.Fill(23, 2, 23, 9, Shade(cloth, -40));
@@ -98,7 +108,9 @@ namespace ChemistryGame
             for (int y = 11; y <= 32; y++) for (int x = 9; x <= 30; x++)
             {
                 float d = Mathf.Pow((x - 19.5f) / 10f, 2) + Mathf.Pow((y - 21.5f) / 10.6f, 2);
-                if (d <= 1) p.Dot(x, y, d > 0.86f ? Ink : skin);
+                if (d > 1) continue;
+                Color32 skinTone = x >= 25 || y < 14 ? Shade(skin, -16) : x <= 17 && y >= 22 ? Shade(skin, 12) : skin;
+                p.Dot(x, y, d > 0.86f ? Ink : skinTone);
             }
             p.Fill(8, 19, 9, 22, Ink); p.Fill(30, 19, 31, 22, Ink); p.Dot(9, 20, skin); p.Dot(30, 20, skin); // ears
             p.Dot(19, 18, skinDark); p.Dot(20, 18, skinDark); // nose
