@@ -591,7 +591,7 @@ namespace ChemistryGame
                 if (area != "")
                 {
                     var state = Classmates.State(Def.ID);
-                    string symbol = Classmates.RequestDone(Def, state) ? "?" : Classmates.StoryReady(Def, state) ? "!" : "";
+                    string symbol = ConnectedLab.Active ? LabSchool.Marker(Def.ID) : Classmates.RequestDone(Def, state) ? "?" : Classmates.StoryReady(Def, state) ? "!" : "";
                     if (marker.text != symbol) marker.text = symbol;
                 }
             }
@@ -672,6 +672,9 @@ namespace ChemistryGame
             if (Physics2D.OverlapBox(candidateWorld + new Vector2(0, 0.1f), new Vector2(0.8f, 0.5f), 0, Solids, Hit) == 0) target = candidate;
         }
 
-        public void Talk() => Classmates.Talk(game, this);
+        public void Talk()
+        {
+            if (game.TryGetComponent<LabSchool>(out var school)) school.Talk(this); else Classmates.Talk(game, this);
+        }
     }
 }

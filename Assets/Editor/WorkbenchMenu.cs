@@ -11,4 +11,16 @@ public static class WorkbenchMenu
 
     [MenuItem(Path, true)]
     private static bool CanOpen() => EditorApplication.isPlaying && LabUI.Root != null;
+
+    private const string TrialPath = "Chemistry Lab/Connected lab trial";
+
+    [MenuItem(TrialPath)]
+    private static void Trial() { if (ConnectedLab.Active) ConnectedLab.Leave(); else ConnectedLab.Enter(); }
+
+    [MenuItem(TrialPath, true)]
+    private static bool CanTrial()
+    {
+        Menu.SetChecked(TrialPath, ConnectedLab.Active);
+        return EditorApplication.isPlaying && LabUI.Root != null;
+    }
 }

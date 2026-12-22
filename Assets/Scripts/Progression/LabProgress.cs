@@ -246,7 +246,9 @@ namespace ChemistryGame
     {
         /// <summary>Tests (and the atmosphere preview) can pin the clock.</summary>
         public static DateTime? Override;
-        public static DateTime Now => Override ?? (GameSaveManager.Instance?.Data != null ? PlayClock(GameSaveManager.Instance.Data.playSeconds) : DateTime.Now);
+        public static DateTime Now => Override ?? (GameSaveManager.Instance?.Data != null ? ConnectedLab.Active ? LabClock(GameSaveManager.Instance.Data.saltLab) : PlayClock(GameSaveManager.Instance.Data.playSeconds) : DateTime.Now);
+        /// <summary>The connected lab keeps its own days: they end when the player sleeps.</summary>
+        private static DateTime LabClock(SaltLab lab) => FirstDay.AddDays(lab.day - 1).AddHours(lab.Hour);
 
         /// <summary>One school day per DaySeconds of play, 08:00 to 20:00, so nothing waits on a daily login.</summary>
         public const float DaySeconds = 540;

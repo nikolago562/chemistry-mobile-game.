@@ -44,7 +44,7 @@ namespace ChemistryGame
         /// <summary>The first exhibit: the machine on the machine route, the foam before it.</summary>
         public static string FirstExhibit => MachineFirst ? FirstMachine : FoamExhibit;
         public static bool FirstShelfVisit => Beat == Beats.Goal && LabFirst && !Missions.Flag(FoamShelfFlag);
-        public static bool ShowCoins => !ScreenFade.Cinema && Beat >= (LabFirst ? Beats.Mixing : Beats.ToLab);
+        public static bool ShowCoins => ConnectedLab.Active ? Data.saltLab.sold > 0 || Data.chemCoins > 0 : !ScreenFade.Cinema && Beat >= (LabFirst ? Beats.Mixing : Beats.ToLab);
         public static bool ShowJournal => !ScreenFade.Cinema && Beat >= Beats.Investigation;
         public static bool ShowBanner => !ScreenFade.Cinema && (FirstLabDemo || FirstShelfVisit || Beat > 0 && Data.chapter >= 1);
         public static bool LabOpen => Beat >= Beats.ToLab || FirstLabDemo;

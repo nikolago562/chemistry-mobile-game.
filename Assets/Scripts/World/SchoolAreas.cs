@@ -115,7 +115,7 @@ namespace ChemistryGame
             foreach (var d in Defs) if (d.ID == id) return d;
             return null;
         }
-        public static string NameOf(string id) => id == "classroom" ? "ქიმიის კლასი" : id == "personal" ? "პირადი ლაბორატორია" : Def(id)?.Name ?? id;
+        public static string NameOf(string id) => id == "classroom" ? ConnectedLab.Active ? "ლაბორატორია" : "ქიმიის კლასი" : id == "personal" ? "პირადი ლაბორატორია" : Def(id)?.Name ?? id;
         /// <summary>The redesign's one-line door purposes (02 beat 11).</summary>
         private static readonly Dictionary<string, string> Signs = new Dictionary<string, string>
         {
@@ -155,7 +155,7 @@ namespace ChemistryGame
             }
         }, LabFixtures.PixelsPerUnit);
         public static string PurposeOf(string id) => Signs.TryGetValue(id, out var line) ? line : Def(id)?.Purpose ?? "";
-        public static bool Unlocked(string id) => (Def(id)?.Reputation ?? 0) <= LabProgress.ReputationLevel
+        public static bool Unlocked(string id) => ConnectedLab.Active || (Def(id)?.Reputation ?? 0) <= LabProgress.ReputationLevel
             || id == "exhibition" && Opening.Beat >= Opening.Beats.Exhibition;
 
         public Vector2 World(string area, Vector2 local) =>
@@ -198,13 +198,19 @@ namespace ChemistryGame
                 travelAfter = Time.unscaledTime + 1.5f; return false;
             }
             Move(to);
-            game.HUD.Notify(NameOf(to) + (to == "classroom" ? "" : " • " + PurposeOf(to)));
+            if (!ConnectedLab.Active) game.HUD.Notify(NameOf(to) + (to == "classroom" ? "" : " • " + PurposeOf(to)));
             return true;
         }
 
         /// <summary>Puts the player in a room with no checks (cutscenes); the hallway arrival uses the door of the room left.</summary>
         public void Move(string to)
         {
+            if (to == "classroom" && ConnectedLab.Active)
+            {
+                // In the connected lab the hallway's first door is the player's own.
+                Current = to; ShowCurrentRoom(); game.Personal.Move(false); AmbientAudio.Instance?.Door();
+                return;
+            }
             string from = Current;
             Vector2 arrival;
             if (to == "classroom") arrival = game.classroom.TransformPoint(ClassroomDoor + new Vector2(0, 1.8f));
@@ -299,7 +305,7 @@ namespace ChemistryGame
             }
         }
 
-        private static SpriteRenderer Prop(Transform room, string name, Vector2 local, Sprite sprite, Vector2 footprint, int order = 6)
+        internal static SpriteRenderer Prop(Transform room, string name, Vector2 local, Sprite sprite, Vector2 footprint, int order = 6)
         {
             var art = LaboratoryArt.Draw(room, name, local, sprite, order);
             if (footprint != Vector2.zero)

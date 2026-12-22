@@ -623,7 +623,7 @@ namespace ChemistryGame
             }
         }
 
-        private void ShopCard(Transform shelf, string id, string name, string promise, Sprite sprite, Color tint, int price, bool owned, string locked, string ownedLabel, Action press)
+        internal static void ShopCard(Transform shelf, string id, string name, string promise, Sprite sprite, Color tint, int price, bool owned, string locked, string ownedLabel, Action press)
         {
             var card = LabUI.Card(shelf, id, UiTokens.Paper, 16);
             LabUI.Size(card.gameObject, 400, 320, 0);
@@ -646,7 +646,7 @@ namespace ChemistryGame
             BenchScene.Ink(buy, UiTokens.Minimum, UiTokens.Label);
             if (owned) LabUI.Mark(buy, LabIcon.Check);
             if (locked != null) LabUI.Lock(buy, true, locked);
-            else if (!owned && missing > 0) LabUI.Lock(buy, true, "კიდევ " + missing + " ქიმქოინი — აღმოაჩინე ახალი რეაქცია!");
+            else if (!owned && missing > 0) LabUI.Lock(buy, true, "კიდევ " + missing + " ქიმქოინი" + (ConnectedLab.Active ? "." : " — აღმოაჩინე ახალი რეაქცია!"));
         }
 
         /// <summary>The purchase confirm (05 §5.8), skipped under 20 coins; "No" goes back to the board.</summary>

@@ -47,6 +47,7 @@ public static class LabOpeningChecks
     {
         if (EditorApplication.isPlaying) throw new Exception("Stop Play mode first.");
         GameSaveManager.DevOverride = false; // the real economy: no 10k dev coins
+        ConnectedLab.ForceDemo = true; // new players start in the connected lab; this checks the campaign
         errors.Clear(); log.Clear(); mixes.Clear(); smallText.Clear(); newSmallText.Clear(); trace.Clear(); tGoal = tPage = tCard = tToast = null;
         foamInput = foamPeak = false;
         evidenceReopened = evidenceRetried = evidenceExhibitChecked = false;
@@ -1275,6 +1276,7 @@ public static class LabOpeningChecks
         EditorSettings.enterPlayModeOptions = previousOptions;
         GameSaveManager.TestDirectory = previousDirectory;
         GameSaveManager.DevOverride = null;
+        ConnectedLab.ForceDemo = false;
         game = null;
         if (Application.isBatchMode) EditorApplication.Exit(failure == null ? 0 : 1);
         else EditorApplication.isPlaying = false;

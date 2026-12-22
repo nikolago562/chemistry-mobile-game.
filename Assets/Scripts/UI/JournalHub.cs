@@ -107,7 +107,7 @@ namespace ChemistryGame
         /// <summary>Checks only: resume straight into the game.</summary>
         public static bool SkipContinue;
 
-        /// <summary>The later-launch card over the live lab (05 §5.20): continue, settings, or a new game behind two confirms.</summary>
+        /// <summary>The later-launch card over the live lab (05 §5.20): continue, settings, or a new game, which never touches this save.</summary>
         public static void Continue()
         {
             if (SkipContinue) return;
@@ -121,9 +121,10 @@ namespace ChemistryGame
                 LabUI.Size(button.gameObject, UiTokens.Secondary, 165, 0);
             }
             Side("პარამეტრები", Settings);
-            // Deleting is never the quiet choice: back and "არა" both keep the save.
-            Side("ახალი თამაში", () => CompletionCard.Show("ახალი თამაში?", "მიმდინარე პროგრესი წაიშლება.", "დავიწყებ თავიდან", () =>
-                CompletionCard.Show("ნამდვილად წავშალო?", "ამის დაბრუნება შეუძლებელია.", "წაშლა", () => GameSaveManager.Instance.StartOver(), "არა", Continue), "არა", Continue));
+            // A new game is the connected lab on its own save; this one stays as it is.
+            bool lab = GameSaveManager.HasLab;
+            Side(lab ? "ლაბორატორია" : "ახალი თამაში", () => CompletionCard.Show(lab ? "ლაბორატორიაში დავბრუნდეთ?" : "ახალი თამაში?",
+                "ეს თამაში შენახული დარჩება. აქ დაბრუნებას ლაბორატორიის კარიდან შეძლებ.", "გადავიდეთ", ConnectedLab.Enter, "არა", Continue));
         }
 
         // ------------------------------------------------------------------ settings
@@ -155,11 +156,20 @@ namespace ChemistryGame
                 BenchScene.Ink(b, UiTokens.Minimum, UiTokens.Label);
                 LabUI.Size(b.gameObject, UiTokens.Secondary, 150, 0);
             }
-            // The workbench prototype stays separate from the opening so the two can be compared on a phone (workbench plan, Phase 3).
-            var prototype = LabUI.Button(list, "რეაქციის მანქანა (საცდელი)", () => { window.Close(); ReactionWorkbench.Open(); }, UiTokens.Secondary);
-            prototype.GetComponent<Image>().color = UiTokens.Paper;
-            BenchScene.Ink(prototype, UiTokens.Minimum, UiTokens.Label);
-            LabUI.Size(prototype.gameObject, UiTokens.Secondary);
+            // The prototypes stay separate from the opening so they can be compared on a phone.
+            void Prototype(string name, Action open)
+            {
+                var button = LabUI.Button(list, name, () => { window.Close(); open(); }, UiTokens.Secondary);
+                button.GetComponent<Image>().color = UiTokens.Paper;
+                BenchScene.Ink(button, UiTokens.Minimum, UiTokens.Label);
+                LabUI.Size(button.gameObject, UiTokens.Secondary);
+            }
+            if (!ConnectedLab.Active)
+            {
+                Prototype("რეაქციის მანქანა (საცდელი)", () => ReactionWorkbench.Open());
+                Prototype("ახალი ლაბორატორია", ConnectedLab.Enter);
+            }
+            else Prototype("სკოლის თამაში (ძველი ვერსია)", ConnectedLab.Leave);
             var about = LabUI.Text(list, "პროგრესი ავტომატურად ინახება ამ ტელეფონზე. თამაში ინტერნეტს არ იყენებს და მონაცემებს არ აგროვებს.\n"
                 + "შრიფტი: FiraGO (SIL Open Font License). სხვა გრაფიკისა და ხმების სია გამოშვებამდე შეივსება.", UiTokens.Minimum, LabUI.Muted);
             LabUI.Size(about.gameObject, 64);

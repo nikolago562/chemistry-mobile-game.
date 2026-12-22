@@ -17,6 +17,7 @@ namespace ChemistryGame
         private Action<PointerEventData> dropped;
         private Func<PointerEventData, bool> over;
         private Action held;
+        private Action<bool> lifted;
         private ScrollRect scroll;
         private PointerEventData pointer;
         private float overFor;
@@ -32,6 +33,9 @@ namespace ChemistryGame
 
         /// <summary>Also acts when the drag is held over a spot for <see cref="HoldSeconds"/>, without letting go.</summary>
         public BenchDrag Hold(Func<PointerEventData, bool> spot, Action act) { over = spot; held = act; return this; }
+
+        /// <summary>Told when the picture leaves the tile (true) and when it is let go (false).</summary>
+        public BenchDrag Lift(Action<bool> changed) { lifted = changed; return this; }
 
         public void OnBeginDrag(PointerEventData e)
         {
@@ -49,6 +53,7 @@ namespace ChemistryGame
             ghost = image.rectTransform;
             ghost.sizeDelta = Vector2.one * 88;
             pointer = e; overFor = 0;
+            lifted?.Invoke(true);
             OnDrag(e);
         }
 
@@ -76,7 +81,12 @@ namespace ChemistryGame
             held();
         }
 
-        private void Drop() { if (ghost != null) Destroy(ghost.gameObject); ghost = null; pointer = null; }
+        private void Drop()
+        {
+            if (ghost == null) return;
+            Destroy(ghost.gameObject); ghost = null; pointer = null;
+            lifted?.Invoke(false);
+        }
         // A bench that redraws its tiles mid-drag must not leave the picture hanging.
         private void OnDisable() => Drop();
     }

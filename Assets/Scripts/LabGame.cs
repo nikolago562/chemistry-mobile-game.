@@ -99,9 +99,13 @@ namespace ChemistryGame
             Mishaps.Initialize(this);
             ActTwo = gameObject.AddComponent<ActTwo>();
             ActTwo.Initialize(this);
-            foreach (var classmate in ChemistryGame.Classmates.All) Classmates.Add(SchoolNPC.Spawn(this, classmate));
-            Story = gameObject.AddComponent<Opening>(); Story.Initialize(this);
-            WelcomeBack();
+            if (ConnectedLab.Active) ConnectedLab.Begin(this);
+            else
+            {
+                foreach (var classmate in ChemistryGame.Classmates.All) Classmates.Add(SchoolNPC.Spawn(this, classmate));
+                Story = gameObject.AddComponent<Opening>(); Story.Initialize(this);
+                WelcomeBack();
+            }
 
             if (!string.IsNullOrEmpty(GameSaveManager.Instance.Status)) HUD.Notify(GameSaveManager.Instance.Status);
             if (PerfWalk.Requested) gameObject.AddComponent<PerfWalk>().Initialize(this);
@@ -289,7 +293,7 @@ namespace ChemistryGame
 
         public void OpenMenu(int menu)
         {
-            if (!GameSaveManager.Instance.Data.profileCompleted) return;
+            if (!GameSaveManager.Instance.Data.profileCompleted || ConnectedLab.Active) return;
             switch (menu)
             {
                 case 0: Periodic.Toggle(); break;

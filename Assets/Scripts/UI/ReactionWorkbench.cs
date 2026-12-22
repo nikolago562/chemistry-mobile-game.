@@ -560,7 +560,7 @@ namespace ChemistryGame
             return label;
         }
 
-        private static Image Rect(Transform parent, string name, Vector2 at, Vector2 size, Color color, Sprite sprite = null)
+        internal static Image Rect(Transform parent, string name, Vector2 at, Vector2 size, Color color, Sprite sprite = null)
         {
             var image = LabUI.Panel(parent, name, color);
             image.sprite = sprite; image.raycastTarget = false;
@@ -576,7 +576,7 @@ namespace ChemistryGame
         }
 
         private static Sprite disc, cupSprite, bellSprite;
-        private static Sprite Disc => disc ??= PixelArt.Make(16, 16, (x, y) => Vector2.Distance(new Vector2(x, y), new Vector2(7.5f, 7.5f)) < 7.6f ? Color.white : Color.clear);
+        internal static Sprite Disc => disc ??= PixelArt.Make(16, 16, (x, y) => Vector2.Distance(new Vector2(x, y), new Vector2(7.5f, 7.5f)) < 7.6f ? Color.white : Color.clear);
         /// <summary>An open beaker outline; the soda and foam show through.</summary>
         private static Sprite CupSprite => cupSprite ??= PixelArt.Make(24, 20, (x, y) =>
         {

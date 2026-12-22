@@ -52,6 +52,7 @@ public static class LabDeviceChecks
         previousDirectory = GameSaveManager.TestDirectory;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
         GameSaveManager.TestDirectory = Path.GetFullPath("Logs/device-qa-profile");
+        ConnectedLab.ForceDemo = true; // it resumes campaign saves
         Directory.CreateDirectory(GameSaveManager.TestDirectory);
         Directory.CreateDirectory("Logs/LabScreens");
         try { Offline(); }
@@ -350,6 +351,7 @@ public static class LabDeviceChecks
         if (failure != null) Debug.LogError(failure); else Debug.Log("LAB_DEVICE_CHECKS_PASSED\n" + string.Join("\n", log));
         EditorSettings.enterPlayModeOptions = previousOptions;
         GameSaveManager.TestDirectory = previousDirectory;
+        ConnectedLab.ForceDemo = false;
         GameSaveManager.DevOverride = null;
         if (Application.isBatchMode) EditorApplication.Exit(failure == null ? 0 : 1);
         else EditorApplication.isPlaying = false;

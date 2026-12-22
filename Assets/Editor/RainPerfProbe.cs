@@ -28,6 +28,7 @@ public static class RainPerfProbe
 
     public static void Run()
     {
+        ConnectedLab.ForceDemo = true; // it measures the school
         GameSaveManager.TestDirectory = Path.GetFullPath("Logs/rain-probe-profile");
         if (Directory.Exists(GameSaveManager.TestDirectory)) Directory.Delete(GameSaveManager.TestDirectory, true);
         Directory.CreateDirectory(GameSaveManager.TestDirectory);
@@ -94,6 +95,7 @@ public static class RainPerfProbe
         Debug.Log("RAIN_PROBE_DONE\n" + report);
         EditorApplication.update -= Tick;
         EditorSettings.enterPlayModeOptions = previousOptions;
+        ConnectedLab.ForceDemo = false;
         EditorApplication.Exit(0);
     }
 

@@ -318,7 +318,7 @@ namespace ChemistryGame
         public static AmbientAudio Instance { get; private set; }
         public static readonly string[] Stations = { "ლაბ-ლოფაი", "წყნარი ფორტეპიანო", "ქიმიური ჩიპტიუნი" };
         private AudioSource rain, tone, birds, radio, oneShots, crowd, playful, drops;
-        private AudioClip plop;
+        private AudioClip plop, clink;
         private AudioClip door, splash, sparkle, bell;
         /// <summary>School rhythm in play time: a bell ends each lesson and each break.</summary>
         public const float LessonSeconds = 360, BreakSeconds = 90;
@@ -341,7 +341,7 @@ namespace ChemistryGame
             playful = Loop(Playful(), 0);
             radio = Source(); radio.loop = true; radio.volume = 0;
             oneShots = Source(); oneShots.volume = 0.3f;
-            drops = Source(); drops.volume = 0.35f; plop = Plop();
+            drops = Source(); drops.volume = 0.35f; plop = Plop(); clink = Clink();
             door = DoorClip(); splash = Noise(0.35f, 0.2f, 0.9f, true); sparkle = Chime(); bell = Bell();
             Break = false;
             phaseEnds = Time.unscaledTime + LessonSeconds;
@@ -372,6 +372,9 @@ namespace ChemistryGame
         /// <summary>A drop landing in liquid; <paramref name="pitch"/> 1 is the base note.</summary>
         public void Drop(float pitch = 1) { if (drops == null) return; drops.pitch = pitch; drops.PlayOneShot(plop); }
 
+        /// <summary>A glass part settling into its place.</summary>
+        public void Clink(float pitch = 1) { if (drops == null) return; drops.pitch = pitch; drops.PlayOneShot(clink, 0.8f); }
+
         private float nextCalm, calmCached;
         private void Update()
         {
@@ -381,7 +384,7 @@ namespace ChemistryGame
             // Calm walks the placements and formats today's date; the birds only need it now and then.
             if (Time.unscaledTime >= nextCalm) { nextCalm = Time.unscaledTime + 1; calmCached = personal ? Mathf.Clamp01(PersonalDecor.Calm / 10f) : 0; }
             float calm = personal ? calmCached : 0;
-            if (GameSaveManager.Instance.Data.profileCompleted && Time.unscaledTime >= phaseEnds) RingBell();
+            if (GameSaveManager.Instance.Data.profileCompleted && !ConnectedLab.Active && Time.unscaledTime >= phaseEnds) RingBell(); // no school day in the lab yet
             // During an activity the world steps back and the cheerful activity tune takes over.
             bool activity = InActivity();
             float duck = activity ? 0.25f : 1;
@@ -582,6 +585,19 @@ namespace ChemistryGame
                 data[i] = (float)System.Math.Sin(phase) * Mathf.Exp(-t * 7) * Mathf.Min(1, t * 60) * 0.8f;
             }
             return Make("წვეთი", data);
+        }
+
+        private static AudioClip Clink()
+        {
+            int n = (int)(Rate * 0.22f);
+            var data = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                // Glass partials are not harmonic; the low knock is the bench under it.
+                data[i] = (Mathf.Sin(2 * Mathf.PI * 2350 * t) * 0.3f + Mathf.Sin(2 * Mathf.PI * 3710 * t) * 0.16f) * Mathf.Exp(-t * 26) + Mathf.Sin(2 * Mathf.PI * 190 * t) * Mathf.Exp(-t * 60) * 0.5f;
+            }
+            return Make("მინა", data);
         }
 
         private static AudioClip Noise(float seconds, float smooth, float gain, bool decay = false)

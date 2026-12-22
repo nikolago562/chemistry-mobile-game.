@@ -90,6 +90,15 @@ namespace ChemistryGame
             new[] { (8.4f, 4.6f, 1), (-2f, -4.6f, 1), (19.5f, 1f, 3), (21f, 3.2f, 4) },
             new[] { (-8.4f, 2.4f, 1), (9.6f, 2.4f, 1), (11.6f, 2.4f, 2), (25f, 2.4f, 3) },
         };
+        /// <summary>The connected lab's own spots, around its benches and workshops. The same rule: indices are in the save.</summary>
+        private static readonly (float x, float y, int stage)[][] LabSpots =
+        {
+            new (float, float, int)[0], new (float, float, int)[0],
+            new[] { (-1.5f, -5.2f, 1), (4.6f, -5.3f, 1), (11.2f, -4.8f, 2), (15.8f, -4.8f, 2), (19.6f, -4.8f, 3), (23.6f, -4.8f, 3) },
+            new[] { (8.4f, 4.6f, 1), (-8.2f, 4.4f, 1), (16f, 6f, 2), (23.6f, 6f, 3) },
+            new[] { (-8.3f, 1.5f, 1), (9.5f, 1.7f, 1), (11.6f, 2.4f, 2), (25f, 2.4f, 3) },
+        };
+        private static (float x, float y, int stage)[][] Spots => ConnectedLab.Active ? LabSpots : ZoneSpots;
         public static Zone ZoneOf(LabEquipment item)
         {
             if (!item.Decor) return Zone.Work;
@@ -102,17 +111,17 @@ namespace ChemistryGame
             }
         }
         /// <summary>How many slots <paramref name="zone"/> has at the current stage.</summary>
-        public int Slots(Zone zone) => ZoneSpots[(int)zone].Count(s => s.stage <= Stage);
+        public int Slots(Zone zone) => Spots[(int)zone].Count(s => s.stage <= Stage);
         /// <summary>Where a placement stands, local to the room: row = zone, column = slot.</summary>
         public Vector2 Spot(int column, int row)
         {
-            var spot = ZoneSpots[row][column];
+            var spot = Spots[row][column];
             return new Vector2(spot.x, row == (int)Zone.Wall ? BackWallY + spot.y : spot.y);
         }
         private bool ValidSlot(string id, int column, int row)
         {
             var item = Catalog.FirstOrDefault(c => c.ID == id);
-            return item != null && row >= 0 && row < ZoneSpots.Length && (int)ZoneOf(item) == row && column >= 0 && column < Slots((Zone)row);
+            return item != null && row >= 0 && row < Spots.Length && (int)ZoneOf(item) == row && column >= 0 && column < Slots((Zone)row);
         }
         public bool Inside { get; private set; }
         public int Columns => LevelColumns[Level];
@@ -173,6 +182,7 @@ namespace ChemistryGame
         {
             if (Time.unscaledTime < travelAfter || LabUI.AnyOpen || !GameSaveManager.Instance.Data.profileCompleted) return false;
             if (exit != Inside) return false;
+            if (ConnectedLab.Active) { ConnectedLab.Door(); return false; }
             if (!exit && !Opening.LabOpen)
             { game.HUD.Notify("ჯერ მასწავლებელთან მიდი — რაღაც საინტერესოს გაჩვენებს!"); travelAfter = Time.unscaledTime + 1.5f; return false; }
             Move(exit);
@@ -285,10 +295,17 @@ namespace ChemistryGame
             var save = GameSaveManager.Instance;
             int level = Level;
             if (level >= ExpansionPrices.Length || save.Data.chemCoins < ExpansionPrices[level] || LabProgress.ReputationLevel < ExpansionReputation[level]) return false;
-            save.Data.chemCoins -= ExpansionPrices[level]; save.Data.labExpansionLevel = level + 1; save.Data.labExpanded = true; save.Data.labStage = Stage; save.Commit();
+            save.Data.chemCoins -= ExpansionPrices[level];
+            Grow(); return true;
+        }
+        /// <summary>The next room, already paid for.</summary>
+        public void Grow()
+        {
+            var save = GameSaveManager.Instance;
+            save.Data.labExpansionLevel = Level + 1; save.Data.labExpanded = true; save.Data.labStage = Stage; save.Commit();
             BuildRoom();
             if (Inside) Camera.main.GetComponent<ClassroomCamera>().SetRoom(RoomMinimum, RoomMaximum, true);
-            AudioManager.Instance?.Milestone(); return true;
+            AudioManager.Instance?.Milestone();
         }
         public bool Place(string id, int column, int row)
         {
@@ -349,7 +366,7 @@ namespace ChemistryGame
             backWall.size = new Vector2(right + 10.5f, 4f);
             LaboratoryArt.Draw(Room, "გასასვლელი კარი", new Vector2(0, BackWallY), RoomArt.Door(RoomArt.Steel), -288);
             var exit = Portal(Room, ExitPosition - RoomOrigin, true);
-            DoorSign(Room, "კლასი", new Vector2(0, BackWallY + 3.3f), -287, 2.2f);
+            DoorSign(Room, ConnectedLab.Active ? "გასვლა" : "კლასი", new Vector2(0, BackWallY + 3.3f), -287, 2.2f);
             // A window to the sky outside, so time of day reaches the lab too.
             LabAtmosphere.Instance?.AddWindow(Room, new Vector2(-2.7f, BackWallY + 2.2f), new Vector2(1.4f, 1.4f));
             var sun = Room.gameObject.AddComponent<AcademyAmbience>();
@@ -363,8 +380,8 @@ namespace ChemistryGame
             // Optional support is furniture: the notebook on a lectern, the shop and room plan on a clipboard stand.
             Furniture(new Vector2(-8, BackWallY - 1.7f), DecorArt.Lectern(), "[E] რვეული", () => game.Notebook.Open(), Glow.Optional);
             // In the redesign the stand is the order board: the opening's three tools first.
-            Furniture(new Vector2(right - 0.2f, BackWallY - 1.7f), DecorArt.PlanStand(), "[E] შეკვეთის დაფა",
-                () => LabStage.Instance?.Catalogue(), Glow.Reward);
+            Furniture(new Vector2(right - 0.2f, BackWallY - 1.7f), DecorArt.PlanStand(), ConnectedLab.Active ? "[E] ჩემი ლაბორატორია" : "[E] შეკვეთის დაფა",
+                () => { if (ConnectedLab.Active) LabHome.Open(); else LabStage.Instance?.Catalogue(); }, Glow.Reward, () => LabHome.Offered, () => LabHome.Calls);
             PlanStand = Room.TransformPoint(new Vector2(right - 0.2f, BackWallY - 1.7f));
             BuildEquipment();
             Room.gameObject.SetActive(Inside);
@@ -418,13 +435,13 @@ namespace ChemistryGame
             LabAtmosphere.Instance?.AddGlow(Room, new Vector2(4.5f, wall + 0.6f), new Color(1f, 0.78f, 0.45f), 5f, false);
         }
 
-        private void Furniture(Vector2 local, Sprite sprite, string prompt, System.Action use, Glow glow)
+        private void Furniture(Vector2 local, Sprite sprite, string prompt, System.Action use, Glow glow, System.Func<bool> inLab = null, System.Func<bool> objective = null)
         {
             var art = LaboratoryArt.Draw(Room, prompt, local, sprite, -50 - Mathf.RoundToInt(local.y * 10));
             AcademyArt.ContactShadow(Room, local, sprite.bounds.size.x + 0.3f, FloorShade);
             var shape = art.gameObject.AddComponent<BoxCollider2D>(); shape.size = new Vector2(1f, 0.4f); shape.offset = new Vector2(0, 0.2f);
             WorldInteractable.Create(Room, local + new Vector2(0, -0.5f), new Vector2(1.8f, 1.4f), 2.6f, () => prompt, use,
-                () => Inside && (!Opening.LabFirst || Opening.Beat >= Opening.Beats.Mixing), glow);
+                () => Inside && (ConnectedLab.Active ? inLab != null && inLab() : !Opening.LabFirst || Opening.Beat >= Opening.Beats.Mixing), glow, objective);
         }
         private void Wall(Vector2 point, Vector2 size)
         {
@@ -537,7 +554,7 @@ namespace ChemistryGame
         {
             lab = owner; exit = isExit;
             var zone = GetComponent<BoxCollider2D>();
-            Focus.Attach(gameObject, zone.size, zone.offset, () => Glow.Door, () => Missions.IsTarget(transform.position)).Selectable = false;
+            Focus.Attach(gameObject, zone.size, zone.offset, () => Glow.Door, () => Missions.IsTarget(transform.position) || exit && ConnectedLab.Active && LabSchool.Calls).Selectable = false;
         }
         private void OnTriggerEnter2D(Collider2D other)
         { if (other.GetComponentInParent<PlayerController>() != null) lab.Travel(exit); }

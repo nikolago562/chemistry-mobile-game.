@@ -88,6 +88,9 @@ namespace ChemistryGame
         public bool reduceMotion, leftHanded, musicOff, effectsOff, blipsOff, shakeOff;
         /// <summary>Seconds played; the school calendar runs on this, not the wall clock.</summary>
         public float playSeconds;
+
+        /// <summary>The connected lab's apparatus and contents, with its own version. Unused by the demo.</summary>
+        public SaltLab saltLab = new SaltLab();
     }
 
     [Serializable] public sealed class KeyValue { public string key = ""; public int value; }
@@ -149,11 +152,18 @@ namespace ChemistryGame
             set => UnityEditor.SessionState.SetString(TestDirectoryKey, value ?? "");
         }
         private const string TestDirectoryKey = "ChemLab.TestDirectory";
-        private string StorageDirectory => TestDirectory ?? Application.persistentDataPath;
+        private static string DemoDirectory => TestDirectory ?? Application.persistentDataPath;
 #else
-        private string StorageDirectory => Application.persistentDataPath;
+        private static string DemoDirectory => Application.persistentDataPath;
 #endif
-        public string SavePath => Path.Combine(StorageDirectory, "chem-lab.json");
+        private const string FileName = "chem-lab.json";
+        /// <summary>
+        /// Chosen when a profile is loaded or started over, so data is always written back where it came from,
+        /// even if TestDirectory or the profile switches before the last save. Serialized to survive a recompile.
+        /// </summary>
+        [SerializeField, HideInInspector] private string directory;
+        private void ChooseDirectory() => directory = ConnectedLab.Active ? Path.Combine(DemoDirectory, ConnectedLab.Folder) : DemoDirectory;
+        public string SavePath => Path.Combine(directory, FileName);
         public string Status { get; private set; } = "";
         private DateTime lastCheckedDate;
 
@@ -180,7 +190,10 @@ namespace ChemistryGame
 #else
             const bool testing = false;
 #endif
-            Load(FreshStartEachLaunch && !testing);
+            bool fresh = FreshStartEachLaunch && !testing;
+            // Only a launch chooses the profile and starts dev playtests afresh; later scene loads keep what was chosen.
+            bool launch = ConnectedLab.Launch();
+            Load(fresh && launch);
             Commit();
         }
 
@@ -190,20 +203,31 @@ namespace ChemistryGame
         /// </summary>
         public void StartOver()
         {
+            ChooseDirectory();
             Data = new GameSaveData { chemCoins = StartCoins };
             Commit();
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
+        /// <summary>A school-campaign save this version can continue. Anything else on disk is left untouched.</summary>
+        public static bool HasDemo => (ReadDemo()?.version ?? 0) >= GameSaveData.Current;
+        private static GameSaveData ReadDemo()
+        {
+            string demo = Path.Combine(DemoDirectory, FileName);
+            return Read(demo) ?? Read(demo + ".bak");
+        }
+        public static bool HasLab => File.Exists(Path.Combine(DemoDirectory, ConnectedLab.Folder, FileName));
+
         public void Load(bool fresh = false)
         {
+            ChooseDirectory();
             Data = fresh ? new GameSaveData { chemCoins = StartCoins } : Read(SavePath) ?? Read(SavePath + ".bak") ?? new GameSaveData();
             // v4 is a fresh start (no migration): an older save is kept aside once and never shown as an error.
             if (!fresh && Data.version < GameSaveData.Current)
             {
                 try
                 {
-                    string backup = Path.Combine(StorageDirectory, "save_v3_backup.json");
+                    string backup = Path.Combine(directory, "save_v3_backup.json");
                     if (File.Exists(SavePath) && !File.Exists(backup)) File.Copy(SavePath, backup);
                 }
                 catch (Exception error) { Debug.LogWarning("Old save backup failed: " + error.Message); }
@@ -228,7 +252,9 @@ namespace ChemistryGame
             Data.stamps ??= new List<string>();
             Data.nothingTried ??= new List<string>();
             Data.playSeconds = Mathf.Max(0, Data.playSeconds);
-            Opening.Prepare(Data);
+            if (Data.saltLab == null || Data.saltLab.version != SaltLab.Current) Data.saltLab = new SaltLab();
+            if (ConnectedLab.Active) ConnectedLab.Prepare(Data, ReadDemo());
+            else Opening.Prepare(Data);
             foreach (var project in Data.projects) project.notes ??= new List<string>();
             // Older saves only knew a single one-time expansion.
             if (Data.labExpanded && Data.labExpansionLevel < 1) Data.labExpansionLevel = 1;
@@ -299,7 +325,7 @@ namespace ChemistryGame
         {
             try
             {
-                Directory.CreateDirectory(StorageDirectory);
+                Directory.CreateDirectory(directory);
                 string temporary = SavePath + ".tmp";
                 File.WriteAllText(temporary, JsonUtility.ToJson(Data));
                 if (File.Exists(SavePath))
