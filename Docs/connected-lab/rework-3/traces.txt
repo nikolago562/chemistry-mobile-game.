@@ -1,0 +1,5 @@
+
+== a school day with empty hands
+   1.0s  walk   lab door: 3.8 units, 0.8 s
+   3.5s  walk   Nika's test table: 2.2 units, 0.5 s
+   8.0s  FIRST LIGHT

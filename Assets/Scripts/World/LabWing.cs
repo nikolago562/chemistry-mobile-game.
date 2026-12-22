@@ -7,10 +7,11 @@ using Craft = ChemistryGame.SaltWing.Craft;
 
 namespace ChemistryGame
 {
-    /// <summary>The bought rooms' workshops: a bench in each room, what stands on it, and its window. The rules are in SaltWing.</summary>
+    /// <summary>The packer beside the crystal bench and the bought rooms' workshops: what stands there, and its window. The rules are in SaltWing.</summary>
     public sealed class LabWing : MonoBehaviour
     {
-        public static readonly Vector2[] Benches = { new Vector2(13.4f, 1.4f), new Vector2(21.2f, 1.4f) };
+        public static readonly Vector2[] Benches = { new Vector2(13, 2.5f), new Vector2(19, 2.5f) };
+        public static readonly Vector2 PackerAt = new Vector2(5.4f, 2.5f);
         private const float Top = 1.12f;
         private static readonly Color[] Mats = { LabUI.Soft, LabUI.Gold, new Color32(150, 190, 220, 255), LabUI.Coral };
         private SaltLabRoom room;
@@ -18,6 +19,15 @@ namespace ChemistryGame
         private Transform root;
         private readonly SpriteRenderer[] stations = new SpriteRenderer[SaltWing.MaxRooms], mats = new SpriteRenderer[SaltWing.MaxRooms], signs = new SpriteRenderer[SaltWing.MaxRooms], glows = new SpriteRenderer[SaltWing.MaxRooms];
         private SpriteRenderer trophy;
+        // The packer. What it did is told by SaltWing's events; nothing here changes the salt.
+        private SpriteRenderer packerPlace, packer, belt, servicer, full;
+        private TMP_Text packerSign;
+        private int onBelt, shownJars;
+        private static float swingUntil;
+        private float serviceUntil, nextSand;
+        /// <summary>Heaps of salt on their way to the packer, for checks.</summary>
+        public int OnBelt => onBelt;
+        private const float BeltFrom = -4.85f, BeltFlat = 2.65f, BeltLength = 3.7f, BeltSeconds = 1.6f; // from the packer's middle to over the left dish
         private int built;
         // The open window: its picture and words follow the workshop, its buttons are redrawn when what is possible changes.
         private static LabWindow window;
@@ -29,20 +39,81 @@ namespace ChemistryGame
 
         public void Initialize(SaltLabRoom owner, LabGame lab, Transform parent)
         {
-            room = owner; game = lab; root = parent; window = null; refresh = null;
+            room = owner; game = lab; root = parent; window = null; refresh = null; swingUntil = 0;
+            packerPlace = room.Draw("საამქროს ადგილი", PackerAt, Vector2.zero, 0); packerPlace.sprite = LabFixtures.Bench(LabWorktop.Models, compact: true); packerPlace.color = new Color(1, 1, 1, 0.35f);
+            WorldInteractable.Create(root, PackerAt + new Vector2(0, -0.5f), new Vector2(3, 2), 2.6f, () => "[E] აქ საამქრო დაიდგმება", LabHome.Open, () => LabHome.Offered && !Wing.packer, Glow.Optional);
             Show();
         }
 
         private void Update()
         {
+            if (packer != null) Run();
             if (Time.unscaledTime < next) return;
             next = Time.unscaledTime + 0.15f;
             Show();
             if (window != null) refresh?.Invoke();
         }
 
+        /// <summary>The bought packer arrives in its place; nobody ends up inside it.</summary>
+        private void Packer()
+        {
+            room.Bench(PackerAt, "საამქრო", LabWorktop.Models, Works, () => Wing.boxed >= SaltWing.BoxJars, () => "[E] " + Name(Craft.Works), 3);
+            belt = room.Draw("მარილის ღარი", PackerAt, new Vector2(BeltFrom, Top - 0.2f), 2); belt.sprite = BeltSprite;
+            packer = room.Draw("საამქრო", PackerAt, new Vector2(0, Top), 1);
+            servicer = room.Draw("ფილტრის ხელი", SaltLabRoom.FilterBench, new Vector2(-1.2f, Top), 1);
+            full = LaboratoryArt.Draw(root, "ყუთი სავსეა", PackerAt + new Vector2(0.6f, Top + 1.5f), SaltBench.BadgeSprite(true), 9);
+            packerSign = PersonalLab.DoorSign(root, "საამქროს აბრა", PackerAt + new Vector2(0, 0.42f), packer.sortingOrder + 1, 2.7f);
+            LabAtmosphere.Instance?.AddGlow(root, PackerAt + new Vector2(0, 1.2f), new Color(1f, 0.76f, 0.44f), 6, true);
+            shownJars = Wing.boxed;
+            var body = game.player.GetComponent<Rigidbody2D>();
+            var feet = body.position - (Vector2)root.position - PackerAt;
+            if (Mathf.Abs(feet.x) < 1.9f && feet.y > -0.7f) body.position = (Vector2)root.position + PackerAt + new Vector2(0, -1);
+        }
+
+        private void Run()
+        {
+            for (int spot = 0; spot < 2; spot++) if ((Wing.CollectedNow & 1 << spot) != 0) StartCoroutine(Carry(spot));
+            if (Wing.PackedNow > 0) swingUntil = Mathf.Max(swingUntil, Time.time + (onBelt > 0 ? BeltSeconds : 0) + 1.5f);
+            if (Wing.ServicedNow) serviceUntil = Time.time + 1.6f;
+            // A jar appears in the box once its salt has arrived; one that was sold leaves at once.
+            shownJars = onBelt > 0 ? Mathf.Min(shownJars, Wing.boxed) : Wing.boxed;
+            packer.sprite = WorksSprite(shownJars, Swing);
+            full.enabled = shownJars >= SaltWing.BoxJars;
+            bool servicing = Time.time < serviceUntil;
+            servicer.sprite = ServicerSprite(servicing && !Juice.Calm ? (int)(Time.time * 5) % 3 : 0);
+            if (servicing && Time.time > nextSand)
+            {
+                nextSand = Time.time + 0.12f;
+                LabAtmosphere.Instance?.Puff(root, SaltLabRoom.FilterBench + new Vector2(-0.7f + UnityEngine.Random.Range(-0.15f, 0.15f), Top + 0.9f), new Color(0.84f, 0.7f, 0.44f), new Vector2(-0.3f, -0.7f), 0.7f, servicer.sortingOrder + 3);
+            }
+            string sign = onBelt > 0 || Time.time < swingUntil ? "აწყობს" : Wing.State(Lab) switch
+            {
+                SaltWing.Packing.Stopped => "გაჩერებულია", SaltWing.Packing.BoxFull => "ყუთი სავსეა", SaltWing.Packing.NoLine => "ხაზს ნაწილი აკლია", _ => "მარილს ელოდება",
+            };
+            if (packerSign.text != sign) packerSign.text = sign;
+        }
+        private static int Swing => Time.time < swingUntil && !Juice.Calm ? (int)(Time.time * 4) % 4 : 0;
+
+        private static Vector2 BeltPoint(float x) => new Vector2(BeltFrom + x, Top - 0.02f + Mathf.Max(0, x - BeltFlat) * 0.6f);
+        /// <summary>One dish's dry salt slides along the bench and up into the hopper.</summary>
+        private System.Collections.IEnumerator Carry(int spot)
+        {
+            onBelt++;
+            var heap = room.Draw("მშრალი მარილი", PackerAt, BeltPoint(spot + 0.3f), 3); heap.sprite = HeapSprite;
+            for (float t = 0; t < 1; t += Time.deltaTime / BeltSeconds)
+            {
+                heap.transform.localPosition = PackerAt + BeltPoint(Mathf.Lerp(spot + 0.3f, BeltLength, t));
+                yield return null;
+            }
+            Destroy(heap.gameObject);
+            onBelt--;
+            if (Audible) AmbientAudio.Instance?.Clink(1.2f);
+        }
+
         private void Show()
         {
+            packerPlace.enabled = LabHome.Offered && !Wing.packer;
+            if (Wing.packer && packer == null) Packer();
             for (; built < Mathf.Min(game.Personal.Level, SaltWing.MaxRooms); built++) Station(built);
             for (int i = 0; i < built; i++)
             {
@@ -74,14 +145,14 @@ namespace ChemistryGame
             if (trophy == null) trophy = room.Draw("გამოფენილი კრისტალი", at, new Vector2(1.2f, Top), 2);
         }
 
-        private static bool Finished(Craft craft) => craft == Craft.Works ? Wing.boxed >= SaltWing.BoxJars : craft == Craft.Crystal ? Wing.vat.water <= 0 && Wing.CanCut : craft == Craft.Lantern && Wing.CanDeliver(Lab);
+        private static bool Finished(Craft craft) => craft == Craft.Crystal ? Wing.vat.water <= 0 && Wing.CanCut : craft == Craft.Lantern && Wing.CanDeliver(Lab);
 
         // ------------------------------------------------------------ windows
 
         public static string Name(Craft craft) => craft switch { Craft.Works => "საამქრო", Craft.Crystal => "დიდი კრისტალი", Craft.Lantern => "ფარნების სახელოსნო", _ => "ცარიელი ადგილი" };
-        private static string Promise(Craft craft) => craft switch
+        internal static string Promise(Craft craft) => craft switch
         {
-            Craft.Works => "მექანიკური ხელი მაგიდებს შენს ნაცვლად ამუშავებს და ქილებს ყუთში აწყობს.",
+            Craft.Works => "კრისტალების მაგიდასთან დადგება: მშრალ მარილს აიღებს, ქილებს ყუთში ჩააწყობს და ფილტრსაც მოუვლის.",
             Craft.Crystal => "გაფილტრული მარილწყლიდან ერთი დიდი კრისტალი იზრდება. ნელა უკეთესი გამოდის.",
             _ => "ყოველდღე ახალი შეკვეთა: ფარანი შენივე ნათურის სქემით.",
         };
@@ -90,23 +161,22 @@ namespace ChemistryGame
         {
             switch (Wing.crafts[i])
             {
-                case Craft.Works: Works(i); break;
                 case Craft.Crystal: Vat(i); break;
                 case Craft.Lantern: Lanterns(i); break;
                 default: Choose(i); break;
             }
         }
 
-        /// <summary>Three directions and at most two rooms: the player's lab is what they pick.</summary>
+        /// <summary>One workshop a room, in whichever room the player wants it.</summary>
         public static void Choose(int i)
         {
-            window = LabUI.Window("რას მოვაწყობთ აქ?", 1230, 620); refresh = null;
+            window = LabUI.Window("რას მოვაწყობთ აქ?", 860, 620); refresh = null;
             window.Card.GetComponent<Image>().color = UiTokens.Enamel;
             var card = window;
             var row = LabUI.Row(window.Body, "სახელოსნოები", 20);
             row.childForceExpandHeight = row.childForceExpandWidth = true;
             LabUI.FlexibleHeight(row.gameObject);
-            foreach (var craft in new[] { Craft.Works, Craft.Crystal, Craft.Lantern })
+            foreach (var craft in new[] { Craft.Crystal, Craft.Lantern })
             {
                 var pick = craft;
                 var column = LabUI.Column(row.transform, craft.ToString(), 10);
@@ -128,7 +198,7 @@ namespace ChemistryGame
             }
         }
 
-        private static void Works(int i) => View(i, Craft.Works, () =>
+        public static void Works() => View(-1, Craft.Works, () =>
             Wing.boxed >= SaltWing.BoxJars ? "ყუთი სავსეა. საწყობი თითო ქილაში " + SaltWing.BoxPrice + " ქიმქოინს იხდის და ყუთს ყოველ დილით თვითონ წაიღებს."
             : Wing.stopped ? "ხელი გაჩერებულია."
             : !SaltWing.LineReady(Lab) ? "ხელი მშრალ მარილს აგროვებს. თვითონ რომ შეავსოს, გაფილტვრის მაგიდას სჭირდება: " + Missing() + "."
@@ -215,7 +285,7 @@ namespace ChemistryGame
                 art.sprite = Picture(craft);
                 string text = words(); if (note.text != text) note.text = text;
                 var list = choices().FindAll(c => c.label != null);
-                list.Add(("შეცვლა", UiTokens.LightSage, () => { card.Close(); Choose(i); }));
+                if (i >= 0) list.Add(("შეცვლა", UiTokens.LightSage, () => { card.Close(); Choose(i); }));
                 string key = string.Join("|", list.ConvertAll(c => c.label));
                 if (key == drawn) return;
                 drawn = key;
@@ -238,12 +308,12 @@ namespace ChemistryGame
 
         private static Sprite Picture(Craft craft) => craft switch
         {
-            Craft.Works => WorksSprite(Wing.boxed, Wing.stopped || Wing.boxed >= SaltWing.BoxJars || Juice.Calm ? 0 : (int)(Time.time * 3) % 4),
+            Craft.Works => WorksSprite(Wing.boxed, Swing),
             Craft.Crystal => VatSprite(Mathf.CeilToInt(Wing.vat.water / SaltWing.VatCapacity * 6), Size(Wing.vat.Crystals), Clear(Wing.Clarity), Wing.open),
             Craft.Lantern => LanternSprite(Mathf.Min(Wing.lanterns, 5)),
             _ => EmptySprite,
         };
-        private static Sprite Sample(Craft craft) => craft == Craft.Works ? WorksSprite(7, 0) : craft == Craft.Crystal ? VatSprite(4, 5, 2, false) : LanternSprite(4);
+        internal static Sprite Sample(Craft craft) => craft == Craft.Works ? WorksSprite(7, 0) : craft == Craft.Crystal ? VatSprite(4, 5, 2, false) : LanternSprite(4);
 
         private static readonly Color32 Ink = new Color32(41, 58, 66, 255), Glass = new Color32(214, 238, 225, 255), Water = new Color32(120, 190, 214, 255), Pale = new Color32(206, 228, 240, 255),
             Salt = new Color32(252, 254, 255, 255), Steel = new Color32(117, 144, 140, 255), Gold = new Color32(239, 194, 102, 255), Wood = new Color32(176, 124, 74, 255), Coral = new Color32(224, 133, 102, 255);
@@ -266,6 +336,24 @@ namespace ChemistryGame
                 int x = 35 + i % 6 * 5 - (i % 6 > 4 ? 1 : 0), y = i < 6 ? 2 : 10;
                 p.Fill(x, y, x + 3, y + 6, Ink); p.Fill(x + 1, y + 1, x + 2, y + 4, Salt); p.Fill(x + 1, y + 5, x + 2, y + 5, Gold);
             }
+        }, LabFixtures.PixelsPerUnit);
+
+        /// <summary>The steel channel from under the dishes, along the bench top and up to the hopper's rim.</summary>
+        private static Sprite BeltSprite => DecorArt.Paint("wing_belt", 89, 20, p =>
+        {
+            for (int x = 0; x < 89; x++)
+            {
+                int y = Mathf.RoundToInt(Mathf.Max(0, x / 24f - BeltFlat) * 0.6f * 24);
+                p.Fill(x, y, x, y + 4, Ink); p.Fill(x, y + 1, x, y + 3, Steel); p.Dot(x, y + 3, x % 6 == 0 ? Gold : Pale);
+            }
+        }, LabFixtures.PixelsPerUnit, Vector2.zero);
+        private static Sprite HeapSprite => DecorArt.Paint("wing_heap", 10, 7, p => { p.Fill(0, 0, 9, 3, Ink); p.Fill(2, 3, 7, 6, Ink); p.Fill(1, 1, 8, 3, Salt); p.Fill(3, 3, 6, 5, Salt); }, LabFixtures.PixelsPerUnit);
+        /// <summary>A small arm at the filter: it lifts the paper, shakes the sand out and refills the tank.</summary>
+        private static Sprite ServicerSprite(int swing) => DecorArt.Paint("wing_servicer_" + swing, 24, 30, p =>
+        {
+            p.Box(2, 0, 11, 5, Coral, Ink); p.Fill(5, 5, 8, 22, Ink); p.Fill(6, 5, 7, 22, Gold); p.Disc(6.5f, 23, 3.2f, Ink); p.Disc(6.5f, 23, 2, Gold);
+            int hand = 14 + swing * 3;
+            p.Fill(7, 23, hand, 26, Ink); p.Fill(8, 24, hand - 1, 25, Gold); p.Fill(hand - 1, 19, hand + 1, 24, Ink);
         }, LabFixtures.PixelsPerUnit);
 
         private static Sprite VatSprite(int level, int size, int clear, bool open) => DecorArt.Paint($"wing_vat_{level}_{size}_{clear}_{open}", 44, 42, p =>

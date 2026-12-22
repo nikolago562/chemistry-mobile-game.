@@ -253,6 +253,7 @@ namespace ChemistryGame
             Data.nothingTried ??= new List<string>();
             Data.playSeconds = Mathf.Max(0, Data.playSeconds);
             if (Data.saltLab == null || Data.saltLab.version != SaltLab.Current) Data.saltLab = new SaltLab();
+            Data.saltLab.wing.Settle();
             if (ConnectedLab.Active) ConnectedLab.Prepare(Data, ReadDemo());
             else Opening.Prepare(Data);
             foreach (var project in Data.projects) project.notes ??= new List<string>();

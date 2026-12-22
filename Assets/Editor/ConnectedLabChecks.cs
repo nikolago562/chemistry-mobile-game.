@@ -12,7 +12,7 @@ using UnityEngine.EventSystems;
 /// then the two benches: the material model's books and one session through the close-ups.
 /// Takes about a minute and a half. Call Run outside Play mode; the result is in Logs/connected-lab-checks-result.txt.
 /// </summary>
-public static class ConnectedLabChecks
+public static partial class ConnectedLabChecks
 {
     private const string Result = "Logs/connected-lab-checks-result.txt";
     private static EnterPlayModeOptions previousOptions;
@@ -33,7 +33,8 @@ public static class ConnectedLabChecks
     [MenuItem("Chemistry Lab/Check connected lab trial: rooms part")]
     public static void RunRooms() => Run(false, false, true);
 
-    private static void Run(bool lab, bool school, bool rooms)
+    private static void Run(bool lab, bool school, bool rooms) => Run(folder => Parts(folder, lab, school, rooms));
+    private static void Run(Func<string, IEnumerator> parts)
     {
         if (EditorApplication.isPlaying) throw new Exception("Stop Play mode first.");
         File.Delete(Result);
@@ -51,7 +52,7 @@ public static class ConnectedLabChecks
         JournalHub.SkipContinue = true;
         ConnectedLab.ForceDemo = true; // the first scene is the demo, to compare against; later launches are real
         error = null;
-        steps = Parts(folder, lab, school, rooms);
+        steps = parts(folder);
         next = EditorApplication.timeSinceStartup + 1.5;
         EditorSceneManager.OpenScene("Assets/Scenes/MainLab.unity");
         Application.logMessageReceived += Observe;
@@ -141,7 +142,7 @@ public static class ConnectedLabChecks
         lab.jars = 6; lab.sold = 0;
         Ensure(school.Melt(lab) == 45 && school.Melt(lab) == 0 && lab.jars == 4 && school.Paint(lab) == 40 && school.Paint(lab) == 0 && lab.jars == 3 && school.flowers == 1, "Each problem is solved and paid once");
         lab.day++; Ensure(school.Paint(lab) == 20 && lab.jars == 2 && school.Pick(lab) && school.Dig(lab), "Tomorrow there is a new picture and new things to gather");
-        lab.battery.worked = true; Ensure(school.Light(lab) == 50 && school.Light(lab) == 0, "A lamp that worked in the lab works in the hallway");
+        lab.battery.worked = true; Ensure(school.Light(lab) == 0, "A lent lamp is not given away"); lab.lampPinned = true; Ensure(school.Light(lab) == 50 && school.Light(lab) == 0, "A lamp that worked in the lab works in the hallway");
         // Only sold jars pay: no request, no exhibition.
         lab = new SaltLab { sawCrystals = true }; school = lab.school;
         void Earn(int price) { while (coins < price) { lab.jars = 1; coins += lab.Sell(1); } }
@@ -157,13 +158,24 @@ public static class ConnectedLabChecks
     {
         var lab = new SaltLab(); var wing = lab.wing;
         void Books(string when) => Ensure(lab.Imbalance() < 0.05f, "Grams go missing " + when + ": " + lab.Imbalance());
-        Ensure(wing.Choose(0, SaltWing.Craft.Works) && !wing.Choose(1, SaltWing.Craft.Works) && wing.Choose(1, SaltWing.Craft.Crystal), "Two rooms, two different workshops");
+        int coins = SaltWing.PackerPrice * 2;
+        Ensure(wing.BuyPacker(ref coins) && !wing.BuyPacker(ref coins) && coins == SaltWing.PackerPrice, "The packer is bought once");
+        Ensure(!wing.Choose(0, SaltWing.Craft.Works) && wing.Choose(1, SaltWing.Craft.Crystal) && !wing.Choose(0, SaltWing.Craft.Crystal), "A room holds one workshop, and the packer is not one");
+        var old = new SaltWing { boxed = 7 }; old.crafts[0] = SaltWing.Craft.Works; old.crafts[1] = SaltWing.Craft.Crystal; old.Settle(); old.Settle();
+        Ensure(old.packer && old.boxed == 7 && old.crafts[0] == SaltWing.Craft.None && old.crafts[1] == SaltWing.Craft.Crystal, "An older save's works becomes the packer with its box");
         // The works: idle without the line, then one endless line that stops at a full box.
-        Run(lab, 5); Ensure(lab.portions == 0, "The works need the salt line");
+        Run(lab, 5); Ensure(lab.portions == 0, "The works need the salt line"); Ensure(wing.State(lab) == SaltWing.Packing.NoLine, "It says that the line is missing");
         lab.PlacePaper(); lab.PlaceDish(lab.wide, 0); lab.tube = lab.tank = lab.fan = true;
-        Run(lab, 1200); Ensure(wing.boxed == SaltWing.BoxJars && lab.spill.Empty, "The works fill one box: " + wing.boxed);
+        // Every packed jar and every taken dish is announced exactly once: the room's picture hangs on these.
+        int told = 0, taken = 0;
+        for (float t = 0; t < 1200; t += 0.05f)
+        {
+            lab.Step(0.05f); told += wing.PackedNow; if (wing.CollectedNow != 0) taken++;
+            if (t % 7 < 0.05f) { bool was = wing.stopped; wing.stopped = true; lab.Step(0); Ensure(wing.PackedNow == 0 && wing.CollectedNow == 0, "A stopped packer takes nothing"); wing.stopped = was; }
+        }
+        Ensure(told == wing.boxed && taken > 0, "Told jars " + told + ", boxed " + wing.boxed); Ensure(wing.State(lab) == SaltWing.Packing.BoxFull, "It says that the box is full");
+        Ensure(wing.boxed == SaltWing.BoxJars && lab.spill.Empty, "The works fill one box: " + wing.boxed);
         int portions = lab.portions; Run(lab, 600); Ensure(lab.portions == portions && lab.jar >= SaltWing.Reserve - 0.1f, "A full box stops the line and spoons are left over"); Books("in the works");
-        Ensure(!wing.CanChoose(0, SaltWing.Craft.Lantern), "A full box is not lost to a change");
         Ensure(wing.Stock(lab) == 6 && lab.jars == 6 && wing.Ship() == 6 * SaltWing.BoxPrice && wing.Ship() == 0, "The box pays once");
         wing.stopped = true; lab.FillTank(); Run(lab, 300);
         // One crystal under the lid, one without it.
@@ -255,6 +267,9 @@ public static class ConnectedLabChecks
 
     private static void Shot(string name) => ScreenCapture.CaptureScreenshot("Logs/connected-lab-" + name + ".png");
 
+    /// <summary>Parts that are not about the greeting hear it out at once.</summary>
+    private static void Greeted() { Ensure(Game.Dialogue.IsOpen, "The teacher greets a new player"); Game.Dialogue.End(); }
+
     /// <summary>The next launch, without leaving Play mode.</summary>
     private static void Relaunch()
     {
@@ -288,13 +303,13 @@ public static class ConnectedLabChecks
         // A brand-new player: no save of any kind.
         string fresh = Path.Combine(folder, "new-player");
         GameSaveManager.TestDirectory = fresh; Relaunch(); yield return 1.5f;
-        Ensure(ConnectedLab.Active && Opening.Instance == null && Game.Personal.Inside && !LabUI.AnyOpen, "A new player starts in the lab with nothing on screen");
+        Ensure(ConnectedLab.Active && Opening.Instance == null && Game.Personal.Inside && Game.Dialogue.IsOpen, "A new player starts in the lab, greeted by the teacher"); Greeted();
         Ensure(!File.Exists(Path.Combine(fresh, "chem-lab.json")) && !GameSaveManager.HasDemo, "A new player gets no demo save");
         // The spawn itself is not walking, even when a frame runs before the first physics step.
         var simulation = Physics2D.simulationMode; Physics2D.simulationMode = SimulationMode2D.Script;
         try
         {
-            Relaunch(); yield return 1.5f;
+            Relaunch(); yield return 1.5f; Greeted();
             float apart = Vector2.Distance(Game.player.transform.position, Game.player.GetComponent<Rigidbody2D>().position);
             Physics2D.Simulate(0.02f); yield return 0.2f;
             Ensure(!Lab.walked, "Spawning does not count as walking (the transform was " + apart + " behind)");
@@ -306,7 +321,7 @@ public static class ConnectedLabChecks
         Ensure(UnityEngine.Object.FindAnyObjectByType<GhostHand>() != null, "The joystick is shown to a player who has not moved (walked=" + Lab.walked + ", window=" + LabUI.AnyOpen + ", controls=" + (TouchControls.Instance != null) + ")");
         foreach (var _ in Phone("first-start")) yield return 0.5f;
         // On foot, with the joystick: past the benches to the first one, then its button.
-        foreach (var stop in new[] { new Vector2(0, 0.2f), new Vector2(-3.4f, 0.2f) })
+        foreach (var stop in new[] { SaltLabRoom.FilterBench + new Vector2(0, -1) })
         {
             float until = Time.unscaledTime + 8;
             while (Vector2.Distance(Feet, stop) > 0.35f)
@@ -455,7 +470,7 @@ public static class ConnectedLabChecks
         Ensure(!Game.Personal.Travel(true) && CompletionCard.IsOpen, "The door asks where to"); yield return 0.4f;
         foreach (var _ in Phone("school-door")) yield return 0.3f;
         CardButton("სკოლაში").onClick.Invoke(); yield return 1.2f;
-        Ensure(!Game.Personal.Inside && Game.Areas.Current == "hallway" && Lab.school.visited && Game.Classmates.Count == 5 && !LabUI.AnyOpen, "The door leads to the hallway");
+        Ensure(!Game.Personal.Inside && Game.Areas.Current == "hallway" && Lab.school.visited && Game.Classmates.Count == 6 && !LabUI.AnyOpen, "The door leads to the hallway");
         foreach (var _ in Phone("hall-dark")) yield return 0.3f;
         foreach (var wait in Talk("nika", "ავაწყოთ", "nika")) yield return wait;
         Ensure(Lab.school.lampLit && Save.Data.chemCoins == 50, "The lab's battery lights the hallway"); yield return 0.6f;
@@ -552,9 +567,9 @@ public static class ConnectedLabChecks
         if (labPart) for (var lab = Steps(folder); lab.MoveNext();) yield return lab.Current;
         if (!school && !rooms) yield break;
         // A lab whose line and lamp have been built, in its own profile.
-        GameSaveManager.TestDirectory = Path.Combine(folder, "school"); Relaunch(); yield return 1.5f;
+        GameSaveManager.TestDirectory = Path.Combine(folder, "school"); Relaunch(); yield return 1.5f; Greeted();
         Ensure(ConnectedLab.Active && !LabSchool.Open && Game.Classmates.Count == 0, "The school waits for the first jar");
-        Lab.sawCrystals = Lab.walked = Lab.planPinned = Lab.tubeBuilt = Lab.tankPinned = Lab.tankBuilt = Lab.tank = Lab.tube = Lab.battery.worked = true;
+        Lab.sawCrystals = Lab.walked = Lab.planPinned = Lab.tubeBuilt = Lab.tankPinned = Lab.tankBuilt = Lab.tank = Lab.tube = Lab.lampPinned = Lab.battery.worked = true;
         Lab.portions = 3; Lab.shelf = 1; Lab.sold = 1; Lab.PlacePaper(); Lab.PlaceDish(Lab.narrow, 0); Lab.PlaceDish(Lab.wide, 1);
         Lab.battery.designs.Add(new SaltDesign { name = "სქემა 1", metals = "ZCZCZC", volts = 2.1f });
         if (school) foreach (var wait in SchoolSession()) yield return wait;
@@ -587,12 +602,21 @@ public static class ConnectedLabChecks
         foreach (var _ in Phone("rooms")) yield return 0.4f;
         Under("room0").onClick.Invoke(); yield return 0.6f;
         Ensure(Game.Personal.Level == 1 && Save.Data.chemCoins == 880, "The second room is bought once");
-        foreach (var wait in Press(LabWing.Benches[0] + new Vector2(0, -0.8f))) yield return wait;
-        foreach (var _ in Phone("workshops")) yield return 0.4f;
-        Under("Works").onClick.Invoke(); yield return 0.5f;
-        Ensure(Lab.wing.crafts[0] == SaltWing.Craft.Works, "The room becomes a works");
-        Lab.jars = 0; Lab.fan = true; Run(Lab, 500);
-        foreach (var wait in Press(LabWing.Benches[0] + new Vector2(0, -0.8f))) yield return wait;
+        foreach (var _ in Phone("packer-place")) yield return 0.4f;
+        foreach (var wait in Press(LabWing.PackerAt + new Vector2(0, -1))) yield return wait;
+        Under("packer").onClick.Invoke(); yield return 0.6f;
+        Ensure(Lab.wing.packer && Save.Data.chemCoins == 760, "The packer is bought at its own place");
+        // A dish dries behind a stopped packer; started, it takes the salt once and the heap rides over.
+        Lab.jars = 0; Lab.fan = true; Lab.wing.stopped = true; var watched = UnityEngine.Object.FindAnyObjectByType<LabWing>();
+        for (int i = 0; i < 6000 && !Lab.narrow.Ready && !Lab.wide.Ready; i++) Lab.Step(0.05f);
+        int dry = (Lab.narrow.Ready ? 1 : 0) + (Lab.wide.Ready ? 1 : 0); yield return 0.3f;
+        Ensure(dry > 0 && watched.OnBelt == 0, "A stopped packer leaves the dry salt in its dish");
+        Lab.wing.stopped = false; yield return 0.7f;
+        Ensure(watched.OnBelt == dry && !Lab.narrow.Ready && !Lab.wide.Ready, "Each dry dish rides to the packer once: " + watched.OnBelt + " of " + dry);
+        foreach (var _ in Phone("packer-belt")) yield return 0.2f;
+        Run(Lab, 500); yield return 0.3f;
+        foreach (var _ in Phone("packer-running")) yield return 0.2f;
+        foreach (var wait in Press(LabWing.PackerAt + new Vector2(0, -1))) yield return wait;
         Ensure(Lab.wing.boxed > 3 && Lab.spill.Empty, "The works pack jars"); foreach (var _ in Phone("works")) yield return 0.4f;
         int coins = Save.Data.chemCoins, box = Lab.wing.boxed; CardButton("გავყიდი ყუთს: +" + box * 6).onClick.Invoke(); yield return 0.3f;
         Ensure(Save.Data.chemCoins == coins + box * 6 && Lab.wing.boxed == 0, "The box is sold");
@@ -600,6 +624,7 @@ public static class ConnectedLabChecks
         LabHome.Open(); yield return 0.5f; Under("room1").onClick.Invoke(); yield return 0.6f;
         Ensure(Game.Personal.Level == 2, "The third room follows");
         foreach (var wait in Press(LabWing.Benches[1] + new Vector2(0, -0.8f))) yield return wait;
+        foreach (var _ in Phone("workshops")) yield return 0.4f;
         Under("Crystal").onClick.Invoke(); yield return 0.5f;
         Lab.beakerPlace = SaltLab.Place.Hand; Lab.beaker = new SaltMix(100, 90, 0); Lab.supplied.Add(Lab.beaker);
         foreach (var wait in Press(LabWing.Benches[1] + new Vector2(0, -0.8f))) yield return wait;
@@ -635,7 +660,7 @@ public static class ConnectedLabChecks
         Ensure(Save.Data.chemCoins == coins + 72, "The morning's box pays once: " + (Save.Data.chemCoins - coins));
         Ensure(Lab.Imbalance() < 0.05f, "The books hold in the new rooms: " + Lab.Imbalance());
         Relaunch(); yield return 1.5f;
-        Ensure(Game.Personal.Level == 2 && Lab.wing.crafts[0] == SaltWing.Craft.Works && Lab.wing.crafts[1] == SaltWing.Craft.Lantern && Lab.wing.kept > 50 && Save.Data.labPlacements.Count >= 6 && Save.Data.labWall == "sage", "The lab is still the player's after a relaunch");
+        Ensure(Game.Personal.Level == 2 && Lab.wing.packer && Lab.wing.crafts[1] == SaltWing.Craft.Lantern && Lab.wing.kept > 50 && Save.Data.labPlacements.Count >= 6 && Save.Data.labWall == "sage", "The lab is still the player's after a relaunch");
     }
 
     private static IEnumerator Steps(string folder)
@@ -644,7 +669,7 @@ public static class ConnectedLabChecks
         Ensure(!ConnectedLab.Active && Opening.Instance != null && Save.Data.chemCoins == 123, "Play starts in the demo profile");
         Ensure(Path.GetFullPath(Save.SavePath) == demoFile, "The demo keeps its own save path");
 
-        ConnectedLab.Enter(); yield return 1.5f;
+        ConnectedLab.Enter(); yield return 1.5f; Greeted();
         string demoSaved = File.ReadAllText(demoFile);
         Ensure(ConnectedLab.Active && Opening.Instance == null && Game.Personal.Inside, "The trial opens in the lab without the campaign");
         Ensure(Path.GetFullPath(Save.SavePath) == trialFile && Save.Data.chemCoins == 0, "The trial has its own fresh save");
@@ -663,10 +688,10 @@ public static class ConnectedLabChecks
         ConnectedLab.Leave(); yield return 1.5f;
         Ensure(!ConnectedLab.Active && Opening.Instance != null && Save.Data.chemCoins == 123 && Save.Data.openingBeat == Opening.Beats.Done, "The demo continues where it was");
         ConnectedLab.Enter(); yield return 1.5f;
-        Ensure(Save.Data.chemCoins == 7, "The trial resumes");
+        Greeted(); Ensure(Save.Data.chemCoins == 7, "The trial resumes");
 
         demoSaved = File.ReadAllText(demoFile);
-        Save.StartOver(); yield return 1.5f;
+        Save.StartOver(); yield return 1.5f; Greeted();
         Ensure(ConnectedLab.Active && Save.Data.chemCoins == 0 && Save.Data.reduceMotion, "Restart empties only the trial");
         Ensure(File.ReadAllText(demoFile) == demoSaved, "Restart leaves the demo save alone");
 

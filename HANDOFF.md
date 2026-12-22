@@ -4,11 +4,23 @@
 
 **Status** — Connected-lab phases 0–8 are built. The owner has played the build and identified the opening, pacing, economy and lab layout as areas to improve. The phone and newcomer tests documented below remain open. The playable Unity project at `324e034` is the previous demo. Its full handoff is available through `git show 324e034:HANDOFF.md`.
 
-**Next rework** — A clear first-project tutorial, a compact and connected map, activities in and beyond the school building, and a focused pass on pacing, prices and feedback. These are design plans.
+**Next rework** — A clear first-project tutorial, a compact and connected map, activities in and beyond the school building, and a focused pass on pacing, prices and feedback. Reworks 0–5 are built (22 December 2026). The next step is the observed phone playtest in Rework 5.
 
 ## Next design pass
 
 The owner likes how the current tables look. Keep that art and change how the room is laid out and how its machines work together. The lab feels oversized, the automatic packer appears to pull salt from across the room, and the first session needs stronger guidance. Model activities from the old game should have a use in the new lab. The school also needs a distinct identity and things the player wants to do outside the lab. This section records design direction. The phase records below describe the playable build.
+
+### Latest playthrough priorities
+
+The owner identifies progression, art direction and design, and beginner onboarding as the main problems in the current build. Reworks 1–3 added the compact layout, teacher guidance and school activities. Use those features to revise the first session and validate it with a newcomer.
+
+| Priority | What to revise | What to observe |
+|---|---|---|
+| Progression | Give the first result an immediate use and show the next thing it makes possible. Test using the player's brine in a borrowed lamp kit while a batch runs. Review time to first crystals, first sale and first useful purchase. The original scripted baseline spent about 68 of 77 seconds waiting for the first jar. Remeasure on the current build and focus on any stretch where there is little to do. | The player can name one thing they earned, one thing they want next and how to get there. The first useful upgrade takes a manageable number of repeated batches. |
+| Art direction and design | Review the current lab, one workbench and teacher dialogue side by side at phone size. Preserve the table designs the owner likes. Test how the camera, room composition, props, portraits, highlights and blueprint work together. Give each screen one clear focal point and check that interactive parts are easy to tell apart. | A new player can spot where to act before reading the hint. Room and close-up feel like the same place. Compare screenshots with the owner before applying changes across the school. |
+| Beginner onboarding | Walk the existing teacher tutorial with a fresh player who has never seen the game. At the first pause, check whether they know what to touch, where to put it and what result they are trying to get. Put the instruction next to the relevant part and keep it until the action succeeds. Give a direct recovery cue after a missed action or spill. Check the handoff from the beaker to the crystal bench separately. | The player completes the first project without observer coaching or chemistry vocabulary. They understand why the next bench matters and know where to go after the tutorial. |
+
+Record one continuous first-session playtest from the greeting through the first voluntary project or school visit. Bring the progression, visual and tutorial findings into Rework 5. Automated completion verifies that the route works. A phone playtest shows whether a newcomer can follow it and wants to continue.
 
 ### 1. Teach the first build and show what it can become
 
@@ -76,6 +88,17 @@ These phases apply to the connected-lab game. The original phases 0–8 farther 
 
 **Done when** there is a baseline route, a fresh profile and a returning-player fixture. The first can be replayed from the same starting conditions.
 
+**Done (22 Dec 2026).** [Trace](Docs/connected-lab/rework-0/baseline-trace.txt) · [target layout](Docs/connected-lab/rework-0/target-layout.svg) · [returning player](Docs/connected-lab/rework-0/returning-player.json) · captures in the same folder. Nothing in the game changed.
+
+- **Baseline, scripted on a fresh profile.** First jar after about 77 s: 3.7 s of walking to the end of the shelf placement, 14 inputs and 68 s of waiting (filtering 8.7 s, first crystals 9.9 s, drying another 49.6 s). Bench gestures are instant in the script, so hands-on time still needs a real player. The wait for drying is the first thing Rework 5 should look at.
+- **The packer.** It stands 10 units from the crystal bench, in the next room, and collects from the dishes with nothing visible between them. Walking there takes 1.9 s, and 3.6 s more to the shelf.
+- **The school.** All four rooms and home take 18.4 s of walking. There is no courtyard yet; the greenhouse is 2.1 s from the lab door.
+- **Found on the way.** Tapping a far door from the lab end of the hall walks diagonally across the doors between, and the first one takes the player in: greenhouse led to the wrong room. Fix it with the door positions in Rework 1. The notebook lectern in the lab is drawn but cannot be used.
+- **Target layout.** The starting floor goes from 288 to 118 square units and fits the width of one phone screen, about a unit taller than its height. Filter, crystals and packer stand in a row on the back wall, with an aisle in front. Filter to crystals is 4.0 units (was 6.8), crystals to packer 3.6 (was 10). The sketch was checked against the measured footprints for overlaps, standing room and walking routes; sprite heights and thumb reach were not. The lab door moves to the middle of the hall, opposite an open doorway to the courtyard.
+- **For Rework 1.** `TubeSprite` is drawn for benches 6.8 apart and must be redrawn for 4.0. The packer needs a 2.8-wide stand. The boiler and wall counter have no place in the small room. The works no longer needs a room of its own: keep `Craft.Works` in `SaltWing.crafts` as the unlock and decide what its room becomes. Keep the order of `ShelfSpots`, `LabSpots` and `LabWing.Benches`, whose indices are saved. `SchoolLayout.HallDoors` is shared with the demo.
+- **Repeat it.** `Chemistry Lab/Record rework route: first batch`, `school` and `returning player` (`Assets/Editor/ReworkBaseline.cs`), each under a minute, in throwaway profiles with dev coins off. Traces go to `Logs/rework-trace-*.txt`. The returning part loads the fixture and fails if the workshop, coins, rooms or furniture places differ after loading, a walk or a relaunch. The fixture is never rewritten once it exists. Bench positions `AtFilter` and `AtDishes` in that file must follow the benches.
+- **Checks.** All three routes passed, and `ConnectedLabChecks.RunRooms` passed after its launcher was shared with them. Not tried on a phone.
+
 #### Rework 1 — Make the map compact and connect the packer
 
 1. In `PersonalLab` and `SaltLabRoom`, set room bounds around the actual work area. Sketch the filter and crystal benches along a wall or in an L, with their approach points facing a clear aisle. Place the shelf and board nearby. Leave room for the lamp and make extensions sized for their equipment. Keep the existing bench art. Update the door landing, camera limits, floor, collision, glow and interaction anchors together.
@@ -84,6 +107,16 @@ These phases apply to the connected-lab game. The original phases 0–8 farther 
 4. In `SchoolAreas`, connect the lab directly to the central hall and give the greenhouse and courtyard a readable route. Set doors and return spawn points early. Update location signs, camera bounds and path previews together. Seed only the space the next phases will use.
 
 **Done when** a player can trace one batch from filter to crystals to jar, can reach every interactable using touch controls, and can walk lab → hall → courtyard → lab without hunting for a door. Run the relevant parts of `ConnectedLabChecks` with the returning-player fixture plus a manual walking pass.
+
+**Done (22 Dec 2026).** [First screen](Docs/connected-lab/rework-1/start.png) · [Salt riding to the packer](Docs/connected-lab/rework-1/packer.png) · [Returning player's lab](Docs/connected-lab/rework-1/returning.png) · [Hall](Docs/connected-lab/rework-1/hall.png) · [Courtyard](Docs/connected-lab/rework-1/courtyard.png) · [Walks](Docs/connected-lab/rework-1/traces.txt)
+
+- **The lab.** One phone screen: door, board, filter, crystals and packer in a row on the back wall, with the aisle in front and lamp, sofa and shelves below it. Each extension adds a 6-unit bay on the right. The compact numbers in `PersonalLab` apply only when `ConnectedLab.Active`; the old demo keeps its room. The boiler, wall counter and lectern are not drawn here. The order of `ShelfSpots`, `LabSpots` and `LabWing.Benches` is unchanged, so saved places still mean the same thing.
+- **The packer.** It is no longer one of the room workshops. It costs 120 coins (`SaltWing.PackerPrice`, a guess) and stands beside the crystals; its faint outline there opens the purchase. Rooms now hold the crystal vat or the lanterns. `SaltWing.Settle` runs at load: an older save whose room was the works keeps the packer and its box, and that room is free again.
+- **What the player sees.** `SaltWing.Work` announces each step's collection, packing and filter service in unsaved fields. `LabWing.Run` draws them: a heap slides along the channel into the hopper, then the jar appears; an arm at the filter shakes out the sand. The room never changes the salt. The sign says working, waiting for salt, stopped, box full or line incomplete. A full box now leaves dry salt in the dishes instead of taking it.
+- **The school.** The lab door is in the middle of the hall, opposite an open doorway to the new courtyard. The courtyard and greenhouse also have a door between them. The courtyard's middle is empty for Rework 4.
+- **Doors.** A tapped walk that only crosses a door on its way no longer goes in. A player who turns back onto a door within a second of arriving is no longer ignored. Both rules are in `Doorway` and `PlayerController.PassingBy`, and the demo uses them too.
+- **Walks, before and after.** Filter to crystals 6.7 → 3.7 units, crystals to packer 9.7 → 3.3, packer to shelf 18.3 → 10.0, the returning route 13.4 → 7.5 s. Lab, hall, courtyard, lab: 2.8 s of walking.
+- **Checks.** The three routes and `ConnectedLabChecks` `RunLab`, `RunSchool` and `RunRooms` passed. The fixture came back with the same apparatus, box, coins, rooms and furniture, apart from the works moving out of its room. One of four first-batch runs failed when the walk to the crystals did not start; the cause was not found, and the next three passed. If it returns, the failure message now gives the feet, window and beaker state. Not run: the demo's own checks, although its doors changed, and nothing was tried on a phone.
 
 #### Rework 2 — Teach one complete project with the teacher
 
@@ -94,6 +127,14 @@ These phases apply to the connected-lab game. The original phases 0–8 farther 
 
 **Done when** a newcomer can make and carry one sample without coaching and can point to something they want to build later. Check first-time behaviour on a phone separately from script and save coverage.
 
+**Built (22 December 2026); the newcomer and phone trial is still open.** Captures and traces: `Docs/connected-lab/rework-2/`.
+
+- **The step.** `SaltLab.Next` reads the current step off the apparatus and nothing stores it, so a spill, sandy water, a detour or a relaunch leads back to the useful instruction. The one new saved field is `solo`, set when the player answers "I'll try myself". Asking the teacher again clears it.
+- **The room.** `FirstProject` (new) places the teacher near the first bench, greets a fresh profile, keeps the current step in her bubble and an arrow over its bench. Until the player pins the first idea, each launch starts them beside her. After that she is gone.
+- **The bench.** `SaltBench.Coach` keeps one line and an arrow on the target until the step is done, leaves a result readable for 4 s before the next cue, and repeats the hand after a pause. The first dish suggested is the wide one; its crystals show about 10 s after the pour.
+- **The drawing.** Before the first crystals the plan board shows only this project and a dashed tube marked "later". The ideas with prices come after them.
+- **Checks.** `RunFirstProject` (new) covers the greeting, wrong order, a spill, sandy water, relaunching while it drips and while carrying, leaving before the crystals, and working alone. It passed on the final code, as did `RunFirstBatch`, `RunReturning`, `RunLab` and `RunSchoolRoute`. One earlier run failed waiting for the carry cue; the check now waits in game time (3.8 s measured), but the cause was not proven. Not run: `RunSchool`, `RunRooms` and the demo's own checks.
+
 #### Rework 3 — Give the school an everyday activity and bring back the model benches
 
 1. Use the main hall for a changing student project and a visible reason to talk to someone. Start with one existing classmate and one side room. Make the classmate's problem visible in the room before opening dialogue.
@@ -102,6 +143,15 @@ These phases apply to the connected-lab game. The original phases 0–8 farther 
 4. Use `LabSchool` and `SaltSchool` for the first routine, visit state and durable visible outcomes. Leave room for another purpose for each side room. Keep any school access independent of exhibitions and ensure the lab continues processing while the player is there.
 
 **Done when** a player can choose an activity at school while carrying nothing, see whom it helped or what changed, and name a reason they would return. Verify save/reload and make one full lab-to-school trip with real controls.
+
+**Built (22 December 2026); not tried on a phone or by a newcomer.** Captures and trace: `Docs/connected-lab/rework-3/`.
+
+- **Nika's lights.** The hall has a wall of six dark lights and a test table under it. `SampleBench` (new) shows four unnamed cups and a tester. Each light wants one of three things from its liquid: a strong current, a weak one or none. A wrong pour only shows itself and costs nothing. The cups follow from the number of lights made, so leaving or relaunching brings back the same ones.
+- **Reasons to return.** The first light of a lab day pays 10 coins; more are free play. A light leaves the table as plain glass, and Nika has painted it by the next day. After six, new lights replace the old ones in another colour.
+- **Models.** The atom and molecule tables stand in the reading corner. Nika asks what carries current in salt water (a sodium ion) and Ana asks for a water molecule; each answer hangs as a card by the person who asked. Afterwards the tables are free to explore. In the connected lab, models pay no coins or reputation and add no materials. The lamp bench gets a "model" button once its lamp has worked, the crystal bench once crystals were seen, both after the first school visit.
+- **Chemistry.** Conductivity is simplified to one number per liquid (`SaltSchool.Samples`). `Kits` now names Na+ as an ion that carries current in salt water. Molecules that needed a bought kit in the demo are open here, as nobody sells that kit. The ball-and-stick stage still lets atoms sit in a straight line, so water's bend shows only on its card.
+- **Also fixed.** The first-project bubble no longer follows the player to school, and model tags on every bench are readable.
+- **Checks.** `RunSchoolDay` (new: 200 generated rounds, a walked trip with empty hands, both models, both links, the next day and a relaunch), `RunSchool`, `RunSchoolRoute`, `RunReturning` and `RunFirstProject` passed. Not run: `RunLab`, `RunRooms` and the demo's own checks, although `Kits`, `KitBenchUI` and the bench tag are shared with the demo.
 
 #### Rework 4 — Build one outdoor activity in the courtyard
 
@@ -112,6 +162,15 @@ These phases apply to the connected-lab game. The original phases 0–8 farther 
 
 **Done when** a newcomer can route water to a bed, notice a later result and get back to the lab without a quest marker. Watch whether they choose to try another arrangement or return later.
 
+**Built (22 December 2026); not tried on a phone or by a newcomer, so the "Done when" is still open.** Captures and trace: `Docs/connected-lab/rework-4/`.
+
+- **The garden.** A rain tank, one gate, six round channel tiles and three beds fill the middle of the courtyard. Tapping a tile walks to it and turns it a quarter. The water follows at once, with the gate open or shut. An open end makes a puddle and takes a share of the flow, so a miss only slows things down. The first arrangement needs one turn to water its first bed.
+- **Another arrangement.** The board by the tank lays the next of four arrangements; two have a boulder in place of a tile. An arrangement with all three beds watered also changes by the next lab day.
+- **Later results.** A watered bed grows overnight: seedlings, leaves, flowers. A bed in flower gives 2 flowers for Ana's paint and starts again. The garden pays no coins. Mariam keeps the garden and stands by the bed that has grown most, with a watering can.
+- **Where it lives.** Rules and saved state are in `SaltGarden` (`SaltSchool.garden`), the scene in `LabGarden`. The arrangement, gate, watered beds and growth are saved. The water's position is not, and it only runs while the player is in the courtyard.
+- **Checks.** `RunGarden` (new) passed: every bed in every arrangement can be watered without a leak; a walked visit using the action button while a dish dries in the lab; a relaunch; two later days; and the walk home. `RunSchool`, `RunSchoolRoute` and `RunReturning` passed. Not run: `RunSchoolDay`, `RunLab`, `RunRooms`, `RunFirstProject` and the demo's own checks.
+- **Flowers as income.** Checked in Rework 5: Ana paints once a day, so flowers from the garden do not raise what pictures earn.
+
 #### Rework 5 — Tune the full first session
 
 1. Observe the same route as the baseline, including a school or courtyard visit while a batch runs. Track first meaningful input, first independent transfer, idle time, voluntary repeats, salt sold before a useful purchase and when guidance appears. Ask what the player thinks their machine is for and what they want to try next.
@@ -120,6 +179,27 @@ These phases apply to the connected-lab game. The original phases 0–8 farther 
 4. Run the full connected-lab regression from a fresh fixture and the pre-rework returning-player fixture. Check save/resume, the packer, overnight production, school travel, and optional exhibitions. Record the build, screenshots and known gaps in the handoff.
 
 **Done when** players can get started independently, choose something to do while the lab runs, and return with a purpose. Record remaining experience questions even if the automated checks all pass.
+
+**Built (22 December 2026); the observed playtest has not happened, so the "Done when" is still open.** Captures and trace: `Docs/connected-lab/rework-5/`.
+
+- **The change tried: a borrowed lamp.** After the first choice at the board, Nika's lamp set stands in the lamp bench's corner with a tag on it. The teacher suggests filtering a second portion for it while the first dish dries. The set has zinc and copper only and keeps no designs. The bought bench adds magnesium, iron and saved designs, and only a bought bench can light Nika's lamp in the hall for 50 coins. No price was changed.
+- **What it does to the wait.** In the scripted session the stretch with nothing to do between first crystals and first jar fell from 49.6 to 23.9 seconds, and the lamp is lit while the dish still dries. The script knows where to go, so a newcomer will be slower and probably waits less.
+- **The first useful fork.** The lamp bench costs 60 coins: six jars sold by a player who stays home. A player who goes to school needs one jar: Nika's wires take off 15, the first light pays 10 and Ana's first picture 40. The school route is far quicker, but nothing at home says so. A playtest should show whether players find it before they start mass-selling.
+- **Cues.** The lamp says "one more cup" when two are not enough, and it says where salt water comes from when none is at hand. After a relaunch the teacher is gone and the lamp only glows.
+- **Checks.** `RunFirstSession` (new) times one session from the greeting to the first purchase. It walks inside the lab, but jumps between some school rooms. It passed, as did `RunLab`, `RunSchool`, `RunRooms`, `RunFirstProject`, `RunSchoolDay`, `RunGarden`, `RunSchoolRoute` and `RunReturning`. The demo's own `LabOpeningChecks` passed too (286 s), covering the shared code changed since Rework 3. `LabDeviceChecks` and `RunFirstBatch` were not run.
+
+**Playtest sheet.** Give a phone with a fresh game to someone who has never seen it. Do not help. Write down:
+
+1. The time of the first touch that does something, the first transfer to the crystal bench, the first crystals and the first purchase.
+2. Every pause longer than about 10 seconds, and what was on the screen.
+3. While the first dish dries: do they try Nika's lamp, wait, or do something else?
+4. Jars sold before the first purchase. Do they go to school before or after that?
+5. At school: what do they choose, and do they turn a garden tile a second time or try another arrangement?
+6. Anything they tap that does nothing, or text they cannot read.
+
+Then ask: What is your machine for? What do you want to make next, and how would you get it? Would you come back tomorrow, and to see what?
+
+**Open questions for that playtest.** Does a free lamp make the 60-coin bench less wanted? Is one suggestion from the teacher after the first choice welcome or one too many? Should the shelf say that school pays more for the first jar?
 
 ### Visual art reference
 

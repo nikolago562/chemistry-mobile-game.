@@ -1,0 +1,92 @@
+
+== fresh profile: the first batch
+   2.0s  walk   filter bench: 7.6 units, 1.5 s
+   2.9s  input  filter paper
+   3.2s  input  beaker
+   3.5s  input  pour the sample
+  12.4s  wait   filtering: 8.7 s
+  12.7s  input  take the beaker
+  14.8s  walk   crystal bench, carrying: 6.7 units, 1.4 s
+  15.7s  input  wide dish
+  16.0s  input  pour into the dish
+  16.2s  FIRST TRANSFER
+  26.1s  wait   first crystals: 9.9 s
+  26.4s  FIRST CRYSTALS
+  76.0s  wait   the dish drying: 49.6 s
+  76.9s  FIRST JAR
+  78.4s  walk   nearest shelf place: 3.9 units, 0.8 s
+  79.6s  total  walking 3.7 s, waiting 68.2 s, 14 inputs
+
+== footprints, starting lab (x from..to, y from..to; back wall y 8.5)
+player feet (0.55, 0.28) at (0.00, 0.08); camera limits (-10.00, -7.00) to (11.00, 13.50)
+  -9.5 ..  10.5     8.5 ..   8.8  ოთახის საზღვარი
+   6.2 ..   8.4    -3.2 ..  -2.5  საზღვარი
+  -9.5 ..  10.5    -6.8 ..  -6.3  ოთახის საზღვარი
+   1.9 ..   5.9     7.1 ..   8.1  ავეჯის საზღვარი
+  -5.3 ..  -1.5     1.5 ..   2.8  საზღვარი
+   6.1 ..   7.6     3.2 ..   3.6  საზღვარი
+  -9.8 ..  -9.3    -6.5 ..  12.5  ოთახის საზღვარი
+   2.6 ..   4.3    -2.8 ..  -2.4  საზღვარი
+   8.3 ..   9.3     6.8 ..   7.2  [E] ჩემი ლაბორატორია
+  -7.0 ..  -3.8     7.2 ..   8.2  ავეჯის საზღვარი
+  -8.5 ..  -7.5     6.8 ..   7.2  [E] რვეული
+  10.3 ..  10.8    -6.5 ..  12.5  ოთახის საზღვარი
+   1.5 ..   5.3     1.5 ..   2.8  საზღვარი
+
+== school round trip
+   0.4s  walk   lab door: 0.9 units, 0.2 s
+   4.2s  walk   along the hall: 8.7 units, 1.8 s
+   4.7s  walk   the greenhouse door: 1.0 units, 0.3 s
+   6.7s  walk   what is there to use: 4.4 units, 0.9 s
+   8.1s  walk   back to the hall: 5.6 units, 1.2 s
+   8.4s  total  so far: walking 4.4 s
+  10.6s  walk   along the hall: 6.4 units, 1.3 s
+  11.0s  walk   the storage door: 1.0 units, 0.3 s
+  13.4s  walk   what is there to use: 5.7 units, 1.2 s
+  14.7s  walk   back to the hall: 5.7 units, 1.2 s
+  15.0s  total  so far: walking 8.4 s
+  16.7s  walk   along the hall: 3.9 units, 0.8 s
+  17.1s  walk   the reading door: 0.9 units, 0.3 s
+  19.0s  walk   what is there to use: 2.9 units, 0.6 s
+  20.2s  walk   back to the hall: 4.8 units, 1.1 s
+  20.5s  total  so far: walking 11.2 s
+  22.7s  walk   along the hall: 6.7 units, 1.4 s
+  23.2s  walk   the exhibition door: 0.9 units, 0.3 s
+  25.6s  walk   what is there to use: 5.8 units, 1.3 s
+  27.2s  walk   back to the hall: 6.8 units, 1.4 s
+  27.5s  total  so far: walking 15.6 s
+  31.0s  walk   along the hall: 13.1 units, 2.6 s
+  31.4s  walk   the lab door: 0.9 units, 0.3 s
+  31.9s  total  walking 18.4 s
+
+== returning player: one batch, filter to crystals to packer
+   2.3s  walk   filter bench: 10.6 units, 2.1 s
+   4.1s  walk   filter to crystals: 6.8 units, 1.4 s
+   6.3s  walk   crystals to the packer: 9.7 units, 1.9 s
+  10.3s  walk   packer to the shelf: 18.3 units, 3.6 s
+  11.2s  walk   shelf to the lamp bench: 3.6 units, 0.8 s
+  15.0s  walk   lamp bench to the door: 18.1 units, 3.6 s
+  15.5s  total  walking 13.4 s
+
+== footprints, expanded lab (x from..to, y from..to; back wall y 11.5)
+player feet (0.55, 0.28) at (0.00, 0.08); camera limits (-10.00, -7.00) to (27.00, 16.50)
+  -9.5 ..  26.5    -6.8 ..  -6.3  ოთახის საზღვარი
+  -9.5 ..  26.5    11.5 ..  11.8  ოთახის საზღვარი
+  11.5 ..  15.3     1.5 ..   2.8  საზღვარი
+  -5.3 ..  -1.5     1.5 ..   2.8  საზღვარი
+   6.1 ..   7.6     3.2 ..   3.6  საზღვარი
+   1.5 ..   5.3     1.5 ..   2.8  საზღვარი
+  -8.5 ..  -7.5     9.8 ..  10.2  [E] რვეული
+  24.3 ..  25.3     9.8 ..  10.2  [E] ჩემი ლაბორატორია
+  19.3 ..  23.1     1.5 ..   2.8  საზღვარი
+  -7.0 ..  -3.8    10.2 ..  11.2  ავეჯის საზღვარი
+  -4.3 ..  -2.6    -2.8 ..  -2.4  საზღვარი
+   7.7 ..   9.1     4.7 ..   5.3  პლაზმური სფერო
+   3.5 ..   5.7    -5.3 ..  -4.7  აკვარიუმი
+  -9.1 ..  -5.3    -3.1 ..  -1.8  საზღვარი
+  15.2 ..  16.4    -4.8 ..  -4.2  ფიკუსი
+  26.3 ..  26.8    -6.5 ..  15.5  ოთახის საზღვარი
+   1.9 ..  21.9    10.1 ..  11.1  ავეჯის საზღვარი
+   6.2 ..   8.4    -3.2 ..  -2.5  საზღვარი
+  -9.8 ..  -9.3    -6.5 ..  15.5  ოთახის საზღვარი
+  17.6s  fixture returned exactly, twice

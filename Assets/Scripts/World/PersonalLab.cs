@@ -94,9 +94,9 @@ namespace ChemistryGame
         private static readonly (float x, float y, int stage)[][] LabSpots =
         {
             new (float, float, int)[0], new (float, float, int)[0],
-            new[] { (-1.5f, -5.2f, 1), (4.6f, -5.3f, 1), (11.2f, -4.8f, 2), (15.8f, -4.8f, 2), (19.6f, -4.8f, 3), (23.6f, -4.8f, 3) },
-            new[] { (8.4f, 4.6f, 1), (-8.2f, 4.4f, 1), (16f, 6f, 2), (23.6f, 6f, 3) },
-            new[] { (-8.3f, 1.5f, 1), (9.5f, 1.7f, 1), (11.6f, 2.4f, 2), (25f, 2.4f, 3) },
+            new[] { (-7.1f, -3.2f, 1), (6.6f, -3.1f, 1), (11.6f, -2.9f, 2), (14.6f, -2.9f, 2), (17.6f, -2.9f, 3), (20.6f, -2.9f, 3) },
+            new[] { (9.1f, 3.2f, 1), (9.2f, 1.1f, 1), (15.9f, 3.1f, 2), (21.2f, 0.2f, 3) },
+            new[] { (-4.7f, 1.8f, 1), (8.6f, 1.8f, 1), (15.9f, 1.8f, 2), (21.2f, 1.8f, 3) },
         };
         private static (float x, float y, int stage)[][] Spots => ConnectedLab.Active ? LabSpots : ZoneSpots;
         public static Zone ZoneOf(LabEquipment item)
@@ -129,11 +129,19 @@ namespace ChemistryGame
         public Vector2 RoomOrigin => new Vector2(120, 0);
         /// <summary>Area id for a classmate visiting the player's lab (see Classmates.LabVisitor).</summary>
         public const string Area = "lab";
-        public float BackWallY => Rows <= 3 ? 8.5f : Rows * 4 - 4.5f;
-        public Vector2 ExitPosition => RoomOrigin + new Vector2(0, BackWallY - 0.8f);
-        public Vector2 SpawnPosition => RoomOrigin + new Vector2(0, BackWallY - 2.5f);
-        public Vector2 RoomMinimum => RoomOrigin + new Vector2(-10, -7);
-        public Vector2 RoomMaximum => RoomOrigin + new Vector2(Columns * 4 - 5, BackWallY + 5);
+        public float BackWallY => Compact ? 4 : Rows <= 3 ? 8.5f : Rows * 4 - 4.5f;
+        /// <summary>The connected lab's room is built around its benches: about one phone screen, and a bay per extension.</summary>
+        private static bool Compact => ConnectedLab.Active;
+        public const float LabRight = 10, BayWidth = 6;
+        // The walkable floor's edges, local to the room.
+        private float Left => Compact ? -8 : -9.25f;
+        private float Right => Compact ? LabRight + BayWidth * Mathf.Min(Level, SaltWing.MaxRooms) : Columns * 4 - 5.75f;
+        private float Front => Compact ? -3.4f : -6.25f;
+        private float DoorX => Compact ? -6.9f : 0;
+        public Vector2 ExitPosition => RoomOrigin + new Vector2(DoorX, BackWallY - 0.8f);
+        public Vector2 SpawnPosition => RoomOrigin + new Vector2(DoorX, BackWallY - 2.5f);
+        public Vector2 RoomMinimum => RoomOrigin + new Vector2(Left - 0.75f, Front - 0.75f);
+        public Vector2 RoomMaximum => RoomOrigin + new Vector2(Right + 0.75f, BackWallY + (Compact ? 4.3f : 5));
         public Transform Room { get; private set; }
         /// <summary>The shop and room-plan stand, in world space (a mission target).</summary>
         public Vector3 PlanStand { get; private set; }
@@ -141,6 +149,7 @@ namespace ChemistryGame
         private LabGame game;
         private Vector2 returnPoint;
         private float travelAfter;
+        public bool Settling => Time.unscaledTime < travelAfter;
 
         public void Initialize(LabGame lab)
         {
@@ -180,7 +189,7 @@ namespace ChemistryGame
         }
         public bool Travel(bool exit)
         {
-            if (Time.unscaledTime < travelAfter || LabUI.AnyOpen || !GameSaveManager.Instance.Data.profileCompleted) return false;
+            if (Settling || LabUI.AnyOpen || !GameSaveManager.Instance.Data.profileCompleted) return false;
             if (exit != Inside) return false;
             if (ConnectedLab.Active) { ConnectedLab.Door(); return false; }
             if (!exit && !Opening.LabOpen)
@@ -351,45 +360,58 @@ namespace ChemistryGame
         {
             if (Room != null) { Room.gameObject.SetActive(false); Destroy(Room.gameObject); }
             Room = new GameObject("შენი ლაბორატორია").transform; Room.position = RoomOrigin;
-            int right = Columns * 4 - 7, top = Mathf.CeilToInt(BackWallY + 0.5f);
-            var floor = LaboratoryArt.Draw(Room, "იატაკი", new Vector2((right - 8) / 2f, (top - 5) / 2f),
+            float left = Left, right = Right, front = Front, middle = (left + right) / 2;
+            int top = Mathf.CeilToInt(BackWallY + 0.5f);
+            var floor = LaboratoryArt.Draw(Room, "იატაკი", new Vector2(middle, (front + top + 1.25f) / 2),
                 RoomArt.PersonalFloor(CozyLabArt.FloorStyle), -300);
             floor.drawMode = SpriteDrawMode.Tiled;
-            floor.size = new Vector2(right + 10, top + 7);
-            Wall(new Vector2(-9.5f, (top - 3) / 2f), new Vector2(0.5f, top + 10));
-            Wall(new Vector2(right + 1.5f, (top - 3) / 2f), new Vector2(0.5f, top + 10));
-            Wall(new Vector2((right - 8) / 2f, BackWallY + 0.15f), new Vector2(right + 11, 0.3f));
-            Wall(new Vector2((right - 8) / 2f, -6.5f), new Vector2(right + 11, 0.5f));
-            var backWall = LaboratoryArt.Draw(Room, "კედელი", new Vector2((right - 8) / 2f, BackWallY),
+            floor.size = new Vector2(right - left - 0.5f, top + 0.75f - front);
+            foreach (float x in new[] { left - 0.25f, right + 0.25f })
+                Wall(new Vector2(x, (front + top + 3.25f) / 2), new Vector2(0.5f, top + 3.75f - front));
+            Wall(new Vector2(middle, BackWallY + 0.15f), new Vector2(right - left + 0.5f, 0.3f));
+            Wall(new Vector2(middle, front - 0.25f), new Vector2(right - left + 0.5f, 0.5f));
+            var backWall = LaboratoryArt.Draw(Room, "კედელი", new Vector2(middle, BackWallY),
                 RoomArt.PersonalWall(CozyLabArt.WallStyle), -290);
             backWall.drawMode = SpriteDrawMode.Tiled;
-            backWall.size = new Vector2(right + 10.5f, 4f);
-            LaboratoryArt.Draw(Room, "გასასვლელი კარი", new Vector2(0, BackWallY), RoomArt.Door(RoomArt.Steel), -288);
+            backWall.size = new Vector2(right - left, 4f);
+            LaboratoryArt.Draw(Room, "გასასვლელი კარი", new Vector2(DoorX, BackWallY), RoomArt.Door(RoomArt.Steel), -288);
             var exit = Portal(Room, ExitPosition - RoomOrigin, true);
-            DoorSign(Room, ConnectedLab.Active ? "გასვლა" : "კლასი", new Vector2(0, BackWallY + 3.3f), -287, 2.2f);
+            DoorSign(Room, ConnectedLab.Active ? "გასვლა" : "კლასი", new Vector2(DoorX, BackWallY + 3.3f), -287, 2.2f);
             // A window to the sky outside, so time of day reaches the lab too.
-            LabAtmosphere.Instance?.AddWindow(Room, new Vector2(-2.7f, BackWallY + 2.2f), new Vector2(1.4f, 1.4f));
+            var window = Compact ? new Vector2(-0.2f, 2.75f) : new Vector2(-2.7f, 2.2f); // in the lab it hangs clear of what stands on the benches
+            LabAtmosphere.Instance?.AddWindow(Room, window + new Vector2(0, BackWallY), new Vector2(1.4f, 1.4f));
             var sun = Room.gameObject.AddComponent<AcademyAmbience>();
-            sun.Beams.Add((LaboratoryArt.Draw(Room, "მზის სხივი", new Vector2(-3.65f, BackWallY + 1.35f), AcademyArt.Beam, -289), 0.22f));
-            var patch = LaboratoryArt.Draw(Room, "მზის ლაქა", new Vector2(-0.9f, BackWallY - 3.4f), AcademyArt.Patch, FloorShade);
+            sun.Beams.Add((LaboratoryArt.Draw(Room, "მზის სხივი", window + new Vector2(-0.95f, BackWallY - 0.85f), AcademyArt.Beam, -289), 0.22f));
+            var patch = LaboratoryArt.Draw(Room, "მზის ლაქა", new Vector2(window.x + 1.8f, BackWallY - 3.4f), AcademyArt.Patch, FloorShade);
             patch.transform.localScale = new Vector3(1, 1.25f, 1);
             sun.Beams.Add((patch, 0.45f));
-            BuildCozyWall(right);
+            if (Compact) BuildLabWall(); else BuildCozyWall(right - 1.25f);
             LabAtmosphere.Instance?.AddGlow(Room, new Vector2(-2, BackWallY - 3), new Color(1f, 0.72f, 0.4f), 9, true);
             LabAtmosphere.Instance?.AddDust(Room, new Vector2(-5, BackWallY - 3), new Vector2(6, 5));
             // Optional support is furniture: the notebook on a lectern, the shop and room plan on a clipboard stand.
-            Furniture(new Vector2(-8, BackWallY - 1.7f), DecorArt.Lectern(), "[E] რვეული", () => game.Notebook.Open(), Glow.Optional);
+            if (!Compact) Furniture(new Vector2(-8, BackWallY - 1.7f), DecorArt.Lectern(), "[E] რვეული", () => game.Notebook.Open(), Glow.Optional);
             // In the redesign the stand is the order board: the opening's three tools first.
-            Furniture(new Vector2(right - 0.2f, BackWallY - 1.7f), DecorArt.PlanStand(), ConnectedLab.Active ? "[E] ჩემი ლაბორატორია" : "[E] შეკვეთის დაფა",
+            var stand = Compact ? new Vector2(7.6f, BackWallY - 0.6f) : new Vector2(right - 1.45f, BackWallY - 1.7f);
+            Furniture(stand, DecorArt.PlanStand(), ConnectedLab.Active ? "[E] ჩემი ლაბორატორია" : "[E] შეკვეთის დაფა",
                 () => { if (ConnectedLab.Active) LabHome.Open(); else LabStage.Instance?.Catalogue(); }, Glow.Reward, () => LabHome.Offered, () => LabHome.Calls);
-            PlanStand = Room.TransformPoint(new Vector2(right - 0.2f, BackWallY - 1.7f));
+            PlanStand = Room.TransformPoint(stand);
             BuildEquipment();
             Room.gameObject.SetActive(Inside);
+        }
+        /// <summary>The connected lab's benches stand against the back wall, so only the strip above them is dressed.</summary>
+        private void BuildLabWall()
+        {
+            foreach (float x in new[] { 5.4f, 13, 19 })
+            {
+                if (x > Right) break;
+                LaboratoryArt.Draw(Room, "ბოთლების თარო", new Vector2(x, BackWallY + 2.5f), RoomArt.Vials, -286);
+                LabAtmosphere.Instance?.AddGlow(Room, new Vector2(x, BackWallY + 2.9f), new Color(1f, 0.85f, 0.55f), 1.8f, false);
+            }
         }
         /// <summary>
         /// The back wall holds the boiler and the personal lab's main sample counter.
         /// </summary>
-        private void BuildCozyWall(int right)
+        private void BuildCozyWall(float right)
         {
             float wall = BackWallY;
             SpriteRenderer Prop(string name, Vector2 at, Sprite sprite, int order) => LaboratoryArt.Draw(Room, name, at, sprite, order);
@@ -547,7 +569,7 @@ namespace ChemistryGame
             return go.GetComponent<RectTransform>();
         }
     }
-    public sealed class LabDoorway : MonoBehaviour
+    public sealed class LabDoorway : Doorway
     {
         private PersonalLab lab; private bool exit;
         public void Initialize(PersonalLab owner, bool isExit)
@@ -556,8 +578,8 @@ namespace ChemistryGame
             var zone = GetComponent<BoxCollider2D>();
             Focus.Attach(gameObject, zone.size, zone.offset, () => Glow.Door, () => Missions.IsTarget(transform.position) || exit && ConnectedLab.Active && LabSchool.Calls).Selectable = false;
         }
-        private void OnTriggerEnter2D(Collider2D other)
-        { if (other.GetComponentInParent<PlayerController>() != null) lab.Travel(exit); }
+        protected override bool Settling => lab.Settling;
+        protected override void Enter() => lab.Travel(exit);
     }
     public sealed class PersonalEquipment : MonoBehaviour
     {

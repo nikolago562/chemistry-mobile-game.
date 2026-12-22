@@ -380,7 +380,7 @@ namespace ChemistryGame
         {
             string area = game.Areas != null ? game.Areas.Current : "classroom";
             bool personal = game.Personal != null && game.Personal.Inside;
-            bool windows = area == "classroom" || area == "hallway" || area == "greenhouse" || area == "reading" || personal;
+            bool windows = area == "classroom" || area == "hallway" || area == "greenhouse" || area == "reading" || area == SchoolAreas.Courtyard || personal;
             // Calm walks the placements and formats today's date; the birds only need it now and then.
             if (Time.unscaledTime >= nextCalm) { nextCalm = Time.unscaledTime + 1; calmCached = personal ? Mathf.Clamp01(PersonalDecor.Calm / 10f) : 0; }
             float calm = personal ? calmCached : 0;
@@ -392,7 +392,7 @@ namespace ChemistryGame
             Fade(rain, raining ? (windows ? 0.07f : 0.025f) * (area == "greenhouse" ? 1.5f : 1) * duck : 0);
             Fade(crowd, Break ? (personal ? 0.012f : area == "hallway" ? 0.16f : area == "classroom" ? 0.07f : 0.045f) * duck : 0, 0.15f);
             Fade(tone, (area == "storage" ? 0.09f : area == "classroom" ? 0.05f : 0.03f) * duck);
-            Fade(birds, ((part == DayPart.Morning && !raining && (area == "greenhouse" || area == "reading")) ? 0.12f : personal ? calm * 0.05f : 0) * duck);
+            Fade(birds, ((part == DayPart.Morning && !raining && (area == "greenhouse" || area == "reading" || area == SchoolAreas.Courtyard)) ? 0.12f : personal ? calm * 0.05f : 0) * duck);
             var data = GameSaveManager.Instance.Data;
             bool radioPlaying = data.radioOn && data.labPlacements.Exists(p => p.itemID == "radio");
             if (radioPlaying && playingStation != data.radioStation)

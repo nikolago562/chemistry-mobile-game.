@@ -15,7 +15,7 @@ namespace ChemistryGame
         /// <summary>Not before the first sale: until then the benches are enough.</summary>
         public static bool Offered => Data.saltLab.sold > 0;
         private static bool MoreRooms => Personal.Level < SaltWing.MaxRooms;
-        public static bool Calls => Offered && MoreRooms && Data.chemCoins >= SaltWing.RoomPrice(Personal.Level);
+        public static bool Calls => Offered && (!Data.saltLab.wing.packer && Data.chemCoins >= SaltWing.PackerPrice || MoreRooms && Data.chemCoins >= SaltWing.RoomPrice(Personal.Level));
 
         public static bool BuyRoom()
         {
@@ -57,15 +57,24 @@ namespace ChemistryGame
             grid.cellSize = new Vector2(380, 400); grid.spacing = new Vector2(20, 20);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount; grid.constraintCount = 3; grid.childAlignment = TextAnchor.UpperCenter;
             if (tab == "rooms")
+            {
+                bool packer = Data.saltLab.wing.packer;
+                LabStage.ShopCard(grid.transform, "packer", LabWing.Name(SaltWing.Craft.Works), LabWing.Promise(SaltWing.Craft.Works), LabWing.Sample(SaltWing.Craft.Works), Color.white,
+                    SaltWing.PackerPrice, packer, null, "შენია", () =>
+                    {
+                        if (!Data.saltLab.wing.BuyPacker(ref Data.chemCoins)) return;
+                        GameSaveManager.Instance.Commit(); AudioManager.Instance?.Coin(); LabGame.Instance.HUD.Refresh(); window.Close();
+                    });
                 for (int i = 0; i < SaltWing.MaxRooms; i++)
                 {
                     bool owned = Personal.Level > i;
                     var craft = Data.saltLab.wing.crafts[i];
                     LabStage.ShopCard(grid.transform, "room" + i, i == 0 ? "მეტი ადგილი" : "კიდევ მეტი ადგილი",
-                        owned ? LabWing.Name(craft) + ". შეცვლა იქვე შეგიძლია." : "ერთი სახელოსნო: საამქრო, დიდი კრისტალი ან ფარნები. შენ აირჩევ.",
+                        owned ? LabWing.Name(craft) + ". შეცვლა იქვე შეგიძლია." : "ერთი სახელოსნო: დიდი კრისტალი ან ფარნები. შენ აირჩევ.",
                         LabIcons.Get(LabIcon.Key), Color.white, SaltWing.RoomPrice(i), owned, i > Personal.Level ? "ჯერ წინა გაფართოება." : null, "შენია",
                         () => { if (!owned && BuyRoom()) window.Close(); }); // the player sees the wall gone
                 }
+            }
             else if (tab == "decor")
                 foreach (string id in Decor)
                 {

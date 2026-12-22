@@ -1,0 +1,268 @@
+{
+    "version": 4,
+    "profileCompleted": true,
+    "playerName": "",
+    "skinTone": 0,
+    "hairColor": 0,
+    "shirtColor": 0,
+    "labExpanded": true,
+    "ownedLabItems": [
+        "aquarium",
+        "ficus",
+        "plasma",
+        "poster_table"
+    ],
+    "labPlacements": [
+        {
+            "itemID": "aquarium",
+            "column": 1,
+            "row": 2
+        },
+        {
+            "itemID": "ficus",
+            "column": 3,
+            "row": 2
+        },
+        {
+            "itemID": "plasma",
+            "column": 0,
+            "row": 3
+        },
+        {
+            "itemID": "poster_table",
+            "column": 1,
+            "row": 4
+        }
+    ],
+    "chemCoins": 137,
+    "totalQuizzesSolved": 0,
+    "unlockedElements": [],
+    "unlockedCosmeticIDs": [
+        "coat_white"
+    ],
+    "equippedHatOrGogglesID": "",
+    "equippedLabCoatID": "coat_white",
+    "equippedDeskDecorID": "",
+    "researchDay": "",
+    "researchClaims": [],
+    "reputation": 0,
+    "mastery": [],
+    "stats": [],
+    "materials": [],
+    "projects": [],
+    "npcs": [],
+    "collection": [],
+    "fairEntries": [],
+    "claimedEvents": [],
+    "timeOfDay": "",
+    "weather": "",
+    "weatherDay": "",
+    "labExpansionLevel": 2,
+    "radioStation": 0,
+    "radioOn": true,
+    "lampOn": true,
+    "labPlantsWateredDay": "",
+    "labStyles": [
+        "wall:sage"
+    ],
+    "labFloor": "",
+    "labWall": "sage",
+    "labTable": "",
+    "greenhouseWateredDay": "",
+    "greenhouseHarvestDay": "",
+    "storagePickupDay": "",
+    "readingDay": "",
+    "pendingSpills": 0,
+    "lastVisitDay": "",
+    "missionFlags": [],
+    "openingBeat": 0,
+    "chapter": 0,
+    "exhibits": [],
+    "acidTestedSamples": 0,
+    "acidEvidenceSampleId": "",
+    "acidEvidenceReadingId": "",
+    "rank": 0,
+    "labStage": 0,
+    "slots": [],
+    "tools": [],
+    "stamps": [],
+    "olympiadScore": 0,
+    "nothingTried": [],
+    "hairStyle": 0,
+    "knowsChemistry": false,
+    "textSize": 0,
+    "reduceMotion": false,
+    "leftHanded": false,
+    "musicOff": false,
+    "effectsOff": false,
+    "blipsOff": false,
+    "shakeOff": false,
+    "playSeconds": 0.0,
+    "saltLab": {
+        "version": 1,
+        "paper": true,
+        "tube": true,
+        "planPinned": true,
+        "fan": true,
+        "fanPinned": true,
+        "tubeBuilt": true,
+        "fanBuilt": true,
+        "tank": true,
+        "tankPinned": true,
+        "tankBuilt": true,
+        "lampPinned": true,
+        "beakerPlace": 0,
+        "funnel": {
+            "water": 0.0,
+            "salt": 0.0,
+            "sand": 0.0
+        },
+        "beaker": {
+            "water": 0.0,
+            "salt": 0.0,
+            "sand": 0.0
+        },
+        "spill": {
+            "water": 0.0,
+            "salt": 0.0,
+            "sand": 0.0
+        },
+        "held": {
+            "water": 0.0,
+            "salt": 0.0,
+            "sand": 0.0
+        },
+        "paperSand": 79.99994659423828,
+        "jar": 0.0,
+        "narrow": {
+            "wide": false,
+            "spot": 0,
+            "mix": {
+                "water": 0.0,
+                "salt": 29.999988555908203,
+                "sand": 0.0
+            },
+            "age": 60.04936981201172,
+            "firstCrystals": 0.20000000298023224,
+            "filled": 67.33344268798828
+        },
+        "wide": {
+            "wide": true,
+            "spot": 1,
+            "mix": {
+                "water": 0.0,
+                "salt": 0.0,
+                "sand": 0.0
+            },
+            "age": 0.0,
+            "firstCrystals": -1.0,
+            "filled": 0.0
+        },
+        "shelf": 2,
+        "jars": 4,
+        "sold": 4,
+        "battery": {
+            "cups": [
+                {
+                    "left": 0,
+                    "right": 0,
+                    "leftLife": 1.0,
+                    "rightLife": 1.0,
+                    "mix": {
+                        "water": 0.0,
+                        "salt": 0.0,
+                        "sand": 0.0
+                    }
+                },
+                {
+                    "left": 0,
+                    "right": 0,
+                    "leftLife": 1.0,
+                    "rightLife": 1.0,
+                    "mix": {
+                        "water": 0.0,
+                        "salt": 0.0,
+                        "sand": 0.0
+                    }
+                },
+                {
+                    "left": 0,
+                    "right": 0,
+                    "leftLife": 1.0,
+                    "rightLife": 1.0,
+                    "mix": {
+                        "water": 0.0,
+                        "salt": 0.0,
+                        "sand": 0.0
+                    }
+                }
+            ],
+            "closed": true,
+            "worked": true,
+            "designs": [
+                {
+                    "name": "სქემა 1",
+                    "metals": "ZCZCZC",
+                    "volts": 2.0999999046325684
+                }
+            ]
+        },
+        "school": {
+            "visited": true,
+            "iceGone": false,
+            "lampLit": true,
+            "wires": false,
+            "pleated": true,
+            "warm": false,
+            "met": 0,
+            "rocks": 2,
+            "rocksDay": 0,
+            "flowers": 0,
+            "flowersDay": 0,
+            "pictures": 0,
+            "pictureDay": 0,
+            "shown": [
+                false,
+                false,
+                false
+            ]
+        },
+        "wing": {
+            "crafts": [
+                1,
+                2
+            ],
+            "stopped": true,
+            "boxed": 8,
+            "vat": {
+                "water": 0.0,
+                "salt": 50.0,
+                "sand": 0.0
+            },
+            "calm": 40.0,
+            "open": false,
+            "kept": 0.0,
+            "keptClarity": 0.0,
+            "lanternDay": 0,
+            "lanterns": 0
+        },
+        "portions": 13,
+        "pours": 2,
+        "sawCrystals": true,
+        "walked": true,
+        "supplied": {
+            "water": 1300.0,
+            "salt": 440.0,
+            "sand": 260.0
+        },
+        "discarded": {
+            "water": 0.0,
+            "salt": 0.0,
+            "sand": 179.99993896484375
+        },
+        "packed": 359.9997863769531,
+        "evaporated": 1299.984645023942,
+        "day": 6,
+        "dayTime": 0.0
+    }
+}

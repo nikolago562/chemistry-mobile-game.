@@ -58,19 +58,22 @@ namespace ChemistryGame
         // Shared.
         private RectTransform puddle;
         private Image pourGlass, stream;
+        private RectTransform target; // where the guided step goes
+        private float saidAt = -9, nextGhost;
         private float pourT = 1, shownFunnel, shownBeaker, dropT, idle, takeArmedUntil;
         private Vector2 pourAt;
         private bool wasDripping, wasSpilling;
         private float sparkled = -1;
         private string hinted = "", lifted;
         private readonly Image[] halos = new Image[2];
-        private Image warning, done;
+        private Image warning, done, arrow;
         private readonly Image[] ready = new Image[2];
         private readonly Dictionary<string, RectTransform> tiles = new Dictionary<string, RectTransform>();
 
         public bool FilterView => filter;
         public RectTransform BoardRect => board;
         public string Headline => scene.Headline.text;
+        public string Instruction => scene.Detail.text;
         public RectTransform Tile(string id) => tiles.TryGetValue(id, out var tile) ? tile : null;
         public RectTransform BeakerRect => beaker;
 
@@ -104,12 +107,19 @@ namespace ChemistryGame
             caption.anchorMin = caption.anchorMax = caption.pivot = new Vector2(0, 1); caption.anchoredPosition = new Vector2(16, -10);
             scene.Stage.gameObject.AddComponent<RectMask2D>(); // the tabletop runs past both edges
             scene.Tool("მინიშნება", Help, false);
+            if (!filter && Lab.sawCrystals && Lab.school.visited) scene.Tool("მოდელი", () => LabSchool.Model(Kits.Molecules), false);
             if (filter) BuildFunnel(); else BuildDishes();
 
             puddle = Box("დაღვრილი", new Vector2(filter ? 40 : -90, Table + 4), new Vector2(120, 20), Clear, ReactionWorkbench.Disc).rectTransform;
             Tap(puddle, () => { if (Lab.Wipe()) Done("მაგიდა სუფთაა", ""); }, new Vector2(60, 110));
             warning = Badge(board, false); done = Badge(board, true); // a spill, and water worth carrying
 
+            arrow = Box("აქ", Vector2.zero, new Vector2(45, 48), Color.white, FirstProject.ArrowSprite);
+            if (Lab.Guided) // the lesson's one line has to be read at arm's length
+            {
+                scene.Detail.fontStyle = FontStyles.Bold; scene.Detail.color = UiTokens.Ink;
+                scene.Detail.fontSizeMax = scene.Detail.fontSize = UiTokens.Body + 4;
+            }
             stream = Box("ნაკადი", Vector2.zero, new Vector2(10, 90), Clear);
             pourGlass = Box("გადასხმა", Vector2.zero, new Vector2(80, 96), Color.white, BenchArt.Beaker);
             stream.enabled = pourGlass.enabled = false;
@@ -469,6 +479,10 @@ namespace ChemistryGame
                 case "fan": a = FanAt; break;
                 case "narrow": case "wide": if (Lab.At(0) == null) a = Spots[0]; if (Lab.At(1) == null) b = Spots[1]; break;
             }
+            bool here = lifted == null && target != null && target.parent == board;
+            if (here) a = target.anchoredPosition;
+            arrow.enabled = here && pourT >= 1;
+            if (here) arrow.rectTransform.anchoredPosition = target.anchoredPosition + new Vector2(0, target.sizeDelta.y / 2 + 34 + (Juice.Calm ? 0 : 6 * Mathf.Sin(Time.unscaledTime * 5)));
             float glow = Juice.Calm ? 0.6f : 0.55f + 0.2f * Mathf.Sin(Time.unscaledTime * 6);
             for (int i = 0; i < 2; i++)
             {
@@ -635,8 +649,11 @@ namespace ChemistryGame
         /// </summary>
         private void Guide()
         {
-            if (LabUI.Root.GetComponentInChildren<GhostHand>() != null) return;
+            target = null;
+            bool ghost = LabUI.Root.GetComponentInChildren<GhostHand>() != null;
             var (key, text, from, to) = NextHint();
+            if (Lab.Guided) { Coach(key, text, from, to, ghost); return; }
+            if (ghost || Lab.solo && !Lab.sawCrystals) return; // alone by choice: only when asked
             if (key == null || hinted == key) return;
             bool learned = Lab.pours > 0;
             float wait = learned ? 15 : key == "paper" ? 1.2f : key == "take" || key == "pour" ? 3.5f : 6;
@@ -646,6 +663,26 @@ namespace ChemistryGame
             if (key != "paper" || learned) Say("", text);
         }
 
+        /// <summary>
+        /// The first project: one short instruction and its lit target stay until the step is really done. What just happened
+        /// is left readable first. The hand demonstrates the first placement at once and later steps after a pause.
+        /// </summary>
+        private void Coach(string key, string text, RectTransform from, RectTransform to, bool ghost)
+        {
+            if (scene.Headline.text != "" && Time.unscaledTime - saidAt < 4) return;
+            target = to != null ? to : from;
+            text ??= Waiting;
+            if (scene.Headline.text != "" || scene.Detail.text != text) Say("", text);
+            if (ghost || from == null || lifted != null || Time.unscaledTime < nextGhost || idle < (key == "paper" && Lab.portions == 0 ? 1.2f : 5)) return;
+            nextGhost = Time.unscaledTime + 7;
+            GhostHand.Drag(from, to);
+        }
+
+        private string Waiting => filter ? Lab.Dripping ? Lab.Guided ? Lab.paper ? "უყურე: ფილტრი ქვიშას იჭერს, მარილიანი წყალი კი გადის." : "ფილტრის გარეშე ქვიშაც ჩადის." : "წყალი ფილტრში გადის. დაელოდე ან გაისეირნე."
+                : "ავზი იცდის: ქვემოთ ჯერ ადგილი არ არის."
+            : Lab.narrow.mix.water > 0 || Lab.wide.mix.water > 0 ? Lab.Guided ? "უყურე ჯამს: წყალი იკლებს და მალე რაღაც გამოჩნდება." : "წყალი ორთქლდება. შეგიძლია გახვიდე და მერე დაბრუნდე."
+                : "საფილტრავ მაგიდასთან სუფთა მარილწყალი მოამზადე.";
+
         /// <summary>The help button: the next step at once, however often it was shown before.</summary>
         public void Help()
         {
@@ -654,8 +691,7 @@ namespace ChemistryGame
             var (key, text, from, to) = NextHint();
             idle = 0; hinted = key ?? "";
             if (key != null && from != null) GhostHand.Drag(from, to);
-            Say("", key != null ? text : filter ? Lab.Dripping ? "წყალი ფილტრში გადის. დაელოდე ან გაისეირნე." : "ავზი იცდის: ქვემოთ ჯერ ადგილი არ არის." : Lab.narrow.mix.water > 0 || Lab.wide.mix.water > 0
-                ? "წყალი ორთქლდება. შეგიძლია გახვიდე და მერე დაბრუნდე." : "საფილტრავ მაგიდასთან სუფთა მარილწყალი მოამზადე.");
+            Say("", text ?? Waiting);
         }
 
         private (string, string, RectTransform, RectTransform) NextHint()
@@ -664,7 +700,10 @@ namespace ChemistryGame
             {
                 if (Lab.Dripping) return default; // let the result happen
                 if (!Lab.paper) return ("paper", "ფილტრი ძაბრში ჩადე.", Tile("paper"), paperSlot.rectTransform);
-                if (!Lab.tube && Lab.beakerPlace != SaltLab.Place.Stand && Lab.beaker.Empty) return ("beaker", "ჭიქა ძაბრის ქვეშ დადგი.", Tile("beaker"), beakerSlot.rectTransform);
+                bool full = !Lab.beaker.Empty, sandy = full && !Lab.BeakerClear;
+                if (!Lab.tube && Lab.beakerPlace == SaltLab.Place.Hand && full && !sandy) return ("carry", "სუფთა წყალი ხელში გაქვს: კრისტალების მაგიდასთან წაიღე.", null, null);
+                if (!Lab.tube && Lab.beakerPlace == SaltLab.Place.Stand && sandy) return ("back", "წყალში ქვიშაა: ჭიქიდან ისევ ძაბრში ჩაასხი.", beaker, paper.rectTransform);
+                if (!Lab.tube && Lab.beakerPlace != SaltLab.Place.Stand && (!full || sandy)) return ("beaker", "ჭიქა ძაბრის ქვეშ დადგი.", Tile("beaker"), beakerSlot.rectTransform);
                 if (!Lab.tube && Lab.beakerPlace == SaltLab.Place.Stand && !Lab.beaker.Empty) return ("take", "შეეხე ჭიქას და წაიღე.", beaker, null);
                 if (Lab.planPinned && !Lab.Built(SaltLab.Idea.Tube)) return ("tube", "მილი უჯრაშია: ძაბრს ქვემოდან მიუერთე.", Tile("tube"), beakerSlot.rectTransform);
                 if (Lab.tankPinned && !Lab.Built(SaltLab.Idea.Tank)) return ("tank", "ავზი უჯრაშია: ძაბრის ზემოთ დადგი.", Tile("tank"), tankSlot.rectTransform);
@@ -672,6 +711,9 @@ namespace ChemistryGame
                 return ("sample", "ნიმუში ძაბრში ჩაასხი.", Tile("sample"), paper.rectTransform);
             }
             bool hand = Lab.beakerPlace == SaltLab.Place.Hand && !Lab.beaker.Empty;
+            if (hand && !Lab.sawCrystals && !Lab.BeakerClear) return ("sandy", "წყალში ქვიშაა: ჯერ საფილტრავ მაგიდასთან გაატარე.", null, null);
+            // The first project suggests the wide dish: its crystals show while the player is still watching.
+            if (!Lab.sawCrystals && Lab.At(0) == null && Lab.At(1) == null) return ("dish", "ჯამი მაგიდაზე დადგი. განიერში წყალი უფრო სწრაფად ორთქლდება.", Tile("wide"), spotSlots[0].rectTransform);
             if (Lab.At(0) == null && Lab.At(1) == null) return ("dish", "ერთ-ერთი ჯამი მაგიდაზე დადგი.", Tile("narrow"), spotSlots[0].rectTransform);
             if (hand) return ("pour", "ჭიქიდან ჯამში გადაასხი.", Tile("beaker"), (Lab.At(0) ?? Lab.At(1)) == Lab.narrow ? dishes[0].Root : dishes[1].Root);
             foreach (var view in dishes) if (view.Dish.Ready) return ("collect", "ჯამი გაშრა: შეეხე და მარილი აიღე.", view.Root, null);
@@ -800,6 +842,7 @@ namespace ChemistryGame
         /// <summary>The planning board: drawings that each answer something the player has just done by hand. Pinning one puts its part in a bench's tray.</summary>
         public static void OpenPlan()
         {
+            if (!Lab.sawCrystals) { FirstPlan(); return; }
             var ideas = Lab.Board(); // the first choice is between two
             var window = LabUI.Window("რას გავაუმჯობესებ?", ideas.Count > 2 ? 1230 : 1040, 650);
             window.Card.GetComponent<Image>().color = UiTokens.Enamel;
@@ -810,6 +853,40 @@ namespace ChemistryGame
                 Plan(window, row.transform, idea, idea == SaltLab.Idea.Tube ? "მილი: წყალი თვითონ ჩავა დაბლა მდგომ ჯამში."
                     : idea == SaltLab.Idea.Fan ? "ვენტილატორი: წყალი უფრო სწრაფად აორთქლდება."
                     : idea == SaltLab.Idea.Tank ? "ავზი: სამ ულუფას იტევს და თვითონ უშვებს." : "ახალი მაგიდა: მარილწყალი და ლითონები ნათურას აანთებს.");
+        }
+
+        /// <summary>Until the first crystals the board holds one small drawing: what is being made now, and one connection it can grow into.</summary>
+        private static void FirstPlan()
+        {
+            var window = LabUI.Window("პირველი პროექტი: მარილის კრისტალები", 940, 640);
+            window.Card.GetComponent<Image>().color = UiTokens.Enamel;
+            var sheet = LabUI.Panel(window.Body, "ნახაზი", Blue).rectTransform;
+            LabUI.FlexibleHeight(sheet.gameObject);
+            var begin = LabUI.Button(window.Body, "გასაგებია", window.Close, UiTokens.Primary);
+            begin.GetComponent<Image>().color = UiTokens.Brass;
+            BenchScene.Ink(begin, UiTokens.Minimum, UiTokens.Label);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(window.Card);
+            Grid(sheet);
+            void L(float x0, float y0, float x1, float y1, float w = 5, Color? c = null) => Segment(sheet, new Vector2(x0, y0), new Vector2(x1, y1), w, c ?? Line);
+            void Word(string text, float x, float y, Color c, float size = 26) { var label = Label(text, new Vector2(x, y), size, sheet); label.color = c; }
+            const float left = -250, right = 250, table = -110;
+            L(-380, table, 380, table, 3);
+            L(left - 70, 150, left - 8, 70); L(left + 70, 150, left + 8, 70); L(left - 70, 150, left + 70, 150); // funnel, paper and beaker
+            L(left - 45, 138, left, 82, 3); L(left + 45, 138, left, 82, 3); L(left - 8, 70, left - 8, 42); L(left + 8, 70, left + 8, 42);
+            L(left - 45, 5, left - 45, table + 5); L(left + 45, 5, left + 45, table + 5); L(left - 45, table + 5, left + 45, table + 5); L(left - 42, -55, left + 42, -55, 3);
+            Arrow(sheet, new Vector2(left + 75, -60), new Vector2(right - 105, -60), UiTokens.Gold); // carried by hand
+            L(right - 75, -45, right - 75, table + 5); L(right + 75, -45, right + 75, table + 5); L(right - 75, table + 5, right + 75, table + 5);
+            foreach (float x in new[] { -45f, -15f, 15f, 45f }) ReactionWorkbench.Rect(sheet, "კრისტალი", new Vector2(right + x, table + 17), Vector2.one * 16, Color.white, Cube);
+            foreach (float x in new[] { -30f, 30f }) Arrow(sheet, new Vector2(right + x, -25), new Vector2(right + x, 20), Line);
+            // The one later connection: dashed and pale, over the same two benches.
+            var later = new Color(Line.r, Line.g, Line.b, 0.45f);
+            for (int i = 0; i < 9; i++)
+            {
+                Vector2 a = Vector2.Lerp(new Vector2(left + 14, 38), new Vector2(right - 60, -30), i / 9f), b = Vector2.Lerp(new Vector2(left + 14, 38), new Vector2(right - 60, -30), (i + 0.55f) / 9f);
+                L(a.x, a.y, b.x, b.y, 7, later);
+            }
+            Word("მერე: მილი", 20, 45, later, 24);
+            Word("1. გაფილტრე", left, table - 26, Line); Word("2. წაიღე", 0, table - 26, UiTokens.Gold); Word("3. დაელოდე", right, table - 26, Line);
         }
 
         private static void Plan(LabWindow window, Transform row, SaltLab.Idea idea, string text)
@@ -873,7 +950,7 @@ namespace ChemistryGame
         // ------------------------------------------------------------ helpers
 
         private static bool Audible => !GameSaveManager.Instance.Data.effectsOff;
-        private void Say(string head, string why) { scene.Headline.color = LabUI.Green; scene.Headline.text = head; scene.Detail.text = why; }
+        private void Say(string head, string why) { saidAt = Time.unscaledTime; scene.Headline.color = LabUI.Green; scene.Headline.text = head; scene.Detail.text = why; }
         private void Warn(string head, string why) { Say(head, why); scene.Headline.color = new Color32(150, 58, 36, 255); }
         public static Color LiquidColor(SaltMix mix) => Color.Lerp(Clear, Cloudy, mix.Total < 0.01f ? 0 : Mathf.Clamp01(mix.sand / mix.Total * 8));
         private static float BeakerHeight(float water) => 128 * Mathf.Clamp01(water / SaltLab.BeakerCapacity);

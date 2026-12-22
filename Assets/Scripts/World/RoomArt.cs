@@ -33,6 +33,7 @@ namespace ChemistryGame
             "reading" => WoodFloor(room, C(190, 138, 91), C(147, 97, 67)),
             "greenhouse" => FloorTiles(room, C(172, 189, 156), C(144, 162, 129), 24),
             "exhibition" => FloorTiles(room, C(205, 198, 181), C(178, 175, 163), 24),
+            "courtyard" => Grass,
             _ => FloorTiles(room, C(210, 174, 129), C(184, 142, 108), 24),
         };
 
@@ -90,6 +91,7 @@ namespace ChemistryGame
             "reading" => PaintedWall(room, C(213, 222, 198), C(113, 143, 124)),
             "greenhouse" => GlassWall,
             "exhibition" => PaintedWall(room, C(219, 214, 199), C(118, 139, 143)),
+            "courtyard" => BrickWall,
             _ => PaintedWall(room, C(226, 223, 202), C(132, 156, 149)),
         };
 
@@ -122,6 +124,28 @@ namespace ChemistryGame
                 p.Fill(0, 92, 47, 95, Shade(plaster, -19));
                 p.Fill(0, 93, 47, 94, Glint);
             }, Ground);
+
+        private static Sprite Grass => Tiled("floor:grass", 48, 48, p =>
+        {
+            Color32 grass = C(134, 172, 98), dark = C(104, 146, 80), light = C(164, 196, 116);
+            p.Fill(0, 0, 47, 47, grass);
+            for (int i = 0; i < 26; i++)
+            {
+                int x = i * 19 % 46, y = i * 29 % 45;
+                p.Fill(x, y, x, y + 2, i % 3 == 0 ? light : dark); p.Dot(x + 1, y + 1, i % 3 == 0 ? light : dark);
+            }
+            p.Dot(9, 33, Cream); p.Dot(37, 12, Cream); p.Dot(24, 24, Brass);
+        }, Center);
+        /// <summary>The school from outside.</summary>
+        private static Sprite BrickWall => Tiled("wall:brick", 48, 96, p =>
+        {
+            Color32 brick = C(186, 122, 94), joint = C(150, 94, 76);
+            for (int y = 0; y < 96; y++)
+                for (int x = 0; x < 48; x++)
+                    p.Dot(x, y, y % 8 == 0 || (x + y / 8 % 2 * 8) % 16 == 0 ? joint : Shade(brick, (x / 16 * 5 + y / 8 * 7) % 13 - 6));
+            p.Fill(0, 0, 47, 11, C(150, 158, 148)); p.Fill(0, 0, 47, 2, Ink); p.Fill(0, 11, 47, 11, PaleSteel);
+            p.Fill(0, 90, 47, 95, Cream); p.Fill(0, 89, 47, 89, Ink);
+        }, Ground);
 
         private static Sprite GlassWall => Tiled("wall:glass", 48, 96, p =>
         {

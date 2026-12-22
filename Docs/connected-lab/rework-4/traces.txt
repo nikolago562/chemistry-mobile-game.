@@ -1,0 +1,14 @@
+
+== a visit to the garden
+   2.5s  walk   the courtyard doorway: 5.2 units, 1.1 s
+   5.4s  walk   the gate: 6.1 units, 1.2 s
+   9.6s  walk   tile 2: 5.9 units, 1.2 s
+  13.2s  FIRST BED
+  14.3s  walk   tile 4: 2.9 units, 0.6 s
+  15.0s  walk   tile 4: 0.0 units, 0.0 s
+  15.7s  walk   tile 4: 0.0 units, 0.0 s
+  16.9s  walk   tile 5: 2.0 units, 0.5 s
+  19.6s  ALL BEDS
+  21.4s  walk   the board: 6.6 units, 1.3 s
+  34.5s  walk   back to the hall: 7.9 units, 1.6 s
+  37.0s  walk   home: 5.7 units, 1.2 s

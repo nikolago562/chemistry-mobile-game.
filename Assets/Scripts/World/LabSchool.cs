@@ -9,15 +9,18 @@ namespace ChemistryGame
 {
     /// <summary>
     /// The demo's school as the connected lab's outside world: the same rooms without the campaign's desks and errands,
-    /// five people, and props that show what the lab's products changed. Built on the first trip out.
+    /// six people, a garden, and props that show what the lab's products changed. Built on the first trip out.
     /// </summary>
     public sealed class LabSchool : MonoBehaviour
     {
         public static readonly Vector2 LampAt = new Vector2(-2.8f, SchoolLayout.HallFront + 0.9f), IceAt = new Vector2(2.6f, -0.6f), CratesAt = new Vector2(5.5f, 1.3f), BedsAt = new Vector2(0, -1.4f);
+        /// <summary>Nika's test table under the wall of lights, and the two model tables in the reading corner.</summary>
+        public static readonly Vector2 TestAt = new Vector2(SchoolLayout.HallBoardX, 4.1f), AtomsAt = new Vector2(-1.8f, -1.8f), MoleculesAt = new Vector2(1.2f, -1.8f);
         public static readonly Vector2[] Stands = { new Vector2(-6.2f, -0.6f), new Vector2(-3.2f, -0.6f), new Vector2(3.2f, -0.6f) };
-        private static readonly string[] People = { "nika", "ana", "giorgi", "ketevan", "luka" };
+        private static readonly string[] People = { "nika", "ana", "giorgi", "ketevan", "luka", "mariam" };
         private LabGame game;
-        private SpriteRenderer lamp, halo, ice, picture;
+        private SpriteRenderer lamp, halo, ice, picture, ionCard, waterCard, next, wallGlow;
+        private readonly SpriteRenderer[] lights = new SpriteRenderer[SaltSchool.LightSlots];
         private readonly SpriteRenderer[] exhibits = new SpriteRenderer[3];
 
         private static GameSaveData Data => GameSaveManager.Instance.Data;
@@ -70,7 +73,12 @@ namespace ChemistryGame
                 Got("+2 ყვავილი საღებავისთვის.");
             });
             for (int i = 0; i < Stands.Length; i++) Stand(fair, (Piece)i);
+            Lights(hall);
+            ModelTable(reading, AtomsAt, Kits.Atoms, IonSprite, "[E] ატომების მოდელი");
+            ModelTable(reading, MoleculesAt, Kits.Molecules, WaterSprite, "[E] მოლეკულების მოდელი");
+            waterCard = LaboratoryArt.Draw(reading, "წყლის მოლეკულის ბარათი", new Vector2(3.75f, SchoolAreas.BackWall + 1.5f), WaterSprite, -286);
             foreach (var id in People) game.Classmates.Add(SchoolNPC.Spawn(game, Person(id)));
+            gameObject.AddComponent<LabGarden>().Build(game, game.Areas.Room(SchoolAreas.Courtyard), game.Classmates.Find(n => n.Def.ID == "mariam"));
             Show();
         }
 
@@ -82,8 +90,8 @@ namespace ChemistryGame
             var known = Classmates.Get(id);
             (string, Vector2) at = id switch
             {
-                "nika" => ("hallway", new Vector2(-0.6f, -0.9f)), "ana" => ("reading", new Vector2(3.0f, 3.0f)), "giorgi" => ("storage", new Vector2(0.6f, -1.8f)),
-                "ketevan" => ("storage", new Vector2(-3, 1)), _ => ("exhibition", new Vector2(0, 0.4f)),
+                "nika" => ("hallway", new Vector2(-3.4f, 1.9f)), "ana" => ("reading", new Vector2(3.0f, 3.0f)), "giorgi" => ("storage", new Vector2(0.6f, -1.8f)),
+                "ketevan" => ("storage", new Vector2(-3, 1)), "mariam" => (SchoolAreas.Courtyard, new Vector2(5.2f, -0.4f)), _ => ("exhibition", new Vector2(0, 0.4f)),
             };
             return new ClassmateDef
             {
@@ -109,15 +117,8 @@ namespace ChemistryGame
                 switch (id)
                 {
                     case "nika":
-                        if (School.lampLit) dialogue.Line(dialogue.End, "ახლა საღამოობითაც ნათელია. ყველა მეკითხება, მარილწყალი ნათურას როგორ ანთებსო!");
-                        else if (Ready(id)) Offer(npc, new[] { "შენი ბატარეა ნათურას მართლა ანთებს?" }, "აქაც ავაწყოთ?", "ავაწყოთ", SaltSchool.LampPay, () => School.Light(Lab));
-                        else if (Lab.lampPinned) dialogue.Line(dialogue.End, "ჯერ შენთან აანთე ნათურა. მერე აქაც ზუსტად ისე ავაწყობთ.");
-                        else
-                        {
-                            if (!School.wires) { School.wires = true; GameSaveManager.Instance.Commit(); }
-                            dialogue.Line(dialogue.End, "ლიმონებით ეს ნათურა არ აინთო. მარილწყალი დენს უკეთ ატარებს, შენ კი მარილი გაქვს.",
-                                "სადენები მომიგროვდა. შენს დაფაზე ნათურის მაგიდა ახლა " + Lab.Price(SaltLab.Idea.Lamp) + " ქიმქოინი ღირს.");
-                        }
+                        if (Ready(id)) Offer(npc, new[] { "შენი ბატარეა ნათურას მართლა ანთებს?" }, "აქაც ავაწყოთ?", "ავაწყოთ", SaltSchool.LampPay, () => School.Light(Lab));
+                        else Chat(npc);
                         break;
                     case "giorgi":
                         if (School.iceGone) dialogue.Line(dialogue.End, "ყინული აღარ არის, ახლა აქ თამამად დავდივარ. მადლობა!");
@@ -125,11 +126,12 @@ namespace ChemistryGame
                             "თაროზე " + Lab.jars + " ქილა გაქვს. ორი რომ დაგიგროვდება, მოდი.");
                         break;
                     case "ana":
-                        if (School.pictureDay == Lab.day) { dialogue.Line(dialogue.End, "ნახე, მარილის ირგვლივ საღებავი როგორ გაიფანტა! ხვალ სხვა ფერს ვცდი."); break; }
+                        if (School.pictureDay == Lab.day) { dialogue.Line(dialogue.End, "ნახე, მარილის ირგვლივ საღებავი როგორ გაიფანტა! ხვალ სხვა ფერს ვცდი.", School.waterModel ? "შენი წყლის მოლეკულა კი ნახატის გვერდით ჩამოვკიდე." : "ნამდვილი ფიფქის ექვსი სხივი წყლის მოლეკულების წყობიდან მოდის. ერთს ააწყობ? მოდელები აქვე დგას."); break; }
                         Offer(npc, School.pictures == 0 ? new[] { "სველ აკვარელზე მარილს თუ მოაყრი, ფიფქები გაჩნდება.", "ერთი ქილა მარილი მინდა და ერთი ყვავილი საღებავისთვის. ყვავილები სათბურშია." } : new[] { "ახალი ნახატისთვის ისევ ერთი ქილა და ერთი ყვავილი მინდა." },
                             "დავხატოთ?", "დავხატოთ", School.pictures == 0 ? SaltSchool.FirstPicturePay : SaltSchool.PicturePay, () => School.Paint(Lab),
                             "ახლა გაქვს: " + Lab.jars + " ქილა, " + School.flowers + " ყვავილი.");
                         break;
+                    case "mariam": dialogue.Line(dialogue.End, LabGarden.Lines()); break;
                     case "ketevan": Shop(npc, "იქით ყუთებში ქვამარილია, ყოველდღე შეგიძლია აიღო. ხელსაწყოებიც მაქვს."); break;
                     default:
                         dialogue.Line(dialogue.End, School.Shown == Stands.Length ? "დარბაზი შენი ნამუშევრებით არის სავსე!"
@@ -137,6 +139,25 @@ namespace ChemistryGame
                         break;
                 }
             });
+        }
+
+        /// <summary>Nika's wall of lights first; the lamp by the bench when the player asks about it.</summary>
+        private void Chat(SchoolNPC npc)
+        {
+            var dialogue = game.Dialogue;
+            dialogue.Line(null, School.lights == 0 ? "კედელს სანათებით ვრთავ, მაგრამ ყველა ჩამქრალია. ოთხი სითხე მაქვს და არ ვიცი, რომელი ატარებს დენს."
+                : School.lightsDay < Lab.day ? "ნახე, ბოლო სანათები შევღებე! ახალი მინები უკვე მაგიდაზეა."
+                : !School.ionModel ? "ლამაზია! ნეტავ მარილწყალში დენს რა ატარებს? კითხვის კუთხეში ატომების მოდელი დგას." : "ლამაზია! ხვალამდე ამათაც შევღებავ.");
+            var options = new List<(string, Action)> { ("გამოვცადოთ", () => { dialogue.End(); Test(); }) };
+            if (!School.lampLit) options.Add(("დიდი ნათურა", () =>
+            {
+                if (Lab.lampPinned) { dialogue.Line(dialogue.End, "ჯერ შენთან აანთე ნათურა. მერე აქაც ზუსტად ისე ავაწყობთ."); return; }
+                if (!School.wires) { School.wires = true; GameSaveManager.Instance.Commit(); }
+                dialogue.Line(dialogue.End, "ლიმონებით ეს ნათურა არ აინთო. მარილწყალი დენს უკეთ ატარებს, შენ კი მარილი გაქვს.",
+                    "სადენები მომიგროვდა. შენს დაფაზე ნათურის მაგიდა ახლა " + Lab.Price(SaltLab.Idea.Lamp) + " ქიმქოინი ღირს.");
+            }));
+            options.Add(("მერე", dialogue.End));
+            dialogue.Offer("დამეხმარები?", options.ToArray());
         }
 
         /// <summary>A problem and, once the lab can solve it, the choice to. The result shows in the room, so the talk ends there.</summary>
@@ -218,6 +239,64 @@ namespace ChemistryGame
             }, null, Glow.Optional);
         }
 
+        // ------------------------------------------------------------ Nika's lights and the model tables
+
+        private static Vector2 LightAt(int slot) => new Vector2(SchoolLayout.HallBoardX + (slot % 3 - 1) * 0.66f, SchoolAreas.BackWall + (slot < 3 ? 2.55f : 1.45f));
+
+        private void Lights(Transform hall)
+        {
+            LaboratoryArt.Draw(hall, "სანათების კედელი", new Vector2(SchoolLayout.HallBoardX, SchoolAreas.BackWall + 2), LightWall, -287);
+            wallGlow = LaboratoryArt.Draw(hall, "სანათების შუქი", new Vector2(SchoolLayout.HallBoardX, SchoolAreas.BackWall + 1.8f), DecorArt.Soft(), -284);
+            wallGlow.transform.localScale = Vector3.one * 6;
+            for (int i = 0; i < lights.Length; i++) lights[i] = LaboratoryArt.Draw(hall, "სანათი", LightAt(i), null, -285);
+            next = LaboratoryArt.Draw(hall, "მოციმციმე სანათი", Vector2.zero, DecorArt.Soft(), -284);
+            next.transform.localScale = Vector3.one * 1.4f;
+            var table = SchoolAreas.Prop(hall, "გამოცდის მაგიდა", TestAt, RoomArt.Counter(46), new Vector2(1.9f, 0.5f));
+            LaboratoryArt.Draw(table.transform, "ჭიქები", new Vector2(-0.1f, 1.02f), TestCups, 8);
+            ionCard = LaboratoryArt.Draw(table.transform, "იონის ბარათი", new Vector2(0.7f, 1.3f), IonSprite, 9);
+            WorldInteractable.Create(hall, TestAt + new Vector2(0, -0.9f), new Vector2(2.2f, 1.3f), 3f, () => "[E] ნიკას სანათები", Test);
+        }
+
+        private void Test() => SampleBench.Open(coins =>
+        {
+            if (coins > 0) Paid(coins); else { GameSaveManager.Instance.Commit(); Show(); }
+            foreach (var npc in game.Classmates) if (npc.Def.ID == "nika") Emotes.Show(npc.transform, EmoteKind.Heart, 0.4f);
+        });
+
+        private void ModelTable(Transform room, Vector2 at, Kit kit, Sprite model, string prompt)
+        {
+            var table = SchoolAreas.Prop(room, "მოდელების მაგიდა", at, RoomArt.SideTable, new Vector2(1f, 0.5f));
+            LaboratoryArt.Draw(table.transform, "მოდელი", new Vector2(0, 1.35f), model, 7);
+            WorldInteractable.Create(room, at + new Vector2(0, -0.5f), new Vector2(2f, 1.5f), 2.7f, () => prompt, () => Model(kit));
+        }
+
+        /// <summary>A model table from the school or from a bench in the lab. An open question sets it up; after that it is free to explore.</summary>
+        public static void Model(Kit kit)
+        {
+            var game = LabGame.Instance;
+            game.Tables.Made = Answered;
+            game.Tables.Open(kit);
+            if (kit == Kits.Atoms && !School.ionModel) game.Tables.Ask("რა ატარებს დენს მარილწყალში?", "ეს ნატრიუმის ატომია. შეეხე ერთ ელექტრონს, რომ მოაცილო, და დააჭირე „" + kit.Action + "“", new[] { 11, 12, 11 });
+            else if (kit == Kits.Molecules && !School.waterModel) game.Tables.Ask("როგორია წყლის მოლეკულა?", "ჩააგდე ორი წყალბადი და ერთი ჟანგბადი. მერე ჟანგბადიდან თითო წყალბადამდე ბმა გაავლე.", new int[kit.Parts.Length]);
+        }
+
+        private static bool Answered(Kit kit, int[] parts)
+        {
+            bool ion = kit == Kits.Atoms && !School.ionModel && parts[0] == 11 && parts[2] == 10 && Kits.Holds(parts[0], parts[1]);
+            bool water = kit == Kits.Molecules && !School.waterModel && Kits.Molecules.Match(parts)?.ID == "H2O";
+            if (!ion && !water) return false;
+            School.ionModel |= ion; School.waterModel |= water;
+            GameSaveManager.Instance.Commit();
+            if (LabGame.Instance.TryGetComponent<LabSchool>(out var school)) school.Show();
+            return true;
+        }
+
+        /// <summary>The next place on the wall flickers: that is what the hall is missing.</summary>
+        private void Update()
+        {
+            if (next != null) next.color = new Color(1f, 0.86f, 0.5f, Juice.Calm ? 0.25f : 0.1f + 0.35f * Mathf.Clamp01(Mathf.PerlinNoise(Time.time * 3, 0) * 2 - 0.8f));
+        }
+
         /// <summary>The rooms always show the save, whoever is talking and whatever window is open.</summary>
         private void Show()
         {
@@ -226,6 +305,16 @@ namespace ChemistryGame
             ice.enabled = !School.iceGone;
             picture.sprite = PictureSprite(School.pictures == 0 ? 0 : 1 + (School.pictures - 1) % 3);
             for (int i = 0; i < exhibits.Length; i++) exhibits[i].enabled = School.shown[i];
+            // The newest light of each place: after a full wall the next round replaces them in another colour.
+            int count = School.lights, painted = School.Painted(Lab);
+            for (int i = 0; i < lights.Length; i++)
+            {
+                int made = count - 1 - i < 0 ? -1 : count - 1 - (count - 1 - i) % lights.Length;
+                lights[i].sprite = made < 0 ? LightSprite((SaltSchool.Wish)(i % 3), 0, 0) : LightSprite((SaltSchool.Wish)(made % 3), 1, made < painted ? 1 + made / lights.Length % 3 : 0);
+            }
+            next.transform.localPosition = LightAt(count % lights.Length);
+            wallGlow.color = new Color(1f, 0.84f, 0.5f, 0.06f * Mathf.Min(count, lights.Length));
+            ionCard.enabled = School.ionModel; waterCard.enabled = School.waterModel;
         }
 
         private static readonly Color32 Ink = RoomArt.Ink, Glass = new Color32(214, 238, 225, 255), Water = new Color32(120, 190, 214, 255), Salt = new Color32(252, 254, 255, 255), Gold = new Color32(239, 194, 102, 255), Copper = new Color32(196, 112, 72, 255), Zinc = new Color32(150, 162, 172, 255);
@@ -241,6 +330,42 @@ namespace ChemistryGame
             }
         }
         private static void Bulb(Px p, int x, int y) { p.Fill(x - 1, 1, x + 1, y - 5, Ink); p.Disc(x, y, 5, Ink); p.Disc(x, y, 4, new Color32(255, 132, 96, 255)); p.Disc(x, y, 2, new Color32(255, 236, 214, 255)); }
+
+        /// <param name="level">0 dark, 1 lit.</param>
+        /// <param name="paint">0: plain glass, as it leaves the test table; 1 to 3: painted by Nika.</param>
+        public static Sprite LightSprite(SaltSchool.Wish kind, int level, int paint) => Art("light_" + kind + level + paint, 15, 20, p =>
+        {
+            Color32 tint = paint == 1 ? new Color32(232, 104, 84, 255) : paint == 2 ? new Color32(92, 132, 214, 255) : new Color32(150, 98, 190, 255);
+            Color32 glass = level == 0 ? new Color32(92, 108, 112, 255) : paint == 0 ? new Color32(250, 240, 204, 255) : tint, core = level == 0 ? new Color32(120, 134, 136, 255) : new Color32(255, 226, 120, 255);
+            p.Fill(7, 16, 7, 19, Ink);
+            if (kind == SaltSchool.Wish.Bright)
+            {
+                p.Box(2, 2, 12, 14, glass, Ink); p.Fill(4, 15, 10, 16, Ink); p.Fill(4, 0, 10, 1, Ink);
+                p.Fill(5, 4, 9, 12, core); if (paint > 0) { p.Fill(3, 5, 11, 5, tint); p.Fill(3, 11, 11, 11, tint); }
+            }
+            else if (kind == SaltSchool.Wish.Dim)
+            {
+                for (int y = 0; y < 16; y++) for (int x = 0; x < 15; x++)
+                {
+                    float disc = Vector2.Distance(new Vector2(x, y), new Vector2(7, 8)), bite = Vector2.Distance(new Vector2(x, y), new Vector2(12, 10));
+                    if (disc <= 7.2f && bite > 5) p.Dot(x, y, disc > 6 || bite <= 6 ? Ink : disc < 5 && bite > 7 ? core : glass);
+                }
+                p.Fill(7, 15, 7, 19, Ink);
+            }
+            else
+            {
+                p.Disc(7, 8, 7, Ink); p.Disc(7, 8, 6, glass);
+                foreach (var (x, y) in new[] { (4, 9), (7, 12), (10, 8), (6, 5), (9, 4), (7, 8) }) p.Fill(x, y, x + 1, y + 1, core);
+            }
+        }, new Vector2(0.5f, 0.5f));
+        private static Sprite LightWall => Art("light_wall", 50, 56, p =>
+        {
+            p.Box(0, 0, 49, 55, new Color32(74, 98, 96, 255), Ink); p.Fill(2, 52, 47, 53, new Color32(150, 104, 60, 255)); p.Fill(2, 2, 47, 3, new Color32(150, 104, 60, 255));
+            foreach (int y in new[] { 26, 50 }) for (int x = 3; x < 47; x++) p.Dot(x, y + (x % 16 < 8 ? 0 : 1), Ink); // two wires
+        }, new Vector2(0.5f, 0.5f));
+        private static Sprite TestCups => Art("test_cups", 32, 12, p => { for (int x = 0; x < 32; x += 8) { p.Fill(x, 0, x + 6, 8, Ink); p.Fill(x + 1, 1, x + 5, 8, Glass); p.Fill(x + 1, 1, x + 5, 5, Water); } });
+        private static Sprite IonSprite => Art("card_ion", 15, 15, p => { p.Box(0, 0, 14, 14, RoomArt.Cream, Ink); p.Disc(7, 7, 5, new Color32(150, 104, 210, 255)); p.Fill(5, 7, 9, 7, Color.white); p.Fill(7, 5, 7, 9, Color.white); }, new Vector2(0.5f, 0.5f));
+        private static Sprite WaterSprite => Art("card_water", 19, 15, p => { p.Box(0, 0, 18, 14, RoomArt.Cream, Ink); p.Disc(4, 5, 2.4f, Ink); p.Disc(14, 5, 2.4f, Ink); p.Disc(4, 5, 1.5f, Color.white); p.Disc(14, 5, 1.5f, Color.white); p.Disc(9, 8, 4, new Color32(226, 84, 80, 255)); }, new Vector2(0.5f, 0.5f));
 
         private static Sprite HallLampSprite => Art("lamp", 38, 30, p => { p.Fill(0, 0, 37, 1, Ink); Cups(p, 1); p.Fill(22, 12, 30, 12, Ink); Bulb(p, 31, 22); });
         private static Sprite LampSprite => Art("exhibit_lamp", 34, 20, p => { Cups(p, 0); p.Fill(20, 12, 28, 12, Ink); Bulb(p, 28, 14); });

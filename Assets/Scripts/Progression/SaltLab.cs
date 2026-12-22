@@ -69,6 +69,25 @@ namespace ChemistryGame
         public int version = Current;
         public bool paper, tube, planPinned, fan, fanPinned, tubeBuilt, fanBuilt, tank, tankPinned, tankBuilt, lampPinned;
         public Place beakerPlace;
+        /// <summary>
+        /// The first project's next step. It is read off the apparatus and never stored, so a mistake, a detour or a
+        /// relaunch always comes back to the instruction that is useful now.
+        /// </summary>
+        public enum Goal { None, Filter, Watch, Take, Refilter, Carry, Grow, Choose }
+        public Goal Next
+        {
+            get
+            {
+                if (sawCrystals) return FirstChoice ? Goal.Choose : Goal.None;
+                if (narrow.mix.water > 0 || wide.mix.water > 0) return Goal.Grow;
+                bool full = !beaker.Empty, sandy = full && !BeakerClear;
+                if (beakerPlace == Place.Hand && full) return sandy ? Goal.Refilter : Goal.Carry;
+                if (Dripping) return Goal.Watch;
+                return sandy ? Goal.Refilter : full ? Goal.Take : Goal.Filter;
+            }
+        }
+        /// <summary>The teacher leads until the first crystals, unless the player would rather try alone.</summary>
+        public bool Guided => !sawCrystals && !solo;
         public SaltMix funnel = new SaltMix(), beaker = new SaltMix(), spill = new SaltMix(), held = new SaltMix(); // held: in the tank
         public float paperSand, jar;
         public SaltDish narrow = new SaltDish(), wide = new SaltDish { wide = true };
@@ -80,6 +99,8 @@ namespace ChemistryGame
         // What the player has already done; guidance fades with it.
         public int portions, pours;
         public bool sawCrystals, walked;
+        /// <summary>The player asked to work without the teacher's step-by-step help.</summary>
+        public bool solo;
         // The books: everything taken from the jar, and everything that left the apparatus.
         public SaltMix supplied = new SaltMix(), discarded = new SaltMix();
         public float packed;
@@ -279,7 +300,7 @@ namespace ChemistryGame
         }
 
         public bool Pinned(Idea idea) => idea == Idea.Tube ? planPinned : idea == Idea.Fan ? fanPinned : idea == Idea.Tank ? tankPinned : lampPinned;
-        public bool Built(Idea idea) => idea == Idea.Tube ? tubeBuilt || tube : idea == Idea.Fan ? fanBuilt || fan : idea == Idea.Tank ? tankBuilt : battery.worked;
+        public bool Built(Idea idea) => idea == Idea.Tube ? tubeBuilt || tube : idea == Idea.Fan ? fanBuilt || fan : idea == Idea.Tank ? tankBuilt : lampPinned && battery.worked;
         /// <summary>A drawing can be pinned once both benches have been used; the tank only after the first choice.</summary>
         public bool CanPin(Idea idea) => sawCrystals && !Pinned(idea) && Offers(idea);
         /// <summary>The tank follows the first choice; the lamp bench follows the first improvement that works.</summary>
@@ -304,6 +325,11 @@ namespace ChemistryGame
             }
             return any;
         }
+        /// <summary>
+        /// Nika's lamp set stands in the lamp bench's corner from the first choice until the player buys a bench: something to
+        /// do with the next portion while the first one dries. It has zinc and copper only, and keeps no designs.
+        /// </summary>
+        public bool Lent => sawCrystals && !FirstChoice && !lampPinned;
         /// <summary>The player has seen what the benches do and has not chosen an improvement yet.</summary>
         public bool FirstChoice => sawCrystals && !planPinned && !fanPinned;
         /// <summary>Pays for a drawing and pins it. An unbuilt first choice gives way to the other one.</summary>

@@ -1,0 +1,37 @@
+
+== the first project
+  10.5s  The next useful step comes back: 2.9 s game, 2.9 s real
+  10.8s  Sandy water goes back: 0.1 s game, 0.1 s real
+  16.7s  Then the carry cue: 3.8 s game, 3.8 s real
+  30.0s  first project: all steps and interruptions
+
+== fresh profile: the first batch
+   1.0s  walk   filter bench: 2.4 units, 0.6 s
+   1.9s  input  filter paper
+   2.2s  input  beaker
+   2.5s  input  pour the sample
+  11.5s  wait   filtering: 8.7 s
+  11.8s  input  take the beaker
+  13.2s  walk   crystal bench, carrying: 3.8 units, 0.8 s
+  14.1s  input  wide dish
+  14.4s  input  pour into the dish
+  14.6s  FIRST TRANSFER
+  24.5s  wait   first crystals: 9.9 s
+  24.8s  FIRST CRYSTALS
+  74.4s  wait   the dish drying: 49.6 s
+  75.3s  FIRST JAR
+  77.1s  walk   nearest shelf place: 5.5 units, 1.1 s
+  78.3s  total  walking 2.5 s, waiting 68.2 s, 14 inputs
+
+== footprints, starting lab (x from..to, y from..to; back wall y 4)
+player feet (0.55, 0.28) at (0.00, 0.08); camera limits (-8.75, -4.15) to (10.75, 8.30)
+  -8.5 ..  -8.0    -3.7 ..   8.5  ოთახის საზღვარი
+  -5.8 ..  -3.4    -2.2 ..  -1.5  საზღვარი
+  -8.3 ..  10.3     4.0 ..   4.3  ოთახის საზღვარი
+  -4.1 ..  -0.3     2.6 ..   3.9  საზღვარი
+  10.0 ..  10.5    -3.7 ..   8.5  ოთახის საზღვარი
+  -5.8 ..  -4.3     3.4 ..   3.8  საზღვარი
+  -2.4 ..  -0.8    -2.0 ..  -1.6  საზღვარი
+  -8.3 ..  10.3    -3.9 ..  -3.4  ოთახის საზღვარი
+   7.1 ..   8.1     3.4 ..   3.8  [E] ჩემი ლაბორატორია
+  -0.1 ..   3.7     2.6 ..   3.9  საზღვარი

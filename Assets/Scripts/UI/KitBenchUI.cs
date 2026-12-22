@@ -18,7 +18,9 @@ namespace ChemistryGame
         /// <summary>First-find coins (03 §7.1): atom 8, molecule 12, flame or spectrum 10, crystal or solution 12; 6 elsewhere.</summary>
         public static int PayFor(Kit kit) => kit == Kits.Atoms ? 8 : kit == Kits.Molecules ? 12
             : kit == LabKits.Analysis || kit == LabKits.Spectro ? 10 : kit == Kits.Solutions || kit == LabKits.Thermo ? 12 : 6;
-        private int Pay => PayFor(kit);
+        private int Pay => ConnectedLab.Active ? 0 : PayFor(kit); // in the connected lab a model is knowledge, not income
+        /// <summary>Told what was built; true when it answered someone's question.</summary>
+        public System.Func<Kit, int[], bool> Made;
         private LabGame game;
         private Kit kit;
         private LabWindow window;
@@ -54,6 +56,13 @@ namespace ChemistryGame
             OpenScene(kit.Title + (research != null ? " • " + research.Title : ""));
         }
 
+        /// <summary>Someone's question for the open table, with the parts it starts from.</summary>
+        public void Ask(string question, string how, int[] start)
+        {
+            counts = (int[])start.Clone(); Refresh();
+            headline.text = question; detail.text = how;
+        }
+
         /// <summary>The full-screen bench (04 §2); null while closed.</summary>
         private BenchScene scene;
         // shortcut: an owned bench keeps its last setup until the game is closed; save it if players ask for more.
@@ -83,7 +92,7 @@ namespace ChemistryGame
         {
             var (chip, why) = Chip(kit);
             string finds = CollectionScreen.TabOf(kit);
-            scene = BenchScene.Open(title, finds != null ? () => CollectionScreen.Open(finds) : (System.Action)Book, chip, why);
+            scene = BenchScene.Open(title, finds != null && !ConnectedLab.Active ? () => CollectionScreen.Open(finds) : (System.Action)Book, chip, why);
             if (GameSaveManager.Instance.Data.chapter >= FoldChapter)
                 foreach (var mode in Folds(kit).Where(f => f != LabKits.Spectro || Benches.Open("spectroscope"))) { var m = mode; scene.Tool(m.Title, () => Open(m), false); }
             // A folded kit leads back to its bench.
@@ -167,14 +176,14 @@ namespace ChemistryGame
             if (fresh)
             {
                 GameSaveManager.Instance.Data.chemCoins += Pay;
-                LabProgress.AddReputation(1);
+                if (!ConnectedLab.Active) LabProgress.AddReputation(1);
                 // Atoms you forge light up their square in the periodic table.
                 if (kit == Kits.Atoms && !GameSaveManager.Instance.Data.unlockedElements.Contains(Kits.Symbols[counts[0]])) GameSaveManager.Instance.Data.unlockedElements.Add(Kits.Symbols[counts[0]]);
                 GameSaveManager.Instance.Commit();
             }
             if (result.Find != null)
             {
-                LabProgress.AddMastery("equipment:" + kit.ID, SchoolCalendar.IsWeekend ? 2 : 1);
+                if (!ConnectedLab.Active) LabProgress.AddMastery("equipment:" + kit.ID, SchoolCalendar.IsWeekend ? 2 : 1);
                 // A waiting research project counts any find here (distilling needs the distill find).
                 if (project != null && (ProjectTarget != "distill" || result.Find.ID == "distill"))
                 {
@@ -184,6 +193,7 @@ namespace ChemistryGame
                 }
             }
             else if (result.Boom && project != null) ResearchProjects.ExperimentResult(project, false);
+            bool answered = Made?.Invoke(kit, counts) ?? false;
             last = result.Head + "\n" + result.Why + (result.Find != null && !fresh ? " (უკვე აღმოჩენილია)" : "");
             headline.text = result.Head; headline.color = result.Boom ? UiTokens.Ink : LabUI.Green; // a burst is funny, never an error
             detail.text = result.Why + (result.Find != null && !fresh ? "  (უკვე წიგნშია)" : "");
@@ -196,7 +206,7 @@ namespace ChemistryGame
                 StartCoroutine(Discovered(result.Find, kit == Kits.Molecules ? Joined() : null));
                 Juice.Confetti(stage, 4, 160);
             }
-            else if (result.Find != null) Juice.Sparkle(stage, 12);
+            else if (result.Find != null || answered) { if (answered && result.Find == null) AmbientAudio.Instance?.Sparkle(); Juice.Sparkle(stage, 12); }
             Refresh(false);
         }
 

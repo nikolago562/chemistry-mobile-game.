@@ -1,0 +1,33 @@
+
+== first session
+   0.0s  lamp bench: 6 jars sold at home, or 1 jar and a school visit (5 coins left)
+   2.2s  walk   filter bench: 2.4 units, 0.6 s
+   3.1s  input  FIRST INPUT: filter paper
+   3.4s  input  beaker
+   3.7s  input  pour the sample
+  12.7s  wait   filtering: 8.7 s
+  14.5s  walk   crystal bench: 3.8 units, 0.8 s
+  15.4s  input  wide dish
+  15.7s  input  FIRST TRANSFER
+  25.8s  wait   first crystals: 9.8 s
+  25.8s  FIRST CRYSTALS
+  27.9s  walk   the board: 7.1 units, 1.4 s
+  29.4s  FIRST CHOICE
+  30.5s  walk   filter bench again: 3.2 units, 0.7 s
+  31.4s  input  beaker
+  31.7s  input  second portion
+  44.2s  wait   filtering: 12.3 s
+  46.9s  walk   Nika's lamp: 6.8 units, 1.4 s
+  50.4s  LAMP LIT, dish still drying
+  75.7s  wait   the dish drying: 23.9 s
+  77.3s  walk   crystal bench: 7.4 units, 1.5 s
+  78.8s  FIRST JAR
+  80.7s  walk   shelf place: 5.7 units, 1.2 s
+  81.6s  lab part: walking 7.6 s, waiting 54.7 s, 35 inputs
+  83.4s  walk   lab door: 0.9 units, 0.2 s
+  93.6s  walk   the gate: 6.0 units, 1.2 s
+  95.5s  walk   tile 2: 6.0 units, 1.2 s
+  99.1s  GARDEN BED
+ 104.5s  COINS 50
+ 107.3s  FIRST PURCHASE
+ 108.4s  total  waiting 54.7 s, 42 inputs

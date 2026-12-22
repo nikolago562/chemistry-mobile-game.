@@ -13,21 +13,24 @@ namespace ChemistryGame
         /// <summary>When the latest first crystals showed (unscaled time).</summary>
         public static float CrystalsAt { get; private set; } = -1;
 
-        private static readonly Vector2 FilterBench = new Vector2(-3.4f, 1.4f), DishBench = new Vector2(3.4f, 1.4f), PlanBoard = new Vector2(6.8f, 3.15f);
-        public static readonly Vector2 LampAt = new Vector2(-7.2f, -3.2f);
+        // The salt line stands along the back wall: board, filter, crystals, then the packer (LabWing), with the aisle in front.
+        public static readonly Vector2 FilterBench = new Vector2(-2.2f, 2.5f), DishBench = new Vector2(1.8f, 2.5f), PlanBoard = new Vector2(-5, 3.4f);
+        public static readonly Vector2 LampAt = new Vector2(2.4f, -1.8f);
         /// <summary>Free floor where the shelf can stand; the shelf's place in the save counts from 1.</summary>
-        public static readonly Vector2[] ShelfSpots = { new Vector2(-7.6f, 1.6f), new Vector2(-3.4f, -2.8f), new Vector2(3.4f, -2.8f) };
+        public static readonly Vector2[] ShelfSpots = { new Vector2(-7, -1), new Vector2(-1.6f, -2), new Vector2(8.9f, -1) };
         /// <summary>The player is choosing a new place; the shelf stays where it is until then.</summary>
         public static bool MovingShelf;
-        public static readonly Vector2 SofaAt = new Vector2(7.3f, -3.2f);
+        public static readonly Vector2 SofaAt = new Vector2(-4.6f, -2.2f);
         private const float Top = 1.12f, SaveSeconds = 5, StemX = 0.1f;
+        /// <summary>From the funnel's stem to over the left dish.</summary>
+        private static readonly int TubePixels = Mathf.RoundToInt((DishBench.x - 0.95f - FilterBench.x - StemX) * 24);
         private LabGame game;
         private Transform root;
         private SpriteRenderer stand, tube, puddle, carried, plan, jar;
         private readonly SpriteRenderer[] dishes = new SpriteRenderer[2];
         private readonly SpriteRenderer[] ready = new SpriteRenderer[2];
         private SpriteRenderer drop, clear, warning, sheet, fan, tank, clock, plate;
-        private SpriteRenderer cups, lamp, lampGlow, lampWarning;
+        private SpriteRenderer cups, lamp, lampGlow, lampWarning, loan;
         private bool wasLit;
         private bool sleeping;
         private readonly SpriteRenderer[] shelves = new SpriteRenderer[3];
@@ -47,7 +50,7 @@ namespace ChemistryGame
             CrystalsAt = -1; Spilling = MovingShelf = false;
             root = new GameObject("ორი მაგიდა").transform;
             root.position = game.Personal.RoomOrigin;
-            LaboratoryArt.Draw(root, "სამუშაო ხალიჩა", new Vector2(0, -0.45f), WorkRug, -299);
+            LaboratoryArt.Draw(root, "სამუშაო ხალიჩა", new Vector2(0.9f, 0.45f), WorkRug, -299);
             Bench(FilterBench, "საფილტრავი მაგიდა", LabWorktop.Storage, () => SaltBench.Open(true), () => Lab.pours == 0 && !CarryingFull || Lab.planPinned && !Lab.Built(SaltLab.Idea.Tube) || Lab.tankPinned && !Lab.tankBuilt);
             Bench(DishBench, "კრისტალების მაგიდა", LabWorktop.Models, () => SaltBench.Open(false), () => CarryingFull || Lab.fanPinned && !Lab.Built(SaltLab.Idea.Fan));
             sheet = Draw("გაშლილი ნახაზი", FilterBench, new Vector2(0.95f, Top), 2); sheet.sprite = SheetSprite;
@@ -61,7 +64,7 @@ namespace ChemistryGame
             Solid(SofaAt, new Vector2(2.3f, 0.7f), new Vector2(0, 0.4f));
             WorldInteractable.Create(root, SofaAt + new Vector2(0, -0.6f), new Vector2(2.4f, 1.4f), 2.6f, () => "[E] ძილი", Bed, () => !sleeping, Glow.Optional, () => LabAtmosphere.Night);
             foreach (var lamp in new[] { SofaAt, FilterBench, DishBench }) LabAtmosphere.Instance?.AddGlow(root, lamp + new Vector2(0, 1.2f), new Color(1f, 0.76f, 0.44f), 6, true);
-            clock = LaboratoryArt.Draw(root, "კედლის საათი", new Vector2(2.9f, game.Personal.BackWallY + 3), null, -285);
+            clock = LaboratoryArt.Draw(root, "კედლის საათი", new Vector2(2.2f, game.Personal.BackWallY + 3), null, -285);
             stand = Draw("ძაბრი და ჭიქა", FilterBench, new Vector2(0, Top), 1);
             for (int i = 0; i < 2; i++) dishes[i] = Draw("ჯამი", DishBench, new Vector2(-0.95f + i * 1.0f, Top), 1);
             jar = Draw("მარილის ქილა", DishBench, new Vector2(1.1f, Top + 0.05f), 1);
@@ -78,6 +81,7 @@ namespace ChemistryGame
             WorldInteractable.Create(root, PlanBoard + new Vector2(0, -0.6f), new Vector2(2f, 1.4f), 2.9f, () => "[E] ნახაზი", SaltBench.OpenPlan, null, Glow.Optional, () => Lab.FirstChoice || Lab.CanAfford(GameSaveManager.Instance.Data.chemCoins));
             carried = LaboratoryArt.Draw(game.player.transform, "ჭიქა ხელში", new Vector2(0.45f, 0.1f), null, 8);
             gameObject.AddComponent<LabWing>().Initialize(this, game, root);
+            gameObject.AddComponent<FirstProject>().Initialize(game, root);
             Show();
         }
 
@@ -106,10 +110,11 @@ namespace ChemistryGame
             yield return ScreenFade.To(0);
         }
 
-        /// <summary>The bought bench arrives in its corner; nobody ends up inside it.</summary>
+        /// <summary>The bench arrives in its corner, lent with Nika's tag on it or bought; nobody ends up inside it.</summary>
         private void LampCorner()
         {
-            Bench(LampAt, "ნათურის მაგიდა", LabWorktop.Island, () => LampBench.Open(), () => !Lab.battery.worked);
+            Bench(LampAt, "ნათურის მაგიდა", LabWorktop.Island, () => LampBench.Open(), () => !Lab.battery.worked, () => Lab.Lent ? "[E] ნიკას ნათურა" : "[E] ნათურის მაგიდა");
+            loan = Draw("ნიკას იარლიყი", LampAt, new Vector2(-1.35f, 0.35f), 1); loan.sprite = LoanSprite;
             cups = Draw("ბატარეა", LampAt, new Vector2(-0.45f, Top), 1);
             lamp = Draw("ნათურა", LampAt, new Vector2(1.05f, Top), 1);
             lampGlow = LaboratoryArt.Draw(root, "ნათურის შუქი", LampAt + new Vector2(1.05f, Top + 0.9f), DecorArt.Soft(), 10);
@@ -178,6 +183,7 @@ namespace ChemistryGame
             if (!Lab.walked && Vector2.Distance(from, feet) > 1) { Lab.walked = true; if (hand != null) Destroy(hand.gameObject); }
             if (LabUI.AnyOpen || TouchControls.Instance == null) { atBench = 0; if (hand != null) Destroy(hand.gameObject); return; }
             if (!Lab.walked) { if (hand == null && still > 2) hand = GhostHand.Circle(TouchControls.Instance.Pad, "გადაადგილდი"); return; }
+            if (Lab.solo) return;
             bool near = Vector2.Distance(feet, (Vector2)game.Personal.RoomOrigin + FilterBench) < 2.6f && TouchControls.Instance.Action != null;
             atBench = near ? atBench + Time.unscaledDeltaTime : 0;
             if (atBench < 2.5f || hand != null) return;
@@ -195,7 +201,7 @@ namespace ChemistryGame
             {
                 fall = Mathf.Repeat(fall + Time.deltaTime / (lab.tube ? 1.6f : lab.paper ? 0.5f : 0.2f), 1);
                 drop.color = lab.paper ? (Color)Water : Murky;
-                drop.transform.localPosition = FilterBench + (lab.tube ? new Vector2(0.1f + fall * 143 / 24f, Top + 0.42f + (TubeY(fall) + 2) / 24f)
+                drop.transform.localPosition = FilterBench + (lab.tube ? new Vector2(0.1f + fall * TubePixels / 24f, Top + 0.42f + (TubeY(fall) + 2) / 24f)
                     : new Vector2(StemX, Mathf.Lerp(Top + 0.72f, Top + (standing ? 0.1f + 0.5f * lab.beaker.water / SaltLab.BeakerCapacity : 0), fall * fall)));
             }
             float bob = Juice.Calm ? 0 : 0.05f * Mathf.Sin(Time.time * 4);
@@ -250,11 +256,12 @@ namespace ChemistryGame
                 dishes[i].enabled = dish != null;
                 if (dish != null) Swap(dishes[i], DishSprite(dish.wide, Steps(dish.mix.water / dish.Capacity, 9), Steps(dish.mix.Crystals / 40, 6), dish.mix.sand > 0.5f));
             }
-            clock.transform.localPosition = new Vector2(2.9f, game.Personal.BackWallY + 3); // the wall moves back when the lab grows
+            clock.transform.localPosition = new Vector2(2.2f, game.Personal.BackWallY + 3);
             Swap(clock, ClockSprite(Mathf.FloorToInt(lab.Hour * 4)));
-            if (lab.lampPinned)
+            if (lab.lampPinned || lab.Lent)
             {
                 if (cups == null) LampCorner();
+                loan.enabled = lab.Lent;
                 string key = lab.battery.Metals;
                 foreach (var cup in lab.battery.cups) key += cup.mix.water > 0.5f ? cup.mix.sand > 0.5f ? '2' : '1' : '0';
                 Swap(cups, CupsSprite(key));
@@ -278,7 +285,7 @@ namespace ChemistryGame
             puddle.transform.localPosition = (lab.tube ? DishBench : FilterBench) + new Vector2(-0.9f, -0.35f);
             carried.enabled = lab.beakerPlace == SaltLab.Place.Hand;
             Swap(carried, VesselSprite(Steps(lab.beaker.water / SaltLab.BeakerCapacity, 8), lab.beaker.sand > 0.5f ? 1 : 0));
-            Swap(plan, PlanSprite(lab.planPinned || lab.fanPinned));
+            Swap(plan, PlanSprite(lab.planPinned || lab.fanPinned, lab.sawCrystals));
         }
 
         /// <summary>A level as one of a few steps; anything at all shows at least one.</summary>
@@ -288,11 +295,11 @@ namespace ChemistryGame
         internal SpriteRenderer Draw(string name, Vector2 foot, Vector2 up, int lift) =>
             LaboratoryArt.Draw(root, name, foot + up, null, -50 - Mathf.RoundToInt(foot.y * 10) + lift);
 
-        internal void Bench(Vector2 at, string name, LabWorktop kind, System.Action open, System.Func<bool> objective, System.Func<string> prompt = null)
+        internal void Bench(Vector2 at, string name, LabWorktop kind, System.Action open, System.Func<bool> objective, System.Func<string> prompt = null, float width = 3.8f)
         {
             Draw(name, at, Vector2.zero, 0).sprite = LabFixtures.Bench(kind, compact: true);
             AcademyArt.ContactShadow(root, at, 3.3f, -298);
-            Solid(at, new Vector2(3.8f, 1.3f), new Vector2(0, 0.73f));
+            Solid(at, new Vector2(width, 1.3f), new Vector2(0, 0.73f));
             WorldInteractable.Create(root, at + new Vector2(0, -0.5f), new Vector2(3.1f, 2f), 3.4f, prompt ?? (() => "[E] " + name), open, null, Glow.Equipment, objective);
         }
 
@@ -307,6 +314,13 @@ namespace ChemistryGame
         private static readonly Color32 Ink = new Color32(41, 58, 66, 255), Glass = new Color32(214, 238, 225, 255), Water = new Color32(120, 190, 214, 255),
             Murky = new Color32(190, 164, 116, 255), Sand = new Color32(214, 178, 112, 255), Paper = new Color32(248, 240, 220, 255), Salt = new Color32(252, 254, 255, 255),
             Steel = new Color32(117, 144, 140, 255), Blue = new Color32(38, 74, 112, 255), Pale = new Color32(206, 228, 240, 255), Gold = new Color32(239, 194, 102, 255);
+
+        /// <summary>A paper tag with Nika's red cap: this one is borrowed.</summary>
+        private static Sprite LoanSprite => DecorArt.Paint("salt_loan", 17, 14, p =>
+        {
+            p.Fill(0, 0, 16, 11, Ink); p.Fill(1, 1, 15, 10, Paper); p.Fill(8, 11, 8, 13, Ink);
+            p.Fill(5, 5, 10, 8, new Color32(214, 74, 66, 255)); p.Fill(5, 4, 13, 4, new Color32(150, 44, 44, 255));
+        }, LabFixtures.PixelsPerUnit);
 
         private static Sprite StandSprite(bool paper, int funnel, int sand, bool beaker, int level, bool murkyFunnel, bool murkyBeaker) =>
             DecorArt.Paint($"salt_stand_{paper}_{funnel}_{sand}_{beaker}_{level}_{murkyFunnel}_{murkyBeaker}", 32, 38, p =>
@@ -373,7 +387,7 @@ namespace ChemistryGame
             }
         }, LabFixtures.PixelsPerUnit);
 
-        private static Sprite PlanSprite(bool pinned) => DecorArt.Paint("salt_plan_" + pinned, 44, 46, p =>
+        private static Sprite PlanSprite(bool pinned, bool ideas) => DecorArt.Paint("salt_plan_" + pinned + ideas, 44, 46, p =>
         {
             p.Fill(6, 0, 8, 12, Ink); p.Fill(35, 0, 37, 12, Ink);
             p.Box(0, 10, 43, 45, new Color32(150, 104, 60, 255), Ink);
@@ -384,7 +398,8 @@ namespace ChemistryGame
             for (int y = 14; y <= 42; y += 4) p.Fill(3, y, 40, y, grid);
             for (int i = 0; i < 7; i++) { p.Dot(8 + i, 38 - i, Pale); p.Dot(21 - i, 38 - i, Pale); } // the funnel
             p.Fill(8, 38, 21, 38, Pale);
-            for (int i = 0; i < 12; i++) p.Fill(15 + i, 31 - i * 2 / 3, 16 + i, 31 - i * 2 / 3, Gold);        // the tube falling
+            // The tube is drawn in once both benches have been used.
+            if (ideas) for (int i = 0; i < 12; i++) p.Fill(15 + i, 31 - i * 2 / 3, 16 + i, 31 - i * 2 / 3, Gold);        // the tube falling
             p.Fill(25, 16, 25, 21, Pale); p.Fill(36, 16, 36, 21, Pale); p.Fill(25, 16, 36, 16, Pale);          // the lower dish
             if (pinned) p.Fill(20, 40, 23, 43, new Color32(224, 133, 102, 255));
         }, LabFixtures.PixelsPerUnit);
@@ -469,11 +484,11 @@ namespace ChemistryGame
         private static Sprite WispSprite => DecorArt.Paint("salt_wisp", 4, 6, p => { p.Fill(1, 0, 1, 1, Color.white); p.Fill(2, 2, 2, 3, Color.white); p.Fill(1, 4, 1, 5, Color.white); }, LabFixtures.PixelsPerUnit, new Vector2(0.5f, 0.5f));
 
         /// <summary>From the funnel's stem on one bench to over the left dish on the other.</summary>
-        private static Sprite TubeSprite => DecorArt.Paint("salt_tube", 144, 14, p =>
+        private static Sprite TubeSprite => DecorArt.Paint("salt_tube_" + TubePixels, TubePixels + 1, 14, p =>
         {
-            for (int x = 0; x < 144; x++)
+            for (int x = 0; x <= TubePixels; x++)
             {
-                float t = x / 143f;
+                float t = x / (float)TubePixels;
                 int y = Mathf.RoundToInt(TubeY(t));
                 p.Fill(x, y, x, y + 3, Ink); p.Fill(x, y + 1, x, y + 2, new Color32(168, 214, 206, 255));
             }

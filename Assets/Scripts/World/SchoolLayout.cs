@@ -70,12 +70,20 @@ namespace ChemistryGame
         public const int HallHalfWidth = 8;
         public const float HallFront = -3.2f;
         /// <summary>Doors on the hallway's back wall, left to right.</summary>
-        public static readonly (string to, float x)[] HallDoors =
+        public static (string to, float x)[] HallDoors => ConnectedLab.Active ? LabHallDoors : DemoHallDoors;
+        private static readonly (string to, float x)[] DemoHallDoors =
             { ("classroom", -6.7f), ("storage", -4.3f), ("reading", -0.2f), ("greenhouse", 2.2f), ("exhibition", 6.6f) };
+        /// <summary>In the connected lab the player's own door is in the middle, opposite the way out to the courtyard.</summary>
+        private static readonly (string to, float x)[] LabHallDoors =
+            { ("storage", -6.6f), ("reading", -4.2f), ("classroom", 0), ("greenhouse", 4.2f), ("exhibition", 6.6f) };
         /// <summary>The wall's two wide gaps between doors: the noticeboard and the trophy wall.</summary>
-        public const float HallBoardX = -2.25f, HallTrophyX = 4.3f;
+        public const float HallBoardX = -2.25f;
+        public static float HallTrophyX => ConnectedLab.Active ? 2.1f : 4.3f;
         /// <summary>Narrow gaps between two doors, for a potted plant each.</summary>
-        public static readonly float[] HallPlants = { -5.5f, 1f };
+        public static float[] HallPlants => ConnectedLab.Active ? LabHallPlants : DemoHallPlants;
+        private static readonly float[] DemoHallPlants = { -5.5f, 1f }, LabHallPlants = { -5.4f, 5.4f };
+        /// <summary>The door between the greenhouse and the courtyard, in each room.</summary>
+        public const float GreenhouseYardDoor = 3.4f, YardGreenhouseDoor = 6;
         /// <summary>Maps an old hallway point (30 x 11) into the compact one.</summary>
         public static Vector2 Hall(float x, float y) => new Vector2(x * (HallHalfWidth / 15f), y);
     }

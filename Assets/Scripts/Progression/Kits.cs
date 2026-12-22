@@ -96,6 +96,7 @@ namespace ChemistryGame
             if (find != null) return new KitResult { Find = find, Head = find.Title + "!", Why = find.Why };
             if (p == 0) return new KitResult { Head = "ბირთვი ცარიელია.", Why = "ატომს ერთი პროტონი მაინც სჭირდება — პროტონების რიცხვი წყვეტს, რომელი ელემენტია." };
             if (!Stable[p].Contains(n)) return new KitResult { Boom = true, Head = "ბუმ! ბირთვი დაიშალა!", Why = Names[p] + "-ს " + n + " ნეიტრონს ვერ უძლებს. სცადე " + string.Join(" ან ", Stable[p]) + "." };
+            if (p == 11 && e == 10) return new KitResult { Head = "ნატრიუმის იონი: Na+", Why = "ელექტრონი აკლია, ამიტომ დადებითად დაიმუხტა. მარილწყალში დენს ასეთი იონები და ქლორის იონები ატარებს." };
             if (p != e) return new KitResult { Head = "ეს იონია: მუხტი " + (p > e ? "+" : "−") + Math.Abs(p - e), Why = "ნეიტრალურ ატომს პროტონებისა და ელექტრონების ტოლი რაოდენობა აქვს." };
             return new KitResult { Head = Names[p] + "!", Why = "ეს ელემენტი წიგნში სხვა ნეიტრონებით წერია." };
         }
@@ -141,7 +142,7 @@ namespace ChemistryGame
         private static KitResult JudgeMolecule(int[] v)
         {
             var find = Molecules.Match(v);
-            if (find != null && find.Own && !Benches.Owned("molecule")) return new KitResult { Head = find.Title + " — თითქმის!", Why = "ასეთ მოლეკულას საკუთარი ნაკრები სჭირდება. ნახე ქეთევანთან!" };
+            if (find != null && find.Own && !ConnectedLab.Active && !Benches.Owned("molecule")) return new KitResult { Head = find.Title + " — თითქმის!", Why = "ასეთ მოლეკულას საკუთარი ნაკრები სჭირდება. ნახე ქეთევანთან!" };
             if (find != null) return new KitResult { Find = find, Head = find.Title + "!", Why = find.Formula + " • " + find.Why };
             int atoms = v.Sum();
             if (atoms == 0) return new KitResult { Head = "ჯერ ატომები დაამატე.", Why = "შეეხე ატომებს მარცხნივ." };

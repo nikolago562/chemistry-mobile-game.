@@ -44,7 +44,7 @@ namespace ChemistryGame
         public static LampBench Open()
         {
             if (Current != null) return Current;
-            var scene = BenchScene.Open("ნათურის მაგიდა", null);
+            var scene = BenchScene.Open(Lab.Lent ? "ნიკას ნათურა" : "ნათურის მაგიდა", null);
             var bench = scene.Window.gameObject.AddComponent<LampBench>();
             bench.scene = scene; Current = bench;
             scene.Window.Closed += () => { if (Current == bench) Current = null; GameSaveManager.Instance.Commit(); };
@@ -73,8 +73,9 @@ namespace ChemistryGame
             var caption = scene.Stage.GetComponentInChildren<TMP_Text>().rectTransform;
             caption.anchorMin = caption.anchorMax = caption.pivot = new Vector2(0, 1); caption.anchoredPosition = new Vector2(16, -10);
             scene.Stage.gameObject.AddComponent<RectMask2D>();
-            scene.Tool("სქემები", Designs, false);
+            if (!Lab.Lent) scene.Tool("სქემები", Designs, false);
             scene.Tool("მინიშნება", Help, false);
+            if (Battery.worked && Lab.school.visited) scene.Tool("მოდელი", () => LabSchool.Model(Kits.Atoms), false);
             for (int i = 0; i < halos.Length; i++) halos[i] = Box("სად ჩაიდოს", Slot(i / 2, i % 2 == 1), new Vector2(110, 230), Color.clear, DecorArt.Soft());
 
             // One loop: back along the table's edge to the lamp's minus side, and along the clips to its plus side.
@@ -153,6 +154,7 @@ namespace ChemistryGame
             Ui.Clear(scene.Tray); tiles.Clear(); lifted = null;
             foreach (var metal in new[] { Metal.Zinc, Metal.Copper, Metal.Magnesium, Metal.Iron })
             {
+                if (Lab.Lent && metal != Metal.Zinc && metal != Metal.Copper) continue;
                 var pick = metal;
                 Add(metal.ToString(), Name(metal), Strip, Shade(metal), () => Hang(pick));
             }
@@ -242,8 +244,8 @@ namespace ChemistryGame
             var state = Battery.Look(out _);
             switch (state)
             {
-                case SaltBattery.State.Lit: Say(Battery.Brightness > 0.7f ? "ნათურა კაშკაშებს!" : "ნათურა აინთო!", Battery.CanKeep ? "სქემას სახელი დაარქვი და შეინახე, ან სხვანაირად სცადე." : ""); break;
-                case SaltBattery.State.Weak: Say(Number(Battery.Volts) + " ვოლტი", "ნათურა წითელ ხაზს ზემოთ ინთება."); break;
+                case SaltBattery.State.Lit: Say(Battery.Brightness > 0.7f ? "ნათურა კაშკაშებს!" : "ნათურა აინთო!", Lab.Lent ? "შენი მარილწყალი დენს ატარებს! საკუთარ მაგიდაზე სხვა ლითონებსაც სცდი და სქემებსაც შეინახავ." : Battery.CanKeep ? "სქემას სახელი დაარქვი და შეინახე, ან სხვანაირად სცადე." : ""); break;
+                case SaltBattery.State.Weak: Say(Number(Battery.Volts) + " ვოლტი", Lab.Lent && System.Array.Exists(Battery.cups, c => !c.Used) ? "ცოტა აკლია: კიდევ ერთი ჭიქა ააწყვე." : "ნათურა წითელ ხაზს ზემოთ ინთება."); break;
                 case SaltBattery.State.Reversed: Say("ისარი უკან გადაიხარა", "ნათურა დენს მხოლოდ ერთი მიმართულებით ატარებს."); break;
                 case SaltBattery.State.SameMetals: Say("ორი ერთნაირი ლითონი", "მათ შორის ძაბვა არ ჩნდება."); break;
                 case SaltBattery.State.NoSalt: Say("ძაბვა არის, შუქი კი არა", "უმარილო წყალი დენს თითქმის არ ატარებს."); break;
@@ -351,6 +353,9 @@ namespace ChemistryGame
             Say("", text ?? "სხვა ლითონებით ან ნაკლები ჭიქით სცადე. რომელი უფრო დიდხანს ანათებს?");
         }
 
+        /// <summary>Where salt comes from when none is at hand: the tube leaves no beaker to carry.</summary>
+        private static string Fetch => Lab.tube ? "მარილი კრისტალების მაგიდიდან აიღე, როცა ჯამი გაშრება." : "ფილტრთან კიდევ ერთი ულუფა გაატარე და სავსე ჭიქა აქ მოიტანე.";
+
         private (string, RectTransform, RectTransform) NextHint()
         {
             var state = Battery.Look(out int cup);
@@ -361,8 +366,10 @@ namespace ChemistryGame
                 case SaltBattery.State.NoStrip:
                     bool right = Battery.cups[cup].right == Metal.None;
                     return ("ამ ჭიქას მეორე ლითონიც სჭირდება.", Tile(right ? "Copper" : "Zinc"), Hole(cup, right));
-                case SaltBattery.State.NoWater: return (Tile("beaker") != null ? "ჭიქაში მარილწყალი ჩაასხი." : "ჭიქაში წყალი ჩაასხი და მარილი ჩაყარე.", Tile("beaker") ?? Tile("water"), Hole(cup, false));
-                case SaltBattery.State.NoSalt: return Lab.jar >= SaltLab.Spoon ? ("წყალში მარილი ჩაყარე.", Tile("salt"), Hole(cup, false)) : ("გაფილტრული მარილწყალი მოიტანე საფილტრავი მაგიდიდან.", null, null);
+                case SaltBattery.State.NoWater: 
+                    if (Tile("beaker") == null && Lab.jar < SaltLab.Spoon) return (Fetch, null, null);
+                    return (Tile("beaker") != null ? "ჭიქაში მარილწყალი ჩაასხი." : "ჭიქაში წყალი ჩაასხი და მარილი ჩაყარე.", Tile("beaker") ?? Tile("water"), Hole(cup, false));
+                case SaltBattery.State.NoSalt: return Lab.jar >= SaltLab.Spoon ? ("წყალში მარილი ჩაყარე.", Tile("salt"), Hole(cup, false)) : (Fetch, null, null);
                 case SaltBattery.State.Worn: return ("გალეული ფირფიტა ახლით შეცვალე.", null, null);
                 case SaltBattery.State.SwitchedOff: return ("ჩამრთველს შეეხე.", null, null);
                 case SaltBattery.State.Reversed: return ("ფირფიტებს ადგილები გაუცვალე.", null, null);

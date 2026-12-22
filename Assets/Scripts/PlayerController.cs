@@ -110,6 +110,13 @@ namespace ChemistryGame
         }
         public void StopWalk() { walkTo = null; walkFocus = null; Focus.Tapped = null; route = null; }
         public bool Walking => walkTo != null;
+        /// <summary>A tapped walk that only crosses this door on its way elsewhere. A tap on the door's leaf, above its threshold, is a walk to it.</summary>
+        public bool PassingBy(Collider2D door)
+        {
+            if (walkTo == null) return false;
+            var near = door.bounds; near.Expand(new Vector3(1.2f, 7, 1));
+            return !near.Contains(new Vector3(walkTo.Value.x, walkTo.Value.y, near.center.z));
+        }
         /// <summary>Walks to a point along an A* route, like a tap on the floor (the HUD's lab key uses it).</summary>
         public void WalkTo(Vector2 point) { walkFocus = null; walkTo = point; stuck = 0; detours = 0; detourUntil = 0; route = Route(point); }
 

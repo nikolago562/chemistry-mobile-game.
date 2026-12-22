@@ -136,7 +136,7 @@ namespace ChemistryGame
         public Button Chip(string chip, string why)
         {
             var tag = LabUI.Button(Stage, chip, () => CompletionCard.Show(chip, why, "გასაგებია", null), UiTokens.Secondary);
-            tag.GetComponent<Image>().color = new Color(1, 1, 1, 0.16f);
+            tag.GetComponent<Image>().color = UiTokens.Worktop; // pale words need a dark tag
             Ink(tag, UiTokens.Minimum, UiTokens.Minimum, UiTokens.Paper);
             var r = (RectTransform)tag.transform; r.anchorMin = r.anchorMax = r.pivot = Vector2.one; r.anchoredPosition = new Vector2(-12, -10); r.sizeDelta = new Vector2(340, UiTokens.Secondary);
             return tag;
