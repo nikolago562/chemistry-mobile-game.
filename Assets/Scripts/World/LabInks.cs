@@ -32,7 +32,7 @@ namespace ChemistryGame
                 if (Ink.Home) return;
                 if (Ink.bench == Stage.Accepted) InkBench.Open(false, () => { Show(); if (Ink.bench == Stage.Complete) Card(); });
                 else Card();
-            }, null, Glow.Equipment, () => Ink.bench is Stage.Accepted or Stage.Complete);
+            });
             board = LaboratoryArt.Draw(room, "მელნების გამოფენა", new Vector2(-4, SchoolAreas.BackWall + 2.2f), DisplaySprite, -287);
             for (int i = 0; i < Shown; i++) strips[i] = LaboratoryArt.Draw(board.transform, "ზოლი", new Vector2(-0.52f + i * 0.52f, -0.5f), null, -286);
             title = LaboratoryArt.Draw(room, "ნახატის წარწერა", new Vector2(2.2f, SchoolAreas.BackWall + 0.45f), TitleSprite, -285);
@@ -95,7 +95,6 @@ namespace ChemistryGame
                 CompletionCard.Request("ანას გამოფენა", task, taskArt, reward, CoinSprite, "გავაკეთოთ", () =>
                 {
                     if (!Exhibition.Accept(Lab)) return;
-                    if (Lab.plan.kind == SaltPlan.Kind.None) Lab.plan.Pin(SaltPlan.Kind.Show, Lab);
                     Save();
                 }, "მერე", () => { });
             }
@@ -124,7 +123,6 @@ namespace ChemistryGame
                 CompletionCard.Request(name, task, taskArt, reward, rewardArt, "დავეხმარები", () =>
                 {
                     if (!Ink.Accept(Lab)) return;
-                    if (Lab.plan.kind == SaltPlan.Kind.None) Lab.plan.Pin(SaltPlan.Kind.Ink, Lab);
                     Save();
                 }, "მერე", () => { });
             }
@@ -232,7 +230,7 @@ namespace ChemistryGame
             beaker = room.Draw("ჭიქა", At, new Vector2(0.45f, Top), 3); beaker.sprite = LabInks.BeakerSprite;
             ready = LaboratoryArt.Draw(root, "ზოლი მზადაა", At + new Vector2(0.45f, Top + 1.4f), SaltBench.BadgeSprite(true), 9);
             late = LaboratoryArt.Draw(root, "ზოლი გადღაბნილია", At + new Vector2(0.45f, Top + 1.4f), SaltBench.BadgeSprite(false), 9);
-            WorldInteractable.Create(root, At + new Vector2(0, -0.5f), new Vector2(2.4f, 1.5f), 2.7f, () => "[E] მელნების მაგიდა", () => InkBench.Open(true), null, Glow.Equipment, () => Ink.matched < 2 && !Ink.strip.wet || Ink.help == Stage.Claimed && !Ink.lift);
+            WorldInteractable.Create(root, At + new Vector2(0, -0.5f), new Vector2(2.4f, 1.5f), 2.7f, () => "[E] მელნების მაგიდა", () => InkBench.Open(true));
             wasWet = Ink.strip.wet;
         }
 

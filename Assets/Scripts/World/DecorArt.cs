@@ -306,6 +306,17 @@ namespace ChemistryGame
                     p.Fill(21, 6, 21, 20, Line);
                     p.Disc(21, 24, 3.4f, Line); p.Disc(21, 24, 2.5f, Gold); p.Fill(20, 20, 22, 21, Gold);
                 });
+                case "crystal_alum": case "crystal_vitriol": return Paint("d_" + id, 30, 44, p =>
+                {
+                    p.Box(4, 0, 25, 7, WoodDark, Line); p.Fill(6, 5, 23, 5, Wood);
+                    var gem = GrowShelf.Crystal(id == "crystal_alum" ? SaltGrow.Kind.Alum : SaltGrow.Kind.Vitriol);
+                    for (int y = 3; y < 32; y++) for (int x = 0; x < 30; x++) { Color32 c = gem.texture.GetPixel((int)gem.rect.x + x, (int)gem.rect.y + y); if (c.a > 0) p.Dot(x, y + 5, c); }
+                }, LabFixtures.PixelsPerUnit);
+                case "poster_colours": return Paint("d_pcolours", 36, 36, p =>
+                {
+                    p.Box(0, 0, 35, 35, Paper, Line); Color32[] c = { new Color32(226, 80, 120, 255), new Color32(228, 128, 58, 255), new Color32(238, 190, 66, 255), new Color32(96, 172, 110, 255), new Color32(80, 140, 214, 255), new Color32(130, 80, 170, 255) };
+                    for (int y = 3; y < 33; y++) for (int x = 3; x < 33; x++) { float dx = x - 17.5f, dy = y - 17.5f, d = Mathf.Sqrt(dx * dx + dy * dy); if (d < 14 && d > 5) p.Dot(x, y, c[Mathf.FloorToInt((Mathf.Atan2(dy, dx) / (2 * Mathf.PI) + 1) * 6) % 6]); }
+                }, LabFixtures.PixelsPerUnit);
                 case "steam_wheel": return Paint("d_steamwheel", 20, 30, p => { p.Box(3, 0, 16, 6, WoodDark, Line); p.Fill(9, 7, 10, 18, MetalDark); p.Disc(9.5f, 23, 6.5f, Paper); p.Fill(4, 22, 15, 24, Coral); p.Fill(8, 17, 11, 29, Mint); p.Disc(9.5f, 23, 1.5f, Gold); });
                 default: return null;
             }

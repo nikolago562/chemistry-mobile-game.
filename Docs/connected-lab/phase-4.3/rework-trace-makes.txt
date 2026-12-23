@@ -1,0 +1,7 @@
+
+== more to make
+  18.5s  Paper done, coins 34
+  34.9s  Soap done, coins 36
+  42.5s  Foam done, coins 51
+  50.5s  Chalk done, coins 51
+  50.9s  done

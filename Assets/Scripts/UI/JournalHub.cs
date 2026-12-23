@@ -144,6 +144,7 @@ namespace ChemistryGame
             Toggle(play, "ნაკლები მოძრაობა", () => Data.reduceMotion, v => Data.reduceMotion = v);
             Toggle(play, "ეკრანის რყევა", () => !Data.shakeOff, v => Data.shakeOff = !v);
             Toggle(play, "მარცხენა ხელით თამაში", () => Data.leftHanded, v => Data.leftHanded = v);
+            if (ConnectedLab.Active) Toggle(list, "შეტყობინება, როცა კრისტალი გაიზრდება", () => Data.saltLab.grow.alert == SaltGrow.Alert.Yes, v => { Data.saltLab.grow.alert = v ? SaltGrow.Alert.Yes : SaltGrow.Alert.No; if (v) PhoneAlert.Ask(); });
             var sizes = LabUI.Row(list, "ტექსტის ზომა", 10);
             LabUI.Size(sizes.gameObject, UiTokens.Secondary);
             var label = LabUI.Text(sizes.transform, "ტექსტის ზომა", UiTokens.Body, UiTokens.Ink);

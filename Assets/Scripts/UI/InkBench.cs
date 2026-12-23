@@ -22,7 +22,10 @@ namespace ChemistryGame
         public static readonly Vector2 StripAt = new Vector2(StripX, 15), ReferenceAt = new Vector2(ReferenceX, 15);
 
         private BenchScene scene;
-        private RectTransform board, paper;
+        private RectTransform board, paper, sample;
+        private Guide guide;
+        private float saidAt = -9;
+        private readonly System.Collections.Generic.Dictionary<string, RectTransform> tiles = new System.Collections.Generic.Dictionary<string, RectTransform>();
         private Image damp, haloStrip, haloReference;
         private readonly Image[] dots = new Image[2];
         private readonly Image[,] bands = new Image[2, 3];
@@ -36,6 +39,7 @@ namespace ChemistryGame
 
         public InkStrip Strip => strip;
         public string Headline => scene.Headline.text;
+        public string Advice => guide.Words;
 
         public static InkBench Open(bool atHome, System.Action closed = null)
         {
@@ -44,7 +48,7 @@ namespace ChemistryGame
             var bench = scene.Window.gameObject.AddComponent<InkBench>();
             bench.scene = scene; bench.home = atHome; Current = bench;
             scene.Window.Closed += () => { if (Current == bench) Current = null; GameSaveManager.Instance.Commit(); closed?.Invoke(); };
-            bench.Build(); bench.Next();
+            bench.Build(); bench.guide = Guide.Under(scene); bench.Next();
             bench.board.localScale = Vector3.zero; // laid out on its first Update
             return bench;
         }
@@ -87,7 +91,7 @@ namespace ChemistryGame
             SaltBench.Set(SaltBench.Level(beaker, new Vector2(0, -44), 198, new Color32(120, 190, 240, 130)), 24);
             SaltBench.Glass(beaker, 210, 96, false);
 
-            var sample = Sheet("ნიმუში", ReferenceX, 100);
+            sample = Sheet("ნიმუში", ReferenceX, 100);
             var title = SaltBench.Label("ნიმუში", new Vector2(0, 146), 24, sample); title.color = UiTokens.Ink; title.rectTransform.sizeDelta = new Vector2(100, 34);
             for (int b = 0; b < 3; b++)
             {
@@ -195,8 +199,8 @@ namespace ChemistryGame
             string now = found + "" + strip.wet + strip.Good + strip.Over + strip.left + strip.right + (strip.front > 0) + mount;
             if (now == tray) return;
             tray = now;
-            Ui.Clear(scene.Tray);
-            void Tile(string name, Sprite art, System.Action tap, Vector2 place) => SaltBench.Tile(scene, name, art, Color.white, tap, e => { if (Mathf.Abs(At(e).x - place.x) < 140) tap(); }, _ => { });
+            Ui.Clear(scene.Tray); tiles.Clear();
+            void Tile(string name, Sprite art, System.Action tap, Vector2 place) => tiles[name] = SaltBench.Tile(scene, name, art, Color.white, tap, e => { if (Mathf.Abs(At(e).x - place.x) < 140) tap(); }, _ => { });
             if (found)
             {
                 if (home) Tile("კიდევ ერთი", BottleSprite(SaltInk.Look(Ink.matched)), Next, StripAt);
@@ -229,7 +233,7 @@ namespace ChemistryGame
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             if (!home) strip.Step(dt, SaltInk.SchoolSeconds, false); // at home the lab's own time moves it
             else if (arm.activeSelf && strip.Good && tray != null && tray.StartsWith("FalseTrue") && !strip.wet) { if (Audible) AmbientAudio.Instance?.Clink(1.4f); Read(); } // the lift has just taken it out
-            Tray();
+            Tray(); Teach();
 
             float ease = 1 - Mathf.Exp(-8 * dt), smear = Mathf.InverseLerp(SaltInk.Mark + SaltInk.Tolerance, 1, strip.front);
             paper.anchoredPosition = Vector2.Lerp(paper.anchoredPosition, new Vector2(StripX, 15 + (strip.wet ? Wet : 0)), ease);
@@ -256,8 +260,28 @@ namespace ChemistryGame
             haloReference.color = Glow(!found && !strip.wet && strip.Good);
         }
 
+        /// <summary>
+        /// The first strip at school, the first at home and the lift: the teacher says every next step. Which ink it is stays the player's to see.
+        /// </summary>
+        private void Teach()
+        {
+            bool mount = home && Ink.help == Stage.Claimed && !Ink.lift, first = home ? Ink.matched < 2 || mount : Ink.matched == 0;
+            // The moment to take the strip out cannot wait for the last result to be read.
+            bool now = strip.wet && strip.Good;
+            if (!first || found || !now && Time.unscaledTime - saidAt < 3) { guide.Say(null); return; }
+            RectTransform Of(string name) => tiles.TryGetValue(name, out var tile) ? tile : null;
+            if (now) guide.Say("ახლა! ზოლი ამოიღე!", paper);
+            else if (strip.wet) guide.Say("უყურე, ფერები როგორ იყოფა. ხაზთან ამოიღებ.");
+            else if (mount) guide.Say("ამწე ზოლთან დაამაგრე: ხაზთან თვითონ ამოიღებს.", Of("ამწე"), paper);
+            else if (strip.Over) guide.Say("წყალი ხაზს გასცდა. ახალი ზოლი აიღე!", Of("ახალი ზოლი"), paper);
+            else if (strip.Good) guide.Say("შეადარე: რომლის ფერები დგას ნიმუშის სიმაღლეზე?");
+            else if (strip.front <= 0 && strip.left < 0) guide.Say("პირველი მელანი ზოლზე დააწვეთე.", Of("მელანი 1"), paper);
+            else if (strip.front <= 0 && strip.right < 0) guide.Say("მეორე მელანიც დააწვეთე!", Of("მელანი " + (strip.left == 0 ? 2 : 1)), paper);
+            else guide.Say("ახლა ზოლი წყალში ჩადგი!", Of("წყალში ჩადგმა"), paper);
+        }
+
         private static bool Audible => !GameSaveManager.Instance.Data.effectsOff;
-        private void Say(string head, string why) { scene.Headline.color = LabUI.Green; scene.Headline.text = head; scene.Detail.text = why; }
+        private void Say(string head, string why) { saidAt = Time.unscaledTime; scene.Headline.color = LabUI.Green; scene.Headline.text = head; scene.Detail.text = why; }
         private void Warn(string head, string why) { Say(head, why); scene.Headline.color = new Color32(150, 58, 36, 255); }
 
         internal static Sprite BottleSprite(Color32 look) => DecorArt.Paint("ink_bottle_" + look.r, 18, 22, p =>

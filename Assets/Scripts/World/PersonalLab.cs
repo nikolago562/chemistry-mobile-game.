@@ -55,17 +55,20 @@ namespace ChemistryGame
             new LabEquipment("sofa", "მყუდრო სავარძელი", "დასასვენებელი კუთხე.", 55, LabUI.Navy, true),
             new LabEquipment("display", "ცდების ვიტრინა", "დასრულებული პროექტების შედეგებს აჩვენებს.", 60, LabUI.Mint, true, 1),
             new LabEquipment("trophy", "ჯილდოების თარო", "მედლები და ნიშნები თაროზე.", 50, LabUI.Gold, true, 1),
-            new LabEquipment("plasma", "პლაზმური სფერო", "ცოცხალი იისფერი ელვები.", 70, LabUI.Coral, true, 1),
-            new LabEquipment("lava_lamp", "ლავის ნათურა", "ფერადი ცვილის ბურთულები ნელა ადის და ეშვება: სითბო სიმკვრივეს ცვლის.", 65, LabUI.Coral, true),
+            new LabEquipment("plasma", "პლაზმური სფერო", "ცოცხალი იისფერი ელვები.", 160, LabUI.Coral, true, 1),
+            new LabEquipment("lava_lamp", "ლავის ნათურა", "ფერადი ცვილის ბურთულები ნელა ადის და ეშვება: სითბო სიმკვრივეს ცვლის.", 90, LabUI.Coral, true),
             new LabEquipment("cradle", "ნიუტონის ქანქარა", "ბურთულები ერთმანეთს იმპულსს გადასცემს. ჩხაკ-ჩხაკ.", 55, LabUI.Paper, true),
-            new LabEquipment("terrarium", "ტერარიუმი", "დახურული პატარა ბაღი: წყალი ორთქლდება, მინაზე კონდენსირდება და ისევ წვიმს.", 75, LabUI.Green, true, 1),
-            new LabEquipment("aquarium", "აკვარიუმი", "სამი პატარა თევზი და ბუშტუკები. დიდი სიმშვიდე.", 90, LabUI.Mint, true, 2),
+            new LabEquipment("terrarium", "ტერარიუმი", "დახურული პატარა ბაღი: წყალი ორთქლდება, მინაზე კონდენსირდება და ისევ წვიმს.", 120, LabUI.Green, true, 1),
+            new LabEquipment("aquarium", "აკვარიუმი", "სამი პატარა თევზი და ბუშტუკები. დიდი სიმშვიდე.", 240, LabUI.Mint, true, 2),
             new LabEquipment("season", "სეზონური მორთულობა", "იცვლება სეზონის მიხედვით.", 0, LabUI.Paper, true, 0, "სეზონური სუვენირი განცხადებების დაფიდან"),
             new LabEquipment("crystal_lamp", "კრისტალის ნათურა", "შენ მიერ გაზრდილი კრისტალი.", 0, LabUI.Mint, true, 0, "პროექტი: კრისტალების გაზრდა"),
             new LabEquipment("glow_jar", "მანათობელი ქილა", "ფერცვალებადი ხსნარის სუვენირი.", 0, LabUI.Mint, true, 0, "პროექტი: ფერცვალებადი ხსნარი"),
             new LabEquipment("mineral_case", "მინერალების ყუთი", "იშვიათი მინერალების ვიტრინა.", 0, LabUI.Gold, true, 0, "პროფესორი ლევანი (ხუთშაბათი, პარასკევი)"),
             new LabEquipment("fair_trophy", "ბაზრობის თასი", "სამეცნიერო ბაზრობის პირველი ადგილი.", 0, LabUI.Gold, true, 0, "სამეცნიერო ბაზრობის გამარჯვება"),
             new LabEquipment("first_machine", "რეაქციის მანქანა", "შენი პირველი მანქანა: ბუშტუკები დგუშს წევს და ზარი რეკავს.", 0, LabUI.Mint, true, 0, "პირველი დღე: რეაქციის მანქანა"),
+            new LabEquipment("crystal_alum", "შაბის კრისტალი", "შენი პირველი დიდი კრისტალი.", 0, LabUI.Paper, true, 0, "საზრდელი თარო"),
+            new LabEquipment("crystal_vitriol", "ლურჯი კრისტალი", "შაბიამანი, რომელიც შენ გაზარდე.", 0, LabUI.Mint, true, 0, "საზრდელი თარო"),
+            new LabEquipment("poster_colours", "ელენეს ფერები", "ელენემ შენთვის დახატა.", 0, LabUI.Coral, true, 0, "ელენეს საჩუქარი"),
             new LabEquipment("steam_wheel", "ორთქლის ბორბალი", "შენი პირველი ორთქლის მანქანა.", 0, LabUI.Mint, true, 0, "ექსპონატი: ორთქლის ბორბალი"),
         };
         /// <summary>Expansions are lab stages 2–4 (07 §1), opened by the chapter 3/4/5 ranks.</summary>
@@ -94,8 +97,8 @@ namespace ChemistryGame
         private static readonly (float x, float y, int stage)[][] LabSpots =
         {
             new (float, float, int)[0], new (float, float, int)[0],
-            new[] { (-7.1f, -3.2f, 1), (6.6f, -3.1f, 1), (11.6f, -2.9f, 2), (14.6f, -2.9f, 2), (17.6f, -2.9f, 3), (20.6f, -2.9f, 3) },
-            new[] { (9.1f, 3.2f, 1), (9.2f, 1.1f, 1), (15.9f, 3.1f, 2), (21.2f, 0.2f, 3) },
+            new[] { (-4.2f, -3.2f, 1), (6.6f, -3.1f, 1), (11.6f, -2.9f, 2), (14.6f, -2.9f, 2), (17.6f, -2.9f, 3), (20.6f, -2.9f, 3) },
+            new[] { (9.2f, -2.9f, 1), (9.2f, 1.1f, 1), (15.9f, 3.1f, 2), (21.2f, 0.2f, 3) },
             new[] { (-4.7f, 1.8f, 1), (8.6f, 1.8f, 1), (15.9f, 1.8f, 2), (21.2f, 1.8f, 3) },
         };
         private static (float x, float y, int stage)[][] Spots => ConnectedLab.Active ? LabSpots : ZoneSpots;
@@ -105,8 +108,8 @@ namespace ChemistryGame
             switch (item.ID)
             {
                 case "storage": case "samples": case "mineral_case": return Zone.Storage;
-                case "poster_table": case "poster_safety": case "photos": case "research": case "season": return Zone.Wall;
-                case "display": case "trophy": case "fair_trophy": case "crystal_lamp": case "glow_jar": case "plasma": case "cradle": case "steam_wheel": case "first_machine": return Zone.Display;
+                case "poster_table": case "poster_safety": case "poster_colours": case "photos": case "research": case "season": return Zone.Wall;
+                case "display": case "trophy": case "fair_trophy": case "crystal_lamp": case "crystal_alum": case "crystal_vitriol": case "glow_jar": case "plasma": case "cradle": case "steam_wheel": case "first_machine": return Zone.Display;
                 default: return Zone.Cozy;
             }
         }
@@ -347,6 +350,13 @@ namespace ChemistryGame
                 if (!data.labPlacements.Any(p => p.column == slot && p.row == zone) && Place(id, slot, zone)) return true;
             return false;
         }
+        /// <summary>Gives a decoration and stands it in the lab. False when it has to wait in the list of decorations.</summary>
+        public bool Award(string id)
+        {
+            var owned = GameSaveManager.Instance.Data.ownedLabItems;
+            if (!owned.Contains(id)) owned.Add(id);
+            return GameSaveManager.Instance.Data.labPlacements.Exists(p => p.itemID == id) || PlaceAnywhere(id);
+        }
         public void Store(string id)
         {
             var save = GameSaveManager.Instance;
@@ -390,9 +400,9 @@ namespace ChemistryGame
             // Optional support is furniture: the notebook on a lectern, the shop and room plan on a clipboard stand.
             if (!Compact) Furniture(new Vector2(-8, BackWallY - 1.7f), DecorArt.Lectern(), "[E] რვეული", () => game.Notebook.Open(), Glow.Optional);
             // In the redesign the stand is the order board: the opening's three tools first.
-            var stand = Compact ? new Vector2(7.6f, BackWallY - 0.6f) : new Vector2(right - 1.45f, BackWallY - 1.7f);
+            var stand = Compact ? new Vector2(7.35f, BackWallY - 0.6f) : new Vector2(right - 1.45f, BackWallY - 1.7f);
             Furniture(stand, DecorArt.PlanStand(), ConnectedLab.Active ? "[E] ჩემი ლაბორატორია" : "[E] შეკვეთის დაფა",
-                () => { if (ConnectedLab.Active) LabHome.Open(); else LabStage.Instance?.Catalogue(); }, Glow.Reward, () => LabHome.Offered, () => LabHome.Calls);
+                () => { if (ConnectedLab.Active) LabHome.Open(); else LabStage.Instance?.Catalogue(); }, Glow.Reward, () => LabHome.Offered);
             PlanStand = Room.TransformPoint(stand);
             BuildEquipment();
             Room.gameObject.SetActive(Inside);
@@ -574,7 +584,7 @@ namespace ChemistryGame
         {
             lab = owner; exit = isExit;
             var zone = GetComponent<BoxCollider2D>();
-            Focus.Attach(gameObject, zone.size, zone.offset, () => Glow.Door, () => Missions.IsTarget(transform.position) || exit && ConnectedLab.Active && (LabSchool.Calls || PlanNote.Out)).Selectable = false;
+            Focus.Attach(gameObject, zone.size, zone.offset, () => Glow.Door, () => Missions.IsTarget(transform.position)).Selectable = false;
         }
         protected override bool Settling => lab.Settling;
         protected override void Enter() => lab.Travel(exit);

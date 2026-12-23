@@ -119,7 +119,6 @@ namespace ChemistryGame
                 CompletionCard.Request("მარიამის კასრი", task, ValveBench.FloatSprite, reward, SaltBench.TankIcon, "დავეხმარები", () =>
                 {
                     if (!Valve.Accept(Data.saltLab)) return;
-                    if (Data.saltLab.plan.kind == SaltPlan.Kind.None) Data.saltLab.plan.Pin(SaltPlan.Kind.Valve, Data.saltLab); // taken on, so it is the plan unless there is one
                     Save();
                 }, "მერე", () => { });
             }

@@ -27,16 +27,16 @@ namespace ChemistryGame
         public static readonly RoomStyle[] Floors =
         {
             new RoomStyle("cream", "მუხის იატაკი", 0, Tile, TileShade, Grout, Speck, Tile),
-            new RoomStyle("mint", "პიტნისფერი ფილა", 80, C(204, 232, 214), C(186, 216, 198), C(150, 190, 170), C(170, 206, 188), C(220, 244, 228)),
-            new RoomStyle("slate", "ნაცრისფერი ქვა", 100, C(178, 182, 192), C(162, 166, 178), C(126, 130, 144), C(142, 148, 160), C(196, 200, 208)),
-            new RoomStyle("rose", "ვარდისფერი ფილა", 120, C(242, 208, 204), C(230, 190, 188), C(204, 156, 158), C(220, 176, 176), C(250, 224, 220)),
+            new RoomStyle("mint", "პიტნისფერი ფილა", 120, C(204, 232, 214), C(186, 216, 198), C(150, 190, 170), C(170, 206, 188), C(220, 244, 228)),
+            new RoomStyle("slate", "ნაცრისფერი ქვა", 180, C(178, 182, 192), C(162, 166, 178), C(126, 130, 144), C(142, 148, 160), C(196, 200, 208)),
+            new RoomStyle("rose", "ვარდისფერი ფილა", 260, C(242, 208, 204), C(230, 190, 188), C(204, 156, 158), C(220, 176, 176), C(250, 224, 220)),
         };
         public static readonly RoomStyle[] Walls =
         {
             new RoomStyle("navy", "ღამისფერი კედელი", 0, Wall, WallDeep, Peg, Trim, TrimLight),
-            new RoomStyle("sage", "სალბისფერი კედელი", 80, C(70, 104, 84), C(52, 80, 64), C(92, 130, 106), C(156, 196, 120), C(204, 230, 160)),
-            new RoomStyle("plum", "ქლიავისფერი კედელი", 100, C(84, 50, 96), C(62, 36, 72), C(108, 70, 124), C(214, 128, 170), C(246, 184, 214)),
-            new RoomStyle("clay", "თიხისფერი კედელი", 120, C(150, 76, 56), C(118, 56, 42), C(176, 98, 74), C(240, 184, 110), C(255, 224, 160)),
+            new RoomStyle("sage", "სალბისფერი კედელი", 120, C(70, 104, 84), C(52, 80, 64), C(92, 130, 106), C(156, 196, 120), C(204, 230, 160)),
+            new RoomStyle("plum", "ქლიავისფერი კედელი", 180, C(84, 50, 96), C(62, 36, 72), C(108, 70, 124), C(214, 128, 170), C(246, 184, 214)),
+            new RoomStyle("clay", "თიხისფერი კედელი", 260, C(150, 76, 56), C(118, 56, 42), C(176, 98, 74), C(240, 184, 110), C(255, 224, 160)),
         };
         /// <summary>Station table finishes: top, body, legs, plank lines, edge highlight.</summary>
         public static readonly RoomStyle[] Tables =

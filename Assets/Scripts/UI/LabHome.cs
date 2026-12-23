@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,14 +9,13 @@ namespace ChemistryGame
     public static class LabHome
     {
         /// <summary>Demo furniture that needs nothing from the campaign.</summary>
-        private static readonly string[] Decor = { "plant", "ficus", "poster_table", "poster_safety", "rug", "lamp", "radio", "cradle", "lava_lamp", "plasma", "terrarium", "aquarium" };
+        public static readonly string[] Decor = { "plant", "ficus", "poster_table", "poster_safety", "rug", "lamp", "radio", "cradle", "lava_lamp", "plasma", "terrarium", "aquarium" };
 
         private static GameSaveData Data => GameSaveManager.Instance.Data;
         private static PersonalLab Personal => LabGame.Instance.Personal;
         /// <summary>Not before the first sale: until then the benches are enough.</summary>
         public static bool Offered => Data.saltLab.sold > 0;
         private static bool MoreRooms => Personal.Level < SaltWing.MaxRooms;
-        public static bool Calls => Offered && (!Data.saltLab.wing.packer && Data.chemCoins >= SaltWing.PackerPrice || MoreRooms && Data.chemCoins >= SaltWing.RoomPrice(Personal.Level));
 
         public static bool BuyRoom()
         {
@@ -37,9 +37,10 @@ namespace ChemistryGame
             if (now != null) Personal.Store(id); else LabGame.Instance.HUD.Notify("თავისუფალი ადგილი არ არის. რამე გადაინაცვლე ან შეინახე.");
         }
 
-        public static void Open() => Open("rooms");
+        public static void Open() => Open(MoreRooms || !Data.saltLab.wing.packer ? "rooms" : "decor");
         public static void Open(string tab)
         {
+            if (tab == "decor") Data.saltLab.homeSeen = true;
             var window = BenchScene.Screen("ჩემი ლაბორატორია", out var bar);
             window.Card.GetComponent<Image>().color = UiTokens.Enamel;
             UIArt.Chip(bar, LabIcon.Coin, Data.chemCoins + " ქიმქოინი", UiTokens.Brass);
@@ -76,7 +77,7 @@ namespace ChemistryGame
                 }
             }
             else if (tab == "decor")
-                foreach (string id in Decor)
+                foreach (string id in Decor.Concat(PersonalLab.Catalog.Where(c => c.Decor && Data.ownedLabItems.Contains(c.ID) && !Decor.Contains(c.ID)).Select(c => c.ID)))
                 {
                     var item = Array.Find(PersonalLab.Catalog, c => c.ID == id);
                     bool owned = Data.ownedLabItems.Contains(id);

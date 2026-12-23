@@ -34,6 +34,10 @@ namespace ChemistryGame
             "greenhouse" => FloorTiles(room, C(172, 189, 156), C(144, 162, 129), 24),
             "exhibition" => FloorTiles(room, C(205, 198, 181), C(178, 175, 163), 24),
             "courtyard" => Grass,
+            SaltRooms.Upstairs => FloorTiles(room, C(196, 186, 168), C(166, 154, 140), 24),
+            SaltRooms.Art => WoodFloor(room, C(204, 160, 112), C(160, 114, 78)),
+            SaltRooms.Wash => FloorTiles(room, C(206, 224, 224), C(160, 190, 194), 12),
+            SaltRooms.Lessons => WoodFloor(room, C(182, 132, 92), C(138, 92, 66)),
             _ => FloorTiles(room, C(210, 174, 129), C(184, 142, 108), 24),
         };
 
@@ -91,8 +95,56 @@ namespace ChemistryGame
             "greenhouse" => GlassWall,
             "exhibition" => PaintedWall(room, C(219, 214, 199), C(118, 139, 143)),
             "courtyard" => BrickWall,
+            SaltRooms.Upstairs => PaintedWall(room, C(214, 218, 226), C(120, 134, 164)),
+            SaltRooms.Art => PaintedWall(room, C(236, 222, 196), C(158, 126, 160)),
+            SaltRooms.Wash => TiledWall,
+            SaltRooms.Lessons => PaintedWall(room, C(216, 224, 206), C(110, 138, 160)),
             _ => PaintedWall(room, C(226, 223, 202), C(132, 156, 149)),
         };
+
+        private static Sprite TiledWall => Tiled("wall:tiles", 48, 96, p =>
+        {
+            Color32 tile = C(222, 236, 234), joint = C(176, 204, 206), band = C(96, 158, 168);
+            p.Fill(0, 0, 47, 95, tile);
+            for (int y = 0; y < 96; y += 12) p.Fill(0, y, 47, y, joint);
+            for (int x = 0; x < 48; x += 12) p.Fill(x, 0, x, 95, joint);
+            p.Fill(0, 36, 47, 47, band); p.Fill(0, 36, 47, 36, Shade(band, -26)); p.Fill(0, 47, 47, 47, Shade(band, 26));
+            p.Fill(0, 0, 47, 2, Ink); p.Fill(0, 93, 47, 95, Shade(tile, -24));
+        }, Ground);
+
+        /// <summary>An opening in the wall with a flight of steps: up into the light, or down into the shade.</summary>
+        public static Sprite Stairs(bool up) => Paint("stairs:" + up, 48, 75, p =>
+        {
+            Color32 frame = C(142, 108, 82), back = up ? C(232, 224, 196) : C(74, 72, 90), rail = C(123, 79, 62);
+            p.Box(0, 0, 47, 74, frame, Ink); p.Box(4, 0, 43, 70, back, Ink); p.Fill(1, 72, 46, 73, Cream);
+            for (int i = 0; i < 7; i++)
+            {
+                int y = up ? i * 8 : i * 5, side = 5 + i * (up ? 1 : 2), tall = up ? 7 : 4;
+                Color32 stone = up ? Shade(C(168, 156, 140), i * 7) : Shade(C(178, 164, 146), -i * 18);
+                p.Fill(side, y, 47 - side, y + tall, stone); p.Fill(side, y + tall - 1, 47 - side, y + tall, Shade(stone, 24)); p.Fill(side, y, 47 - side, y, Shade(stone, -34));
+            }
+            for (int i = 0; i < 40; i++) foreach (int x in new[] { 6 + i / (up ? 6 : 3), 41 - i / (up ? 6 : 3) })
+            {
+                int y = up ? 14 + i : 22 + i / 2;
+                if (i % 9 == 0) p.Fill(x, y - 12, x, y, Ink);
+                p.Fill(x - 1, y, x, y + 2, rail);
+            }
+        }, Ground);
+
+        /// <summary>A wash-stand with its tap.</summary>
+        public static Sprite Basin => Paint("basin", 40, 38, p =>
+        {
+            Color32 white = C(240, 246, 246), shade = C(196, 214, 218);
+            p.Box(15, 0, 24, 16, shade, Ink); p.Box(2, 14, 37, 27, white, Ink); p.Fill(3, 15, 36, 17, shade);
+            p.Box(6, 21, 33, 26, C(150, 196, 208), Ink);
+            p.Fill(18, 26, 21, 36, Ink); p.Fill(19, 27, 20, 35, Steel); p.Fill(18, 34, 25, 37, Ink); p.Fill(19, 35, 24, 36, PaleSteel);
+        });
+        public static Sprite Mirror(bool clean) => Paint("wash-mirror:" + clean, 34, 40, p =>
+        {
+            p.Box(0, 0, 33, 39, clean ? Brass : C(134, 128, 112), Ink); p.Box(3, 3, 30, 36, clean ? C(176, 220, 232) : C(146, 158, 154), Ink);
+            if (clean) for (int i = 0; i < 14; i++) { p.Fill(8 + i, 14 + i, 10 + i, 14 + i, Color.white); p.Dot(16 + i, 9 + i, Color.white); }
+            else foreach (var (x, y, r) in new[] { (11f, 27f, 5f), (22f, 17f, 6f), (10f, 11f, 4f) }) p.Disc(x, y, r, C(120, 128, 118));
+        });
 
         public static Sprite PersonalWall(CozyLabArt.RoomStyle style)
         {
@@ -722,6 +774,13 @@ namespace ChemistryGame
                     ambience.Sway(Thing("დიდი მცენარე", new Vector2(-7.2f, SchoolLayout.HallFront + 0.9f), Plant(0), 0.9f).transform);
                     ambience.Sway(Thing("დიდი მცენარე", new Vector2(7.2f, SchoolLayout.HallFront + 0.9f), Plant(1), 0.9f).transform);
                     Loose("წიგნები", new Vector2(-6, SchoolLayout.HallFront + 0.8f), BookStack);
+                    break;
+                case SaltRooms.Upstairs:
+                    Runner(new Vector2(0, 0.9f), new Vector2(SchoolLayout.HallHalfWidth * 2 - 3, 1.5f), new Color(0.52f, 0.56f, 0.72f));
+                    foreach (float x in new[] { -4.8f, -1.6f, 1.6f, 4.9f }) Lamp(new Vector2(x, backWall + 2.3f), 1);
+                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(-7.2f, SchoolLayout.HallFront + 0.9f), Plant(1), 0.9f).transform);
+                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(7.2f, SchoolLayout.HallFront + 0.9f), Plant(0), 0.9f).transform);
+                    Loose("წიგნები", new Vector2(2.1f, SchoolLayout.HallFront + 0.8f), BookStack);
                     break;
                 case "storage":
                     Wall("ნიშანი", new Vector2(-6.4f, backWall + 3.0f), Sign(0));

@@ -119,6 +119,7 @@ namespace ChemistryGame
         public static void Give(string material, int count = 1)
         {
             Add(Data.materials, material, count);
+            if (ConnectedLab.Active) return; // samples are the demo's collection
             if (material == "rainwater") Collect("sample:rain");
             if (material == "tapwater") Collect("sample:tap");
             if (material == "cabbage") Collect("sample:cabbage");

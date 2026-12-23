@@ -75,7 +75,29 @@ namespace ChemistryGame
             { ("classroom", -6.7f), ("storage", -4.3f), ("reading", -0.2f), ("greenhouse", 2.2f), ("exhibition", 6.6f) };
         /// <summary>In the connected lab the player's own door is in the middle, opposite the way out to the courtyard.</summary>
         private static readonly (string to, float x)[] LabHallDoors =
-            { ("storage", -6.6f), ("reading", -4.2f), ("classroom", 0), ("greenhouse", 4.2f), ("exhibition", 6.6f) };
+            { ("storage", -6.6f), ("reading", -4.2f), ("classroom", 0), ("greenhouse", 4.2f), (SaltRooms.Upstairs, StairsX) };
+        public const float StairsX = 6.6f;
+        /// <summary>The second floor's corridor; its stairs are right above the hall's.</summary>
+        private static readonly (string to, float x)[] UpperDoors =
+            { (SaltRooms.Lessons, -6.4f), (SaltRooms.Art, -3.2f), ("exhibition", 0), (SaltRooms.Wash, 3.2f), ("hallway", StairsX) };
+
+        /// <summary>The corridor a room's own door leads to.</summary>
+        public static string Corridor(string room) => ConnectedLab.Active && (room == "exhibition" || SaltRooms.Of(room) != null) ? SaltRooms.Upstairs : "hallway";
+        /// <summary>A room's doors, left to right. The hall's way out to the courtyard is in its front wall and is not here.</summary>
+        public static (string to, float x)[] Doors(string room) => room switch
+        {
+            "hallway" => HallDoors, SaltRooms.Upstairs => UpperDoors,
+            "greenhouse" => new[] { ("hallway", 0f), (SchoolAreas.Courtyard, GreenhouseYardDoor) }, SchoolAreas.Courtyard => new[] { ("hallway", 0f), ("greenhouse", YardGreenhouseDoor) },
+            _ => new[] { (Corridor(room), 0f) },
+        };
+        public static float DoorX(string room, string to) => System.Array.Find(Doors(room), d => d.to == to).x;
+        /// <summary>The next room on the way from one to another.</summary>
+        public static string Toward(string from, string to)
+        {
+            if (System.Array.Exists(Doors(from), d => d.to == to)) return to;
+            if (from == "hallway") return Corridor(to) == from ? to : Corridor(to);
+            return from == SaltRooms.Upstairs ? "hallway" : Corridor(from);
+        }
         /// <summary>The wall's two wide gaps between doors: the noticeboard and the trophy wall.</summary>
         public const float HallBoardX = -2.25f;
         public static float HallTrophyX => ConnectedLab.Active ? 2.1f : 4.3f;

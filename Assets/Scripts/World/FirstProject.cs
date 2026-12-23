@@ -19,11 +19,14 @@ namespace ChemistryGame
         private GameObject bubble;
         private TMP_Text words;
         private SpriteRenderer arrow;
+        private bool greeting;
+        /// <summary>The teacher in the room leads now, so nothing else points.</summary>
+        public static bool Leading { get; private set; }
         private static SaltLab Lab => GameSaveManager.Instance.Data.saltLab;
 
         public void Initialize(LabGame lab, Transform root)
         {
-            game = lab;
+            game = lab; Leading = false;
             if (Lab.Next == SaltLab.Goal.None) { enabled = false; return; } // players past the first project keep their lab to themselves
             teacher = StandIn.Create(Teacher, "teacher", 1, game.Dialogue.Teacher.GetComponentInChildren<SpriteRenderer>());
             teacher.Show((Vector2)root.position + TeacherAt);
@@ -39,29 +42,30 @@ namespace ChemistryGame
             arrow = LaboratoryArt.Draw(root, "საით", Vector2.zero, ArrowSprite, 9);
             Update();
             game.player.GetComponent<Rigidbody2D>().position = (Vector2)root.position + StartAt; // the door is behind her bubble
-            if (Lab.walked || Lab.portions > 0 || Lab.paper) return;
-            StartCoroutine(Greet());
         }
 
+        /// <summary>After the first sale: why the lab makes salt at all.</summary>
         private IEnumerator Greet()
         {
+            greeting = true;
             yield return new WaitForSecondsRealtime(0.6f);
             while (LabUI.AnyOpen || ScreenFade.Busy) yield return null;
             game.Dialogue.Converse(teacher, Teacher, () => game.Dialogue.Line(() => game.Dialogue.Offer("გაჩვენო, როგორ?",
-                    ("მაჩვენე", () => Lead(true)), ("თვითონ ვცდი", () => { Lab.solo = true; End(); })),
-                "გამარჯობა! ეს ლაბორატორია ახლა შენია.", "ამ წყალში მარილიც არის და ქვიშაც. მოდი, სუფთა კრისტალები მივიღოთ!"));
+                    ("მაჩვენე", () => Lead(true)), ("თვითონ ვცდი", () => { Lab.solo = Lab.products.saltOffered = true; End(); })),
+                "მარიამს შუშხუნა ძალიან მოეწონა! შემდეგი აბაზანის მარილით უნდა.", "ამ წყალში მარილიც არის და ქვიშაც. მოდი, სუფთა კრისტალები მივიღოთ!"));
         }
 
         /// <summary>Help on request, however often: what to do now, and the drawing.</summary>
         private void Talk() => game.Dialogue.Converse(teacher, Teacher, () =>
         {
-            if (Trying) game.Dialogue.Line(End, "ნიკამ თავისი ნათურა გვათხოვა. შენი მარილწყალი დენს ატარებს თუ არა, აქვე ვნახოთ!", Words());
+            if (Lab.Making) game.Dialogue.Line(End, "შუშხუნების მაგიდასთან მიდი. იქ გაჩვენებ!");
+            else if (Trying) game.Dialogue.Line(End, "ნიკამ თავისი ნათურა გვათხოვა. შენი მარილწყალი დენს ატარებს თუ არა, აქვე ვნახოთ!", Words());
             else if (Lab.Next == SaltLab.Goal.None) game.Dialogue.Line(End, "შენ უკვე თვითონ აუმჯობესებ ლაბორატორიას. განაგრძე!");
             else if (Lab.sawCrystals) game.Dialogue.Line(End, "ეს კრისტალები შენი გაკეთებულია!", "დაფაზე ორი იდეაა: ერთი წყლის ტარებას მოგაშორებს, მეორე ლოდინს შეამოკლებს. აირჩიე.");
             else game.Dialogue.Offer(Words(), ("ნახაზი მაჩვენე", () => Lead(true)), ("გასაგებია", () => Lead(false)));
         });
 
-        private void Lead(bool drawing) { Lab.solo = false; End(); if (drawing) SaltBench.OpenPlan(); }
+        private void Lead(bool drawing) { Lab.solo = false; Lab.products.saltOffered = true; End(); if (drawing) SaltBench.OpenPlan(); }
         private void End() { game.Dialogue.End(); GameSaveManager.Instance.Commit(); }
 
         /// <summary>After the first choice, while the first dish dries: Nika's lamp, offered for the rest of this visit and never required.</summary>
@@ -82,12 +86,15 @@ namespace ChemistryGame
         private void Update()
         {
             var next = Lab.Next;
-            bool show = game.Personal.Inside && (next == SaltLab.Goal.Choose || Lab.Guided || Trying); // the bubble keeps in view, so it would follow the player to school
+            if (!greeting && !Lab.products.saltOffered && !Lab.Making && Lab.products.sold > 0 && next == SaltLab.Goal.Filter && Lab.portions == 0 && !LabUI.AnyOpen) StartCoroutine(Greet());
+            bool making = Lab.Making && game.Personal.Inside && GameSaveManager.Instance.Data.profileCompleted; // there the guide speaks for her
+            bool show = !Lab.Making && game.Personal.Inside && (next == SaltLab.Goal.Choose || Lab.Guided || Trying); // the bubble keeps in view, so it would follow the player to school
             if (bubble.activeSelf != (show && !game.Dialogue.IsOpen)) bubble.SetActive(!bubble.activeSelf);
+            Leading = show;
             string text = Words();
             if (words.text != text) { words.text = text; teacher.Pulse(); }
-            arrow.enabled = show;
-            Vector2 over = Trying && Lab.HasBrine ? SaltLabRoom.LampAt + new Vector2(0, 3.3f) : next == SaltLab.Goal.Choose ? SaltLabRoom.PlanBoard + new Vector2(0, 2.3f)
+            arrow.enabled = show || making;
+            Vector2 over = making ? ProductTable.At + new Vector2(0, 3.1f) : Trying && Lab.HasBrine ? SaltLabRoom.LampAt + new Vector2(0, 3.3f) : next == SaltLab.Goal.Choose ? SaltLabRoom.PlanBoard + new Vector2(0, 2.3f)
                 : (next == SaltLab.Goal.Carry || next == SaltLab.Goal.Grow ? SaltLabRoom.DishBench : SaltLabRoom.FilterBench) + new Vector2(0, 3.1f);
             arrow.transform.localPosition = over + new Vector2(0, Juice.Calm ? 0 : 0.12f * Mathf.Sin(Time.time * 4));
         }

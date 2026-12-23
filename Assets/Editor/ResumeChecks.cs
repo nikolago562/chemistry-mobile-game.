@@ -7,7 +7,7 @@ using UnityEngine;
 
 /// <summary>
 /// HANDOFF Phases 2.1 and 2.2: closes the game at four natural stops and records what it says when it opens again. The state,
-/// the pinned plan and the morning's result must come back, and a finished plan must not. What a player remembers needs a player.
+/// what glows and the morning's result must come back, and what is done must not. What a player remembers needs a player.
 /// </summary>
 public static partial class ConnectedLabChecks
 {
@@ -50,57 +50,26 @@ public static partial class ConnectedLabChecks
         Cues(name + ", back"); foreach (var _ in Phone("resume-" + name)) yield return 0.3f;
     }
 
-    private static string PlanText => GameObject.Find("ჩემი გეგმა")?.GetComponentInChildren<TMPro.TMP_Text>().text ?? "";
     private static bool NewsShown => GameObject.Find("ღამის შედეგი") != null;
-
-    /// <summary>Through the note itself: open it, press the plan.</summary>
-    private static IEnumerable<float> PinPlan(SaltPlan.Kind kind)
-    {
-        yield return 0.3f; GameObject.Find("ჩემი გეგმა").GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return 0.5f;
-        foreach (var _ in Phone("plan-" + kind)) yield return 0.3f;
-        GameObject.Find("გეგმა " + kind).GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return 0.5f;
-        Ensure(Lab.plan.kind == kind && PlanText.Contains(Lab.plan.Next(Lab).text), "The note shows the plan's next step: " + PlanText);
-    }
-
-    /// <summary>The rules alone: every plan leads through its steps, follows the lab and ends.</summary>
-    private static void PlanRules()
-    {
-        Ensure(JsonUtility.FromJson<SaltLab>("{}").plan.kind == SaltPlan.Kind.None && SaltPlan.Offers(new SaltLab()).Count == 0, "Old saves and beginners have no plan");
-        var lab = new SaltLab { sawCrystals = true, fanPinned = true, day = 3 }; var school = lab.school; int coins = 0;
-        Ensure(SaltPlan.Offers(lab).Count == 1, "Before school only the lamp is offered"); school.visited = true; Ensure(SaltPlan.Offers(lab).Count == 4, "Then the school's three as well");
-        var light = new SaltPlan(); light.Pin(SaltPlan.Kind.Light, lab); Ensure(light.Next(lab).school, "The next light is at school");
-        foreach (int cup in school.Cups()) if (school.Fill(cup, lab, out coins)) break;
-        Ensure(!light.Next(lab).school && !light.Done(lab, "hallway"), "Paint needs a night");
-        var late = new SaltPlan(); late.Pin(SaltPlan.Kind.Light, lab); lab.Sleep();
-        Ensure(light.Next(lab).school && !light.Done(lab, "") && light.Done(lab, "hallway") && late.Done(lab, "hallway"), "Seeing the painted light ends the plan, even one pinned after making it");
-        late.Pin(SaltPlan.Kind.Light, lab); Ensure(!late.Done(lab, "hallway") && late.Next(lab).school, "The next plan is one more light");
-        var picture = new SaltPlan(); picture.Pin(SaltPlan.Kind.Picture, lab); Ensure(!picture.Next(lab).school, "A picture starts with a jar");
-        lab.jars = 1; string flowers = picture.Next(lab).text; school.Pick(lab); Ensure(picture.Next(lab).school && picture.Next(lab).text != flowers, "Then flowers, then Ana");
-        school.Paint(lab); Ensure(picture.Done(lab, ""), "The picture ends it"); picture.Pin(SaltPlan.Kind.Picture, lab); Ensure(!picture.Done(lab, "") && !picture.Next(lab).school, "The next one waits for tomorrow");
-        var garden = new SaltPlan(); garden.Pin(SaltPlan.Kind.Garden, lab); school.garden.day = lab.day; Ensure(garden.Next(lab).school, "Water first");
-        for (int night = 0; night < 2; night++) { school.garden.wet = 1; Ensure(!garden.Next(lab).school, "Then a night"); lab.Sleep(); Ensure(garden.Next(lab).school && !garden.Done(lab, ""), "Then a look"); school.garden.Morning(lab.day); }
-        Ensure(garden.Done(lab, "") && !SaltPlan.Offers(lab).Exists(p => p.kind == SaltPlan.Kind.Garden), "Flowers end it");
-    }
 
     private static void Portion() { Lab.PlacePaper(); Lab.PlaceBeaker(); Ensure(Lab.PourSample(), "A portion is poured"); Run(Lab, 25); Lab.TakeBeaker(); Ensure(Lab.BeakerClear, "The water is clear"); }
 
     private static IEnumerable<float> StopAndResume(string folder)
     {
         GameSaveManager.TestDirectory = Path.Combine(folder, "resume"); Relaunch(); yield return 1.5f; Greeted(); yield return 0.5f;
-        Start("stop and resume"); PlanRules(); Lab.walked = true;
+        Start("stop and resume"); Lab.walked = true;
         // 1. The first pour is drying.
         Portion(); Lab.PlaceDish(Lab.wide, 1); Ensure(Lab.PourInto(Lab.wide), "The first transfer"); yield return 0.5f;
         foreach (var wait in Stop("poured")) yield return wait;
-        Ensure(PlanText == "", "No plan is asked of a player the teacher still leads");
+        Ensure(Lead == SaltLead.Spot.Crystals, "The drying dish glows: " + Lead);
 
         // 2. A first plan is chosen, Nika's lamp has arrived and salt water for it is in the player's hands.
         for (int i = 0; i < 60 && !Lab.sawCrystals; i++) Run(Lab, 1);
         Ensure(Lab.Pin(SaltLab.Idea.Fan, ref Save.Data.chemCoins), "The fan is chosen"); Portion(); yield return 1f;
         Ensure(Lab.Lent, "Nika's lamp is lent");
-        foreach (var wait in PinPlan(SaltPlan.Kind.Lamp)) yield return wait; string left = PlanText;
         foreach (var wait in Stop("lamp")) yield return wait;
-        Ensure(left != "" && PlanText == left, "The lamp plan comes back in the same words: " + PlanText);
-        Lab.battery.worked = true; Save.Commit(); Relaunch(); yield return 1.5f; Ensure(Lab.plan.kind == SaltPlan.Kind.None, "A plan that is done does not come back");
+        Ensure(Lead == SaltLead.Spot.Lamp, "The lamp glows again: " + Lead);
+        Lab.battery.worked = true; Save.Commit(); Relaunch(); yield return 1.5f; Ensure(Lead != SaltLead.Spot.Lamp, "What is done does not come back");
 
         // 3. At school with a light made and the first bed watered, while the salt water waits at home.
         for (int i = 0; i < 120 && !Lab.wide.Ready; i++) Run(Lab, 1);
@@ -111,9 +80,7 @@ public static partial class ConnectedLabChecks
         foreach (var wait in UseYard("the gate", LabGarden.GateAt)) yield return wait; foreach (var wait in UseYard("tile 2", LabGarden.CellAt(2))) yield return wait;
         for (float t = 0; t < 12 && !Lab.school.garden.Full(0); t += 0.2f) yield return 0.2f;
         Ensure(Lab.school.garden.Full(0) && Lab.school.lights == 1, "A light and a watered bed");
-        foreach (var wait in PinPlan(SaltPlan.Kind.Garden)) yield return wait; left = PlanText;
         foreach (var wait in Stop("school")) yield return wait;
-        Ensure(PlanText == left && !PlanNote.Out, "The garden plan comes home with the player");
         Note("reopened in " + (Game.Personal.Inside ? "the lab" : Game.Areas.Current));
 
         // 4. A night with a dish filled before bed, then closed in the morning.
@@ -122,9 +89,9 @@ public static partial class ConnectedLabChecks
         TouchControls.Instance.Action.GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return 0.5f;
         CardButton("ძილი").onClick.Invoke(); yield return 1.3f; Cues("asleep"); yield return 2f;
         Ensure(Lab.day == 2 && Lab.wide.Ready, "The night dried the dish"); SaltBench bench;
-        Ensure(NewsShown && PlanNote.Out && PlanText != left, "Morning: the night's salt, and the garden has grown");
+        Ensure(NewsShown && Lead == SaltLead.Spot.Crystals, "Morning: the night's salt glows: " + Lead);
         foreach (var wait in Stop("morning")) yield return wait;
-        Ensure(NewsShown && PlanNote.Out && Lab.nightSalt == 30, "The morning's result survives a relaunch");
+        Ensure(NewsShown && Lab.nightSalt == 30, "The morning's result survives a relaunch");
         bench = SaltBench.Open(false); yield return 0.4f; bench.Close(); yield return 0.4f; Ensure(!NewsShown, "Looking at the dishes puts the result away");
     }
 }

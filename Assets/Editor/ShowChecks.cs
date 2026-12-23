@@ -23,15 +23,13 @@ public static partial class ConnectedLabChecks
         var lab = new SaltLab { sawCrystals = true, fanPinned = true, day = 4, jars = 9 }; var school = lab.school; var show = school.show; school.visited = true; school.flowers = 6;
         Ensure(!show.Open(lab) && !show.Accept(lab), "The ink requests come first"); school.ink.bench = school.ink.help = Stage.Claimed; school.ink.lift = true;
         school.Paint(lab); MakeLight(lab); show.Offer();
-        var plan = new SaltPlan(); Ensure(SaltPlan.Offers(lab).Exists(p => p.kind == SaltPlan.Kind.Show), "It can be the plan"); plan.Pin(SaltPlan.Kind.Show, lab);
         Ensure(show.Accept(lab) && !show.Accept(lab) && show.Picture(school) && show.Light(school) && !show.Strip(school) && !show.Hangs, "Today's picture and light count");
-        Ensure(!plan.Next(lab).school && show.Begin(lab) == 0, "The strip is made at home"); MakeStrip(lab);
-        Ensure(plan.Next(lab).school && !plan.Done(lab, "") && show.Begin(lab) == SaltShow.FirstPay && show.Begin(lab) == 0 && show.Hangs && plan.Done(lab, ""), "Opened and paid once");
-        Ensure(!show.Open(lab) && !show.Accept(lab), "The next one is for another day"); lab.Sleep(); plan.Pin(SaltPlan.Kind.Show, lab);
+        Ensure(show.Begin(lab) == 0, "The strip is made at home"); MakeStrip(lab);
+        Ensure(show.Begin(lab) == SaltShow.FirstPay && show.Begin(lab) == 0 && show.Hangs, "Opened and paid once");
+        Ensure(!show.Open(lab) && !show.Accept(lab), "The next one is for another day"); lab.Sleep();
         Ensure(show.Open(lab) && show.Accept(lab) && !show.Picture(school) && !show.Light(school) && !show.Strip(school), "Nothing counts twice");
-        // While the strip climbs the plan leads out; back to it once the rest is made.
-        school.ink.strip.Dot(0); school.ink.strip.Dip(); string light = plan.Next(lab).text; Ensure(plan.Next(lab).school, "Time for a light"); MakeLight(lab); Ensure(plan.Next(lab).text != light, "Then the picture");
-        school.Paint(lab); Ensure(!plan.Next(lab).school, "Then the strip"); MakeStrip(lab); Ensure(show.Begin(lab) == SaltShow.Pay, "A later one pays less");
+        school.ink.strip.Dot(0); school.ink.strip.Dip(); MakeLight(lab);
+        school.Paint(lab); MakeStrip(lab); Ensure(show.Begin(lab) == SaltShow.Pay, "A later one pays less");
     }
 
     /// <summary>What a day out can bring, against the first prices.</summary>
@@ -42,15 +40,15 @@ public static partial class ConnectedLabChecks
     {
         GameSaveManager.TestDirectory = Path.Combine(folder, "show"); Relaunch(); yield return 1.5f; Greeted(); yield return 0.3f;
         Start("Ana's exhibition"); ShowRules(); Prices();
-        Lab.walked = Lab.sawCrystals = Lab.fanPinned = Lab.battery.worked = true; Lab.PlaceFan(); Lab.shelf = 2; Lab.jars = 1; Lab.packed = 30; Lab.supplied.salt = 60; Lab.jar = 30;
+        Lab.walked = Lab.sawCrystals = Lab.fanPinned = Lab.battery.worked = true; Lab.PlaceFan(); Lab.shelf = 2; Lab.jars = 1; Lab.packed = 60; Lab.supplied.salt = 60; Lab.sold = 1; Lab.products.saltedMade = 2;
         Lab.school.visited = true; Lab.school.met = 63; Lab.school.pictures = 1; Ink.bench = Ink.help = Stage.Claimed; Ink.lift = true; Ink.matched = 3; Lab.school.flowers = 1; Lab.tankPinned = Lab.tankBuilt = true;
 
         foreach (var wait in ToAna()) yield return wait; Ensure(CompletionCard.IsOpen, "The invitation"); foreach (var _ in Phone("show-offer")) yield return 0.3f;
-        CardButton("გავაკეთოთ").onClick.Invoke(); yield return 0.4f; Ensure(Exhibition.stage == Stage.Accepted && Lab.plan.kind == SaltPlan.Kind.Show, "Taken on, and pinned"); foreach (var _ in Phone("show-empty")) yield return 0.3f;
+        CardButton("გავაკეთოთ").onClick.Invoke(); yield return 0.4f; Ensure(Exhibition.stage == Stage.Accepted, "Taken on"); foreach (var _ in Phone("show-empty")) yield return 0.3f;
         // The strip goes in at home, the other two are made while it climbs.
-        Relaunch(); yield return 1.5f; Ensure(!PlanNote.Out, "First the strip, at home: " + PlanText);
+        Relaunch(); yield return 1.5f; Ensure(Lead == SaltLead.Spot.Ink, "First the strip, at home: " + Lead);
         var home = (Vector2)Game.Personal.RoomOrigin + InkTable.At + new Vector2(0, -0.8f);
-        foreach (var wait in OpenInk(home)) yield return wait; var bench = InkBench.Current; bench.Dot(0); bench.Dot(1); bench.Dip(); bench.Close(); yield return 0.4f; Ensure(PlanNote.Out, "Then out while it climbs: " + PlanText);
+        foreach (var wait in OpenInk(home)) yield return wait; var bench = InkBench.Current; bench.Dot(0); bench.Dot(1); bench.Dip(); bench.Close(); yield return 0.4f; Ensure(Lead != SaltLead.Spot.Ink, "Then something else while it climbs: " + Lead);
         LabSchool.GoOut(Game); yield return 1f; foreach (var wait in Use("hallway", LabSchool.TestAt + new Vector2(0, -1))) yield return wait;
         yield return 0.4f; var cups = SampleBench.Current; for (int i = 0; i < 4; i++) cups.Probe(i);
         cups.Pour(System.Array.FindIndex(cups.Samples, s => SaltSchool.Suits(s) == Lab.school.Wanted)); yield return 0.5f; cups.Close(); yield return 0.4f; Ensure(Exhibition.Light(Lab.school), "A light for the wall");
@@ -60,12 +58,12 @@ public static partial class ConnectedLabChecks
         yield return 0.4f; Ensure(Exhibition.Picture(Lab.school) && !Exhibition.Ready(Lab.school), "The picture hangs");
         foreach (var wait in Talk("ana", "გამოფენა")) yield return wait; foreach (var _ in Phone("show-left")) yield return 0.3f; CardButton("გასაგებია").onClick.Invoke(); yield return 0.3f;
         // Closed in the middle.
-        Save.Commit(); Relaunch(); yield return 1.5f; Ensure(Exhibition.Light(Lab.school) && Exhibition.Picture(Lab.school) && !PlanNote.Out, "Two parts wait, and the plan asks for the third: " + PlanText);
-        Wait("the strip", () => !Ink.strip.wet, 60); yield return 0.3f; Ensure(PlanText.Contains("მზადაა"), "The note says the strip is ready: " + PlanText);
+        Save.Commit(); Relaunch(); yield return 1.5f; Ensure(Exhibition.Light(Lab.school) && Exhibition.Picture(Lab.school) , "Two parts wait");
+        Wait("the strip", () => !Ink.strip.wet, 60); yield return 0.3f; Ensure(Lead == SaltLead.Spot.Ink, "The strip is ready: " + Lead);
         foreach (var wait in OpenInk(home)) yield return wait; InkBench.Current.Choose(SaltInk.Answer(3)); yield return 0.2f; InkBench.Current.Close(); yield return 0.3f; int before = Save.Data.chemCoins;
         foreach (var wait in ToAna()) yield return wait; foreach (var _ in Phone("show-ready")) yield return 0.3f; CardButton("გავხსნათ").onClick.Invoke(); yield return 0.5f;
         Ensure(Exhibition.opened == 1 && Save.Data.chemCoins == before + SaltShow.FirstPay, "Opened"); yield return 3f; foreach (var _ in Phone("show-open")) yield return 0.3f;
-        Relaunch(); yield return 1.5f; Ensure(Exhibition.Hangs && Lab.plan.kind == SaltPlan.Kind.None && Lab.Imbalance() < 0.05f, "It stays open after a relaunch"); foreach (var _ in Phone("show-lab-16x9", 1280)) yield return 0.3f;
+        Relaunch(); yield return 1.5f; Ensure(Exhibition.Hangs && Lab.Imbalance() < 0.05f, "It stays open after a relaunch"); foreach (var _ in Phone("show-lab-16x9", 1280)) yield return 0.3f;
 
         // The returning player's lab, exactly as before, then with the new table among their furniture.
         foreach (var wait in Returning(folder)) yield return wait;

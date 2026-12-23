@@ -39,6 +39,8 @@ namespace ChemistryGame
         public float age, firstCrystals = -1;
         /// <summary>The most water this fill has held: the mark the level sinks from.</summary>
         public float filled;
+        /// <summary>This fill came down the tube.</summary>
+        public bool piped;
         public float Area => wide ? 2 : 1;
         public float Capacity => SaltLab.DishDepth * Area;
         public bool Dry => mix.water <= 0;
@@ -96,12 +98,29 @@ namespace ChemistryGame
         public SaltBattery battery = new SaltBattery();
         public SaltSchool school = new SaltSchool();
         public SaltWing wing = new SaltWing();
-        public SaltPlan plan = new SaltPlan();
+        public SaltProducts products = new SaltProducts();
+        public SaltMakes makes = new SaltMakes();
+        public SaltGrow grow = new SaltGrow();
+        public SaltAsks asks = new SaltAsks();
+        public SaltRooms rooms = new SaltRooms();
+        public SaltFriends friends = new SaltFriends();
+        public SaltPace pace = new SaltPace();
+        /// <summary>A new game starts at the product bench, and its first sale leads on to the salt. A player who has begun the salt already is not held back.</summary>
+        public bool Making => products.sold == 0 && !sawCrystals && portions == 0 && !paper;
         // What the player has already done; guidance fades with it.
         public int portions, pours;
         public bool sawCrystals, walked;
+        /// <summary>The player has looked at the furniture for sale.</summary>
+        public bool homeSeen;
         /// <summary>The player asked to work without the teacher's step-by-step help.</summary>
         public bool solo;
+        /// <summary>First uses led to their result, one bit each. The teacher helps with an improvement until its bit is set.</summary>
+        public enum Lesson { Tube, Fan, Tank, Packer, Crystal }
+        public int known;
+        public bool Knows(Lesson lesson) => (known & 1 << (int)lesson) != 0;
+        public void Learn(Lesson lesson) => known |= 1 << (int)lesson;
+        /// <summary>Something new for the two salt benches has not shown yet what it does.</summary>
+        public bool Learning => planPinned && !Knows(Lesson.Tube) || fanPinned && !Knows(Lesson.Fan) || tankPinned && !Knows(Lesson.Tank) || SaltLead.Brine(this);
         // The books: everything taken from the jar, and everything that left the apparatus.
         public SaltMix supplied = new SaltMix(), discarded = new SaltMix();
         public float packed;
@@ -111,10 +130,14 @@ namespace ChemistryGame
         public const float DaySeconds = 720, Morning = 8, Bedtime = 22;
         public int day = 1;
         public float dayTime;
-        /// <summary>Grams that dried last night, until the crystal bench is opened.</summary>
+        /// <summary>Grams that dried last night or while the app was closed (away), until the crystal bench is opened.</summary>
         public int nightSalt;
-        /// <summary>The morning's result stays while its salt waits in a dish, and for the first two minutes when the packer has already taken it.</summary>
-        public bool NightNews => nightSalt > 0 && (narrow.Ready || wide.Ready || dayTime < 120);
+        public bool away;
+        /// <summary>Seconds the news still stays when the packer has already taken the salt.</summary>
+        public float news;
+        private const float NewsSeconds = 120;
+        /// <summary>The result stays while its salt waits in a dish, and for two minutes in any case.</summary>
+        public bool NightNews => nightSalt > 0 && (narrow.Ready || wide.Ready || news > 0);
         public float Hour => Morning + (Bedtime - Morning) * Mathf.Clamp01(dayTime / DaySeconds);
 
         /// <summary>Set by Step for sound and motion; never saved.</summary>
@@ -126,30 +149,58 @@ namespace ChemistryGame
         public float FlowRate => paper ? FilterRate * (school.pleated ? 2 : 1) / (1 + paperSand / 40) : OpenRate; // sand slows the paper; shaking it out restores it
 
         /// <summary>Grams of water the vessel under the funnel can still take; none when nothing stands there.</summary>
+        public bool PortionFits => Room >= Portion.water - 0.01f;
         private float Room => tube ? At(0) == null ? 0 : At(0).Capacity - At(0).mix.water : beakerPlace == Place.Stand ? BeakerCapacity - beaker.water : 0;
 
         // ------------------------------------------------------------ time
 
         public void Step(float dt)
         {
+            Line(dt);
+            news -= dt;
+            battery.Step(dt);
+            makes.Pass(dt);
+            school.ink.strip.Step(dt, SaltInk.HomeSeconds, school.ink.lift);
+        }
+
+        /// <summary>An hour dries everything a full tank, or the packer with an empty box, can make.</summary>
+        private const float LongestAway = 3600;
+        /// <summary>
+        /// The app was closed this long: the salt line went on as if the player had stayed, and the soap hardened. The battery and the
+        /// ink strip waited, because nothing may be worn out or spoiled by being away.
+        /// </summary>
+        public void Away(float seconds)
+        {
+            const float step = 0.1f;
+            float before = Harvest;
+            for (float t = 0; t < Mathf.Min(seconds, LongestAway); t += step) Line(step);
+            makes.Pass(seconds);
+            int grams = Mathf.RoundToInt(Harvest - before);
+            if (grams > 0) { nightSalt = grams; away = true; news = NewsSeconds; }
+        }
+
+        private void Line(float dt)
+        {
             FirstCrystalsNow = SpillingNow = false;
             // The tank's float valve: the next portion runs only when the funnel is empty and the vessel below can take all of it.
-            if (tank && held.water > 0 && funnel.Empty && Room >= Portion.water - 0.01f) funnel.Add(held.Take(Portion.water / held.water));
-            if (!funnel.Empty)
+            if (tank && held.water > 0 && funnel.Empty && PortionFits)
+            {
+                funnel.Add(held.Take(Portion.water / held.water));
+                if (held.Empty) Learn(Lesson.Tank); // it has let every portion go by itself
+            }
+            if (funnel.Total > 0) // to the last trace, or it would drip for ever
             {
                 var part = funnel.Take(funnel.water <= 0 ? 1 : FlowRate * dt / funnel.water);
                 if (paper) { paperSand += part.sand; part.sand = 0; }
                 var dish = At(0);
                 if (tube ? dish != null : beakerPlace == Place.Stand)
                 {
-                    if (tube) Fill(dish, part); else Pour(part, beaker, BeakerCapacity);
+                    if (tube) { Fill(dish, part); dish.piped = true; } else Pour(part, beaker, BeakerCapacity);
                 }
                 if (part.Total > 0) { SpillingNow = true; spill.Add(part); }
             }
             Evaporate(narrow, dt); Evaporate(wide, dt);
-            battery.Step(dt);
             wing.Step(this, dt);
-            school.ink.strip.Step(dt, SaltInk.HomeSeconds, school.ink.lift);
         }
 
         /// <summary>All dry salt so far: in the dishes, loose, and packed.</summary>
@@ -165,7 +216,7 @@ namespace ChemistryGame
             float before = Harvest, night = (24 - Hour + Morning) * DaySeconds / (Bedtime - Morning);
             for (float t = 0; t < night; t += step) Step(step);
             day++; dayTime = 0;
-            nightSalt = Mathf.RoundToInt(Harvest - before);
+            nightSalt = Mathf.RoundToInt(Harvest - before); away = false; news = NewsSeconds;
             return Harvest - before;
         }
 
@@ -190,7 +241,7 @@ namespace ChemistryGame
 
         private static bool Fill(SaltDish dish, SaltMix from)
         {
-            if (dish.mix.Empty) { dish.age = 0; dish.firstCrystals = -1; dish.filled = 0; }
+            if (dish.mix.Empty) { dish.age = 0; dish.firstCrystals = -1; dish.filled = 0; dish.piped = false; }
             if (!Pour(from, dish.mix, dish.Capacity)) return false;
             dish.filled = Mathf.Max(dish.filled, dish.mix.water);
             return true;
@@ -257,6 +308,8 @@ namespace ChemistryGame
         {
             if (!dish.Ready) return false;
             var dry = dish.mix.Take(1);
+            if (dish.piped) Learn(Lesson.Tube);
+            if (fan) Learn(Lesson.Fan);
             if (dry.sand > 0.01f) discarded.Add(dry); else jar += dry.salt;
             return true;
         }

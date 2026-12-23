@@ -1,0 +1,11 @@
+
+== first product
+
+== after the card
+   3.9s  walk   the product bench: 2.6 units, 0.6 s
+   4.8s  BENCH OPEN
+   5.1s  HAND
+   5.3s  FIRST INPUT
+  15.1s  FIZZING
+  22.6s  FIRST SALE, 14 inputs
+  29.9s  walk   the mirror: 12.9 units, 2.8 s

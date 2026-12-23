@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using Piece = ChemistryGame.SaltSchool.Piece;
 using Ware = ChemistryGame.SaltSchool.Ware;
@@ -13,11 +14,11 @@ namespace ChemistryGame
     /// </summary>
     public sealed class LabSchool : MonoBehaviour
     {
-        public static readonly Vector2 LampAt = new Vector2(-2.8f, SchoolLayout.HallFront + 0.9f), IceAt = new Vector2(2.6f, -0.6f), CratesAt = new Vector2(5.5f, 1.3f), BedsAt = new Vector2(-2, -1.4f);
+        public static readonly Vector2 LampAt = new Vector2(-2.8f, SchoolLayout.HallFront + 0.9f), IceAt = new Vector2(2.6f, -0.6f), CratesAt = new Vector2(5.5f, 1.3f), BoardAt = new Vector2(2.1f, 4.2f), BedsAt = new Vector2(-2, -1.4f);
         /// <summary>Nika's test table under the wall of lights, and the two model tables in the reading corner.</summary>
         public static readonly Vector2 TestAt = new Vector2(SchoolLayout.HallBoardX, 4.1f), AtomsAt = new Vector2(-1.8f, -1.8f), MoleculesAt = new Vector2(1.2f, -1.8f);
         public static readonly Vector2[] Stands = { new Vector2(-6.2f, -0.6f), new Vector2(-3.2f, -0.6f), new Vector2(3.2f, -0.6f) };
-        private static readonly string[] People = { "nika", "ana", "giorgi", "ketevan", "luka", "mariam" };
+        private static readonly string[] People = SaltFriends.Ids;
         private LabGame game;
         private SpriteRenderer lamp, halo, ice, picture, ionCard, waterCard, next, wallGlow;
         private readonly SpriteRenderer[] lights = new SpriteRenderer[SaltSchool.LightSlots];
@@ -28,8 +29,6 @@ namespace ChemistryGame
         private static SaltSchool School => Lab.school;
         /// <summary>The first jar is the first thing worth taking to anyone.</summary>
         public static bool Open => Lab.packed > 0;
-        /// <summary>The lab's door glows after the first sale, until the first visit and while the board has nothing to ask.</summary>
-        public static bool Calls => Lab.sold > 0 && !School.visited && !Lab.FirstChoice && !Lab.CanAfford(Data.chemCoins);
 
         public static void GoOut(LabGame game)
         {
@@ -61,25 +60,32 @@ namespace ChemistryGame
             halo.transform.localScale = Vector3.one * 5; halo.color = new Color(1f, 0.5f, 0.34f, 0.5f);
             ice = LaboratoryArt.Draw(storage, "ყინული", IceAt, IceSprite, -290);
             picture = LaboratoryArt.Draw(reading, "ანას ნახატი", new Vector2(2.2f, SchoolAreas.BackWall + 1.5f), null, -286);
-            WorldInteractable.Create(storage, CratesAt, new Vector2(2.6f, 1.4f), 2.6f, () => School.rocksDay == Lab.day ? "ყუთებში ახალი ხვალ იქნება" : School.rocks >= SaltSchool.MaxRocks ? "ქვამარილი საკმარისი გაქვს" : "[E] ქვამარილის აღება", () =>
+            WorldInteractable.Create(storage, CratesAt, new Vector2(2.6f, 1.4f), 2.6f, () => Lab.makes.crateDay == Lab.day && School.rocksDay == Lab.day ? "ყუთებში ახალი ხვალ იქნება" : Lab.makes.crateDay == Lab.day && School.rocks >= SaltSchool.MaxRocks ? "ქვამარილი საკმარისი გაქვს" : "[E] ყუთების ნახვა", () =>
             {
-                if (School.Dig(Lab)) Got("+3 ნატეხი ქვამარილი: შემდეგი " + School.rocks + " ულუფა უფრო მარილიანი იქნება.");
+                bool dug = School.Dig(Lab), found = Lab.makes.Crate(Lab);
+                if (found) foreach (string id in new[] { "vinegar", "soda", "sugar", "peroxide", "yeast" }) LabProgress.Give(id);
+                if (dug || found) Got((dug ? "+3 ქვამარილი: " + School.rocks + " ულუფა უფრო მარილიანი იქნება. " : "") + (found ? "+ ზეჟანგი და საფუარი შენი მაგიდისთვის." : ""));
             });
-            for (int i = -1; i < 3; i++) WorldInteractable.Create(greenhouse, BedsAt + new Vector2(i * 4, 0), new Vector2(3.5f, 1.6f), 3.7f, () => School.flowersDay == Lab.day ? "ახალი ყვავილები ხვალ გაიშლება" : School.flowers >= SaltSchool.MaxFlowers ? "ყვავილები საკმარისი გაქვს" : "[E] მორწყვა და ყვავილების დაკრეფა", () =>
+            for (int i = -1; i < 3; i++) WorldInteractable.Create(greenhouse, BedsAt + new Vector2(i * 4, 0), new Vector2(3.5f, 1.6f), 3.7f, () => Lab.makes.cabbageDay == Lab.day && School.flowersDay == Lab.day ? "ახალი ყვავილები ხვალ გაიშლება" : Lab.makes.cabbageDay == Lab.day && School.flowers >= SaltSchool.MaxFlowers ? "ყვავილები საკმარისი გაქვს" : "[E] მორწყვა და დაკრეფა", () =>
             {
-                if (!School.Pick(Lab)) return;
+                bool picked = School.Pick(Lab), cabbage = Lab.makes.Cabbage(Lab);
+                if (!picked && !cabbage) return;
+                if (cabbage) { LabProgress.Give("cabbage"); LabProgress.Give("lemon"); }
                 Data.greenhouseWateredDay = LabProgress.Today;
                 AmbientAudio.Instance?.Splash();
-                Got("+2 ყვავილი საღებავისთვის.");
+                Got((picked ? "+2 ყვავილი " : "") + (cabbage ? "+2 წითელი კომბოსტო" : ""));
             });
             for (int i = 0; i < Stands.Length; i++) Stand(fair, (Piece)i);
             Lights(hall);
+            Board(hall);
             ModelTable(reading, AtomsAt, Kits.Atoms, IonSprite, "[E] ატომების მოდელი");
             ModelTable(reading, MoleculesAt, Kits.Molecules, WaterSprite, "[E] მოლეკულების მოდელი");
             waterCard = LaboratoryArt.Draw(reading, "წყლის მოლეკულის ბარათი", new Vector2(3.75f, SchoolAreas.BackWall + 1.5f), WaterSprite, -286);
             foreach (var id in People) game.Classmates.Add(SchoolNPC.Spawn(game, Person(id)));
             gameObject.AddComponent<LabGarden>().Build(game, game.Areas.Room(SchoolAreas.Courtyard), game.Classmates.Find(n => n.Def.ID == "mariam"));
             gameObject.AddComponent<LabInks>().Build(game, reading, game.Classmates.Find(n => n.Def.ID == "ana"));
+            gameObject.AddComponent<LabUpstairs>().Build(game, this);
+            gameObject.AddComponent<LabRewards>().Build(game, this);
             Show();
         }
 
@@ -92,7 +98,8 @@ namespace ChemistryGame
             (string, Vector2) at = id switch
             {
                 "nika" => ("hallway", new Vector2(-3.4f, 1.9f)), "ana" => ("reading", new Vector2(3.0f, 3.0f)), "giorgi" => ("storage", new Vector2(0.6f, -1.8f)),
-                "ketevan" => ("storage", new Vector2(-3, -0.7f)), "mariam" => (SchoolAreas.Courtyard, new Vector2(5.2f, -0.4f)), _ => ("exhibition", new Vector2(0, 0.4f)),
+                "ketevan" => ("storage", new Vector2(-3, -0.7f)), "mariam" => (SchoolAreas.Courtyard, new Vector2(5.2f, -0.4f)),
+                "elene" => (SaltRooms.Art, LabUpstairs.PersonAt), "lasha" => (SaltRooms.Wash, LabUpstairs.PersonAt), _ => ("exhibition", new Vector2(0, 0.4f)),
             };
             return new ClassmateDef
             {
@@ -106,7 +113,26 @@ namespace ChemistryGame
         private static int Bit(string id) => 1 << Array.IndexOf(People, id);
         private static bool Ready(string id) => id == "nika" ? School.CanLight(Lab) : id == "giorgi" ? School.CanMelt(Lab) : id == "mariam" ? School.valve.stage == SaltValve.Stage.Complete : id == "ana" && (School.CanPaint(Lab) || LabInks.Asks(SaltValve.Stage.Complete) || School.show.Ready(School));
         /// <summary>"?" when the lab already has what this person needs, "!" before the first talk.</summary>
-        public static string Marker(string id) => Ready(id) ? "?" : (School.met & Bit(id)) == 0 || id == "mariam" && School.valve.stage == SaltValve.Stage.None && School.valve.Open(Lab) || id == "ana" && (LabInks.Asks(SaltValve.Stage.None) || School.show.stage == SaltValve.Stage.None && School.show.Open(Lab)) ? "!" : "";
+        public static string Marker(string id) => Ready(id) || Lab.asks.CanGive(Lab, id) ? "?" : (School.met & Bit(id)) == 0 || Lab.friends.Ready(id) || id == "mariam" && School.valve.stage == SaltValve.Stage.None && School.valve.Open(Lab) || id == "ana" && (LabInks.Asks(SaltValve.Stage.None) || School.show.stage == SaltValve.Stage.None && School.show.Open(Lab)) ? "!" : Lab.asks.Of(id) != null || Story(id) != null && LabUpstairs.Newcomer(id) != null ? " " : ""; // a wish alone needs no mark
+
+        /// <summary>A picture of what this person wants from the lab, or null when they only talk or have something to give.</summary>
+        public static Sprite Wish(string id)
+        {
+            var ask = Lab.asks.Of(id) is SaltAsks.Ask a ? AskBoard.Picture(a.item) : null;
+            return !Ready(id) && Lab.asks.CanGive(Lab, id) ? ask : Story(id) ?? ask;
+        }
+        private static Sprite Story(string id) => id switch
+        {
+            "nika" => LampSprite,
+            "giorgi" => School.iceGone ? null : JarSprite,
+            "mariam" => School.valve.Open(Lab) && School.valve.stage < SaltValve.Stage.Complete ? ValveBench.FloatSprite : null,
+            "ana" => LabInks.Asks(SaltValve.Stage.None) ? LabInks.StripSprite(0, 0, 1, SaltInk.Mark) : School.CanPaint(Lab) ? JarSprite : null,
+            "elene" => Lab.rooms.CanUse(Lab, SaltRooms.Room.Art) ? null : ProductBench.PieceSprite(SaltMakes.Kind.Paper, -1),
+            "lasha" => Lab.rooms.CanUse(Lab, SaltRooms.Room.Wash) ? null : ProductBench.PieceSprite(SaltMakes.Kind.Soap, -1),
+            "ketevan" => Pointer.Instance != null && Pointer.Instance.At == SaltLead.Spot.Ketevan ? ProductBench.PieceSprite(Pointer.Instance.Text.Contains("საპნ") ? SaltMakes.Kind.Soap : Pointer.Instance.Text.Contains("ცარც") ? SaltMakes.Kind.Chalk : Pointer.Instance.Text.Contains("საღებ") ? SaltMakes.Kind.Dye : SaltMakes.Kind.Charm, -1) : null,
+            _ => null,
+        };
+        internal static Sprite BubbleSprite => Art("wish_bubble", 30, 21, p => p.Box(0, 0, 29, 20, RoomArt.Cream, Ink), new Vector2(0.5f, 0.5f));
 
         public void Talk(SchoolNPC npc)
         {
@@ -115,6 +141,18 @@ namespace ChemistryGame
             dialogue.Converse(npc, npc.Def.Name, () =>
             {
                 if ((School.met & Bit(id)) == 0) { School.met |= Bit(id); GameSaveManager.Instance.Commit(); }
+                if (!Ready(id) && Lab.asks.CanGive(Lab, id)) Hand(npc, More); else if (Ready(id)) Usual(); else More();
+            });
+
+            void More()
+            {
+                if (Lab.friends.Ready(id)) GetComponent<LabRewards>().Moment(npc);
+                else if (Lab.friends.Choices(Lab, id).Length > 0) dialogue.Offer("გამარჯობა! მეგობრობა: " + Lab.friends.Progress(id), ("საჩუქარი", () => GetComponent<LabRewards>().Gift(npc)), ("საუბარი", Usual));
+                else Usual();
+            }
+
+            void Usual()
+            {
                 switch (id)
                 {
                     case "nika":
@@ -128,13 +166,14 @@ namespace ChemistryGame
                         break;
                     case "ana": if (!GetComponent<LabInks>().Talk(() => Pictures(npc))) Pictures(npc); break;
                     case "mariam": GetComponent<LabGarden>().Talk(); break;
+                    case "elene": case "lasha": GetComponent<LabUpstairs>().Talk(npc); break;
                     case "ketevan": Shop(npc, "იქით ყუთებში ქვამარილია, ყოველდღე შეგიძლია აიღო. ხელსაწყოებიც მაქვს."); break;
                     default:
                         dialogue.Line(dialogue.End, School.Shown == Stands.Length ? "დარბაზი შენი ნამუშევრებით არის სავსე!"
                             : "აქ სამი მაგიდაა. რაც გააკეთე, გამოფინე და პრიზს მიიღებ.", "თუ არ გინდა, ნუ გამოფენ. ლაბორატორია უამისოდაც გაიზრდება.");
                         break;
                 }
-            });
+            }
         }
 
         private void Pictures(SchoolNPC npc)
@@ -163,6 +202,28 @@ namespace ChemistryGame
             }));
             options.Add(("მერე", dialogue.End));
             dialogue.Offer("დამეხმარები?", options.ToArray());
+        }
+
+        /// <summary>Someone sees the thing they asked for in the player's bag.</summary>
+        private void Hand(SchoolNPC npc, Action usual)
+        {
+            var dialogue = game.Dialogue; var ask = Lab.asks.Of(npc.Def.ID); string name = SaltAsks.Name(ask.item);
+            bool all = SaltAsks.Stock(Lab, ask.item) >= ask.count - ask.given;
+            dialogue.Line(null, "ვაა, " + name + "! ზუსტად ეს მინდოდა.");
+            dialogue.Offer("მომცემ?", (all ? "აიღე (+" + ask.pay + ")" : "აიღე", () =>
+            {
+                int coins = Lab.asks.Give(Lab, npc.Def.ID);
+                Emotes.Show(npc.transform, EmoteKind.Heart, 0.4f);
+                if (coins > 0) { dialogue.End(); Paid(coins); return; }
+                GameSaveManager.Instance.Commit();
+                dialogue.Line(dialogue.End, "მადლობა! კიდევ " + (ask.count - ask.given) + " მინდა, როცა გექნება.");
+            }), ("სხვა საქმე", usual));
+        }
+
+        private void Board(Transform hall)
+        {
+            SchoolAreas.Prop(hall, "სურვილების დაფა", BoardAt, AskBoard.StandSprite, new Vector2(1.7f, 0.4f));
+            WorldInteractable.Create(hall, BoardAt + new Vector2(0, -0.7f), new Vector2(2f, 1.4f), 3f, () => "[E] ვის რა უნდა", AskBoard.Open, null, Glow.Optional);
         }
 
         /// <summary>A problem and, once the lab can solve it, the choice to. The result shows in the room, so the talk ends there.</summary>
@@ -219,6 +280,23 @@ namespace ChemistryGame
                     else dialogue.Line(dialogue.End, what + " " + (SaltSchool.Price(ware) - Data.chemCoins) + " ქიმქოინი გაკლია.");
                 }));
             }
+            void Set(string name, string what, int price, Func<bool> buy) => options.Add((name + ": " + price, () =>
+            {
+                if (!buy()) { dialogue.Line(dialogue.End, what + " " + (price - Data.chemCoins) + " ქიმქოინი გაკლია."); return; }
+                GameSaveManager.Instance.Commit(); AudioManager.Instance?.Coin(); dialogue.Line(dialogue.End, what + " უკვე შენს მაგიდაზეა.");
+            }));
+            void Kit(SaltMakes.Kind kind, string name, string what) { if (Lab.makes.sets[(int)kind] < SaltMakes.MaxSets) Set(name, what, SaltMakes.SetPrice(kind), () => Lab.makes.Buy(kind, ref Data.chemCoins)); }
+            Kit(SaltMakes.Kind.Soap, "საპნის ნაკრები", "ზეთი და ტუტე. სათვალე და ხელთათმანიც შიგნითაა.");
+            if (Lab.makes.Taught(SaltMakes.Kind.Soap)) Kit(SaltMakes.Kind.Chalk, "ცარცის ნაკრები", "ორი გამჭვირვალე სითხე. ერთად საინტერესოა!");
+            if (Lab.makes.dye) Kit(SaltMakes.Kind.Dye, "საღებავის ნაკრები", "შაბი, ენდრო, ხავერდა და თეთრი ქსოვილი.");
+            if (Lab.makes.charm) Kit(SaltMakes.Kind.Charm, "სამკაულის ნაკრები", "შაბიამანი და რკინის სამკაულები.");
+            if (Lab.makes.jars && MixBenchUI.Empty.Any()) Set("ქილების შევსება", "დაცლილი ქილები შევავსე.", SaltMakes.JarsPrice, () =>
+            {
+                if (Data.chemCoins < SaltMakes.JarsPrice) return false;
+                Data.chemCoins -= SaltMakes.JarsPrice;
+                foreach (var jar in MixBenchUI.Empty.ToArray()) LabProgress.Give(jar.ID, 3);
+                return true;
+            });
             Add(Ware.Pleated, "ნაოჭიანი ფილტრი", "მეტი ნაოჭი, მეტი ადგილი: წყალი ორჯერ სწრაფად გადის.");
             Add(Ware.Warm, "თბილი ფირფიტა", "ჯამებს ქვემოდან ათბობს, წყალი უფრო სწრაფად ორთქლდება.");
             if (options.Count == 0) { dialogue.Line(dialogue.End, "ყველაფერი უკვე შენთან არის. ქვამარილისთვის კი ყოველდღე შემოიარე."); return; }
@@ -374,7 +452,7 @@ namespace ChemistryGame
 
         private static Sprite HallLampSprite => Art("lamp", 38, 30, p => { p.Fill(0, 0, 37, 1, Ink); Cups(p, 1); p.Fill(22, 12, 30, 12, Ink); Bulb(p, 31, 22); });
         private static Sprite LampSprite => Art("exhibit_lamp", 34, 20, p => { Cups(p, 0); p.Fill(20, 12, 28, 12, Ink); Bulb(p, 28, 14); });
-        private static Sprite JarSprite => Art("exhibit_salt", 14, 16, p => { p.Fill(0, 0, 13, 13, Ink); p.Fill(1, 1, 12, 12, Glass); p.Fill(1, 1, 12, 9, Salt); p.Fill(1, 13, 12, 15, Gold); p.Fill(1, 4, 12, 5, Water); });
+        internal static Sprite JarSprite => Art("exhibit_salt", 14, 16, p => { p.Fill(0, 0, 13, 13, Ink); p.Fill(1, 1, 12, 12, Glass); p.Fill(1, 1, 12, 9, Salt); p.Fill(1, 13, 12, 15, Gold); p.Fill(1, 4, 12, 5, Water); });
         private static Sprite LineSprite => Art("exhibit_line", 26, 24, p =>
         {
             p.Fill(3, 0, 3, 22, Ink); p.Fill(1, 15, 12, 22, Ink); p.Fill(2, 16, 11, 22, Glass); p.Fill(2, 16, 11, 20, Water); // the tank on its post

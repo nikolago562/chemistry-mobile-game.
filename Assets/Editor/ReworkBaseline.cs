@@ -143,7 +143,7 @@ public static partial class ConnectedLabChecks
         foreach (var wait in Walk("lab door", Game.Personal.ExitPosition)) yield return wait;
         yield return 0.4f; if (LabUI.AnyOpen) { CardButton("სკოლაში").onClick.Invoke(); inputs++; } yield return 1.2f;
         // Straight at each door: a walk that only crosses another door's threshold does not go in.
-        foreach (var (room, at) in new[] { ("greenhouse", LabSchool.BedsAt), ("storage", LabSchool.CratesAt), ("exhibition", LabSchool.Stands[1] + new Vector2(0, -0.6f)), ("reading", new Vector2(-3, 2.9f)) })
+        foreach (var (room, at) in new[] { ("greenhouse", LabSchool.BedsAt), ("storage", LabSchool.CratesAt), ("reading", new Vector2(-3, 2.9f)) })
         {
             foreach (var wait in Walk("the " + room + " door", InHall(room))) yield return wait;
             yield return 0.3f; Ensure(Game.Areas.Current == room, "The door leads to " + room + ", not " + Game.Areas.Current);
@@ -166,7 +166,8 @@ public static partial class ConnectedLabChecks
     }
 
     /// <summary>The apparatus as text, without the clock, which runs whatever the player does.</summary>
-    private static string Apparatus(SaltLab lab) { var copy = JsonUtility.FromJson<SaltLab>(JsonUtility.ToJson(lab)); copy.dayTime = 0; return JsonUtility.ToJson(copy); }
+    /// <summary>All of the lab but its clocks, the day's requests and the play times, which move by themselves.</summary>
+    private static string Apparatus(SaltLab lab) { var copy = JsonUtility.FromJson<SaltLab>(JsonUtility.ToJson(lab)); copy.dayTime = copy.news = 0; copy.pace = new SaltPace(); copy.grow.seen = 0; copy.grow.total = 0; copy.asks = new SaltAsks(); return JsonUtility.ToJson(copy); }
 
     /// <summary>
     /// A lab with everything a rework could lose: tube, tank, works with a part-filled box, both extensions, a shelf,
@@ -216,7 +217,9 @@ public static partial class ConnectedLabChecks
         void Same(string when)
         {
             string now = Apparatus(Lab);
-            Ensure(now == before, "The workshop is unchanged " + when + ":\n" + before + "\n" + now);
+            int at = 0; while (at < now.Length && at < before.Length && now[at] == before[at]) at++;
+            string Near(string s) => s.Substring(Mathf.Max(0, at - 60), Mathf.Min(120, s.Length - Mathf.Max(0, at - 60)));
+            Ensure(now == before, "The workshop is unchanged " + when + ": was " + Near(before) + " NOW " + Near(now));
             Ensure(Save.Data.chemCoins == saved.chemCoins && Game.Personal.Level == saved.labExpansionLevel && Save.Data.labWall == saved.labWall, "Coins, rooms and colours are unchanged " + when);
             foreach (var item in saved.labPlacements)
                 Ensure(Save.Data.labPlacements.Exists(p => p.itemID == item.itemID && p.column == item.column && p.row == item.row), item.itemID + " stays in its place " + when);

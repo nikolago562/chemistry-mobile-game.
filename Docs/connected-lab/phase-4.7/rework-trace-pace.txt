@@ -1,0 +1,61 @@
+
+== pacing
+   0.0s    the start: 0:00 Product: შუშხუნების მაგიდასთან მოდი. | 0:59 Filter: ფილტრის მაგიდასთან მოდი. | 1:53 Crystals: კრისტალების მაგიდასთან მოდი. | 2:32 Board: დაფაზე ორი ახალი იდეაა. აირჩიე! | 3:08 Filter: მილი უჯრაშია. ფილტრს მიუერთე! | 3:42 Product: სანამ მარილი შრება, რამე გავაკეთოთ! | 4:21 Crystals: მარილი გაშრა! აიღე. | 4:40 Shelf: ქილა მზადაა! თაროს ადგილი აირჩიე. | 5:12 Shelf: ქილა თაროდან გაყიდე! | 5:22 Board: ახალ ნახაზზე უკვე გეყოფა. დაფა ნახე! | 5:38 Crystals: ვენტილატორი უჯრაშია. ჯამებთან დადგი! | 5:57 Nika: კარს იქით სკოლაა. გავიდეთ! | 6:44 Notices: დერეფანში ახალი დაფაა. ნახე, ვის რა უნდა! | 7:16 Lights: ნიკასთან ახალი სანათი აანთე! | 8:10 Flowers: სათბურში წითელი კომბოსტო მოწიფდა. მოკრიფე! | 8:43 Mariam: მარიამს დახმარება უნდა. ეზოშია! | 9:26 Barrel: ეზოში მარიამის კასრი გაასწორე. | 10:15 Barrel: მარიამს შენთვის ავზი აქვს! ეზოშია. | 10:42 Gate: ეზოში კვალი მორწყე! | 11:36 Filter: ავზი უჯრაშია. ფილტრის ზემოთ დადგი! | 12:00 Product: ფერმცვლელი ქაღალდი გავაკეთოთ! | 12:39 Paint: მეორე სართულზე სამხატვრო გაიღო! | 14:01 Ketevan: ქეთევანს საპნის ნაკრები აქვს! | 14:44 Ana: საჩუქარი ანასთვის: ფერმცვლელი ქაღალდი. მიუტანე!
+   0.0s  Tube session 1: 50 visits, coins 0 -> 17, still for sale 17, spare bombs 0:39, longest without news 3:57, new 24: bomb fizzes 0:59, first sale 0:59, salt crystals 2:32, tube 3:42, jar sold 5:22, fan 5:57, school 6:44, Nika's light 8:10, Mariam's barrel 10:15, tank 12:00, made Paper 12:39, room Art 14:01, ana 1 15:44, Ana's picture 16:38, ink bench 18:18, ice melted 19:01, lamp bench 20:29, ink lift 24:26, exhibition 25:35, made Soap 26:22, packer 26:58, room Wash 27:55, giorgi 1 29:04, lamp shines 30:40
+   0.0s    income: Ana 100, Giorgi 45, Product 28, Shelf 20, Paint 20, Bubbles 20, Lights 10
+   0.0s  Tube session 2: 32 visits, coins 17 -> 156, still for sale 17, spare bombs 0:00, longest without news 2:34, new 19: made Chalk 1:16, made Dye 1:53, made Foam 2:30, made Charm 3:07, salted bomb 3:44, free mixing 3:44, started Flake 4:20, hall lamp 5:38, request done 6:18, room Lessons 7:36, ketevan 1 8:16, hall banners 8:49, yard drawing 9:22, grown Flake 10:09, started Stalactite 10:23, started Alum 10:23, extra room 1 10:39, luka 1 12:22, started Vitriol 12:46
+   0.0s    income: Packer 72, Nika 50, Product 37, Slate 20, Banners 20, Wall 20, Giorgi 19, Ketevan 19, Ana 10
+   0.0s  Tube session 3: 35 visits, coins 156 -> 61, still for sale 10, spare bombs 0:00, longest without news 7:13, new 9: grown Stalactite 0:16, grown Alum 0:16, started Egg 0:30, big crystal 1:20, ana 2 2:27, nika 1 3:07, extra room 2 3:54, lantern 5:08, giorgi 2 7:49
+   0.0s    income: Packer 72, Nika 60, Room1 60, Ana 56, Grow 26, Room0 25, Luka 19, Giorgi 16, Lights 10, Bubbles 10, Slate 10
+   0.0s  Tube session 4: 34 visits, coins 61 -> 109, still for sale 7, spare bombs 4:21, longest without news 11:05, new 3: grown Vitriol 0:24, yard banners 2:27, giorgi 3 4:00
+   0.0s    income: Packer 108, Product 74, Shelf 60, Ana 40, Room1 30, Grow 26, Flags 20, Lights 10, Bubbles 10
+   0.0s  Tube session 5: 33 visits, coins 109 -> 35, still for sale 4, spare bombs 0:47, longest without news 10:33, new 2: grown Egg 0:16, nika 2 10:49
+   0.0s    income: Packer 108, Grow 92, Ana 60, Room1 30, Lights 20, Paint 20, Giorgi 19, Product 17, Bubbles 10, Nika 10
+   0.0s  Tube session 6: 32 visits, coins 35 -> 22, still for sale 2, spare bombs 3:15, longest without news 9:11, new 2: garden blooms 0:46, ketevan 2 5:59
+   0.0s    income: Grow 76, Packer 72, Product 69, Ana 60, Shelf 60, Room1 30, Bubbles 20, Lights 10, Paint 10
+   0.0s  Tube session 7: 35 visits, coins 22 -> 102, still for sale 1, spare bombs 2:01, longest without news 13:17, new 2: ana 3 0:51, nika 3 14:08
+   0.0s    income: Grow 86, Packer 72, Room1 60, Ana 59, Product 33, Nika 16, Lights 10, Bubbles 10
+   0.0s  Tube session 8: 33 visits, coins 102 -> 318, still for sale 0, spare bombs 7:32, longest without news 15:11, new 0: 
+   0.0s    income: Product 136, Packer 108, Grow 82, Shelf 60, Ana 40, Room1 30, Lights 10, Bubbles 10
+   0.0s  Tube session 9: 36 visits, coins 318 -> 785, still for sale 0, spare bombs 3:56, longest without news 8:53, new 1: mariam 1 8:53
+   0.0s    income: Packer 144, Grow 86, Product 61, Shelf 60, Ana 56, Room1 30, Lights 10, Bubbles 10, Mariam 10
+   0.0s  Tube session 10: 35 visits, coins 785 -> 1239, still for sale 0, spare bombs 4:58, longest without news 15:29, new 0: 
+   0.0s    income: Packer 108, Product 80, Grow 76, Ana 60, Shelf 60, Room1 30, Lights 20, Bubbles 20
+   0.0s  Tube session 11: 34 visits, coins 1239 -> 1653, still for sale 0, spare bombs 0:00, longest without news 9:52, new 1: ketevan 3 9:52
+   0.0s    income: Packer 108, Grow 92, Shelf 60, Ana 50, Room1 30, Paint 20, Ketevan 19, Nika 16, Lights 10, Bubbles 10, Product 7
+   0.0s  Tube session 12: 33 visits, coins 1653 -> 2111, still for sale 0, spare bombs 5:37, longest without news 15:26, new 0: 
+   0.0s    income: Product 110, Grow 76, Packer 72, Ana 60, Shelf 60, Room1 60, Lights 10, Paint 10
+   0.0s  Tube session 13: 34 visits, coins 2111 -> 2463, still for sale 0, spare bombs 1:16, longest without news 10:55, new 2: luka 2 3:24, elene 1 4:24
+   0.0s    income: Packer 108, Grow 92, Ana 59, Room1 30, Product 20, Giorgi 19, Luka 10, Lights 10, Paint 10
+   0.0s  Tube session 14: 34 visits, coins 2463 -> 2889, still for sale 0, spare bombs 4:23, longest without news 14:44, new 1: lasha 1 0:17
+   0.0s    income: Packer 108, Grow 82, Product 66, Shelf 60, Ana 40, Room1 30, Bubbles 20, Lights 10, Paint 10
+   0.0s    the start: 0:00 Product: შუშხუნების მაგიდასთან მოდი. | 0:59 Filter: ფილტრის მაგიდასთან მოდი. | 1:53 Crystals: კრისტალების მაგიდასთან მოდი. | 2:32 Board: დაფაზე ორი ახალი იდეაა. აირჩიე! | 3:08 Crystals: ვენტილატორი უჯრაშია. ჯამებთან დადგი! | 3:27 Shelf: ქილა მზადაა! თაროს ადგილი აირჩიე. | 3:59 Shelf: ქილა თაროდან გაყიდე! | 4:09 Nika: კარს იქით სკოლაა. გავიდეთ! | 4:56 Notices: დერეფანში ახალი დაფაა. ნახე, ვის რა უნდა! | 5:28 Lights: ნიკასთან ახალი სანათი აანთე! | 6:22 Flowers: სათბურში წითელი კომბოსტო მოწიფდა. მოკრიფე! | 6:55 Gate: ეზოში კვალი მორწყე! | 7:53 Board: ახალ ნახაზზე უკვე გეყოფა. დაფა ნახე! | 8:17 Filter: მილი უჯრაშია. ფილტრს მიუერთე! | 8:51 Crystals: მარილი გაშრა! აიღე. | 9:10 Ana: ქილა და ყვავილი ანას წაუღე! | 9:57 Ana: ანას დახმარება უნდა! | 10:14 Inks: ანასთან მელნები შეადარე. | 11:18 Ana: ანას შენთვის რაღაც აქვს! | 11:37 Mariam: მარიამს დახმარება უნდა. ეზოშია! | 12:20 Barrel: ეზოში მარიამის კასრი გაასწორე. | 13:09 Barrel: მარიამს შენთვის ავზი აქვს! ეზოშია. | 13:36 Filter: ავზი უჯრაშია. ფილტრის ზემოთ დადგი! | 14:00 Ink: მელნების მაგიდასთან ნიმუშის წყვილი იპოვე.
+   0.0s  Fan session 1: 51 visits, coins 0 -> 84, still for sale 17, spare bombs 0:00, longest without news 2:45, new 27: bomb fizzes 0:59, first sale 0:59, salt crystals 2:32, fan 3:27, jar sold 4:09, school 4:56, Nika's light 6:22, tube 8:51, Ana's picture 9:57, ink bench 11:37, Mariam's barrel 13:09, tank 14:00, made Paper 15:43, ice melted 16:49, request done 17:51, mariam 1 18:08, room Art 19:26, ana 1 20:06, ink lift 22:51, exhibition 24:00, lamp bench 24:24, packer 25:00, free mixing 26:16, lamp shines 27:25, started Flake 28:01, hall lamp 29:00, giorgi 1 30:03
+   0.0s    income: Ana 110, Giorgi 55, Nika 50, Paint 20, Mariam 19, Product 14, Packer 12, Shelf 10, Lights 10
+   0.0s  Fan session 2: 30 visits, coins 84 -> 222, still for sale 17, spare bombs 0:00, longest without news 1:53, new 17: made Soap 0:47, salted bomb 1:24, grown Flake 1:40, started Stalactite 1:54, extra room 1 2:22, room Wash 3:58, ketevan 1 5:07, luka 1 6:07, started Alum 6:31, started Vitriol 6:31, made Foam 7:10, made Chalk 8:40, room Lessons 10:02, yard drawing 10:35, made Dye 12:28, made Charm 13:05, hall banners 13:42
+   0.0s    income: Packer 72, Luka 60, Product 52, Bubbles 20, Slate 20, Wall 20, Banners 20, Grow 6
+   0.0s  Fan session 3: 36 visits, coins 222 -> 62, still for sale 10, spare bombs 0:00, longest without news 4:23, new 8: grown Stalactite 0:16, grown Alum 0:16, extra room 2 0:44, luka 2 2:47, started Egg 5:29, lantern 9:52, ana 2 11:54, big crystal 14:16
+   0.0s    income: Packer 108, Ana 40, Room1 30, Grow 26, Room0 25, Lights 20, Luka 16, Bubbles 10, Ketevan 10, Paint 10
+   0.0s  Fan session 4: 34 visits, coins 62 -> 50, still for sale 7, spare bombs 0:00, longest without news 4:42, new 5: grown Vitriol 3:05, yard banners 7:47, nika 1 9:18, ketevan 2 9:58, elene 1 12:31
+   0.0s    income: Packer 72, Ana 60, Shelf 60, Room1 30, Grow 26, Bubbles 20, Flags 20, Paint 10, Nika 10, Lights 10
+   0.0s  Fan session 5: 33 visits, coins 50 -> 175, still for sale 5, spare bombs 3:17, longest without news 8:33, new 3: grown Egg 0:16, ana 3 8:49, garden blooms 10:13
+   0.0s    income: Grow 86, Ana 76, Packer 72, Product 62, Room1 60, Mariam 19, Paint 10, Lights 10, Bubbles 10
+   0.0s  Fan session 6: 34 visits, coins 175 -> 187, still for sale 3, spare bombs 6:55, longest without news 9:21, new 1: mariam 2 5:56
+   0.0s    income: Packer 108, Product 98, Grow 76, Ana 40, Room1 30, Lights 10, Bubbles 10
+   0.0s  Fan session 7: 39 visits, coins 187 -> 143, still for sale 1, spare bombs 2:01, longest without news 10:56, new 1: giorgi 2 10:56
+   0.0s    income: Packer 144, Grow 98, Shelf 60, Ana 60, Product 34, Room1 30, Giorgi 16, Lights 10, Bubbles 10
+   0.0s  Fan session 8: 33 visits, coins 143 -> 295, still for sale 0, spare bombs 4:21, longest without news 15:26, new 1: lasha 1 0:17
+   0.0s    income: Grow 76, Product 74, Packer 72, Ana 60, Shelf 60, Room1 30, Bubbles 20, Lights 20
+   0.0s  Fan session 9: 34 visits, coins 295 -> 686, still for sale 0, spare bombs 4:02, longest without news 11:04, new 1: giorgi 3 4:14
+   0.0s    income: Grow 86, Product 83, Packer 72, Room1 60, Ana 59, Giorgi 19, Lights 10, Bubbles 10
+   0.0s  Fan session 10: 34 visits, coins 686 -> 1121, still for sale 0, spare bombs 5:47, longest without news 11:38, new 1: nika 2 11:38
+   0.0s    income: Packer 108, Product 101, Grow 76, Shelf 60, Ana 40, Room1 30, Lights 10, Bubbles 10
+   0.0s  Fan session 11: 36 visits, coins 1121 -> 1535, still for sale 0, spare bombs 0:00, longest without news 14:10, new 1: nika 3 14:10
+   0.0s    income: Packer 108, Grow 98, Shelf 60, Ana 50, Room1 30, Nika 19, Luka 16, Lights 10, Bubbles 10, Paint 10, Product 3
+   0.0s  Fan session 12: 32 visits, coins 1535 -> 1929, still for sale 0, spare bombs 5:02, longest without news 15:09, new 0: 
+   0.0s    income: Packer 108, Product 80, Grow 76, Ana 60, Room1 30, Lights 20, Paint 20
+   0.0s  Fan session 13: 34 visits, coins 1929 -> 2311, still for sale 0, spare bombs 2:38, longest without news 8:54, new 2: luka 3 1:03, ketevan 3 6:21
+   0.0s    income: Grow 92, Packer 72, Ana 60, Room1 60, Product 40, Nika 19, Luka 19, Ketevan 10, Lights 10
+   0.0s  Fan session 14: 34 visits, coins 2311 -> 2715, still for sale 0, spare bombs 6:12, longest without news 15:13, new 0: 
+   0.0s    income: Product 116, Grow 82, Packer 72, Shelf 60, Ana 40, Room1 30, Lights 10
+PASS

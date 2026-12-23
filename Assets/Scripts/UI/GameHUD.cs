@@ -96,7 +96,7 @@ namespace ChemistryGame
         {
             string here = game.Areas.Current;
             if (here == "classroom") return game.Personal.EntryDoor;
-            string to = here == "hallway" ? "classroom" : "hallway";
+            string to = SchoolLayout.Toward(here, "classroom");
             // The nearest one: the classroom's own hallway door stays active while the player is in a side room.
             Transform best = null;
             Vector2 at = game.player.transform.position;
@@ -137,6 +137,12 @@ namespace ChemistryGame
             rect.gameObject.AddComponent<SafeInset>();
             label = button.GetComponentInChildren<TMP_Text>();
             label.text = "DEV: თავიდან";
+            if (ConnectedLab.Active)
+            {
+                var times = LabUI.Button(LabUI.Root, "DEV: დრო", PlayTimes, 40).GetComponent<RectTransform>();
+                times.name = "dev-times"; times.GetComponent<Image>().color = LabUI.Coral;
+                Anchor(times, new Vector2(0.5f, 0), new Vector2(135, 8), new Vector2(110, 40)); times.gameObject.AddComponent<SafeInset>();
+            }
             StartCoroutine(Disarm());
             System.Collections.IEnumerator Disarm()
             {
@@ -146,6 +152,17 @@ namespace ChemistryGame
                     yield return new WaitForSecondsRealtime(0.5f);
                 }
             }
+        }
+
+        /// <summary>Developer-only: when this player met each new thing, for a watched playtest.</summary>
+        private static void PlayTimes()
+        {
+            var data = GameSaveManager.Instance.Data; var pace = data.saltLab.pace;
+            var window = LabUI.Window("თამაშის დრო " + Clock((int)data.playSeconds), 900, 640);
+            var lines = new System.Text.StringBuilder(); int before = 0;
+            for (int i = 0; i < pace.things.Count; i++) { lines.AppendLine(Clock(pace.at[i]) + "  (+" + Clock(pace.at[i] - before) + ")  " + pace.things[i]); before = pace.at[i]; }
+            var text = LabUI.Text(LabUI.Scroll(window.Body), lines.ToString(), UiTokens.Body, UiTokens.Ink); text.alignment = TextAlignmentOptions.TopLeft;
+            static string Clock(int s) => s / 60 + ":" + (s % 60).ToString("00");
         }
 #endif
 

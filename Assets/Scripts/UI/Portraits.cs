@@ -18,7 +18,7 @@ namespace ChemistryGame
         private static Color32 Back(string id) => id switch
         {
             "nika" => C(240, 196, 118), "mariam" => C(150, 200, 226), "giorgi" => C(160, 206, 146), "ana" => C(224, 176, 222),
-            "luka" => C(144, 168, 226), "ketevan" => C(186, 166, 214), "levani" => C(214, 184, 132), _ => C(128, 188, 166),
+            "luka" => C(144, 168, 226), "ketevan" => C(186, 166, 214), "levani" => C(214, 184, 132), "elene" => C(236, 178, 150), "lasha" => C(150, 212, 214), _ => C(128, 188, 166),
         };
 
         /// <summary>A guess at the speaker's expression from the line itself (Georgian cue words and punctuation).</summary>

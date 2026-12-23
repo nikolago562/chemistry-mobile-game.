@@ -19,7 +19,7 @@ namespace ChemistryGame
         public static string[] Allowed;
         public static bool LastGuessRight { get; private set; }
         /// <summary>Orders are an optional coin source from the first rank on (03 §6).</summary>
-        private static bool OrdersOpen => LabProgress.ReputationLevel >= 1;
+        private static bool OrdersOpen => !ConnectedLab.Active && LabProgress.ReputationLevel >= 1;
         public void Close() { if (window != null) window.Close(); }
 
         /// <summary>
@@ -30,6 +30,12 @@ namespace ChemistryGame
         {
             note = "";
             var data = GameSaveManager.Instance.Data;
+            if (ConnectedLab.Active)
+            {
+                if (result == null && !data.nothingTried.Contains(Mixing.Key(a, b))) { data.nothingTried.Add(Mixing.Key(a, b)); return 0; }
+                if (!fresh) note = " ეს უკვე იცი.";
+                return fresh && result.Sign != MixSign.Nothing ? FindPay : 0;
+            }
             if (result == null)
             {
                 string key = Mixing.Key(a, b);
@@ -42,6 +48,11 @@ namespace ChemistryGame
             if (result.Sign == MixSign.Nothing) return 2;
             return 10 + (right ? 2 : 0);
         }
+
+        /// <summary>Jars on the shelf with nothing left in them, which Ketevan refills in the connected lab.</summary>
+        public static IEnumerable<Reagent> Empty => Mixing.Reagents.Where(r => !r.Product && Mixing.Known(r) && Mixing.Stock(r.ID) == 0);
+        /// <summary>Discoveries that bring the burner in the connected lab, where there is no order board to buy it from.</summary>
+        private const int BurnerAfter = 12, FindPay = 3;
 
         private LabWindow window;
         private Transform shelf, guesses;
@@ -107,8 +118,7 @@ namespace ChemistryGame
             // A reaction can report the result, reward and newly unlocked ingredients together.
             LabUI.Size(detail.transform.parent.gameObject, 98);
             LabUI.Size(detail.gameObject, 64);
-            if (GameSaveManager.Instance.Data.tools.Contains("burner"))
-                heatButton = scene.Tool("გაცხელება", () => { Heat = !Heat; AudioManager.Instance?.Click(); Refresh(); Beaker(null, null); }, Heat);
+            if (GameSaveManager.Instance.Data.tools.Contains("burner")) AddHeat();
             // Folded kits (04 §1): balance it, the balloon valve and speed, as modes from chapter 4.
             if (GameSaveManager.Instance.Data.chapter >= KitBenchUI.FoldChapter)
                 foreach (var mode in new[] { LabKits.Balance, LabKits.Valve, LabKits.Speed })
@@ -121,6 +131,8 @@ namespace ChemistryGame
             Refresh();
             Beaker(null, null);
         }
+
+        private void AddHeat() => heatButton = scene.Tool("გაცხელება", () => { Heat = !Heat; AudioManager.Instance?.Click(); Refresh(); Beaker(null, null); }, Heat);
 
         private static readonly Vector2 MixBox = new Vector2(420, 380);
         private Button chip;
@@ -283,6 +295,7 @@ namespace ChemistryGame
             var data = GameSaveManager.Instance.Data;
             string name = Mixing.Get(id).Name;
             if (Mixing.Get(id).Product) { var again = Mixing.Recipe(id); Say(name + " გამოგელია.", "ისევ გააკეთე: " + Mixing.Get(again.A).Name + " + " + Mixing.Get(again.B).Name + "."); return false; }
+            if (ConnectedLab.Active) { Say(name + " გამოგელია.", id is "cabbage" or "lemon" ? "სათბურში მოკრიფე ან ქეთევანს შეავსებინე." : "ქეთევანი ქილებს შეგივსებს, სათავსოში."); return false; }
             if (material == null || material.Price == 0) { Say(name + " გამოგელია.", "ის სათბურში იზრდება — მოკრიფე იქ."); return false; }
             if (data.chemCoins < material.Price) { Say("ქიმქოინები არ გყოფნის.", name + " " + material.Price + " ღირს. შეასრულე შეკვეთა!"); return false; }
             data.chemCoins -= material.Price;
@@ -334,6 +347,13 @@ namespace ChemistryGame
             if (!openingFoam) LabGame.Instance?.HUD?.Coins(paid);
             // What the mix made goes on the shelf as a jar you can mix again.
             if (made != null) LabProgress.Give(made.ID, 1);
+            bool flame = false;
+            if (ConnectedLab.Active && fresh)
+            {
+                foreach (var jar in Mixing.UnlockedAt(Mixing.Discovered)) LabProgress.Give(jar.ID, 2);
+                flame = Mixing.Discovered >= BurnerAfter && !GameSaveManager.Instance.Data.tools.Contains("burner");
+                if (flame) { GameSaveManager.Instance.Data.tools.Add("burner"); AddHeat(); }
+            }
             var order = OrdersOpen ? Orders.Deliver(sign) : null;
             GameSaveManager.Instance.Commit();
 
@@ -342,7 +362,7 @@ namespace ChemistryGame
             string why = (right || guess == null ? "" : "შენ ფიქრობდი: „" + Mixing.SignName(guess) + "“, სინამდვილეში — „" + Mixing.SignName(sign) + "“. ")
                 + (result != null ? result.Why : Mixing.NoReaction(a, b))
                 + (Faster(result) ? "  სანთურა ანთია: ცხელ ხსნარში ნაწილაკები უფრო სწრაფად მოძრაობენ, ამიტომ რეაქციაც უფრო სწრაფია." : "")
-                + known + (paid > 0 ? "  +" + paid + " ქიმქოინი" : "")
+                + (flame ? "  ახალი: სანთურა! ზემოთ ჩართე." : "") + known + (paid > 0 ? "  +" + paid + " ქიმქოინი" : "")
                 + (made != null ? "  თაროზე: +1 " + made.Name + (newJar ? " — ახალი ქილა!" : "") : "")
                 + (fresh && Mixing.UnlockedAt(Mixing.Discovered).Length > 0 ? "  ახალი ქილები თაროზე: " + string.Join(", ", Mixing.UnlockedAt(Mixing.Discovered).Select(r => r.Name)) + "!" : "")
                 + (order != null ? "  " + order.Name + ": შეკვეთა შესრულდა! +" + Orders.Pay + " ქიმქოინი" : "");
@@ -418,7 +438,7 @@ namespace ChemistryGame
             label.rectTransform.offsetMin = new Vector2(4, 11); label.rectTransform.offsetMax = new Vector2(-4, -54);
             int stock = Mixing.Stock(id);
             var material = LabProgress.Material(id);
-            string badgeText = Mixing.Free(id) ? "∞" : stock > 0 ? "×" + stock : r.Product ? "×0" : material != null && material.Price > 0 ? material.Price.ToString() : "სათბ.";
+            string badgeText = Mixing.Free(id) ? "∞" : stock > 0 ? "×" + stock : r.Product || ConnectedLab.Active ? "×0" : material != null && material.Price > 0 ? material.Price.ToString() : "სათბ.";
             var badge = LabUI.Panel(tile.transform, "რაოდენობა", stock > 0 ? LabUI.Navy : new Color32(150, 156, 140, 255));
             var count = LabUI.Text(badge.transform, badgeText, 12, Color.white); count.alignment = TextAlignmentOptions.Center; count.fontStyle = FontStyles.Bold;
             count.enableAutoSizing = true; count.fontSizeMin = UiTokens.Minimum; count.fontSizeMax = UiTokens.Minimum;

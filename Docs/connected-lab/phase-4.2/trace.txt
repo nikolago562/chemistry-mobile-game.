@@ -1,0 +1,7 @@
+
+== never lost
+   0.0s  Tube first: everything after 103 glowing things, day 1; new places in order: Product, Filter, Crystals, Board, Lamp, Shelf, Nika, Giorgi, Lights, Gate, Flowers, Ana, Inks, Ink, Rooms, Packer, Room0, Room1
+   0.0s  Fan first: everything after 104 glowing things, day 1; new places in order: Product, Filter, Crystals, Board, Lamp, Shelf, Nika, Mariam, Barrel, Lights, Gate, Flowers, Ana, Giorgi, Inks, Ink, Rooms, Packer, Room0, Room1
+  28.3s  wait   the tube: 7.9 s
+ 139.4s  wait   the dish: 106.6 s
+ 152.3s  done

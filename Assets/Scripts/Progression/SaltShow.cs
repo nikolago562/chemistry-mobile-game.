@@ -10,7 +10,7 @@ namespace ChemistryGame
     [Serializable]
     public sealed class SaltShow
     {
-        public const int FirstPay = 60, Pay = 30;
+        public const int FirstPay = 60, Pay = 20;
         /// <summary>None, Offered or Accepted; opening returns it to None.</summary>
         public Stage stage;
         /// <summary>What already existed when this one was taken on.</summary>

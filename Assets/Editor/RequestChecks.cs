@@ -52,7 +52,7 @@ public static partial class ConnectedLabChecks
     {
         GameSaveManager.TestDirectory = Path.Combine(folder, "request"); Relaunch(); yield return 1.5f; Greeted(); yield return 0.3f;
         Start("Mariam's request"); RequestRules();
-        Lab.walked = Lab.sawCrystals = Lab.fanPinned = Lab.battery.worked = true; Lab.PlaceFan(); Lab.packed = 0; Lab.portions = 2; Lab.shelf = 2;
+        Lab.walked = Lab.sawCrystals = Lab.fanPinned = Lab.battery.worked = true; Lab.PlaceFan(); Lab.packed = 0; Lab.portions = 2; Lab.shelf = 2; Lab.sold = 1; Lab.products.saltedMade = 2;
         // One real jar opens the school.
         Lab.PlaceDish(Lab.wide, 1); Portion(); Lab.PourInto(Lab.wide); for (int i = 0; i < 200 && !Lab.wide.Ready; i++) Run(Lab, 1); Lab.Collect(Lab.wide); Ensure(Lab.Pack() == 1, "A jar");
         yield return 0.4f; foreach (var _ in Phone("request-room")) yield return 0.3f;
@@ -63,12 +63,12 @@ public static partial class ConnectedLabChecks
         Ensure(LabSchool.Marker("mariam") == "!", "Mariam has something to ask"); foreach (var _ in Phone("request-yard")) yield return 0.3f;
         foreach (var wait in AskMariam(null)) yield return wait;
         foreach (var _ in Phone("request-offer")) yield return 0.3f;
-        CardButton("მერე").onClick.Invoke(); yield return 0.4f; Ensure(Valve.stage == SaltValve.Stage.Offered && Lab.plan.kind == SaltPlan.Kind.None, "Later is fine");
+        CardButton("მერე").onClick.Invoke(); yield return 0.4f; Ensure(Valve.stage == SaltValve.Stage.Offered, "Later is fine");
         Save.Commit(); Relaunch(); yield return 1.5f; Ensure(Valve.stage == SaltValve.Stage.Offered, "The offer waits");
         foreach (var wait in ToYard()) yield return wait;
         foreach (var wait in AskMariam("კასრი")) yield return wait;
-        CardButton("დავეხმარები").onClick.Invoke(); yield return 0.4f; Ensure(Valve.stage == SaltValve.Stage.Accepted && Lab.plan.kind == SaltPlan.Kind.Valve, "Taken on, and pinned");
-        Relaunch(); yield return 1.5f; Ensure(Valve.stage == SaltValve.Stage.Accepted && PlanText.Contains("ტივტივა") && PlanNote.Out, "The task comes back with its place: " + PlanText);
+        CardButton("დავეხმარები").onClick.Invoke(); yield return 0.4f; Ensure(Valve.stage == SaltValve.Stage.Accepted && Lead == SaltLead.Spot.Barrel, "Taken on, and the barrel glows: " + Lead);
+        Relaunch(); yield return 1.5f; Ensure(Valve.stage == SaltValve.Stage.Accepted, "The task comes back");
 
         foreach (var wait in ToYard()) yield return wait;
         foreach (var wait in UseYard("the barrel", LabGarden.BarrelAt + new Vector2(0, -0.6f))) yield return wait;
@@ -77,13 +77,13 @@ public static partial class ConnectedLabChecks
         valve.Set(SaltValve.Mark); yield return 1f; valve.Run(); foreach (var wait in Until("above the mark", () => valve.Headline == "ნიშნულს ასცდა", 12)) yield return wait; Note("float at the mark: water stops above it");
         valve.Set(0.6f); yield return 0.8f; valve.Run(); foreach (var wait in Until("the bucket and the refill", () => Valve.stage == SaltValve.Stage.Complete, 20)) yield return wait; yield return 0.3f; foreach (var _ in Phone("valve-done")) yield return 0.3f;
         // Closed before the reward is taken.
-        Relaunch(); yield return 1.5f; Ensure(Valve.stage == SaltValve.Stage.Complete && !Lab.tankPinned && PlanNote.Out, "The reward waits at the barrel");
+        Relaunch(); yield return 1.5f; Ensure(Valve.stage == SaltValve.Stage.Complete && !Lab.tankPinned && LeadsOut, "The reward waits at the barrel");
         foreach (var wait in ToYard()) yield return wait; Ensure(LabSchool.Marker("mariam") == "?", "Mariam has it");
         foreach (var wait in AskMariam(null)) yield return wait; foreach (var _ in Phone("request-reward")) yield return 0.3f;
         CardButton("ავიღებ").onClick.Invoke(); yield return 0.5f; Ensure(Valve.stage == SaltValve.Stage.Claimed && Lab.tankPinned && Save.Data.chemCoins == 0, "The tank is the player's, for no coins"); foreach (var _ in Phone("request-mended")) yield return 0.3f;
-        Relaunch(); yield return 1.5f; Ensure(Lab.tankPinned && !Lab.tankBuilt && !PlanNote.Out && PlanText.Contains("ფილტრის"), "The plan now leads to the filter: " + PlanText);
+        Relaunch(); yield return 1.5f; Ensure(Lab.tankPinned && !Lab.tankBuilt && Lead == SaltLead.Spot.Filter, "The filter glows now: " + Lead);
         bench = SaltBench.Open(true); yield return 0.4f; bench.Drop("tank", SaltBench.TankAt); yield return 0.4f; Ensure(Lab.tank, "The tank stands"); bench.Close(); yield return 0.6f;
-        Ensure(Lab.plan.kind == SaltPlan.Kind.None, "And the plan is done"); Ensure(Lab.FillTank() && Lab.Imbalance() < 0.05f, "It fills");
+        Ensure(Lab.FillTank() && Lab.Imbalance() < 0.05f, "It fills");
         Note("done");
     }
 }

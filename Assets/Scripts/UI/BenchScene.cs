@@ -18,6 +18,8 @@ namespace ChemistryGame
         public RectTransform Tools, Stage, Guesses, Tray, TrayView;
         public TMP_Text Headline, Detail;
         public Button Book;
+        /// <summary>The ← button, for a hint that leads away from the bench.</summary>
+        public RectTransform Back;
 
         /// <summary>A full-screen page with a top bar (← and the name); returns the window and the bar's free row.</summary>
         public static LabWindow Screen(string title, out RectTransform bar)
@@ -53,7 +55,7 @@ namespace ChemistryGame
             var scene = new BenchScene();
             var window = Screen(title, out var bar);
             window.PushIn();
-            scene.Window = window;
+            scene.Window = window; scene.Back = (RectTransform)bar.GetComponentInChildren<Button>().transform;
             var top = bar;
             var tools = LabUI.Row(top, "ხელსაწყოები", 12);
             LabUI.Size(tools.gameObject, UiTokens.Icon, -1, 0);

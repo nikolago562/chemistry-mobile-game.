@@ -46,8 +46,8 @@ public static partial class ConnectedLabChecks
         // The demo is on screen first: its teacher at the desk and everyone with a timetable.
         yield return 1f; int demo = Dressed("in the demo"); Ensure(demo >= 3, "The demo's people are drawn: " + demo);
         Game.Areas.Move("classroom"); yield return 1f; Game.player.GetComponent<Rigidbody2D>().position = (Vector2)Game.Dialogue.Teacher.transform.position + new Vector2(1.6f, -1.6f); yield return 0.5f; foreach (var _ in Phone("cast-demo")) yield return 0.1f;
-        GameSaveManager.TestDirectory = Path.Combine(folder, "cast"); Relaunch(); yield return 1.5f;
-        Start("dialogue and the ID card"); foreach (var _ in Phone("cast-dialogue")) yield return 0.3f; Greeted(); yield return 0.3f;
+        GameSaveManager.TestDirectory = Path.Combine(folder, "cast"); Relaunch(); yield return 1.5f; foreach (var wait in Introduced()) yield return wait;
+        Start("dialogue and the ID card"); foreach (var _ in Phone("cast-dialogue")) yield return 0.3f; Game.Dialogue.End(); Lab.products.saltOffered = true; yield return 0.3f;
         var card = Object.FindAnyObjectByType<CharacterCreationUI>(); card.OpenIdCard(() => { }); yield return 0.5f; card.SelectAppearance(1, 5, 2); yield return 0.2f;
         foreach (var _ in Phone("cast-card")) yield return 0.3f; card.NameInput.text = "ნინო"; card.Confirm(); yield return 2.5f; Ensure(!LabUI.AnyOpen, "The card is printed");
 

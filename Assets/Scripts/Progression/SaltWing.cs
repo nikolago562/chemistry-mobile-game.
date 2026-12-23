@@ -15,9 +15,9 @@ namespace ChemistryGame
         /// <summary>What the packer is doing, for its sign.</summary>
         public enum Packing { Stopped, BoxFull, NoLine, Waiting }
         public enum Brief { Bright, Lasting, Small, NoCopper }
-        public const int BoxJars = 12, BoxPrice = 6, LanternPay = 45, MaxRooms = 2, PackerPrice = 120;
+        public const int BoxJars = 12, BoxPrice = 3, LanternPay = 30, MaxRooms = 2, PackerPrice = 120;
         /// <summary>Loose grams the packing arm leaves for the lamp bench: three spoons.</summary>
-        public const float Reserve = 9, VatCapacity = 130, MaxCrystal = 120;
+        public const float Reserve = 30, VatCapacity = 130, MaxCrystal = 120;
         /// <summary>Grams of water a second from the vat: under its lid and without it.</summary>
         private const float CoveredRate = 0.25f, OpenRate = 1.25f;
         private const float BrightVolts = 3;
@@ -95,7 +95,7 @@ namespace ChemistryGame
         {
             if (!CanCut) return 0;
             float grams = vat.Crystals, clarity = Clarity;
-            vat.salt -= grams; lab.packed += grams; calm = 0;
+            vat.salt -= grams; lab.packed += grams; calm = 0; lab.Learn(SaltLab.Lesson.Crystal);
             if (!keep) return Worth(grams, clarity);
             kept = grams; keptClarity = clarity;
             return 0;

@@ -208,7 +208,7 @@ namespace ChemistryGame
         /// <summary>Levani is in the exhibition hall on his days once it is open; otherwise he waits by the hallway noticeboard.</summary>
         public static bool Here(ClassmateDef def) => !def.Visitor || SchoolCalendar.ResearcherVisiting && SchoolAreas.Unlocked("exhibition");
 
-        public static ClassmateDef Get(string id) => All.FirstOrDefault(c => c.ID == id);
+        public static ClassmateDef Get(string id) => All.FirstOrDefault(c => c.ID == id) ?? LabUpstairs.Newcomer(id);
         private static GameSaveData Data => GameSaveManager.Instance.Data;
         public static NpcProgress State(string id)
         {
@@ -477,6 +477,9 @@ namespace ChemistryGame
         private Animator animator;
         private SpriteRenderer sprite;
         private TMP_Text marker;
+        private SpriteRenderer bubble, wish;
+        /// <summary>The picture of what this person wants, or null; for checks.</summary>
+        public Sprite Wish => bubble != null && bubble.enabled ? wish.sprite : null;
         private GameObject nameTag;
         private Vector2 anchor, target;
         private string area = "";
@@ -497,6 +500,25 @@ namespace ChemistryGame
         private string goalArea;
         private Vector2 goalTarget, goal;
         private static readonly int MoveX = Animator.StringToHash("MoveX"), MoveY = Animator.StringToHash("MoveY"), IsMoving = Animator.StringToHash("IsMoving");
+
+        /// <summary>Shows a small picture of the wanted thing over the head, beside the marker.</summary>
+        private void Want(Sprite picture)
+        {
+            if (bubble == null)
+            {
+                if (picture == null) return;
+                bubble = LaboratoryArt.Draw(transform, "სურვილი", new Vector2(0.1f, 3), LabSchool.BubbleSprite, 11);
+                wish = LaboratoryArt.Draw(bubble.transform, "სურვილის სურათი", Vector2.zero, picture, 12); wish.sprite = null;
+                var group = bubble.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>(); group.sortAtRoot = true; group.sortingOrder = 11; // over the furniture behind
+            }
+            if (wish.sprite == picture && picture != null) return;
+            wish.sprite = picture;
+            if (picture == null) return;
+            var size = picture.bounds.size;
+            float scale = Mathf.Min(1, 0.95f / size.x, 0.62f / size.y);
+            wish.transform.localScale = new Vector3(scale, scale, 1);
+            wish.transform.localPosition = (Vector2)(-picture.bounds.center) * scale;
+        }
 
         public static SchoolNPC Spawn(LabGame lab, ClassmateDef def)
         {
@@ -593,12 +615,15 @@ namespace ChemistryGame
                     var state = Classmates.State(Def.ID);
                     string symbol = ConnectedLab.Active ? LabSchool.Marker(Def.ID) : Classmates.RequestDone(Def, state) ? "?" : Classmates.StoryReady(Def, state) ? "!" : "";
                     if (marker.text != symbol) marker.text = symbol;
+                    if (ConnectedLab.Active) Want(symbol == "" ? null : LabSchool.Wish(Def.ID));
                 }
             }
             if (area == "") return;
             marker.alpha = Talking ? 0 : 1;
             if (nameTag.activeSelf == Talking) nameTag.SetActive(!Talking);
-            marker.rectTransform.localPosition = new Vector3(0, Mathf.Abs(Mathf.Sin(Time.time * 2.6f)) * 9f, 0);
+            bool wants = wish != null && wish.sprite != null;
+            if (bubble != null) bubble.enabled = wish.enabled = wants && !Talking;
+            marker.rectTransform.localPosition = new Vector3(wants ? -54 : 0, Mathf.Abs(Mathf.Sin(Time.time * 2.6f)) * 9f, 0);
 
             hop = Mathf.MoveTowards(hop, 0, Time.unscaledDeltaTime * 9);
             sprite.transform.localPosition = new Vector3(0, Mathf.Sin(hop * Mathf.PI) * 0.08f, 0);

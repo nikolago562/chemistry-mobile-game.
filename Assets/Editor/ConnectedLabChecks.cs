@@ -267,8 +267,23 @@ public static partial class ConnectedLabChecks
 
     private static void Shot(string name) => ScreenCapture.CaptureScreenshot("Logs/connected-lab-" + name + ".png");
 
-    /// <summary>Parts that are not about the greeting hear it out at once.</summary>
-    private static void Greeted() { Ensure(Game.Dialogue.IsOpen, "The teacher greets a new player"); Game.Dialogue.End(); }
+    /// <summary>Parts that are about the salt start after the character card and the first bomb.</summary>
+    private static void Greeted()
+    {
+        if (!Save.Data.profileCompleted) Card().Confirm();
+        Lab.products.sold = 1; Lab.products.saltOffered = true;
+    }
+    /// <summary>The same, up to the teacher's words about the salt.</summary>
+    private static System.Collections.Generic.IEnumerable<float> Introduced()
+    {
+        Greeted(); Lab.products.saltOffered = false;
+        foreach (var wait in Until("the teacher's offer", () => Game.Dialogue.IsOpen, 5)) yield return wait;
+    }
+    private static CharacterCreationUI Card()
+    {
+        var card = UnityEngine.Object.FindAnyObjectByType<CharacterCreationUI>(); Ensure(card.IsOpen, "A new game opens the character card");
+        return card;
+    }
 
     /// <summary>The next launch, without leaving Play mode.</summary>
     private static void Relaunch()
@@ -303,7 +318,7 @@ public static partial class ConnectedLabChecks
         // A brand-new player: no save of any kind.
         string fresh = Path.Combine(folder, "new-player");
         GameSaveManager.TestDirectory = fresh; Relaunch(); yield return 1.5f;
-        Ensure(ConnectedLab.Active && Opening.Instance == null && Game.Personal.Inside && Game.Dialogue.IsOpen, "A new player starts in the lab, greeted by the teacher"); Greeted();
+        Ensure(ConnectedLab.Active && Opening.Instance == null && Game.Personal.Inside && Card().IsOpen, "A new player starts in the lab with the character card");
         Ensure(!File.Exists(Path.Combine(fresh, "chem-lab.json")) && !GameSaveManager.HasDemo, "A new player gets no demo save");
         // The spawn itself is not walking, even when a frame runs before the first physics step.
         var simulation = Physics2D.simulationMode; Physics2D.simulationMode = SimulationMode2D.Script;
@@ -443,11 +458,18 @@ public static partial class ConnectedLabChecks
     /// <summary>Talks to someone by their own button; taps through to the answers and gives one (null: hears it out).</summary>
     private static System.Collections.Generic.IEnumerable<float> Talk(string id, string answer, string shot = null)
     {
+        Lab.asks = new SaltAsks { day = "-", since = Lab.grow.total }; // the day's random requests have their own check
         var npc = Game.Classmates.Find(n => n.Def.ID == id);
         Game.player.GetComponent<Rigidbody2D>().position = (Vector2)npc.transform.position + new Vector2(1, -0.6f); yield return 0.5f;
         Game.Interact(npc.GetComponentInChildren<InteractableStation>()); yield return 0.6f;
         Ensure(Game.Dialogue.IsOpen, id + " talks");
         for (int i = 0; i < 12 && Game.Dialogue.IsOpen && Game.Dialogue.Choices.Count == 0; i++) { Game.Dialogue.Advance(); yield return 0.05f; }
+        // With something to give, a gift is offered first.
+        if (System.Linq.Enumerable.FirstOrDefault(Game.Dialogue.Choices, c => c.GetComponentInChildren<TMPro.TMP_Text>().text == "საუბარი") is UnityEngine.UI.Button chat && answer != "საჩუქარი")
+        {
+            yield return 0.25f; chat.onClick.Invoke(); yield return 0.3f;
+            for (int i = 0; i < 12 && Game.Dialogue.IsOpen && Game.Dialogue.Choices.Count == 0; i++) { Game.Dialogue.Advance(); yield return 0.05f; }
+        }
         if (answer == null) { Ensure(!Game.Dialogue.IsOpen, id + " asks for nothing the lab cannot give"); yield break; }
         yield return 0.25f; // answers ignore a tap in their first moment
         if (shot != null) foreach (var _ in Phone(shot)) yield return 0.3f;
@@ -470,7 +492,7 @@ public static partial class ConnectedLabChecks
         Ensure(!Game.Personal.Travel(true) && CompletionCard.IsOpen, "The door asks where to"); yield return 0.4f;
         foreach (var _ in Phone("school-door")) yield return 0.3f;
         CardButton("სკოლაში").onClick.Invoke(); yield return 1.2f;
-        Ensure(!Game.Personal.Inside && Game.Areas.Current == "hallway" && Lab.school.visited && Game.Classmates.Count == 6 && !LabUI.AnyOpen, "The door leads to the hallway");
+        Ensure(!Game.Personal.Inside && Game.Areas.Current == "hallway" && Lab.school.visited && Game.Classmates.Count == 8 && !LabUI.AnyOpen, "The door leads to the hallway");
         foreach (var _ in Phone("hall-dark")) yield return 0.3f;
         foreach (var wait in Talk("nika", "ავაწყოთ", "nika")) yield return wait;
         Ensure(Lab.school.lampLit && Save.Data.chemCoins == 50, "The lab's battery lights the hallway"); yield return 0.6f;
@@ -596,16 +618,16 @@ public static partial class ConnectedLabChecks
     private static System.Collections.Generic.IEnumerable<float> WingSession()
     {
         Save.Commit(); Relaunch(); yield return 1.5f; // from the lab, wherever the part before ended
-        Save.Data.chemCoins = 1000;
+        Save.Data.chemCoins = 2000;
         Vector2 Stand() => (Vector2)Game.Personal.PlanStand - Game.Personal.RoomOrigin + new Vector2(0, -0.9f);
         foreach (var wait in Press(Stand())) yield return wait;
         foreach (var _ in Phone("rooms")) yield return 0.4f;
         Under("room0").onClick.Invoke(); yield return 0.6f;
-        Ensure(Game.Personal.Level == 1 && Save.Data.chemCoins == 880, "The second room is bought once");
+        Ensure(Game.Personal.Level == 1 && Save.Data.chemCoins == 1880, "The second room is bought once");
         foreach (var _ in Phone("packer-place")) yield return 0.4f;
         foreach (var wait in Press(LabWing.PackerAt + new Vector2(0, -1))) yield return wait;
         Under("packer").onClick.Invoke(); yield return 0.6f;
-        Ensure(Lab.wing.packer && Save.Data.chemCoins == 760, "The packer is bought at its own place");
+        Ensure(Lab.wing.packer && Save.Data.chemCoins == 1760, "The packer is bought at its own place");
         // A dish dries behind a stopped packer; started, it takes the salt once and the heap rides over.
         Lab.jars = 0; Lab.fan = true; Lab.wing.stopped = true; var watched = UnityEngine.Object.FindAnyObjectByType<LabWing>();
         for (int i = 0; i < 6000 && !Lab.narrow.Ready && !Lab.wide.Ready; i++) Lab.Step(0.05f);
@@ -618,8 +640,8 @@ public static partial class ConnectedLabChecks
         foreach (var _ in Phone("packer-running")) yield return 0.2f;
         foreach (var wait in Press(LabWing.PackerAt + new Vector2(0, -1))) yield return wait;
         Ensure(Lab.wing.boxed > 3 && Lab.spill.Empty, "The works pack jars"); foreach (var _ in Phone("works")) yield return 0.4f;
-        int coins = Save.Data.chemCoins, box = Lab.wing.boxed; CardButton("გავყიდი ყუთს: +" + box * 6).onClick.Invoke(); yield return 0.3f;
-        Ensure(Save.Data.chemCoins == coins + box * 6 && Lab.wing.boxed == 0, "The box is sold");
+        int coins = Save.Data.chemCoins, box = Lab.wing.boxed; CardButton("გავყიდი ყუთს: +" + box * SaltWing.BoxPrice).onClick.Invoke(); yield return 0.3f;
+        Ensure(Save.Data.chemCoins == coins + box * SaltWing.BoxPrice && Lab.wing.boxed == 0, "The box is sold");
         LabUI.CloseTop(); yield return 0.4f;
         LabHome.Open(); yield return 0.5f; Under("room1").onClick.Invoke(); yield return 0.6f;
         Ensure(Game.Personal.Level == 2, "The third room follows");
@@ -634,11 +656,11 @@ public static partial class ConnectedLabChecks
         LabUI.CloseTop(); yield return 0.4f; foreach (var _ in Phone("room-wing")) yield return 0.4f;
         // Decoration: bought once, moved, and the walls repainted with everything still standing.
         LabHome.Open("decor"); yield return 0.5f; foreach (var _ in Phone("decor")) yield return 0.4f;
-        coins = Save.Data.chemCoins; Under("aquarium").onClick.Invoke(); yield return 0.5f;
+        int price = System.Linq.Enumerable.First(PersonalLab.Catalog, c => c.ID == "aquarium").Price; coins = Save.Data.chemCoins; Under("aquarium").onClick.Invoke(); yield return 0.5f;
         var tank = Save.Data.labPlacements.Find(p => p.itemID == "aquarium");
-        Ensure(Save.Data.chemCoins == coins - 90 && tank != null, "The aquarium is bought and stands"); int slot = tank.column;
+        Ensure(Save.Data.chemCoins == coins - price && tank != null, "The aquarium is bought and stands"); int slot = tank.column;
         Under("aquarium").onClick.Invoke(); yield return 0.5f;
-        Ensure(Save.Data.chemCoins == coins - 90 && Save.Data.labPlacements.Find(p => p.itemID == "aquarium").column != slot, "A second press moves it for free");
+        Ensure(Save.Data.chemCoins == coins - price && Save.Data.labPlacements.Find(p => p.itemID == "aquarium").column != slot, "A second press moves it for free");
         foreach (string id in new[] { "ficus", "lamp", "rug", "plasma", "poster_table" }) { LabHome.Use(id); yield return 0.1f; }
         LabUI.CloseTop(); yield return 0.4f; LabHome.Open("colours"); yield return 0.5f; Under("wall:sage").onClick.Invoke(); yield return 0.5f; LabUI.CloseTop(); yield return 0.5f;
         Ensure(Save.Data.labWall == "sage" && Save.Data.labPlacements.Count >= 6 && LabHome.Offered, "The walls are repainted");
@@ -651,13 +673,13 @@ public static partial class ConnectedLabChecks
         Lab.Rebuild(new SaltDesign { metals = "ZCZCZC" }); foreach (var cup in Lab.battery.cups) { Lab.supplied.Add(new SaltMix(34 - cup.mix.water, 9, 0)); cup.mix.water = 34; cup.mix.salt += 9; }
         foreach (var wait in Press(LabWing.Benches[1] + new Vector2(0, -0.8f))) yield return wait;
         foreach (var _ in Phone("lantern")) yield return 0.4f;
-        coins = Save.Data.chemCoins; CardButton("ფარანში ჩავდგამ: +45").onClick.Invoke(); yield return 0.3f;
-        Ensure(Save.Data.chemCoins == coins + 45 && Lab.wing.lanterns == 3, "The lantern is sold"); LabUI.CloseTop(); yield return 0.4f;
+        coins = Save.Data.chemCoins; CardButton("ფარანში ჩავდგამ: +" + SaltWing.LanternPay).onClick.Invoke(); yield return 0.3f;
+        Ensure(Save.Data.chemCoins == coins + SaltWing.LanternPay && Lab.wing.lanterns == 3, "The lantern is sold"); LabUI.CloseTop(); yield return 0.4f;
         foreach (var _ in Phone("room-lanterns")) yield return 0.4f;
         coins = Save.Data.chemCoins; Lab.wing.boxed = 12;
         foreach (var wait in Press(SaltLabRoom.SofaAt + new Vector2(0, -0.9f))) yield return wait;
         CardButton("ძილი").onClick.Invoke(); yield return 3.5f;
-        Ensure(Save.Data.chemCoins == coins + 72, "The morning's box pays once: " + (Save.Data.chemCoins - coins));
+        Ensure(Save.Data.chemCoins == coins + 12 * SaltWing.BoxPrice, "The morning's box pays once: " + (Save.Data.chemCoins - coins));
         Ensure(Lab.Imbalance() < 0.05f, "The books hold in the new rooms: " + Lab.Imbalance());
         Relaunch(); yield return 1.5f;
         Ensure(Game.Personal.Level == 2 && Lab.wing.packer && Lab.wing.crafts[1] == SaltWing.Craft.Lantern && Lab.wing.kept > 50 && Save.Data.labPlacements.Count >= 6 && Save.Data.labWall == "sage", "The lab is still the player's after a relaunch");

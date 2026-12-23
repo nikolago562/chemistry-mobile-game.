@@ -51,8 +51,9 @@ public static partial class ConnectedLabChecks
         string profile = Path.Combine(folder, "doors"); Directory.CreateDirectory(Path.Combine(profile, ConnectedLab.Folder));
         File.Copy(Fixture, Path.Combine(profile, ConnectedLab.Folder, "chem-lab.json"), true);
         GameSaveManager.TestDirectory = profile; Relaunch(); yield return 1.5f; Start("every door");
-        LabSchool.GoOut(Game); yield return 0.9f;
-        foreach (string to in new[] { "storage", "hallway", "reading", "hallway", "exhibition", "hallway", "greenhouse", SchoolAreas.Courtyard, "greenhouse", "hallway", SchoolAreas.Courtyard, "hallway", "classroom" })
+        LabSchool.GoOut(Game); yield return 0.9f; Lab.makes.sold = new[] { 1, 1, 1, 1, 1, 0, 0 };
+        const string up = SaltRooms.Upstairs;
+        foreach (string to in new[] { "storage", "hallway", "reading", "hallway", up, SaltRooms.Lessons, up, SaltRooms.Art, up, "exhibition", up, SaltRooms.Wash, up, "hallway", "greenhouse", SchoolAreas.Courtyard, "greenhouse", "hallway", SchoolAreas.Courtyard, "hallway", "classroom" })
         {
             string from = Game.Areas.Current;
             var door = Game.Areas.Room(from).GetComponentsInChildren<AreaDoor>().First(d => d.To == to);
@@ -78,7 +79,7 @@ public static partial class ConnectedLabChecks
         GameSaveManager.TestDirectory = profile; Relaunch(); yield return 1.5f;
         Start("the expanded lab"); foreach (var _ in Phone("travel-lab")) yield return 0.05f; foreach (var _ in Phone("travel-lab-16x9", 1280)) yield return 0.05f;
         LabSchool.GoOut(Game); yield return 0.9f;
-        foreach (string id in new[] { "hallway", "storage", "reading", "exhibition", "greenhouse", SchoolAreas.Courtyard })
+        foreach (string id in new[] { "hallway", "storage", "reading", "exhibition", "greenhouse", SchoolAreas.Courtyard, SaltRooms.Upstairs, SaltRooms.Lessons, SaltRooms.Art, SaltRooms.Wash })
         {
             if (Game.Areas.Current != id) { Game.Areas.Move(id); yield return 0.9f; }
             Start(id); foreach (var wait in BothEnds(id)) yield return wait;

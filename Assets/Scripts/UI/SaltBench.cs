@@ -60,7 +60,8 @@ namespace ChemistryGame
         private RectTransform puddle;
         private Image pourGlass, stream;
         private RectTransform target; // where the guided step goes
-        private float saidAt = -9, nextGhost;
+        private float saidAt = -9;
+        private Guide guide;
         private float pourT = 1, shownFunnel, shownBeaker, dropT, idle, takeArmedUntil;
         private Vector2 pourAt;
         private bool wasDripping, wasSpilling;
@@ -74,7 +75,7 @@ namespace ChemistryGame
         public bool FilterView => filter;
         public RectTransform BoardRect => board;
         public string Headline => scene.Headline.text;
-        public string Instruction => scene.Detail.text;
+        public string Instruction => guide.Words != "" ? guide.Words : scene.Detail.text;
         public RectTransform Tile(string id) => tiles.TryGetValue(id, out var tile) ? tile : null;
         public RectTransform BeakerRect => beaker;
 
@@ -117,11 +118,7 @@ namespace ChemistryGame
             warning = Badge(board, false); done = Badge(board, true); // a spill, and water worth carrying
 
             arrow = Box("აქ", Vector2.zero, new Vector2(45, 48), Color.white, FirstProject.ArrowSprite);
-            if (Lab.Guided) // the lesson's one line has to be read at arm's length
-            {
-                scene.Detail.fontStyle = FontStyles.Bold; scene.Detail.color = UiTokens.Ink;
-                scene.Detail.fontSizeMax = scene.Detail.fontSize = UiTokens.Body + 4;
-            }
+            guide = ChemistryGame.Guide.Under(scene);
             stream = Box("ნაკადი", Vector2.zero, new Vector2(10, 90), Clear);
             pourGlass = Box("გადასხმა", Vector2.zero, new Vector2(80, 96), Color.white, BenchArt.Beaker);
             stream.enabled = pourGlass.enabled = false;
@@ -460,7 +457,7 @@ namespace ChemistryGame
             if (filter) Drip(dt);
             Events();
             idle += dt;
-            Guide();
+            Lead();
             Halos();
         }
 
@@ -546,6 +543,7 @@ namespace ChemistryGame
         private void Events()
         {
             bool dripping = Lab.Dripping, spilling = SaltLabRoom.Spilling;
+            if (filter && spilling && wasSpilling) saidAt = Time.unscaledTime; // the teacher waits until the spill is over
             if (filter && spilling && !wasSpilling)
                 Warn("დაიღვრა", Lab.tube ? "მილის ბოლოში ჯამი არ დგას ან სავსეა." : Lab.beakerPlace == SaltLab.Place.Stand ? "ჭიქა სავსეა. შეეხე გუბეს, რომ მოწმინდო." : "ძაბრის ქვეშ ჭიქა არ დგას. შეეხე გუბეს, რომ მოწმინდო.");
             else if (filter && wasDripping && !dripping)
@@ -652,12 +650,13 @@ namespace ChemistryGame
         /// One hint at a time, and only after a pause: the hand shows the very first placement, later steps wait longer for
         /// the player to try, and once a portion has been carried over only a quiet line is left.
         /// </summary>
-        private void Guide()
+        private void Lead()
         {
             target = null;
-            bool ghost = LabUI.Root.GetComponentInChildren<GhostHand>() != null;
             var (key, text, from, to) = NextHint();
-            if (Lab.Guided) { Coach(key, text, from, to, ghost); return; }
+            if (Lab.Guided || Lab.Learning) { Coach(text, from, to); return; }
+            guide.Say(null);
+            bool ghost = LabUI.Root.GetComponentInChildren<GhostHand>() != null;
             if (ghost || Lab.solo && !Lab.sawCrystals) return; // alone by choice: only when asked
             if (key == null || hinted == key) return;
             bool learned = Lab.pours > 0;
@@ -669,24 +668,25 @@ namespace ChemistryGame
         }
 
         /// <summary>
-        /// The first project: one short instruction and its lit target stay until the step is really done. What just happened
-        /// is left readable first. The hand demonstrates the first placement at once and later steps after a pause.
+        /// The first project, and the first use of every improvement: the teacher says the one next step until it is really done.
+        /// What just happened is left readable first.
         /// </summary>
-        private void Coach(string key, string text, RectTransform from, RectTransform to, bool ghost)
+        private void Coach(string text, RectTransform from, RectTransform to)
         {
-            if (scene.Headline.text != "" && Time.unscaledTime - saidAt < 4) return;
+            bool told = scene.Headline.text != "" || scene.Detail.text != "";
+            if (told && Time.unscaledTime - saidAt < 4) { guide.Say(null); return; }
+            if (told) Say("", "");
             target = to != null ? to : from;
-            text ??= Waiting;
-            if (scene.Headline.text != "" || scene.Detail.text != text) Say("", text);
-            if (ghost || from == null || lifted != null || Time.unscaledTime < nextGhost || idle < (key == "paper" && Lab.portions == 0 ? 1.2f : 5)) return;
-            nextGhost = Time.unscaledTime + 7;
-            GhostHand.Drag(from, to);
+            // Nothing to do here but wait: after the first crystals the way out is shown.
+            if (text == null && !filter && Lab.sawCrystals) from = scene.Back;
+            guide.Say(text ?? Waiting, from, to);
         }
 
-        private string Waiting => filter ? Lab.Dripping ? Lab.Guided ? Lab.paper ? "უყურე: ფილტრი ქვიშას იჭერს, მარილიანი წყალი კი გადის." : "ფილტრის გარეშე ქვიშაც ჩადის." : "წყალი ფილტრში გადის. დაელოდე ან გაისეირნე."
-                : "ავზი იცდის: ქვემოთ ჯერ ადგილი არ არის."
-            : Lab.narrow.mix.water > 0 || Lab.wide.mix.water > 0 ? Lab.Guided ? "უყურე ჯამს: წყალი იკლებს და მალე რაღაც გამოჩნდება." : "წყალი ორთქლდება. შეგიძლია გახვიდე და მერე დაბრუნდე."
-                : "საფილტრავ მაგიდასთან სუფთა მარილწყალი მოამზადე.";
+        private string Waiting => filter ? !Lab.Dripping ? "ავზი იცდის: ქვემოთ ჯერ ადგილი არ არის."
+                : !Lab.paper ? "ფილტრის გარეშე ქვიშაც ჩადის." : Lab.tube && Lab.Learning ? "უყურე: წყალი მილით თვითონ მიდის კრისტალების ჯამში!"
+                : Lab.Guided ? "უყურე: ფილტრი ქვიშას იჭერს, მარილიანი წყალი კი გადის." : "წყალი ფილტრში გადის. დაელოდე ან გაისეირნე."
+            : Lab.narrow.mix.water > 0 || Lab.wide.mix.water > 0 ? Lab.Guided ? "უყურე ჯამს: წყალი იკლებს და მალე რაღაც გამოჩნდება." : "წყალი ორთქლდება. ამასობაში სხვა საქმე ნახე!"
+                : Lab.tube ? "ახლა ფილტრთან ახალი ნიმუში ჩაასხი." : "საფილტრავ მაგიდასთან სუფთა მარილწყალი მოამზადე.";
 
         /// <summary>The help button: the next step at once, however often it was shown before.</summary>
         public void Help()
@@ -706,17 +706,28 @@ namespace ChemistryGame
                 if (Lab.Dripping) return default; // let the result happen
                 if (!Lab.paper) return ("paper", "ფილტრი ძაბრში ჩადე.", Tile("paper"), paperSlot.rectTransform);
                 bool full = !Lab.beaker.Empty, sandy = full && !Lab.BeakerClear;
-                if (!Lab.tube && Lab.beakerPlace == SaltLab.Place.Hand && full && !sandy) return ("carry", "სუფთა წყალი ხელში გაქვს: კრისტალების მაგიდასთან წაიღე.", null, null);
+                if (!Lab.tube && Lab.beakerPlace == SaltLab.Place.Hand && full && !sandy) return ("carry", Lab.wing.Has(SaltWing.Craft.Crystal) && Lab.wing.vat.Empty ? "სუფთა წყალი ხელში გაქვს: დიდი კრისტალის ოთახში წაიღე." : "სუფთა წყალი ხელში გაქვს: კრისტალების მაგიდასთან წაიღე.", scene.Back, null);
                 if (!Lab.tube && Lab.beakerPlace == SaltLab.Place.Stand && sandy) return ("back", "წყალში ქვიშაა: ჭიქიდან ისევ ძაბრში ჩაასხი.", beaker, paper.rectTransform);
+                bool brine = SaltLead.Brine(Lab);
+                if (Lab.planPinned && !Lab.tube && !full && !brine && (!Lab.Built(SaltLab.Idea.Tube) || Lab.wing.packer)) return ("tube", "მილი უჯრაშია: ძაბრს ქვემოდან მიუერთე.", Tile("tube"), beakerSlot.rectTransform);
                 if (!Lab.tube && Lab.beakerPlace != SaltLab.Place.Stand && (!full || sandy)) return ("beaker", "ჭიქა ძაბრის ქვეშ დადგი.", Tile("beaker"), beakerSlot.rectTransform);
                 if (!Lab.tube && Lab.beakerPlace == SaltLab.Place.Stand && !Lab.beaker.Empty) return ("take", "შეეხე ჭიქას და წაიღე.", beaker, null);
-                if (Lab.planPinned && !Lab.Built(SaltLab.Idea.Tube)) return ("tube", "მილი უჯრაშია: ძაბრს ქვემოდან მიუერთე.", Tile("tube"), beakerSlot.rectTransform);
                 if (Lab.tankPinned && !Lab.Built(SaltLab.Idea.Tank)) return ("tank", "ავზი უჯრაშია: ძაბრის ზემოთ დადგი.", Tile("tank"), tankSlot.rectTransform);
+                if (Lab.tube)
+                {
+                    if (brine) return ("untube", "დიდ კრისტალს მარილწყალი ჭიქით სჭირდება. შეეხე მილს და მოხსენი.", tube, null);
+                    var below = Lab.At(0);
+                    if (below == null) return ("go", "მილის ბოლოში ჯამი არ დგას. კრისტალების მაგიდასთან დადგი!", scene.Back, null);
+                    if (below.piped && !below.mix.Empty && !Lab.Knows(SaltLab.Lesson.Tube)) return ("go", "წყალი თვითონ ჩავიდა! კრისტალების მაგიდასთან ნახე.", scene.Back, null);
+                    if (!Lab.PortionFits && Lab.held.Empty) return ("go", below.Ready ? "ჯამი გაშრა! კრისტალების მაგიდასთან მარილი აიღე." : "ჯამი სავსეა. სანამ შრება, სხვა საქმე ნახე!", scene.Back, null);
+                }
                 if (Lab.tank) return Lab.held.Empty ? ("sample", "ნიმუშით ავზი შეავსე.", Tile("sample"), tank) : default;
                 return ("sample", "ნიმუში ძაბრში ჩაასხი.", Tile("sample"), paper.rectTransform);
             }
             bool hand = Lab.beakerPlace == SaltLab.Place.Hand && !Lab.beaker.Empty;
-            if (hand && !Lab.sawCrystals && !Lab.BeakerClear) return ("sandy", "წყალში ქვიშაა: ჯერ საფილტრავ მაგიდასთან გაატარე.", null, null);
+            if (hand && !Lab.sawCrystals && !Lab.BeakerClear) return ("sandy", "წყალში ქვიშაა: ჯერ საფილტრავ მაგიდასთან გაატარე.", scene.Back, null);
+            // The tube ends over the left place.
+            if (Lab.tube && Lab.At(0) == null) return ("dish", "მილის ბოლოში ჯამი დადგი!", Tile(Lab.wide.spot < 0 ? "wide" : "narrow"), spotSlots[0].rectTransform);
             // The first project suggests the wide dish: its crystals show while the player is still watching.
             if (!Lab.sawCrystals && Lab.At(0) == null && Lab.At(1) == null) return ("dish", "ჯამი მაგიდაზე დადგი. განიერში წყალი უფრო სწრაფად ორთქლდება.", Tile("wide"), spotSlots[0].rectTransform);
             if (Lab.At(0) == null && Lab.At(1) == null) return ("dish", "ერთ-ერთი ჯამი მაგიდაზე დადგი.", Tile("narrow"), spotSlots[0].rectTransform);
@@ -724,6 +735,7 @@ namespace ChemistryGame
             foreach (var view in dishes) if (view.Dish.Ready) return ("collect", "ჯამი გაშრა: შეეხე და მარილი აიღე.", view.Root, null);
             if (Lab.fanPinned && !Lab.Built(SaltLab.Idea.Fan)) return ("fan", "ვენტილატორი უჯრაშია: ჯამების გვერდით დადგი.", Tile("fan"), fanSlot.rectTransform);
             if (!Lab.FirstChoice && Lab.Packable > 0) return ("pack", "შეეხე მარილის ქილას: თაროსთვის ქილებში ჩაიყრება.", jar, null);
+            if (Lab.Learning && Lab.narrow.mix.Empty && Lab.wide.mix.Empty) return ("go", Waiting, scene.Back, null);
             return default;
         }
 

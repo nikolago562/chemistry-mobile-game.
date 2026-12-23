@@ -33,13 +33,16 @@ namespace ChemistryGame
 
         public bool KnowsChemistry { get; set; }
         public int HairStyle { get; set; }
+        /// <summary>What was dyed or given: the coat over the chosen colour, and what is on the head.</summary>
+        public bool Dyed { get; set; }
+        public string Worn { get; set; } = "";
 
         private void Load(Action onReady)
         {
             ready = onReady;
             var data = GameSaveManager.Instance.Data;
             SelectAppearance(data.skinTone, data.hairColor, data.shirtColor);
-            KnowsChemistry = data.knowsChemistry;
+            KnowsChemistry = data.knowsChemistry; Dyed = data.equippedLabCoatID == SaltMakes.Coat; Worn = data.equippedHatOrGogglesID;
             HairStyle = Mathf.Clamp(data.hairStyle, 0, PlayerAppearance.HairStyles.Length - 1);
         }
 
@@ -48,7 +51,7 @@ namespace ChemistryGame
         {
             Load(onReady);
             // Only the first print is asked whether beginner hints are wanted, and only it cannot be backed out of.
-            bool first = Opening.Beat <= Opening.Beats.IdCard;
+            bool first = ConnectedLab.Active ? !GameSaveManager.Instance.Data.profileCompleted : Opening.Beat <= Opening.Beats.IdCard;
             window = BenchScene.Screen("ლაბორატორიის ბარათი", out var bar);
             window.CanClose = !first;
             bar.GetChild(0).gameObject.SetActive(!first);
@@ -64,6 +67,7 @@ namespace ChemistryGame
             LabUI.Secondary(turn.transform, "←", () => Turn(-1), UiTokens.Secondary);
             LabUI.Secondary(turn.transform, "→", () => Turn(1), UiTokens.Secondary);
 
+            if (ConnectedLab.Active) Wardrobe(card.transform); // under the photo: the other column is full
             var settings = LabUI.Column(split.transform, "შენი არჩევანი", 8);
             LabUI.Size(settings.gameObject, 0, -1, 1);
             var nameRow = LabUI.Row(settings.transform, "სახელი", 8);
@@ -77,16 +81,16 @@ namespace ChemistryGame
             Choices(settings.transform, "კანი", PlayerAppearance.Skin, () => Skin, value => Skin = value, UiTokens.Icon);
             Choices(settings.transform, "ფერი", PlayerAppearance.Hair, () => Hair, value => Hair = value, UiTokens.Icon);
             HairStyles(settings.transform);
-            Choices(settings.transform, "ხალათი", PlayerAppearance.Shirt, () => Shirt, value => Shirt = value, UiTokens.Icon);
+            Choices(settings.transform, "ხალათი", PlayerAppearance.Shirt, () => Dyed ? -1 : Shirt, value => { Shirt = value; Dyed = false; }, UiTokens.Icon);
             var footer = LabUI.Row(settings.transform, "დაბეჭდვა", 12);
             LabUI.Size(footer.gameObject, UiTokens.Primary);
-            if (first)
+            if (first && !ConnectedLab.Active)
             {
                 // Turns off beginner hints only; the lab, the goal, the shop and Ana are the game, never skipped (02 §8).
                 Button toggle = null;
                 toggle = LabUI.Secondary(footer.transform, "ქიმია უკვე ვიცი", () => { KnowsChemistry = !KnowsChemistry; LabUI.Mark(toggle, KnowsChemistry ? LabIcon.Check : (LabIcon?)null); }, UiTokens.Secondary);
             }
-            var print = LabUI.Button(footer.transform, "ბარათის დაბეჭდვა", () => Confirm(), UiTokens.Primary);
+            var print = LabUI.Button(footer.transform, ConnectedLab.Active ? first ? "დავიწყოთ!" : "მზადაა" : "ბარათის დაბეჭდვა", () => Confirm(), UiTokens.Primary);
             print.GetComponent<Image>().color = UiTokens.Accent;
             BenchScene.Ink(print, UiTokens.Minimum, UiTokens.Body);
             NameInput.onSubmit.AddListener(_ => Confirm());
@@ -188,6 +192,7 @@ namespace ChemistryGame
 
         private void Choices(Transform parent, string label, Color[] colors, Func<int> selected, Action<int> set, float size = 52)
         {
+            if (colors.Length > 6) size -= 8; // leaves room for the label on 16:9
             var row = LabUI.Row(parent, label, 8);
             LabUI.Size(row.gameObject, size > 60 ? size : 60);
             var name = LabUI.Text(row.transform, label, 19, LabUI.Ink); name.fontStyle = FontStyles.Bold; name.alignment = TextAlignmentOptions.MidlineLeft;
@@ -203,6 +208,24 @@ namespace ChemistryGame
                 button.GetComponentInChildren<TMP_Text>().text = "";
                 refreshChoices.Add(() => mark.enabled = selected() == choice);
             }
+        }
+        /// <summary>The dyed coat and what friends gave to wear, once there is any; a second tap takes it off.</summary>
+        private void Wardrobe(Transform parent)
+        {
+            var data = GameSaveManager.Instance.Data; int coat = data.saltLab.makes.coat;
+            var hats = System.Array.FindAll(game.cosmetics, c => c.category is CosmeticCategory.HairOrHat or CosmeticCategory.SafetyGoggles && data.unlockedCosmeticIDs.Contains(c.itemID));
+            if (coat == 0 && hats.Length == 0) return;
+            int count = hats.Length + (coat > 0 ? 1 : 0); float size = Mathf.Min(UiTokens.Icon, 316f / count - 8);
+            var row = LabUI.Row(parent, "კარადა", 8); LabUI.Size(row.gameObject, UiTokens.Icon); row.childAlignment = TextAnchor.MiddleCenter;
+            void Put(Sprite art, Color tint, Func<bool> on, Action act)
+            {
+                var button = LabUI.Button(row.transform, "", () => { act(); RefreshPreview(); }, size); LabUI.Size(button.gameObject, size, size, 0);
+                button.GetComponent<Image>().color = LabUI.Paper; button.GetComponentInChildren<TMP_Text>().text = "";
+                UIArt.Picture(button.transform, "ნივთი", art, new Vector2(size - 20, size - 28), tint);
+                var mark = UIArt.Picture(button.transform, "არჩეული", UIArt.SelectRing, Vector2.one * (size + 8), LabUI.Gold); refreshChoices.Add(() => mark.enabled = on());
+            }
+            if (coat > 0) Put(ProductBench.CoatSprite(coat), Color.white, () => Dyed, () => Dyed = !Dyed);
+            foreach (var hat in hats) Put(hat.category == CosmeticCategory.HairOrHat ? PixelArt.Hat(hat.weeklyExclusive) : PixelArt.Goggles(), hat.color, () => Worn == hat.itemID, () => Worn = Worn == hat.itemID ? "" : hat.itemID);
         }
         /// <summary>Six hair styles, each button showing its own shape in the chosen colour.</summary>
         private void HairStyles(Transform parent)
@@ -248,6 +271,8 @@ namespace ChemistryGame
         {
             if (previewMaterial == null) return;
             PlayerAppearance.Apply(previewMaterial, Skin, Hair, Shirt);
+            int dye = Dyed ? GameSaveManager.Instance.Data.saltLab.makes.coat : 0;
+            previewMaterial.SetFloat("_HasCoat", dye > 0 ? 1 : 0); if (dye > 0) previewMaterial.SetColor("_CoatColor", SaltMakes.Dyes[dye - 1]);
             portrait.sprite = PlayerAppearance.Portrait(portraitSheet, HairStyle, direction);
             foreach (var refresh in refreshChoices) refresh();
         }
@@ -266,6 +291,10 @@ namespace ChemistryGame
             if (name.Length == 0) { RollName(); name = NameInput.text; }
             var save = GameSaveManager.Instance;
             save.Data.playerName = name;
+            // In the lab the coat colour picked here is the coat worn, over any bought one.
+            if (ConnectedLab.Active && (!save.Data.profileCompleted || Shirt != save.Data.shirtColor || save.Data.equippedLabCoatID == SaltMakes.Coat)) save.Data.equippedLabCoatID = "";
+            if (Dyed) save.Data.equippedLabCoatID = SaltMakes.Coat;
+            save.Data.equippedHatOrGogglesID = Worn;
             save.Data.skinTone = Skin; save.Data.hairColor = Hair; save.Data.shirtColor = Shirt;
             save.Data.profileCompleted = true;
             save.Data.knowsChemistry = KnowsChemistry; save.Data.hairStyle = HairStyle;

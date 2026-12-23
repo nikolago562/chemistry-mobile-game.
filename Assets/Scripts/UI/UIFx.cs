@@ -25,6 +25,12 @@ namespace ChemistryGame
             var fx = image.gameObject.AddComponent<UIFx>();
             fx.image = image; fx.rect = image.rectTransform; fx.velocity = velocity; fx.life = life; fx.grow = grow; fx.spin = spin;
         }
+        /// <summary>A round bubble that rises, swells a little and fades.</summary>
+        public static void Bubble(RectTransform stage, Vector2 point, float size, Color color, Vector2 velocity, float life) 
+        {
+            Spawn(stage, point, Vector2.one * size, color, velocity, life, 6, false);
+            stage.GetChild(stage.childCount - 1).GetComponent<Image>().sprite = DecorArt.Disc();
+        }
         public static void Burst(RectTransform stage, Vector2 point, Color color, int count)
         {
             for (int i = 0; i < count; i++)

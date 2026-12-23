@@ -33,13 +33,15 @@ namespace ChemistryGame
                 "luka" => new CharacterLook { Shape = HairShape.Spiky, Outfit = Outfit.Track, Legs = C(48, 60, 110), Shoes = C(226, 226, 232), Wear = Wear.Headband, WearColor = C(222, 62, 62), Eyes = C(48, 128, 196) },
                 "ketevan" => new CharacterLook { Shape = HairShape.Bun, Outfit = Outfit.Coat, Under = C(150, 106, 190), Legs = C(66, 60, 92), Wear = Wear.GogglesUp, WearColor = C(110, 206, 232), Eyes = C(70, 140, 130) },
                 "levani" => new CharacterLook { Shape = HairShape.Bald, Outfit = Outfit.Tweed, Legs = C(96, 72, 62), Shoes = C(84, 50, 40), Wear = Wear.Spectacles, WearColor = C(222, 172, 70), Eyes = C(80, 110, 140), Beard = true },
-                _ => new CharacterLook { Skin = C(242, 196, 156), Hair = C(206, 208, 222), Top = C(248, 244, 232), Shape = HairShape.Bun, Outfit = Outfit.Coat, Under = C(66, 150, 122), Legs = C(84, 74, 104), Wear = Wear.HalfMoon, WearColor = C(222, 172, 70), Eyes = C(60, 120, 150) },
+                "elene" => new CharacterLook { Shape = HairShape.Curly, Outfit = Outfit.Overalls, Under = C(248, 226, 190), Legs = C(196, 92, 72), Eyes = C(76, 120, 96) },
+                "lasha" => new CharacterLook { Shape = HairShape.SidePart, Outfit = Outfit.Track, Legs = C(52, 84, 112), Eyes = C(110, 76, 46) },
+                _ => new CharacterLook { Skin = C(242, 196, 156), Hair = C(206, 208, 222), Top = C(238, 232, 226), Shape = HairShape.Short, Outfit = Outfit.Jacket, Under = C(238, 232, 226), Legs = C(62, 72, 96), Wear = Wear.None, Eyes = C(60, 120, 150) },
             };
             var def = Classmates.Get(id);
             if (def != null)
             {
                 look.Skin = def.Skin; look.Hair = def.Hair;
-                look.Top = id == "ketevan" ? C(248, 244, 232) : id == "levani" ? C(170, 118, 72) : id == "nika" ? look.Legs : (Color32)def.Shirt;
+                look.Top = id == "ketevan" ? C(248, 244, 232) : id == "levani" ? C(170, 118, 72) : id is "nika" or "elene" ? look.Legs : (Color32)def.Shirt;
             }
             return cast[id] = look;
         }

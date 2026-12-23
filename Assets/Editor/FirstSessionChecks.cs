@@ -34,7 +34,7 @@ public static partial class ConnectedLabChecks
 
     private static IEnumerable<float> FirstSession(string folder)
     {
-        GameSaveManager.TestDirectory = Path.Combine(folder, "first-session"); Relaunch(); yield return 1.5f;
+        GameSaveManager.TestDirectory = Path.Combine(folder, "first-session"); Relaunch(); yield return 1.5f; foreach (var wait in Introduced()) yield return wait;
         Start("first session"); FirstPurchase();
         foreach (var wait in Choose("მაჩვენე")) yield return wait;
         LabUI.CloseTop(); yield return 0.4f;
@@ -98,6 +98,8 @@ public static partial class ConnectedLabChecks
         Ensure(Lab.lampPinned && !Lab.Lent && Lab.battery.Lit && Lab.school.CanLight(Lab) && Lab.Imbalance() < 0.05f, "The bench is bought, the lamp stays lit, and Nika can have one too");
         foreach (var _ in Phone("session-bought")) yield return 0.3f;
         lamp = LampBench.Open(); yield return 0.4f; Ensure(lamp.Tile("Magnesium") != null && Tool("სქემები"), "The bought bench brings more metals and designs"); lamp.Close(); yield return 0.4f;
+        Ensure(Lab.pace.things.Count > 3, "The play times are written down: " + string.Join(", ", Lab.pace.things));
+        LabUI.Root.Find("dev-times").GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return 0.4f; foreach (var _ in Phone("session-times")) yield return 0.3f; LabUI.CloseTop(); yield return 0.3f;
         Note("total  waiting " + waited.ToString("0.0") + " s, " + inputs + " inputs");
     }
 }

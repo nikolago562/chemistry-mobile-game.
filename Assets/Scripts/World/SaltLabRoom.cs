@@ -17,10 +17,10 @@ namespace ChemistryGame
         public static readonly Vector2 FilterBench = new Vector2(-2.2f, 2.5f), DishBench = new Vector2(1.8f, 2.5f), PlanBoard = new Vector2(-5, 3.4f);
         public static readonly Vector2 LampAt = new Vector2(2.4f, -1.8f);
         /// <summary>Free floor where the shelf can stand; the shelf's place in the save counts from 1.</summary>
-        public static readonly Vector2[] ShelfSpots = { new Vector2(-7, -1), new Vector2(-1.6f, -2), new Vector2(8.9f, -1) };
+        public static readonly Vector2[] ShelfSpots = { new Vector2(-7, 0.2f), new Vector2(-4.8f, -2) };
         /// <summary>The player is choosing a new place; the shelf stays where it is until then.</summary>
         public static bool MovingShelf;
-        public static readonly Vector2 SofaAt = new Vector2(-4.6f, -2.2f);
+        public static readonly Vector2 SofaAt = new Vector2(-6.85f, -2.2f);
         private const float Top = 1.12f, SaveSeconds = 5, StemX = 0.1f;
         /// <summary>From the funnel's stem to over the left dish.</summary>
         private static readonly int TubePixels = Mathf.RoundToInt((DishBench.x - 0.95f - FilterBench.x - StemX) * 24);
@@ -33,8 +33,8 @@ namespace ChemistryGame
         private SpriteRenderer cups, lamp, lampGlow, lampWarning, loan;
         private bool wasLit;
         private bool sleeping;
-        private readonly SpriteRenderer[] shelves = new SpriteRenderer[3];
-        private readonly GameObject[] shelfWalls = new GameObject[3];
+        private readonly SpriteRenderer[] shelves = new SpriteRenderer[ShelfSpots.Length];
+        private readonly GameObject[] shelfWalls = new GameObject[ShelfSpots.Length];
         private GhostHand hand;
         private Vector2 from;
         private TMPro.TMP_Text morning;
@@ -48,12 +48,14 @@ namespace ChemistryGame
         public void Initialize(LabGame lab)
         {
             game = lab;
+            PhoneAlert.Back(Lab.grow);
+            Lab.shelf = Mathf.Min(Lab.shelf, ShelfSpots.Length); // the third place is the mirror's now
             CrystalsAt = -1; Spilling = MovingShelf = false;
             root = new GameObject("ორი მაგიდა").transform;
             root.position = game.Personal.RoomOrigin;
             LaboratoryArt.Draw(root, "სამუშაო ხალიჩა", new Vector2(0.9f, 0.45f), WorkRug, -299);
-            Bench(FilterBench, "საფილტრავი მაგიდა", LabWorktop.Storage, () => SaltBench.Open(true), () => Lab.pours == 0 && !CarryingFull || Lab.planPinned && !Lab.Built(SaltLab.Idea.Tube) || Lab.tankPinned && !Lab.tankBuilt);
-            Bench(DishBench, "კრისტალების მაგიდა", LabWorktop.Models, () => SaltBench.Open(false), () => CarryingFull || Lab.fanPinned && !Lab.Built(SaltLab.Idea.Fan));
+            Bench(FilterBench, "საფილტრავი მაგიდა", LabWorktop.Storage, () => SaltBench.Open(true));
+            Bench(DishBench, "კრისტალების მაგიდა", LabWorktop.Models, () => SaltBench.Open(false));
             sheet = Draw("გაშლილი ნახაზი", FilterBench, new Vector2(0.95f, Top), 2); sheet.sprite = SheetSprite;
             fan = Draw("ვენტილატორი", DishBench, new Vector2(0.68f, Top + 0.1f), 0);
             plate = Draw("თბილი ფირფიტა", DishBench, new Vector2(-0.45f, Top - 0.08f), 0); plate.sprite = PlateSprite;
@@ -79,12 +81,14 @@ namespace ChemistryGame
             plan = Draw("ნახაზების დაფა", PlanBoard, Vector2.zero, 0);
             Solid(PlanBoard, new Vector2(1.5f, 0.4f), new Vector2(0, 0.2f));
             AcademyArt.ContactShadow(root, PlanBoard, 1.9f, -298);
-            WorldInteractable.Create(root, PlanBoard + new Vector2(0, -0.6f), new Vector2(2f, 1.4f), 2.9f, () => "[E] ნახაზი", SaltBench.OpenPlan, null, Glow.Optional, () => Lab.FirstChoice || Lab.CanAfford(GameSaveManager.Instance.Data.chemCoins));
+            WorldInteractable.Create(root, PlanBoard + new Vector2(0, -0.6f), new Vector2(2f, 1.4f), 2.9f, () => "[E] ნახაზი", SaltBench.OpenPlan, null, Glow.Optional);
             carried = LaboratoryArt.Draw(game.player.transform, "ჭიქა ხელში", new Vector2(0.45f, 0.1f), null, 8);
             gameObject.AddComponent<LabWing>().Initialize(this, game, root);
             gameObject.AddComponent<InkTable>().Initialize(this, root);
+            gameObject.AddComponent<ProductTable>().Initialize(this, game, root);
+            gameObject.AddComponent<GrowShelf>().Initialize(this, root);
             gameObject.AddComponent<FirstProject>().Initialize(game, root);
-            gameObject.AddComponent<PlanNote>().Initialize(game);
+            gameObject.AddComponent<Pointer>().Initialize(game);
             var note = PersonalLab.Label(root, "", DishBench + new Vector2(0, 3.4f), UiTokens.Ink); // over the dishes it is about
             note.sizeDelta = new Vector2(230, 44); note.name = "ღამის შედეგი";
             LabUI.Fill(LabUI.Panel(note, "ფონი", UiTokens.Paper).rectTransform);
@@ -121,7 +125,7 @@ namespace ChemistryGame
         /// <summary>The bench arrives in its corner, lent with Nika's tag on it or bought; nobody ends up inside it.</summary>
         private void LampCorner()
         {
-            Bench(LampAt, "ნათურის მაგიდა", LabWorktop.Island, () => LampBench.Open(), () => !Lab.battery.worked, () => Lab.Lent ? "[E] ნიკას ნათურა" : "[E] ნათურის მაგიდა");
+            Bench(LampAt, "ნათურის მაგიდა", LabWorktop.Island, () => LampBench.Open(), () => Lab.Lent ? "[E] ნიკას ნათურა" : "[E] ნათურის მაგიდა");
             loan = Draw("ნიკას იარლიყი", LampAt, new Vector2(-1.35f, 0.35f), 1); loan.sprite = LoanSprite;
             cups = Draw("ბატარეა", LampAt, new Vector2(-0.45f, Top), 1);
             lamp = Draw("ნათურა", LampAt, new Vector2(1.05f, Top), 1);
@@ -152,13 +156,40 @@ namespace ChemistryGame
                 var body = game.player.GetComponent<Rigidbody2D>();
                 if (body.position.y > root.position.y + at.y - 0.7f) body.position = (Vector2)root.position + at + new Vector2(0, -0.9f);
                 if (!GameSaveManager.Instance.Data.effectsOff) AmbientAudio.Instance?.Clink(0.6f);
-            }, () => Here() || ChoosingShelf, Glow.Equipment, () => ChoosingShelf && !Here() || Here() && Lab.sold == 0 && Lab.jars > 0);
+            }, () => Here() || ChoosingShelf, Glow.Equipment, () => ChoosingShelf && !Here());
         }
 
         internal static bool CarryingFull => Lab.beakerPlace == SaltLab.Place.Hand && !Lab.beaker.Empty;
 
+#if UNITY_EDITOR
+        /// <summary>What a check adds to the clock; it never touches a real save.</summary>
+        public static long ClockShift;
+        private static long Shift => GameSaveManager.TestDirectory != null ? ClockShift : 0;
+#else
+        private const long Shift = 0;
+#endif
+        /// <summary>The phone's clock in UTC seconds.</summary>
+        public static long Now => System.DateTimeOffset.UtcNow.ToUnixTimeSeconds() + Shift;
+        private const float AwaySeconds = 30;
+
+        /// <summary>Real time: what grows, the new day's requests, and what the lab made while the app was closed.</summary>
+        private void Look()
+        {
+            float passed = Lab.grow.Look(Now);
+            bool away = passed > AwaySeconds;
+            if (away) Lab.Away(passed);
+            if (Lab.asks.Refresh(Lab, Lab.grow.total, System.DateTimeOffset.FromUnixTimeSeconds(Now).LocalDateTime) || away) GameSaveManager.Instance.Commit();
+        }
+
+        private void OnApplicationPause(bool paused) { if (paused) Leave(); else PhoneAlert.Back(Lab.grow); }
+        private void OnApplicationQuit() => Leave();
+        private static void Leave() { if (GameSaveManager.Instance == null) return; PhoneAlert.Leave(Lab.grow); GameSaveManager.Instance.Commit(); }
+
+        private float nextPace;
         private void Update()
         {
+            Look();
+            if (Time.unscaledTime >= nextPace) { nextPace = Time.unscaledTime + 1; Lab.pace.Look(Lab, LabGame.Instance.Personal.Level, GameSaveManager.Instance.Data.playSeconds); }
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             Lab.Step(dt);
             Lab.dayTime = Mathf.Min(Lab.dayTime + dt, SaltLab.DaySeconds);
@@ -183,7 +214,7 @@ namespace ChemistryGame
         /// </summary>
         private void Newcomer()
         {
-            if (Lab.portions > 0 || Lab.paper) return;
+            if (Lab.portions > 0 || Lab.paper || Lab.Making && (Lab.products.Powder || Lab.products.made > 0)) return;
             // The body, not the transform: after a spawn the transform only catches up at the next physics step, which would count as walking.
             var feet = game.player.GetComponent<Rigidbody2D>().position;
             if (still == 0) from = feet;
@@ -191,8 +222,8 @@ namespace ChemistryGame
             if (!Lab.walked && Vector2.Distance(from, feet) > 1) { Lab.walked = true; if (hand != null) Destroy(hand.gameObject); }
             if (LabUI.AnyOpen || TouchControls.Instance == null) { atBench = 0; if (hand != null) Destroy(hand.gameObject); return; }
             if (!Lab.walked) { if (hand == null && still > 2) hand = GhostHand.Circle(TouchControls.Instance.Pad, "გადაადგილდი"); return; }
-            if (Lab.solo) return;
-            bool near = Vector2.Distance(feet, (Vector2)game.Personal.RoomOrigin + FilterBench) < 2.6f && TouchControls.Instance.Action != null;
+            if (Lab.solo && !Lab.Making) return;
+            bool near = Vector2.Distance(feet, (Vector2)game.Personal.RoomOrigin + (Lab.Making ? ProductTable.At : FilterBench)) < 2.6f && TouchControls.Instance.Action != null;
             atBench = near ? atBench + Time.unscaledDeltaTime : 0;
             if (atBench < 2.5f || hand != null) return;
             atBench = -4; // again only after a pause
@@ -277,7 +308,7 @@ namespace ChemistryGame
             }
             bool news = lab.NightNews;
             if (morning.transform.parent.gameObject.activeSelf != news) morning.transform.parent.gameObject.SetActive(news);
-            if (news) morning.text = "ღამით " + lab.nightSalt + " გ გაშრა";
+            if (news) morning.text = (lab.away ? "უშენოდ " : "ღამით ") + lab.nightSalt + " გ გაშრა";
             plate.enabled = lab.school.warm;
             bool wanted = !lab.tank && lab.portions >= 2 && lab.CanPin(SaltLab.Idea.Tank); // a faint outline where one would save refilling
             tank.enabled = lab.tank || wanted; tank.color = new Color(1, 1, 1, wanted ? 0.4f : 1);
@@ -307,12 +338,12 @@ namespace ChemistryGame
         internal SpriteRenderer Draw(string name, Vector2 foot, Vector2 up, int lift) =>
             LaboratoryArt.Draw(root, name, foot + up, null, -50 - Mathf.RoundToInt(foot.y * 10) + lift);
 
-        internal void Bench(Vector2 at, string name, LabWorktop kind, System.Action open, System.Func<bool> objective, System.Func<string> prompt = null, float width = 3.8f)
+        internal void Bench(Vector2 at, string name, LabWorktop kind, System.Action open, System.Func<string> prompt = null, float width = 3.8f)
         {
             Draw(name, at, Vector2.zero, 0).sprite = LabFixtures.Bench(kind, compact: true);
             AcademyArt.ContactShadow(root, at, 3.3f, -298);
             Solid(at, new Vector2(width, 1.3f), new Vector2(0, 0.73f));
-            WorldInteractable.Create(root, at + new Vector2(0, -0.5f), new Vector2(3.1f, 2f), 3.4f, prompt ?? (() => "[E] " + name), open, null, Glow.Equipment, objective);
+            WorldInteractable.Create(root, at + new Vector2(0, -0.5f), new Vector2(3.1f, 2f), 3.4f, prompt ?? (() => "[E] " + name), open);
         }
 
         internal GameObject Solid(Vector2 at, Vector2 size, Vector2 offset)

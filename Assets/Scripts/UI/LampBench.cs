@@ -30,15 +30,17 @@ namespace ChemistryGame
         private readonly Image[] halos = new Image[6], flow = new Image[10];
         private readonly Dictionary<string, RectTransform> tiles = new Dictionary<string, RectTransform>();
         private BenchScene scene;
-        private RectTransform board, needle, lever, sheet;
+        private RectTransform board, needle, lever, knob, sheet;
         private Image bulb, shine;
         private TMP_Text volts, light;
         private string lifted, hinted = "";
-        private float shownVolts, shownLight, idle;
+        private Guide guide;
+        private float shownVolts, shownLight, idle, saidAt = -9;
         private SaltBattery.State last;
 
         public RectTransform BoardRect => board;
         public string Headline => scene.Headline.text;
+        public string Advice => guide.Words;
         public RectTransform Tile(string id) => tiles.TryGetValue(id, out var tile) ? tile : null;
 
         public static LampBench Open()
@@ -103,7 +105,7 @@ namespace ChemistryGame
                 }
             }
 
-            var knob = Box("ჩამრთველი", SwitchAt, new Vector2(74, 26), RoomArt.Ink).rectTransform;
+            knob = Box("ჩამრთველი", SwitchAt, new Vector2(74, 26), RoomArt.Ink).rectTransform;
             lever = ReactionWorkbench.Rect(knob, "ბერკეტი", new Vector2(-28, 8), new Vector2(58, 9), RoomArt.Brass).rectTransform; lever.pivot = new Vector2(0, 0.5f);
             SaltBench.Tap(knob, () => { Battery.closed = !Battery.closed; Done(); if (Audible) AmbientAudio.Instance?.Clink(Battery.closed ? 1.4f : 0.9f); }, new Vector2(14, 60));
 
@@ -129,6 +131,7 @@ namespace ChemistryGame
             var chip = scene.Chip("მარტივი მოდელი", "ძაბვები დამრგვალებულია. ნამდვილ ბატარეაში დენი დროთა განმავლობაში სუსტდება, ამიტომ ნათურა შეიძლება უფრო მკრთალად ენთოს.");
             chip.GetComponent<Image>().color = UiTokens.Worktop;
             shownVolts = Battery.Volts; shownLight = Battery.Brightness; last = Battery.Look(out _);
+            guide = Guide.Under(scene);
             Tray(); Paint(0);
         }
 
@@ -265,12 +268,23 @@ namespace ChemistryGame
             if (Battery.Look(out _) != last) { Tray(); Report(); } // a strip ran out while watching
             Paint(dt);
             idle += dt;
-            if (idle < (Battery.worked ? 20 : 8) || LabUI.Root.GetComponentInChildren<GhostHand>() != null) return;
+            if (!Battery.worked) { Teach(); return; }
+            guide.Say(null);
+            if (idle < 20 || LabUI.Root.GetComponentInChildren<GhostHand>() != null) return;
             var (text, from, to) = NextHint();
             if (text == null || hinted == text) return;
             hinted = text;
-            if (!Battery.worked && from != null) GhostHand.Drag(from, to);
             Say(scene.Headline.text, text);
+        }
+
+        /// <summary>Until the lamp has worked once, the teacher says every next step; what just happened is read first.</summary>
+        private void Teach()
+        {
+            bool told = scene.Headline.text != "" || scene.Detail.text != "";
+            if (told && Time.unscaledTime - saidAt < 3) { guide.Say(null); return; }
+            if (told) Say("", "");
+            var (text, from, to) = NextHint();
+            guide.Say(text, from, to);
         }
 
         private void Paint(float dt)
@@ -366,22 +380,22 @@ namespace ChemistryGame
                     bool right = Battery.cups[cup].right == Metal.None;
                     return ("ამ ჭიქას მეორე ლითონიც სჭირდება.", Tile(right ? "Copper" : "Zinc"), Hole(cup, right));
                 case SaltBattery.State.NoWater: 
-                    if (Tile("beaker") == null && Lab.jar < SaltLab.Spoon) return (Fetch, null, null);
+                    if (Tile("beaker") == null && Lab.jar < SaltLab.Spoon) return (Fetch, scene.Back, null);
                     return (Tile("beaker") != null ? "ჭიქაში მარილწყალი ჩაასხი." : "ჭიქაში წყალი ჩაასხი და მარილი ჩაყარე.", Tile("beaker") ?? Tile("water"), Hole(cup, false));
-                case SaltBattery.State.NoSalt: return Lab.jar >= SaltLab.Spoon ? ("წყალში მარილი ჩაყარე.", Tile("salt"), Hole(cup, false)) : (Fetch, null, null);
-                case SaltBattery.State.Worn: return ("გალეული ფირფიტა ახლით შეცვალე.", null, null);
-                case SaltBattery.State.SwitchedOff: return ("ჩამრთველს შეეხე.", null, null);
+                case SaltBattery.State.NoSalt: return Lab.jar >= SaltLab.Spoon ? ("წყალში მარილი ჩაყარე.", Tile("salt"), Hole(cup, false)) : (Fetch, scene.Back, null);
+                case SaltBattery.State.Worn: return ("გალეული ფირფიტა ახლით შეცვალე.", Tile(Battery.cups[cup].leftLife <= 0 ? "Zinc" : "Copper"), Hole(cup, Battery.cups[cup].leftLife > 0));
+                case SaltBattery.State.SwitchedOff: return ("ჩამრთველს შეეხე.", knob, null);
                 case SaltBattery.State.Reversed: return ("ფირფიტებს ადგილები გაუცვალე.", null, null);
                 case SaltBattery.State.SameMetals: return ("ერთ-ერთი ფირფიტა სხვა ლითონით შეცვალე.", null, null);
                 case SaltBattery.State.Weak:
-                    foreach (var c in Battery.cups) if (!c.Used) return ("კიდევ ერთი ჭიქა ააწყვე: მათი ძაბვა იკრიბება.", null, null);
+                    foreach (var c in Battery.cups) if (!c.Used) return ("კიდევ ერთი ჭიქა ააწყვე: მათი ძაბვა იკრიბება.", Tile("Zinc"), Hole(System.Array.IndexOf(Battery.cups, c), false));
                     return ("ლითონების სხვა წყვილი სცადე: ზოგი მეტ ძაბვას იძლევა.", null, null);
                 default: return default;
             }
         }
 
         private static bool Audible => !GameSaveManager.Instance.Data.effectsOff;
-        private void Say(string head, string why) { scene.Headline.color = LabUI.Green; scene.Headline.text = head; scene.Detail.text = why; }
+        private void Say(string head, string why) { saidAt = Time.unscaledTime; scene.Headline.color = LabUI.Green; scene.Headline.text = head; scene.Detail.text = why; }
 
         // ------------------------------------------------------------ the player's own designs
 

@@ -57,7 +57,7 @@ namespace ChemistryGame
         /// <summary>The bought packer arrives in its place; nobody ends up inside it.</summary>
         private void Packer()
         {
-            room.Bench(PackerAt, "საამქრო", LabWorktop.Models, Works, () => Wing.boxed >= SaltWing.BoxJars, () => "[E] " + Name(Craft.Works), 3);
+            room.Bench(PackerAt, "საამქრო", LabWorktop.Models, Works, () => "[E] " + Name(Craft.Works), 3);
             belt = room.Draw("მარილის ღარი", PackerAt, new Vector2(BeltFrom, Top - 0.2f), 2); belt.sprite = SaltLineArt.Chute(BeltFlat, BeltSlope);
             packer = room.Draw("საამქრო", PackerAt, new Vector2(0, Top), 1);
             servicer = room.Draw("ფილტრის ხელი", SaltLabRoom.FilterBench, new Vector2(-1.2f, Top), 1);
@@ -135,7 +135,7 @@ namespace ChemistryGame
         {
             Vector2 at = Benches[i];
             mats[i] = LaboratoryArt.Draw(root, "ხალიჩა", at + new Vector2(0, -1.1f), MatSprite, -299);
-            room.Bench(at, "სახელოსნო", LabWorktop.Models, () => Open(i), () => Wing.crafts[i] == Craft.None || Finished(Wing.crafts[i]) || Wing.crafts[i] == Craft.Crystal && SaltLabRoom.CarryingFull && Wing.CanGrow(Lab),
+            room.Bench(at, "სახელოსნო", LabWorktop.Models, () => Open(i),
                 () => "[E] " + (Wing.crafts[i] == Craft.None ? "რას მოვაწყობთ აქ?" : Name(Wing.crafts[i])));
             stations[i] = room.Draw("სახელოსნო", at, new Vector2(-0.3f, Top), 1);
             signs[i] = LaboratoryArt.Draw(root, "სახელოსნო მზადაა", at + new Vector2(-0.3f, Top + 2.1f), SaltBench.BadgeSprite(true), 9);
@@ -205,8 +205,8 @@ namespace ChemistryGame
             : "ხაზი თვითონ მუშაობს. ყუთში " + Wing.boxed + " ქილაა " + SaltWing.BoxJars + "-დან. დილით საწყობი წაიღებს.",
             () => new List<(string, Color, Action)>
             {
-                Wing.boxed > 0 ? ("გავყიდი ყუთს: +" + Wing.boxed * SaltWing.BoxPrice, UiTokens.Brass, () => Pay(Wing.Ship())) : default,
-                Wing.boxed > 0 && Lab.shelf > 0 && Lab.jars < SaltLab.ShelfJars ? ("თაროზე გადავიტან", UiTokens.Paper, () => Wing.Stock(Lab)) : default,
+                Wing.boxed > 0 ? ("გავყიდი ყუთს: +" + Wing.boxed * SaltWing.BoxPrice, UiTokens.Brass, () => { Lab.Learn(SaltLab.Lesson.Packer); Pay(Wing.Ship()); }) : default,
+                Wing.boxed > 0 && Lab.shelf > 0 && Lab.jars < SaltLab.ShelfJars ? ("თაროზე გადავიტან", UiTokens.Paper, () => { Lab.Learn(SaltLab.Lesson.Packer); Wing.Stock(Lab); }) : default,
                 (Wing.stopped ? "ჩართვა" : "გაჩერება", UiTokens.Paper, () => Wing.stopped = !Wing.stopped),
             });
 
@@ -290,12 +290,14 @@ namespace ChemistryGame
                 if (key == drawn) return;
                 drawn = key;
                 for (int n = row.transform.childCount - 1; n >= 0; n--) { var old = row.transform.GetChild(n).gameObject; old.SetActive(false); Destroy(old); }
+                bool shown = craft == Craft.Works ? Lab.Knows(SaltLab.Lesson.Packer) : craft == Craft.Crystal ? Lab.Knows(SaltLab.Lesson.Crystal) : Wing.lanterns > 0;
                 foreach (var choice in list)
                 {
                     var act = choice.act;
                     var button = LabUI.Button(row.transform, choice.label, () => { act(); GameSaveManager.Instance.Commit(); LabGame.Instance.HUD.Refresh(); if (window == card) refresh?.Invoke(); }, UiTokens.Primary);
                     button.GetComponent<Image>().color = choice.color;
                     BenchScene.Ink(button, UiTokens.Minimum, UiTokens.Label);
+                    if (!shown && choice.color == UiTokens.Brass) { shown = true; GhostHand.Drag((RectTransform)button.transform, null); }
                 }
             }
             refresh = Draw; Draw();

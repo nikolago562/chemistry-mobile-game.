@@ -16,8 +16,8 @@ namespace ChemistryGame
         {
             public string ID, Name, Formula, Why, Hint;
             public Color Color;
-            public bool Own;
-            public bool Owned => LabProgress.Owns(ID);
+            public bool Own, Tried;
+            public bool Owned => Tried || LabProgress.Owns(ID);
         }
 
         private static IEnumerable<Entry> Finds(params Kit[] kits) => kits.SelectMany(k => k.Finds.Select(f => new Entry
@@ -28,6 +28,9 @@ namespace ChemistryGame
         {
             ("reactions", "რეაქციები", "ქიმიური რეაქცია", () => Mixing.Results.Where(r => r.Sign != MixSign.Nothing).Select(r => new Entry
                 { ID = r.ID, Name = r.Title, Formula = r.Equation, Why = r.Why, Color = r.Color, Hint = Mixing.Get(r.A).Name + " + ???" })),
+            ("quiet", "წყნარი წყვილები", null, () => Mixing.Results.Where(r => r.Sign == MixSign.Nothing).Select(r => new Entry
+                { ID = r.ID, Name = r.Title, Formula = "", Why = r.Why, Color = r.Color, Hint = Mixing.Get(r.A).Name + " + ???" })
+                .Concat(GameSaveManager.Instance.Data.nothingTried.Select(Quiet).Where(e => e != null))),
             ("elements", "ელემენტები", "რა არის ატომი?", () => Finds(Kits.Atoms)),
             ("molecules", "მოლეკულები", "მოლეკულა და ფორმულა", () => Finds(Kits.Molecules)),
             ("colours", "ფერები", "მჟავები და ფუძეები", () => Finds(Kits.Potions, LabKits.Paper)),
@@ -36,6 +39,13 @@ namespace ChemistryGame
             ("minerals", "მინერალები", null, () => LabProgress.Items(CollectionKind.Mineral).Select(m => new Entry
                 { ID = m.ID, Name = m.Name, Formula = "", Why = m.Description, Color = m.Color, Hint = "ჯერ არ გიპოვია" })),
         };
+
+        /// <summary>A pair the player tried that only stands there; saved as "mix:a+b".</summary>
+        private static Entry Quiet(string key)
+        {
+            var pair = key.Substring(4).Split('+'); Reagent a = Mixing.Get(pair[0]), b = pair.Length == 2 ? Mixing.Get(pair[1]) : null;
+            return a == null || b == null ? null : new Entry { ID = key, Name = a.Name + " + " + b.Name, Formula = "", Why = Mixing.NoReaction(a, b), Color = Color.Lerp(a.Color, b.Color, 0.5f), Tried = true };
+        }
 
         /// <summary>The tab a kit's finds live in, or null when it has none (then the bench keeps its own book).</summary>
         public static string TabOf(Kit kit) =>
@@ -49,8 +59,11 @@ namespace ChemistryGame
             var window = BenchScene.Screen("კოლექცია", out var bar);
             window.Card.GetComponent<Image>().color = UiTokens.Enamel;
             // Photos, samples, badges and materials still live in the old book.
+            if (!ConnectedLab.Active)
+            {
             var album = LabUI.Secondary(bar, "ალბომი", () => { window.Close(); LabGame.Instance.Collection.Toggle(); }, UiTokens.Secondary);
             LabUI.Size(album.gameObject, UiTokens.Secondary, 160, 0);
+            }
             var page = LabUI.Column(window.Body, "გვერდი", 10);
             LabUI.FlexibleHeight(page.gameObject);
             var open = Tabs.Where(t => t.id == start || t.all().Any(e => e.Owned)).ToArray();
@@ -117,7 +130,7 @@ namespace ChemistryGame
                 {
                     var replay = Choice(card, "ხელახლა ნახვა", () => LabGame.Instance.StartCoroutine(ChemFx.Reaction(window.Card, e.Formula, 1.2f)));
                     // Seeing the molecules again is what the magnifier is bought for.
-                    LabUI.Lock(replay, !GameSaveManager.Instance.Data.tools.Contains("magnifier"), "გამადიდებელი შუშა გჭირდება — ნახე შეკვეთის დაფა.");
+                    LabUI.Lock(replay, !ConnectedLab.Active && !GameSaveManager.Instance.Data.tools.Contains("magnifier"), "გამადიდებელი შუშა გჭირდება — ნახე შეკვეთის დაფა.");
                 }
             }
         }

@@ -69,8 +69,9 @@ namespace ChemistryGame
             hairStyle = data.hairStyle;
             ApplyHairFrame();
             var coat = game.cosmetics.FirstOrDefault(c => c.itemID == data.equippedLabCoatID);
-            clothing.SetFloat("_HasCoat", coat != null ? 1 : 0);
-            clothing.SetColor("_CoatColor", coat != null ? coat.color : Color.white);
+            int dye = data.equippedLabCoatID == SaltMakes.Coat ? data.saltLab.makes.coat : 0;
+            clothing.SetFloat("_HasCoat", coat != null || dye > 0 ? 1 : 0);
+            clothing.SetColor("_CoatColor", dye > 0 ? SaltMakes.Dyes[dye - 1] : coat != null ? coat.color : Color.white);
             accessoryItem = game.cosmetics.FirstOrDefault(c => c.itemID == data.equippedHatOrGogglesID);
             var decor = game.cosmetics.FirstOrDefault(c => c.itemID == data.equippedDeskDecorID);
             accessory.enabled = accessoryItem != null;

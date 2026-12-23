@@ -25,7 +25,7 @@ public static partial class ConnectedLabChecks
 
     private static IEnumerable<float> FramesRoute(string folder)
     {
-        GameSaveManager.TestDirectory = Path.Combine(folder, "frames"); Relaunch(); yield return 1.6f;
+        GameSaveManager.TestDirectory = Path.Combine(folder, "frames"); Relaunch(); yield return 1.6f; foreach (var wait in Introduced()) yield return wait;
         Start("a new player"); Ensure(Game.Dialogue.IsOpen, "The teacher greets a new player");
         for (int i = 0; i < 12 && Game.Dialogue.Choices.Count == 0; i++) { Game.Dialogue.Advance(); yield return 0.05f; }
         foreach (var wait in Framed("dialogue")) yield return wait; Game.Dialogue.End(); yield return 0.3f;
@@ -47,9 +47,7 @@ public static partial class ConnectedLabChecks
         Start("cards");
         CompletionCard.Request("ანას მელნები", "იპოვე ნიმუშის წყვილი\nანას მაგიდასთან", BenchArt.Beaker, "<b>მელნების მაგიდა შენს ლაბორატორიაში</b>\nახალ მელნებს შინ შეადარებ.", LabIcons.Get(LabIcon.Star), "დავეხმარები", () => { }, "მერე", () => { });
         foreach (var wait in Framed("request")) yield return wait; LabUI.CloseTop(); yield return 0.4f;
-        Lab.plan.Pin(SaltPlan.Offers(Lab)[0].kind, Lab); yield return 0.3f;
         foreach (var wait in Framed("world")) yield return wait;
-        GameObject.Find("ჩემი გეგმა").GetComponent<Button>().onClick.Invoke(); foreach (var wait in Framed("plans")) yield return wait; LabUI.CloseTop(); yield return 0.4f;
         // The four states of a button, side by side: normal, held, chosen, unavailable.
         var states = LabUI.Window("ღილაკები", 960, 420); var row = LabUI.Row(states.Body, "ღილაკები", 16); var keys = new List<Button>();
         foreach (string word in new[] { "ჩვეულებრივი", "დაჭერილი", "არჩეული", "მიუწვდომელი" })

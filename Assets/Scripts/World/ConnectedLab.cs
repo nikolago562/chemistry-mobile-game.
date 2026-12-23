@@ -46,16 +46,14 @@ namespace ChemistryGame
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
-        /// <summary>A fresh lab profile keeps the player's look and comfort settings from the demo, and nothing else.</summary>
+        /// <summary>A fresh lab profile keeps the player's look and comfort settings from the demo, and nothing else. The character card, which opens the game, completes it.</summary>
         public static void Prepare(GameSaveData data, GameSaveData demo)
         {
             if (data.profileCompleted) return;
-            data.profileCompleted = true;
             if (demo == null)
             {
-                // A new player, dressed like the demo's.
+                // Something to start from on the card. The white coat waits in the wardrobe, so the coat colour chosen there is the one worn.
                 if (!data.unlockedCosmeticIDs.Contains("coat_white")) data.unlockedCosmeticIDs.Add("coat_white");
-                data.equippedLabCoatID = "coat_white";
                 data.skinTone = UnityEngine.Random.Range(0, 4); data.hairColor = UnityEngine.Random.Range(0, 4); data.shirtColor = UnityEngine.Random.Range(0, 4);
                 return;
             }

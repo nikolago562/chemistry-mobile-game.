@@ -4,6 +4,7 @@ using System.Linq;
 using ChemistryGame;
 using UnityEditor;
 using UnityEngine;
+using Way = ChemistryGame.SaltLead.Spot;
 using Stage = ChemistryGame.SaltValve.Stage;
 
 /// <summary>
@@ -64,7 +65,7 @@ public static partial class ConnectedLabChecks
         Ensure(CompletionCard.IsOpen, "The card follows the words"); foreach (var _ in Phone("ink-offer")) yield return 0.3f;
         CardButton("მერე").onClick.Invoke(); yield return 0.4f; Relaunch(); yield return 1.5f; Ensure(Ink.bench == Stage.Offered, "The offer waits");
         foreach (var wait in ToAna("მელანი")) yield return wait;
-        CardButton("დავეხმარები").onClick.Invoke(); yield return 0.4f; Ensure(Ink.bench == Stage.Accepted && Lab.plan.kind == SaltPlan.Kind.Ink, "Taken on, and pinned");
+        CardButton("დავეხმარები").onClick.Invoke(); yield return 0.4f; Ensure(Ink.bench == Stage.Accepted && Lead == Way.Inks, "Taken on, and her inks glow: " + Lead);
         foreach (var _ in Phone("ink-school")) yield return 0.3f;
 
         var trial = Game.Areas.World("reading", LabInks.TableAt + new Vector2(0, -0.8f));
@@ -76,8 +77,8 @@ public static partial class ConnectedLabChecks
         bench.Choose(0); Ensure(Ink.matched == 0 && bench.Headline == "ეს არ ჰგავს", "The other ink is refused"); bench.Choose(1); yield return 0.4f; Ensure(Ink.bench == Stage.Complete, "The twin is found");
         bench.Close(); yield return 0.5f; Ensure(CompletionCard.IsOpen, "The reward card"); foreach (var _ in Phone("ink-reward")) yield return 0.3f;
         // Closed before the reward is taken.
-        Relaunch(); yield return 1.5f; Ensure(Ink.bench == Stage.Complete && PlanNote.Out, "The reward waits at school");
-        foreach (var wait in ToAna()) yield return wait; CardButton("ავიღებ").onClick.Invoke(); yield return 0.4f; Ensure(Ink.Home && Lab.plan.kind == SaltPlan.Kind.None, "The bench is the player's and the plan is done");
+        Relaunch(); yield return 1.5f; Ensure(Ink.bench == Stage.Complete && LeadsOut, "The reward waits at school");
+        foreach (var wait in ToAna()) yield return wait; CardButton("ავიღებ").onClick.Invoke(); yield return 0.4f; Ensure(Ink.Home, "The bench is the player's");
         yield return 0.3f; foreach (var _ in Phone("ink-display")) yield return 0.3f;
 
         // At home: the first strip is forgotten, the second taken out in time.
@@ -93,15 +94,13 @@ public static partial class ConnectedLabChecks
 
         // The second request: matched at home, rewarded at school, mounted at home.
         foreach (var wait in ToAna()) yield return wait; Ensure(CompletionCard.IsOpen, "The follow-up"); foreach (var _ in Phone("ink-second")) yield return 0.3f;
-        CardButton("დავეხმარები").onClick.Invoke(); yield return 0.4f; Relaunch(); yield return 1.5f; Ensure(Ink.help == Stage.Accepted && Lab.plan.kind == SaltPlan.Kind.Ink && !PlanNote.Out, "Now it is work for home: " + PlanText);
+        CardButton("დავეხმარები").onClick.Invoke(); yield return 0.4f; Relaunch(); yield return 1.5f; Ensure(Ink.help == Stage.Accepted && Lead == Way.Ink, "Now it is work for home: " + Lead);
         foreach (var wait in OpenInk(home)) yield return wait; bench = InkBench.Current; bench.Dot(0); bench.Dot(1); bench.Dip(); Wait("the second request's strip", () => Ink.strip.front >= SaltInk.Mark - 0.01f, 60); bench.Pull(); yield return 0.2f;
         bench.Choose(SaltInk.Answer(2)); Ensure(Ink.help == Stage.Complete, "Done"); bench.Close(); yield return 0.3f;
-        foreach (var wait in ToAna()) yield return wait; CardButton("ავიღებ").onClick.Invoke(); yield return 0.4f; Relaunch(); yield return 1.5f; Ensure(Ink.help == Stage.Claimed && !Ink.lift, "The lift waits at the bench: " + PlanText);
+        foreach (var wait in ToAna()) yield return wait; CardButton("ავიღებ").onClick.Invoke(); yield return 0.4f; Relaunch(); yield return 1.5f; Ensure(Ink.help == Stage.Claimed && !Ink.lift && Lead == Way.Ink, "The lift waits at the bench: " + Lead);
         foreach (var wait in OpenInk(home)) yield return wait; bench = InkBench.Current; bench.Mount(); bench.Dot(0); bench.Dot(1); bench.Dip(); yield return 0.3f;
         Wait("the lift", () => !Ink.strip.wet, 60); yield return 0.5f; Ensure(Ink.strip.Good && bench.Headline.StartsWith("ფერები დაშორდა"), "The lift stops at the mark and the bench says so"); foreach (var _ in Phone("ink-lift")) yield return 0.3f;
-        bench.Close(); yield return 0.6f; Ensure(Lab.plan.kind == SaltPlan.Kind.None, "The plan is done"); foreach (var _ in Phone("ink-room")) yield return 0.3f;
-        // The most plans there can be at once still fit their window.
-        Ink.lift = false; Lab.school.valve.stage = Stage.Offered; yield return 0.4f; GameObject.Find("ჩემი გეგმა").GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return 0.4f; foreach (var _ in Phone("ink-plans")) yield return 0.3f;
+        bench.Close(); yield return 0.6f; foreach (var _ in Phone("ink-room")) yield return 0.3f;
         Ensure(Lab.Imbalance() < 0.05f, "The books balance"); Note("done");
     }
 }

@@ -21,6 +21,8 @@ public static partial class ConnectedLabChecks
         for (int i = 0; i < 12 && Game.Dialogue.Choices.Count == 0; i++) { Game.Dialogue.Advance(); yield return 0.05f; }
         yield return 0.25f;
         foreach (var choice in Game.Dialogue.Choices) if (choice.GetComponentInChildren<TMPro.TMP_Text>().text.StartsWith(answer)) { choice.onClick.Invoke(); yield return 0.6f; yield break; }
+        // With something to give, a gift is offered before the talk itself.
+        foreach (var choice in Game.Dialogue.Choices) if (choice.GetComponentInChildren<TMPro.TMP_Text>().text == "საუბარი") { choice.onClick.Invoke(); yield return 0.6f; foreach (var wait in Choose(answer)) yield return wait; yield break; }
         throw new System.Exception("The teacher offers no " + answer);
     }
 
@@ -35,7 +37,7 @@ public static partial class ConnectedLabChecks
 
     private static IEnumerable<float> FirstProjectRoute(string folder)
     {
-        GameSaveManager.TestDirectory = Path.Combine(folder, "first-project"); Relaunch(); yield return 1.5f;
+        GameSaveManager.TestDirectory = Path.Combine(folder, "first-project"); Relaunch(); yield return 1.5f; foreach (var wait in Introduced()) yield return wait;
         Start("the first project");
         Ensure(Game.Dialogue.IsOpen && Vector2.Distance(Feet, FirstProject.StartAt) < 0.2f, "A new player wakes up beside the teacher");
         yield return 2.5f; foreach (var _ in Phone("project-greeting")) yield return 0.2f;
@@ -46,7 +48,7 @@ public static partial class ConnectedLabChecks
         foreach (var _ in Phone("project-room")) yield return 0.2f;
 
         // The bench: the instruction and the demonstration, then a pour with nothing under the funnel.
-        var bench = SaltBench.Open(true); yield return 1.6f;
+        var bench = SaltBench.Open(true); foreach (var wait in Until("the first demonstration", () => bench.Instruction != "" && Object.FindAnyObjectByType<GhostHand>() != null, 6)) yield return wait;
         Ensure(bench.Instruction.StartsWith("ფილტრი ძაბრში") && Object.FindAnyObjectByType<GhostHand>() != null, "The first placement is told and shown: " + bench.Instruction);
         foreach (var _ in Phone("project-paper")) yield return 0.2f;
         bench.Drop("sample", SaltBench.FunnelAt); yield return 1f;
@@ -82,7 +84,7 @@ public static partial class ConnectedLabChecks
         Save.Commit(); Relaunch(); yield return 1.5f; Ensure(Shown("მასწავლებელი (სტუმარი)") == null && !LabUI.AnyOpen, "The lab is the player's own afterwards");
 
         // Someone who would rather try alone, and changes their mind.
-        GameSaveManager.TestDirectory = Path.Combine(folder, "first-project-alone"); Relaunch(); yield return 1.5f;
+        GameSaveManager.TestDirectory = Path.Combine(folder, "first-project-alone"); Relaunch(); yield return 1.5f; foreach (var wait in Introduced()) yield return wait;
         foreach (var wait in Choose("თვითონ")) yield return wait;
         Ensure(Lab.solo && !Lab.Guided && !LabUI.AnyOpen, "The player is left alone");
         bench = SaltBench.Open(true); yield return 2f; Ensure(bench.Instruction == "" && Object.FindAnyObjectByType<GhostHand>() == null, "The bench stays silent: " + bench.Instruction);

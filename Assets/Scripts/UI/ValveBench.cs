@@ -188,7 +188,7 @@ namespace ChemistryGame
         }, LabFixtures.PixelsPerUnit);
 
         /// <summary>A press or a drag on the barrel, whichever the thumb does.</summary>
-        private sealed class Slide : MonoBehaviour, IPointerDownHandler, IDragHandler
+        internal sealed class Slide : MonoBehaviour, IPointerDownHandler, IDragHandler
         {
             public System.Action<PointerEventData> Moved;
             public void OnPointerDown(PointerEventData e) => Moved(e);
