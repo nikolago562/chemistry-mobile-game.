@@ -4,6 +4,7 @@
     "com.unity.ai.assistant": "2.22.0-pre.2",
     "com.unity.ai.inference": "2.6.1",
     "com.unity.device-simulator.devices": "1.0.1",
+    "com.unity.mobile.notifications": "2.5.0",
     "com.unity.pipeline": "1.0.0",
     "com.unity.ugui": "2.6.0",
     "com.unity.modules.animation": "1.0.0",
