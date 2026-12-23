@@ -1,0 +1,4 @@
+
+== The student mock-up
+   1.3s  today's student 8 pixels a unit; room 24; the new one 24x42, 1.75 units tall; the door 3.13
+   1.3s  one room pixel on a 720-line screen: 2.07 screen pixels

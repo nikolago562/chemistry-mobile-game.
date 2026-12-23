@@ -50,7 +50,7 @@ namespace ChemistryGame
             {
                 var to = id;
                 var button = LabUI.Button(tabs.transform, name, () => { window.Close(); Open(to); }, UiTokens.Secondary);
-                button.GetComponent<Image>().color = id == tab ? UiTokens.Brass : UiTokens.LightSage;
+                button.GetComponent<Image>().color = id == tab ? UiTokens.Brass : UiTokens.LightSage; LabUI.Pick(button, id == tab);
                 BenchScene.Ink(button, UiTokens.Minimum, UiTokens.Label);
             }
             var grid = LabUI.Object(LabUI.Scroll(window.Body), "ბარათები", typeof(GridLayoutGroup)).GetComponent<GridLayoutGroup>();

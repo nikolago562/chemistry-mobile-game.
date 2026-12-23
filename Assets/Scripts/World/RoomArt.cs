@@ -15,12 +15,12 @@ namespace ChemistryGame
         private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
         private static readonly Dictionary<string, Sprite> tiled = new Dictionary<string, Sprite>();
 
-        private static Sprite Tiled(string key, int w, int h, System.Action<Px> draw, Vector2 pivot)
+        private static Sprite Tiled(string key, int w, int h, System.Action<Px> draw, Vector2 pivot, Vector4 border = default)
         {
             if (tiled.TryGetValue(key, out var s) && s != null) return s;
             var px = new Px(w, h);
             draw(px);
-            return tiled[key] = px.Build("room:" + key, pivot, LabFixtures.PixelsPerUnit, SpriteMeshType.FullRect);
+            return tiled[key] = px.Build("room:" + key, pivot, LabFixtures.PixelsPerUnit, SpriteMeshType.FullRect, border);
         }
         private static Sprite Paint(string key, int w, int h, System.Action<Px> draw, Vector2? pivot = null) =>
             DecorArt.Paint("room-24:" + key, w, h, draw, LabFixtures.PixelsPerUnit, pivot);
@@ -78,7 +78,6 @@ namespace ChemistryGame
                         int up = y % courses;
                         int value = ((band + (x >= 24 ? 1 : 0)) % 3 - 1) * 2;
                         if (up == courses - 1) value += 5;
-                        if (up > 2 && across > 2 && (x * 31 + y * 17 + band * 7) % 41 < 2) value -= 7;
                         p.Dot(x, y, up == 0 || across == 0 ? joint : Shade(color, value));
                     }
                 }
@@ -113,9 +112,6 @@ namespace ChemistryGame
                 p.Fill(0, 29, 47, 34, C(123, 79, 62));
                 p.Fill(0, 32, 47, 33, C(192, 139, 86));
                 p.Fill(0, 35, 47, 36, Shade(plaster, -12));
-                for (int y = 40; y < 91; y++)
-                for (int x = 0; x < 48; x++)
-                    if ((x * 23 + y * 17) % 127 < 2) p.Dot(x, y, Shade(plaster, -5));
                 foreach (int x in new[] { 0, 24 })
                 {
                     p.Fill(x, 5, x, 26, Shade(panel, -15));
@@ -198,12 +194,12 @@ namespace ChemistryGame
             p.Fill(latch, 34, latch + 3, 35, Brass);
         }
 
-        public static Sprite Plate(bool brass) => Paint("plate:" + brass, 72, 21, p =>
+        public static Sprite Plate(bool brass, int w = 72) => Paint($"plate:{brass}:{w}", w, 21, p =>
         {
-            p.Box(0, 0, 71, 20, brass ? C(226, 191, 117) : C(54, 84, 80), Ink);
-            p.Fill(2, 18, 69, 19, brass ? Cream : PaleSteel);
-            p.Fill(2, 1, 69, 2, brass ? Brass : Steel);
-            foreach (int x in new[] { 4, 67 })
+            p.Box(0, 0, w - 1, 20, brass ? C(226, 191, 117) : C(54, 84, 80), Ink);
+            p.Fill(2, 18, w - 3, 19, brass ? Cream : PaleSteel);
+            p.Fill(2, 1, w - 3, 2, brass ? Brass : Steel);
+            foreach (int x in new[] { 4, w - 5 })
             {
                 p.Dot(x, 4, Ink);
                 p.Dot(x, 16, Ink);
@@ -314,9 +310,9 @@ namespace ChemistryGame
 
         public static Sprite Runner => Tiled("runner", 24, 24, p =>
         {
-            p.Fill(0, 0, 23, 23, Color.white);
-            p.Fill(0, 0, 23, 1, C(214, 220, 210));
-        }, Center);
+            p.Box(0, 0, 23, 23, C(226, 226, 226), C(140, 140, 140)); // tinted: a dark hem, one pale line, a flat middle
+            p.Box(3, 3, 20, 20, C(226, 226, 226), Color.white);
+        }, Center, Vector4.one * 5);
 
         // ---------- props ----------
 
@@ -728,9 +724,9 @@ namespace ChemistryGame
                     Loose("წიგნები", new Vector2(-6, SchoolLayout.HallFront + 0.8f), BookStack);
                     break;
                 case "storage":
-                    Wall("ნიშანი", new Vector2(-6, backWall + 3.0f), Sign(0));
-                    Wall("ნიშანი", new Vector2(-3.9f, backWall + 3.0f), Sign(1));
-                    Wall("ნიშანი", new Vector2(-1.8f, backWall + 3.0f), Sign(2));
+                    Wall("ნიშანი", new Vector2(-6.4f, backWall + 3.0f), Sign(0));
+                    Wall("ნიშანი", new Vector2(-4.3f, backWall + 3.0f), Sign(1));
+                    Wall("ნიშანი", new Vector2(-2.2f, backWall + 3.0f), Sign(2));
                     LaboratoryArt.Draw(room, "კიბე", new Vector2(4.6f, backWall - 0.1f), Ladder, -287);
                     Thing("ლითონის კარადა", new Vector2(2.6f, 4.0f), MetalCabinet, 1.5f);
                     Thing("კასრი", new Vector2(7.2f, 4.1f), Barrel, 0.9f);
@@ -747,14 +743,14 @@ namespace ChemistryGame
                     Thing("საკითხავი მაგიდა", new Vector2(-5.2f, -2.6f), ReadingDesk, 2.4f);
                     atmosphere?.AddGlow(room, new Vector2(-4.5f, -1.0f), new Color(1f, 0.85f, 0.5f), 2.4f, false);
                     Thing("პატარა მაგიდა", new Vector2(2.2f, 1.0f), SideTable, 0.9f);
-                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(-7.3f, 3.9f), Plant(0), 0.9f).transform);
+                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(-7.3f, 1.3f), Plant(0), 0.9f).transform);
                     Loose("წიგნები", new Vector2(7.2f, -3.4f), BookStack);
                     Loose("წიგნები", new Vector2(-2.3f, -3.7f), BookStack);
                     break;
                 case "greenhouse":
                     foreach (float x in new[] { -8.5f, -5.1f, -1.7f, 1.7f, 5.1f, 8.5f })
                         ambience.Sway(LaboratoryArt.Draw(room, "ვაზი", new Vector2(x, backWall + 4f), Vine, -287).transform);
-                    foreach (float x in new[] { -6.8f, 3.4f })
+                    foreach (float x in new[] { -6.8f, ConnectedLab.Active ? 5.9f : 3.4f }) // under a window, never over the yard door
                     {
                         var beam = LaboratoryArt.Draw(room, "მზის სხივი", new Vector2(x - 1.0f, backWall + 1.2f), AcademyArt.Beam, 2);
                         ambience.Beams.Add((beam, 0.3f));
@@ -775,7 +771,7 @@ namespace ChemistryGame
                     }
                     Thing("ვიტრინა", new Vector2(-10.0f, 4.0f), DisplayCase(0), 1.3f);
                     Thing("ვიტრინა", new Vector2(9.9f, 4.0f), DisplayCase(1), 1.3f);
-                    Thing("ჯილდოების კარადა", new Vector2(7.7f, 4.0f), DisplayCase(3), 1.6f);
+                    Thing("ჯილდოების კარადა", new Vector2(8.4f, 4.0f), DisplayCase(3), 1.6f);
                     foreach (float x in new[] { -9.6f, -1.4f, 1.4f, 9.6f }) Lamp(new Vector2(x, backWall + 3.0f), 1);
                     Thing("დიდი მცენარე", new Vector2(-10.3f, -4.2f), Plant(0), 0.9f);
                     Thing("სტუმრების სკამი", new Vector2(-6.2f, -4.1f), Bench, 1.6f);

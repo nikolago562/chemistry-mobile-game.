@@ -4,7 +4,7 @@
 
 **Status** — Connected-lab phases 0–8 are built. The owner has played the build and identified the opening, pacing, economy and lab layout as areas to improve. The phone and newcomer tests documented below remain open. The playable Unity project at `324e034` is the previous demo. Its full handoff is available through `git show 324e034:HANDOFF.md`.
 
-**Current roadmap** — The tutorial, compact map, school and courtyard, and pacing work in Reworks 0–5 are built (22 December 2026). Chapter 2 covers reasons to return, meaningful upgrades, NPC follow-ups and connected benches. Phase 2.1 uses the existing Rework 5 phone playtest as its baseline.
+**Current roadmap** — The tutorial, compact map, school and courtyard, and pacing work in Reworks 0–5 are built (22 December 2026). Chapter 2 covers reasons to return, meaningful upgrades, NPC follow-ups and connected benches. Phase 2.1 is prepared (build, resume trace and observer sheet), Phase 2.2 (a pinned plan that survives closing the game), the valve request of Phase 2.3, the ink bench of Phase 2.4 and the shared exhibition of Phase 2.5 are built. Every Chapter 2 phase now waits for real players. The Chapter 2 phone observation is still open. Chapter 3 contains official Stardew Valley screenshots and a phased plan for flat 2D sprites and pixel-framed UI. The owner approved its Phase 3.1 student style, and Phases 3.2 (the compact lab's equipment), 3.3 (the whole cast), 3.4 (plain bench backgrounds and pixel-framed UI) and 3.5 (the school rooms and travel) are built. Every Chapter 3 phase now waits for a phone test.
 
 ## Chapter 2 — Give each session a project to come back to
 
@@ -64,7 +64,209 @@ The owner specifically wants the sprinkler progression pattern. A player does a 
 | 2.4 · Prototype the ink bench | Reuse the demo interaction, build a quick manual test at school, then connect it to one authored request and one saved strip. Add the lifting upgrade and home bench after the manual comparison proves readable. Keep the animation in sync with the saved result. | A first-time player knows when to collect a strip and wants to try another comparison. Compare the two benches in the same session. The ink upgrade removes a different step than the salt automation. |
 | 2.5 · Connect and tune | Make one project use two existing systems and the new bench only where the link is useful. Try the display route first. Use the yard and other school activities during production. Review costs, time between decisions, tutorial prompts and physical layout at phone size. | Watch a stop-and-resume test on a fresh profile. Ask what changed, what the player wants to try next and whether they chose to return. Verify the original salt, packer, save and school routes on a returning-player profile. |
 
+#### Phase 2.1 — prepared (22 December 2026); the observation itself is still open
+
+Nobody has played it yet, so nothing below says whether players want to return. Captures and trace: [trace](Docs/connected-lab/phase-2.1/trace.txt) · [after a pour](Docs/connected-lab/phase-2.1/poured.png) · [lamp trial](Docs/connected-lab/phase-2.1/lamp.png) · [after school](Docs/connected-lab/phase-2.1/school.png) · [morning](Docs/connected-lab/phase-2.1/morning.png). The captures come from the Editor; its red DEV button is not in the release APK.
+
+**Scripted baseline.** `ConnectedLabChecks.RunResume` (`Chemistry Lab/Record stop and resume`, about 30 s) closes the game at four stops and lists every text and glow the player sees before and after. It passed. The salt, carried water, coins, clock, light and garden all came back. The reasons to continue came back less well:
+
+| Closed when | What comes back | What the player no longer sees |
+|---|---|---|
+| The first pour is drying | The teacher, "the water is evaporating, watch the dish", and the arrow | Nothing. This is the best resume in the game. |
+| Carrying salt water to Nika's lamp | The beaker in hand; the lamp and crystal bench glow | The teacher and her line "try the salt water at Nika's lamp". Nothing in words says what the water is for. |
+| In the courtyard, one light made and one bed watered | The state, but the player reopens in the lab | Any sign of school. The shelf, crystal bench and lamp glow alike; the light, the bed that will grow and Mariam are not mentioned. |
+| The morning after a night's drying | The dry dish and its ready sign | "30 g dried overnight", which shows once for under two seconds and never again. |
+
+So Phase 2.2 should start with the school stop, which leaves the least behind, then the lamp trial.
+
+**The build.** `Builds/Android/QimiaLab-phase2.1.apk`, the game before Phase 2.2, built 22 December 2026 23:09 (release, ARM64, 35 MB, no developer tools; it contains the courtyard garden). It was not installed or started on a phone. If the phone already has the game, use the lab door and „თავიდან" for a fresh start. The previous file is kept as `ChemistryLab-2026-12-07.apk`. Every earlier APK in that folder predates the reworks; do not test with them.
+
+**Observer's sheet: stop and resume.** Use it after the Rework 5 playtest sheet, with the same player, phone and save. Do not help or name anything in the game.
+
+1. Wait for the first natural stop: they put the phone down, say they are done, or sleep in the game. If none comes by 20 minutes, ask them to stop. Write down which it was, the time, and what was on the screen.
+2. Before they close it, ask: "What are you in the middle of?" and "Is there anything you are looking forward to?" Write their exact words. Do not offer examples.
+3. They close the app fully. Wait at least 10 minutes with something else; the next day is better.
+4. Before opening it, ask: "What were you doing? What will you do first?"
+5. They open it. Time until the first purposeful action. Is it what they said? Write down where they look and anything they search for.
+6. Afterwards, tick what they brought up without being asked: salt drying · Nika's lamp · the plan on the board · Nika's lights · the garden · Ana's picture · something they want to buy · nothing.
+7. Leave the phone with them if you can. Did they open it again without being asked?
+
+Mark the answer to 2 and 4 as **a project I chose** (names a thing and what they will do with it), **a result I am waiting for** (names a thing, no plan) or **more content** ("see what else there is", or nothing). One line per player:
+
+| Player, date | Stopped at (min, where) | Answer before closing | Answer before reopening | First action, seconds | Same as said? | Came back unasked? |
+|---|---|---|---|---|---|---|
+| | | | | | | |
+
+**Moving on.** One player is enough to judge 2.2. If they name a project and find it alone, keep the pinned plan small. If they name one and cannot find it, fix the resume cue first. If they name nothing, the reason to return is missing and a pin will not supply it; look at the lamp and school offers before adding to the pin.
+
+#### Phase 2.2 — built (23 December 2026); not tried on a phone or by a newcomer
+
+The owner chose to build this before the 2.1 phone test, so it rests on the scripted baseline and not on a player's words. Captures and trace: [lamp plan](Docs/connected-lab/phase-2.2/lamp.png) · [choosing](Docs/connected-lab/phase-2.2/choose.png) · [after school](Docs/connected-lab/phase-2.2/school.png) · [morning](Docs/connected-lab/phase-2.2/morning.png) · [trace](Docs/connected-lab/phase-2.2/trace.txt)
+
+- **The plan.** A note under the coins holds one plan with its next action and place, in the lab and at school. Tapping it chooses, changes or removes the plan. Until one is pinned it is a small „ჩემი გეგმა" tab. It is absent while the teacher still leads.
+- **What can be pinned.** Lighting the lamp, Nika's next light, flowers in the courtyard, and a picture with Ana. The last three appear after the first school visit. A light or bed already prepared today can be pinned too; its next step is tomorrow.
+- **Always current.** Only the choice is saved (`SaltLab.plan`). `SaltPlan.Next` reads the step off the lab, so it stays true after a detour, a night or a relaunch. A finished plan says so for four seconds and clears itself. When the next step is at school, the lab's door glows.
+- **The morning.** "30 g dried overnight" hangs over the dishes until the crystal bench is opened (`SaltLab.nightSalt`). If the packer has already taken the salt it stays for the first two minutes of the day. A night that made nothing shows nothing.
+- **Unchanged.** The game clock, mid-day saves, and reopening in the lab after closing at school. Older saves load with no plan.
+- **Checks.** `RunResume` passed (34 s): the plan's rules, pinning through the note, the four stops with relaunches, and a finished plan not coming back. No other suite was run, though `FirstProject`, `SaltBench` and the lab door's glow were touched.
+- **Still open.** Nobody is told to pin a plan; watch whether a newcomer finds the tab. Buying something from the board cannot be pinned. On a 16:9 screen the note covers part of the right wall. The Georgian needs a proofread.
+- **For the 2.1 sheet.** Test `Builds/Android/ChemistryLab.apk` (it also has Phase 2.3) and add to step 6: did they pin a plan, and did they read it after reopening? `QimiaLab-phase2.1.apk` is the game without the note and Mariam's request, for a comparison with another player.
+
+#### Phase 2.3 — valve request built (23 December 2026); not tried on a phone or by a newcomer
+
+The ink request is left for Phase 2.4, once its bench trial is ready. Captures and trace: [offer](Docs/connected-lab/phase-2.3/request-offer.png) · [reward](Docs/connected-lab/phase-2.3/request-reward.png) · [overflow](Docs/connected-lab/phase-2.3/valve-over.png) · [set right](Docs/connected-lab/phase-2.3/valve-done.png) · [empty tank slot](Docs/connected-lab/phase-2.3/request-slot.png) · [board](Docs/connected-lab/phase-2.3/request-board.png) · [courtyard](Docs/connected-lab/phase-2.3/request-yard.png) · [trace](Docs/connected-lab/phase-2.3/trace.txt)
+
+- **Wanting the tank.** After two portions poured by hand and the first choice at the board, a faint tank stands over the filter, in the room and at the bench: "place for a tank: one filling, three portions". The board's tank sheet also points to Mariam once school is open.
+- **Mariam's barrel.** It runs over in the courtyard while the player does not have the tank. She explains it once, then one card shows the task and the reward, each with its own picture, heading and colour. "Later" costs nothing. The same card comes back from her or the barrel, and she still talks about the garden.
+- **The puzzle.** Slide the float along its rod and let the water in. The float must sink a little before it shuts the valve, so a float set at the mark stops the water above it. Set right, a bucket takes water out and the valve refills the barrel alone. That is what the tank does at the filter.
+- **The reward.** The whole tank, for no coins, handed over on the completion card. Accepting pins the request as the plan if none is pinned; the plan then leads to the barrel, to Mariam and to the filter, and ends when the tank stands.
+- **One tank only.** `SaltValve.stage` saves offered, accepted, complete and claimed. Buying the tank for 50 withdraws the request. If the work is done but the reward not collected, the board gives the same tank free, which counts as the claim. Players who already own a tank never see the request.
+- **Science.** The float valve is simplified: it shuts at a fixed depth, and the flow slows as it closes.
+- **Code.** `Progression/SaltValve.cs` (rules), `UI/ValveBench.cs` (close-up), `CompletionCard.Request` (the card, ready for the next request), the barrel in `LabGarden`.
+- **Checks.** `RunRequest` (new, 42 s) passed: the rules above, "Later", relaunches when offered, accepted, complete and claimed, a wrong try, and the tank placed and filled. Not run: `RunGarden`, `RunSchool`, `RunFirstSession` and `RunLab`, although the courtyard, the board and the filter bench changed; `RunResume` was not repeated after this phase.
+- **Still open.** Does a free tank make the 50-coin one pointless, or should a small cost remain? Do players notice Mariam before they buy it? The barrel's close-up uses the indoor backdrop. The Georgian needs a proofread.
+- **Building from Unity MCP.** `EditorApplication.delayCall` does not run while the Editor is in the background. Start `BuildChemistryLab.RunAndroid` from `EditorApplication.update` and check that `bee_backend` appears.
+
+#### Phase 2.4 — ink bench built (23 December 2026); not tried on a phone or by a newcomer
+
+Captures and trace: [offer](Docs/connected-lab/phase-2.4/offer.png) · [two dots](Docs/connected-lab/phase-2.4/dots.png) · [comparison](Docs/connected-lab/phase-2.4/compare.png) · [too late](Docs/connected-lab/phase-2.4/smeared.png) · [reward](Docs/connected-lab/phase-2.4/reward.png) · [display](Docs/connected-lab/phase-2.4/display.png) · [strip forgotten at home](Docs/connected-lab/phase-2.4/late.png) · [second request](Docs/connected-lab/phase-2.4/second.png) · [lift](Docs/connected-lab/phase-2.4/lift.png) · [lab](Docs/connected-lab/phase-2.4/room.png) · [plans](Docs/connected-lab/phase-2.4/plans.png) · [trace](Docs/connected-lab/phase-2.4/trace.txt)
+
+- **First request.** After her first picture Ana needs its title, and two bottles look equally black. The trial is on the reading desk in her room, with nothing to bring. The reward is an ink bench for the lab. It uses the card of Phase 2.3: "Later", a reminder, one claim.
+- **The comparison.** Dot two inks on a strip, stand it in water and take it out when the water reaches the mark, about 6 seconds at school. Too early, the strip can go back in. Too late, the colours have run and a new strip is free. Thin lines join the reference's bands to the strip, so height tells as much as colour. A wrong answer costs nothing.
+- **At home.** The bench stands to the right of the lamp corner (moved back in Phase 2.5). Its paper takes 25 seconds and climbs on the lab's time while the player does something else, at school or asleep too. A sign over the table says ready or too late. Later sets have three inks and room for two dots, so the player chooses which to compare and can find the third by elimination.
+- **Second request.** Once a strip has been matched at home, Ana asks for one more and gives the lift. Mounted on the bench, it takes the strip out at the mark, even at night. Dotting, choosing and comparing stay with the player.
+- **After that.** Six sets repeat with other answers. Each match hangs a strip on Ana's display, which shows the last three. Repeats pay no coins by themselves; Phase 2.5 gives them a use.
+- **Plan and save.** "Ana's inks" can be pinned; its next step also says when the strip at home is ready or spoiled. The strip in the water, both requests, the lift and the matches are saved, and the picture is always drawn from the saved height. A strip left at the school desk is not kept.
+- **Science.** Water climbs with the square root of time. The pigments, their colours and how far each climbs are simplified, and a match is evidence only within the set.
+- **Code.** `Progression/SaltInk.cs` (rules and sets), `UI/InkBench.cs` (close-up), `World/LabInks.cs` (Ana's side, and `InkTable` at home).
+- **Checks.** `RunInk` (new, 64 s) passed: the rules above, both requests with a relaunch between their stages, early, late and good strips, a relaunch with a strip in the water, a night with and without the lift, and an older save. Not run: `RunSchool`, `RunFirstSession`, `RunRequest` and `RunLab`, although Ana's talk and the lab room changed.
+- **No APK.** `Builds/Android/ChemistryLab.apk` ends at Phase 2.3. The owner wants builds only on request.
+- **Still open.** The roadmap wanted the manual comparison proven readable before the lift and the home bench; all three are here together, so ask a newcomer when they would take the strip out. Is 25 seconds long enough to miss, or just a wait? Do players want another set without coins? The Georgian needs a proofread.
+
+#### Phase 2.5 — shared exhibition built (23 December 2026); the watched playtest is still open
+
+Captures and trace: [offer](Docs/connected-lab/phase-2.5/offer.png) · [taken on](Docs/connected-lab/phase-2.5/empty.png) · [one part left](Docs/connected-lab/phase-2.5/left.png) · [ready](Docs/connected-lab/phase-2.5/ready.png) · [open](Docs/connected-lab/phase-2.5/open.png) · [lab at 16:9](Docs/connected-lab/phase-2.5/lab-16x9.png) · [returning player](Docs/connected-lab/phase-2.5/returning.png) · [the same at 16:9](Docs/connected-lab/phase-2.5/returning-16x9.png) · [trace](Docs/connected-lab/phase-2.5/trace.txt)
+
+- **Ana's exhibition.** After both ink requests Ana wants to light up her wall. It needs one new salt picture (a jar and a flower, from the greenhouse or the courtyard beds), one new ink strip from the home bench and one new light from Nika's table. The three can be made in any order. No packer, tank or timer was tied to the ink bench.
+- **Nothing is delivered twice.** `SaltShow` counts what was made since the player agreed. A picture or a light made earlier the same day counts, because Ana paints once a day.
+- **The result.** The new picture, the last three strips and the new light share the wall, with flags and a warm glow, until the next exhibition is taken on. The first pays 60 coins, later ones 30, at most one a lab day. This gives further ink sets a use.
+- **Something to do while a strip climbs.** The pinned plan sends the player for the light and the picture while the strip is in the water, and back when it is ready.
+- **Costs reviewed, none changed.** A day at school brings at most 30 coins for a picture and a light, or 60 with an exhibition. The later prices run from 30 to 60, and rooms cost 120 and 240. Only a playtest can say whether that is too generous.
+- **Layout fixed.** The ink table of Phase 2.4 stood where a player's own furniture can stand (cozy place 6.6, -3.1). It moved to (6.3, -1.1). In the returning player's lab an aquarium is there, and the table can still be reached, although the aquarium hides part of the player.
+- **Cards.** A task with more than two lines gets a taller card.
+- **16:9 captured for the first time.** The plan note stays clear of the lab door. The movement pad covers the sofa or the shelf at the left, as before.
+- **Checks.** `RunShow` (new, 56 s) passed: the rules above, the whole exhibition with a relaunch in the middle and after opening, and all of `RunReturning` (salt line, packer and shelf walked, the old save equal to the letter twice). Not run: `RunSchool`, `RunFirstSession`, `RunResume`, `RunRequest`, `RunInk` after the table moved, and `RunLab`.
+- **Still open, and it needs people.** Watch a newcomer stop and resume on a fresh profile: what changed, what do they want next, did they choose to come back? Is the way to the exhibition too long? It takes a picture and three matched strips. Would players rather choose what hangs? The Georgian needs a proofread. The APK still ends at Phase 2.3.
+
 Keep rewards and readiness tied to work the player did in the world. Keep the sample, lamp trial or its result playable in the same session. The reason to return is the next idea the player can picture. Use actual voluntary return and observed play as evidence when available.
+
+## Chapter 3 — Flat 2D pixel art for Qimia Lab
+
+**Approved visual reference** — Match the level of detail, scale and readability of actual Stardew Valley gameplay screenshots. The world should read as a flat 2D tile map with compact pixel sprites. Draw original Qimia Lab students, teacher, lab tables, props and interface art using that visual vocabulary. The earlier concept boards are retired as art references.
+
+### Actual Stardew Valley screenshots
+
+![Official Stardew Valley gameplay screenshot for 2D tile and sprite scale](https://www.stardewvalley.net/wp-content/uploads/2016/02/StardewValley_4_1-1024x576.png)
+
+![Official Stardew Valley gameplay screenshot for character and prop proportions](https://www.stardewvalley.net/wp-content/uploads/2018/12/1_1screenshot15.png)
+
+Look at these at gameplay size. Pay attention to how much detail fits into a walking character, how furniture reads in silhouette, and how the character and floor tiles share a consistent pixel scale. Use the interior reference for walls and furniture placement, and the inventory view for simple panel framing and item slots. [Official ConcernedApe press gallery](https://www.stardewvalley.net/press/#images) · [Farmhouse interiors](https://stardewvalleywiki.com/Farmhouse) · [Inventory screen](https://stardewvalleywiki.com/Inventory#Inventory_Screen)
+
+### Rules for sprite and UI work
+
+- **Characters, decided later.** Walking characters are the game's very first sprites at 8 PPU. This overrides the character scale below.
+- **World and characters.** Use a straight-on, top-down 2D tile view with simple visible furniture fronts. Draw compact walking sprites with a clear head, outfit and feet, using a few flat shades and clean edges. Establish a shared pixel scale using one Qimia Lab student beside a door and workbench. Keep the game's original character identities, outfits and silhouettes. Match portrait colors and features to the walking sprites.
+- **Lab and tables.** Keep the compact room and the visible filter → crystal dish → packer route. Give each machine a recognizable silhouette and draw its tube, chute and moving material on separate layers. Check feet, prop pivots, wall bounds and foreground overlap in the live scene. Scale doors, tables, carried objects and interaction points together if character proportions change.
+- **Bench backgrounds.** Use one quiet, flat color behind the active apparatus by default, such as muted sage or slate. A simple worktop edge can ground the bench. Choose the background color after checking the glass outline, clear liquid, pale crystals, ink bands, slot highlights and blueprint. Each should remain distinct at phone size. Keep detailed shelves, plants and patterned textures out of the working area.
+- **Pixel UI.** Use stepped pixel edges, simple inner outlines, flat fills and a few pixel icons or corner details. Apply the framing to bench screens, tutorial prompts, dialogue, rewards and notebook panels. Keep Georgian text crisp inside the panels. Check the visible difference between normal, pressed, selected and unavailable controls, as well as touch areas and safe insets.
+
+### Production phases
+
+| Phase | Work | Review in Unity |
+|---|---|---|
+| **3.1 · Set the pixel scale** | Mock up one student facing front, side and back beside the existing door and filter bench. Choose a sprite grid, a few material colors, foot pivots and a simple outline treatment. View the result beside the official references. | The student and equipment look consistent at actual game zoom. The student is easy to recognize from each direction. |
+| **3.2 · Fit the compact lab** | Redraw the filter, dish, packer and shelf as one set. Align their height and placement with the test character. Keep the bench approach clear and the physical route between machines visible. | Walk the room, carry liquid and watch a batch get packed. Check for sprites crossing walls or covering interaction targets. |
+| **3.3 · Redraw the cast** | Produce the player and teacher animation sheets and portraits. Preserve existing appearance options and matched pivots, then extend the agreed style to classmates. | Compare walking, standing, carrying and dialogue portraits at phone size. Check for sprite jitter and layering problems. |
+| **3.4 · Simplify bench backgrounds and pixel-frame the UI** | First apply a plain backdrop to filtration and verify apparatus contrast. Carry the treatment into the crystal, lamp and ink screens. Build shared pixel-framed trays, dialogue boxes, tutorial prompts and reward cards. | The glass and moving material are clear immediately. The next action, task icon and reward icon stay readable on a phone. |
+| **3.5 · Extend the style and verify travel** | Apply the agreed sprite and UI rules to the hall, courtyard, greenhouse and expanded lab. Capture a fresh opening and a returning-player route. | Check room edges, door transitions, object scale and UI at mobile and desktop aspect ratios. |
+
+#### Phase 3.1 — mock-up built and approved by the owner (23 December 2026)
+
+- **What exists.** One student from the front, side and back, in `StudentMockup.cs` (removed in 3.3). It is Editor-only. The game still shows the old student until Phase 3.3. `ConnectedLabChecks.RunStudent` (menu: Chemistry Lab → Show the student mock-up) stands them in the live lab at game zoom and captures them.
+- **Cause of the mismatch.** The old student and teacher are drawn at 8 pixels per unit and the room at 24, so one character pixel covers nine room pixels.
+- **Sprite grid.** 24 PPU, 24 × 42 pixels, 1.75 units tall, close to the old student's size on screen, beside a door of 3.13 units. Left is the side view flipped. Walking frames may need a wider cell, with the same foot line.
+- **Foot pivot.** Bottom centre `(0.5, 0)`, as for furniture. The old sheets use `(0.5, 9/32)`.
+- **Outline and colors.** A one-pixel outline in `RoomArt.Ink`, the same as the benches. Hair has three shades. Skin, shirt, trousers and shoes have two. Light comes from the upper left. The shades are computed from the skin, hair and shirt colors the player already picks, and a second capture tries four other combinations.
+- **Still to draw in 3.3.** The five other hairstyles, the coat, hats and goggles, walking and carrying, and the teacher. Only the short hairstyle is drawn here.
+- **Checked.** `RunStudent` passed. The official references were viewed in a browser for proportion and detail and are not copied into the repository. Not viewed on a phone.
+
+[Before, after and other choices, enlarged](Docs/connected-lab/phase-3.1/compare.png) · [Before](Docs/connected-lab/phase-3.1/before.png) · [Three views](Docs/connected-lab/phase-3.1/views.png) · [16:9](Docs/connected-lab/phase-3.1/views-16x9.png) · [Other choices](Docs/connected-lab/phase-3.1/choices.png) · [Trace](Docs/connected-lab/phase-3.1/trace.txt)
+
+#### Phase 3.2 — compact lab redrawn (23 December 2026); not tried on a phone
+
+- **One set.** [SaltLineArt.cs](Assets/Scripts/World/SaltLineArt.cs) draws the filter, dishes, tank, tube, chute, packer, servicing arm, shelf, jars and doormat with the outline, oak, brass and green of the benches. `SaltLabRoom` and `LabWing` place and animate them. The close-ups keep their own art until 3.4.
+- **Machines.** The filter stands on an oak base with a brass post. The tube turns down over the left dish. The packer is a green cabinet with a hopper, turning gears, a plunger and a crate of up to twelve jars. The chute is green so it stands out from the bench top. Drops and salt heaps are still separate layers.
+- **Scale.** The beaker is the same 13 × 15 pixels on the stand and in the hand, and is held at hand height. Bench places, colliders and interaction points did not move.
+- **Room.** The bar by the door was the doormat, drawn at 16 PPU and running into the wall. It is redrawn at 24 PPU inside the wall. The floor now reaches the walls, which closes a dark gap.
+- **Camera.** The zoom in `Player.prefab` went from 2.8 to 2.7, so one room pixel is exactly 2 screen pixels at 720 lines on 16:9 or wider (measured in a capture). It shows about 4% more in every room, and only the lab was looked at.
+- **Checked.** `RunLine` (a carried beaker) and `RunPacking` (the returning player's lab) passed: every window on the line opens from its place, no line art crosses a wall, a dry dish rides the chute and the box fills with the salt books balanced. The packer's moving frames were rendered on their own and did not show in a room capture. The full `ConnectedLabChecks` suite was not run.
+- **Seen, not changed.** The player's name label covers the dishes when they stand at that bench. The player and teacher were still the old sprites here; 3.3 redrew them.
+
+[Close-ups](Docs/connected-lab/phase-3.2/close.png) · [Filter](Docs/connected-lab/phase-3.2/filter.png) · [Carrying](Docs/connected-lab/phase-3.2/carry.png) · [Chute](Docs/connected-lab/phase-3.2/chute.png) · [Packing](Docs/connected-lab/phase-3.2/packing.png) · [16:9](Docs/connected-lab/phase-3.2/packing-16x9.png) · [Full box](Docs/connected-lab/phase-3.2/done.png) · [Packer frames](Docs/connected-lab/phase-3.2/packer-frames.png) · [Trace](Docs/connected-lab/phase-3.2/trace.txt)
+
+#### Phase 3.3 — cast redrawn (23 December 2026); not tried on a phone
+
+**The walking sprites described here were replaced; see "Characters: the very first sprites are back" below.**
+
+- **Style.** The owner asked for characters as stylised as a line-up of Stardew Valley villagers. That sheet is a style reference only. Outlines are tinted by material, each material has a few shades, eyes have whites and a coloured iris, and everyone has their own outfit and silhouette.
+- **One source.** [CharacterArt.cs](Assets/Scripts/World/CharacterArt.cs) draws every walking character in code from rows of letters, one letter a pixel: a `CharacterLook` says who they are, `CharacterArt` draws a frame, `CharacterView` shows it. It replaces the plan for sheets on disk. Front, side and back each have standing, four walking frames and a blink, with or without something in both hands. Left is the side view flipped. The pivot is between the feet.
+- **Pixel count.** The owner rejected three earlier versions: rectangular limbs stuck onto the body, then 32 × 56 cells at 24 PPU, then the right size but still too detailed and all with one body. The reference was measured at 16 × 32 pixels a villager, 13 to 15 wide and 29 to 31 tall. Ours have that size at 16 PPU, in a 20 × 36 cell so that buns, hats and an outstretched arm fit. A character pixel is 3 screen pixels at 720 lines and a room pixel is 2; that difference is intended.
+- **Few details.** Three shades a material and a dark outline of the same colour. No mouth, no shine, no badges or buttons. Do not add detail back.
+- **Builds.** `CharacterLook` gives each person a height (`Tall`), shoulders (`Broad`), legs (`Stance`: apart, close with a seam, slim) and standing hands (`Arms`: at the hips, joined in front, in the pockets). Everyone swings their arms while walking. The player always has the middle build. The side view has one body for all; only height differs there.
+- **Animator kept.** The old clips and `MoveX`, `MoveY` and `IsMoving` still decide direction and walking. `CharacterView` replaces the sprite after them, so diagonals show the side view.
+- **Appearance options.** All six skins, eight hair colours, six hairstyles and six shirt colours keep their saved numbers. Coats, goggles, the hat and the crown are now drawn into the figure.
+- **Portraits.** [PortraitBust.cs](Assets/Scripts/UI/PortraitBust.cs) keeps the finer head and shoulders from the second version, only for the 64 × 64 portraits. [Portraits.cs](Assets/Scripts/UI/Portraits.cs) paints six expressions on it. Both read the same `CharacterLook`, so colours match, but a new outfit or hairstyle must be drawn in both files.
+- **Carrying.** The beaker is held in both hands and is hidden from behind.
+- **Moved.** Ketevan stood on the storage counter; she now stands in front of it, at (-3, -0.7).
+- **Checks.** `ConnectedLabChecks.RunCast` (menu: Chemistry Lab → Check the cast in the game) passed. It covers the demo classroom, a dialogue, the ID card, walking and carrying in four directions, coats and hats, and all six classmates in five rooms. "Draw the cast sheet" draws everyone without Play mode. Not run: the full suite, `RunFirstProject`, `RunSchoolDay`, the demo's own checks and any phone.
+- **Left over.** `StudentMockup.cs` and `RunStudent` from 3.1 are removed. `Resources/PlayerHair`, the `PixelCharacter` shader and the two character materials no longer draw anyone, but are still in the project; the prefab still refers to the student material.
+
+[Cast](Docs/connected-lab/phase-3.3/cast.png) · [Portraits](Docs/connected-lab/phase-3.3/portraits.png) · [Dialogue](Docs/connected-lab/phase-3.3/dialogue.png) · [ID card](Docs/connected-lab/phase-3.3/card.png) · [Carrying](Docs/connected-lab/phase-3.3/carry-front.png) · [Hall](Docs/connected-lab/phase-3.3/at-hallway.png) · [Demo classroom](Docs/connected-lab/phase-3.3/demo.png)
+
+#### Characters: the very first sprites are back (owner's decision, 23 December 2026); replaces the look described in 3.3
+
+- **Decision.** The owner tried the villager style of 3.3 and a redrawn big-headed cast, and chose the original sprites. Do not redraw the walking characters unless asked.
+- **What is shown.** The Puny student sheet at 8 PPU, recoloured by the `PixelCharacter` shader, with the hairstyle sheets in `Resources/PlayerHair`, the eight-way Animator and the teacher's own material, all as before Chapter 3.
+- **Sword.** The walk clips played sheet columns 2 to 5, and columns 4 and 5 hold a raised sword. They now play a step, the raised standing frame, the other step and the standing frame. `PixelLabSetup` builds them the same way.
+- **Glasses.** They were drawn a pixel too high and did not follow the head. [HeadAccessory.cs](Assets/Scripts/World/HeadAccessory.cs) now draws glasses and the player's goggles on the eye pixels of each frame, for every facing. Hats rise and fall with the head.
+- **Kept from 3.3.** The finer dialogue portraits, drawn from `CharacterLook` in [CharacterArt.cs](Assets/Scripts/World/CharacterArt.cs). The teacher's portrait has a bun and half-moon glasses, but her walking sprite does not.
+- **Checks.** `RunCast` passed; it now also fails if anyone shows a weapon frame. `RunTravel` passed. Not run: the full suite and any phone.
+
+[Hall](Docs/connected-lab/characters/hall.png) · [Glasses](Docs/connected-lab/characters/glasses.png) · [Dialogue](Docs/connected-lab/characters/dialogue.png) · [ID card](Docs/connected-lab/characters/card.png) · [Carrying](Docs/connected-lab/characters/carrying.png)
+
+#### Phase 3.4 — plain benches and pixel frames (23 December 2026); not tried on a phone
+
+- **One wall colour.** Every bench stands in front of flat `UiTokens.Slate` (84, 104, 114). The panelling, shelves and jars are gone. Slate was picked by measuring colour distance from the bench materials: on the old wall cloudy water, brass and the steel stand nearly vanished in places. Sage was too close to the steel stand. The worktops stay. Words, arrows and ink guide lines drawn on the wall are now cream or pale.
+- **Demo benches too.** The kit, mixing and reaction benches share `BenchScene`, so they also have the slate wall. They were not looked at.
+- **One frame.** `LabUI.Frame()` has a dark outline with stepped corners, one inner line and a flat fill. Windows, trays, dialogue, prompts, notes and reward cards all use it.
+- **Button states.** Normal has a lip. Held has none and is darker. Chosen has a double outline as well as its colour (`LabUI.Pick`). Unavailable has no lip and 40% opacity, as before. Sizes and touch areas did not change.
+- **Request cards.** Task and reward pictures sit in a slate slot, so pale paper and gold both read.
+- **Checks.** `ConnectedLabChecks.RunFrames` (menu: Chemistry Lab → Check bench backdrops and frames) passed. It opens every salt-game bench, a dialogue, a card, the plan chooser and the four button states at 1560 × 720 with simulated insets, and fails if words are cut off. `RunInk` passed on the final version. Not run: the full suite, the demo's own checks and any phone.
+
+[Before](Docs/connected-lab/phase-3.4/before.png) · [After](Docs/connected-lab/phase-3.4/after.png) · [Filter](Docs/connected-lab/phase-3.4/filter.png) · [Crystals](Docs/connected-lab/phase-3.4/crystals.png) · [Lamp](Docs/connected-lab/phase-3.4/lamp.png) · [Ink](Docs/connected-lab/phase-3.4/ink.png) · [Dialogue](Docs/connected-lab/phase-3.4/dialogue.png) · [Request](Docs/connected-lab/phase-3.4/request.png) · [Reward](Docs/connected-lab/phase-3.4/reward.png) · [Buttons](Docs/connected-lab/phase-3.4/buttons.png)
+
+#### Phase 3.5 — school rooms and travel (23 December 2026); not tried on a phone
+
+- **What was already right.** The rooms, furniture and lab share one palette at 24 PPU, so nothing was redrawn from scratch. The work went into edges, doors, signs and clutter.
+- **Room edges.** Side walls now reach the top of the back wall in every school room, as they do in the lab. Walls and tiled floors lost their speckles. Rugs have a dark hem and one pale line.
+- **Doors stay clear.** Shelves covered part of the hall door in the storeroom and the reading room; they moved left. A display case stood in front of the exhibition stage, and a sunbeam crossed the greenhouse's yard door. Both moved.
+- **Hall signs.** In the connected lab the small purpose plates are gone, because they could not be read on a phone. Each door has one word, its colour and its symbol: „კითხვა" and „გამოფენა" replace the long names on the signs only. The demo keeps its plates. The sign to the yard now fits on the screen. In the Editor and dev builds the DEV button covers it.
+- **Greenhouse.** One highlight as wide as the room became one for each bed, with the same action.
+- **Expanded lab.** Looked at at both screen shapes; only its wall speckles changed.
+- **Other pixel sizes, left alone.** Fans and seasonal garlands are 16 PPU like the characters. Shadows and glows are soft.
+- **Checks.** `ConnectedLabChecks.RunTravel` captures both ends of every room at 1560 × 720 and 1280 × 720. It fails if something crosses a side wall, covers a doorway or if a sign has the wrong pixel size. `RunDoors` walks 13 door trips, arrives free of obstacles each time, picks flowers at the last bed and goes home. `RunFirstProject` played the fresh opening. All three passed. Not run: the full suite, the demo's own checks (its rooms changed too, but were not looked at), 4:3 and any phone.
+
+[Before](Docs/connected-lab/phase-3.5/before.png) · [After](Docs/connected-lab/phase-3.5/after.png) · [Hall](Docs/connected-lab/phase-3.5/hall.png) · [Hall 16:9](Docs/connected-lab/phase-3.5/hall-16x9.png) · [Storeroom](Docs/connected-lab/phase-3.5/storage.png) · [Reading](Docs/connected-lab/phase-3.5/reading.png) · [Greenhouse](Docs/connected-lab/phase-3.5/greenhouse.png) · [Courtyard](Docs/connected-lab/phase-3.5/courtyard.png) · [Exhibition](Docs/connected-lab/phase-3.5/exhibition.png) · [Lab](Docs/connected-lab/phase-3.5/lab.png) · [Fresh opening](Docs/connected-lab/phase-3.5/opening-room.png) · [Door trace](Docs/connected-lab/phase-3.5/doors-trace.txt)
 
 ## Previous rework — Compact lab, first project and school
 
@@ -485,5 +687,5 @@ The previous design is a playable Georgian school chemistry campaign for grades 
 
 - Unity `6000.6.9f1`, branch `redesign`, editor `D:/unity/editors/6000.6.9f1/Editor/Unity.exe`. Keep builds, captures, generated files and temporary work on D:. Phone-first, free and offline, no ads, in-app purchases or data collection. Player-facing text in Georgian. Code, comments and documentation in English.
 - Keep local-only changes out of commits for `Assets/Art/Fonts/FiraGO/TMP/FiraGO-Regular.asset`, `Packages/manifest.json`, `Packages/packages-lock.json` and `ProjectSettings/EditorSettings.asset`.
-- Use Unity MCP with the open Editor. Outside Play mode call `LabOpeningChecks.Run()` directly for demo regression coverage. Check `Logs/opening-checks-result.txt`. `LabDeviceChecks.Run()` covers resume and display shapes. `ConnectedLabChecks.Run()` covers launch choice, a new player's start, isolation, resume, restart, both benches, the shelf, sales, the tank, sleep, the lamp bench, the school and the extensions in under three minutes. `RunLab`, `RunSchool` and `RunRooms` run one part alone while working on it. Run at most one quick suite per phase. Add focused coverage for the new loop as it lands. Scripted completion cannot establish fun.
+- Use Unity MCP with the open Editor. Outside Play mode call `LabOpeningChecks.Run()` directly for demo regression coverage. Check `Logs/opening-checks-result.txt`. `LabDeviceChecks.Run()` covers resume and display shapes. `ConnectedLabChecks.Run()` covers launch choice, a new player's start, isolation, resume, restart, both benches, the shelf, sales, the tank, sleep, the lamp bench, the school and the extensions in under three minutes. `RunLab`, `RunSchool` and `RunRooms` run one part alone while working on it, `RunResume` records what a player sees after closing and reopening, `RunRequest` covers Mariam's barrel, `RunInk` covers Ana's inks, `RunFrames` captures every bench, card and button state, `RunTravel` every room and `RunDoors` walks every door, and `RunShow` covers her exhibition and the returning player. Build an APK only when the owner asks. Run at most one quick suite per phase. Add focused coverage for the new loop as it lands. Scripted completion cannot establish fun.
 - For manual Editor tests use `GameSaveManager.TestDirectory` with a disposable folder such as `Logs/connected-lab-qa`, then restore `null`. Leave dev playtest coins off for honest pacing tests. Build entry points in `Assets/Editor/BuildChemistryLab.cs` include `RunAndroid` and `RunAndroidDev`. Never publish the dev build or debug signing key.

@@ -20,6 +20,9 @@ namespace ChemistryGame
         public int rocks, rocksDay, flowers, flowersDay, pictures, pictureDay;
         public bool[] shown = new bool[3];
         public SaltGarden garden = new SaltGarden();
+        public SaltValve valve = new SaltValve();
+        public SaltInk ink = new SaltInk();
+        public SaltShow show = new SaltShow();
 
         // ------------------------------------------------------------ Nika's lights: any number a day, nothing to bring
 

@@ -21,7 +21,7 @@ Sprite:
   m_Extrude: 0
   m_PackingTag: 
   m_RenderDataKey:
-    00000000000000000000000000000000: 0
+    b8b45ece31a0ee9409616b5c97e30751: -8637646527382792659
   m_AtlasTags: []
   m_SpriteAtlas: {fileID: 0}
   m_RD:
@@ -102,7 +102,7 @@ Sprite:
         format: 0
         dimension: 0
       m_DataSize: 80
-      _typelessdata: 000000c00000384000000000000000400000384000000000000000c0000090bf0000000000000040000090bf000000000000000000000000000000000000000000000000000000000000000000000000
+      _typelessdata: 000000c00000384000000000000000400000384000000000000000c0000090bf0000000000000040000090bf00000000abaa2a3e0000803f5555553e0000803fabaa2a3e0000603f5555553e0000603f
     m_Bindpose: []
     m_BlendShapes:
       vertices: []
@@ -117,7 +117,7 @@ Sprite:
       height: 32
     textureRectOffset: {x: 0, y: 0}
     atlasRectOffset: {x: -1, y: -1}
-    settingsRaw: 3072
+    settingsRaw: 0
     uvTransform: {x: 8, y: 144, z: 8, w: 233}
     downscaleMultiplier: 1
   m_AtlasRD:
@@ -241,7 +241,7 @@ Sprite:
   m_Extrude: 0
   m_PackingTag: 
   m_RenderDataKey:
-    00000000000000000000000000000000: 0
+    b8b45ece31a0ee9409616b5c97e30751: -4446052287981950824
   m_AtlasTags: []
   m_SpriteAtlas: {fileID: 0}
   m_RD:
@@ -322,7 +322,7 @@ Sprite:
         format: 0
         dimension: 0
       m_DataSize: 80
-      _typelessdata: 000000c00000384000000000000000400000384000000000000000c0000090bf0000000000000040000090bf000000000000000000000000000000000000000000000000000000000000000000000000
+      _typelessdata: 000000c00000384000000000000000400000384000000000000000c0000090bf0000000000000040000090bf000000005555553e0000803f0000803e0000803f5555553e0000603f0000803e0000603f
     m_Bindpose: []
     m_BlendShapes:
       vertices: []
@@ -337,7 +337,7 @@ Sprite:
       height: 32
     textureRectOffset: {x: 0, y: 0}
     atlasRectOffset: {x: -1, y: -1}
-    settingsRaw: 3072
+    settingsRaw: 0
     uvTransform: {x: 8, y: 176, z: 8, w: 233}
     downscaleMultiplier: 1
   m_AtlasRD:
@@ -463,11 +463,11 @@ AnimationClip:
     - time: 0
       value: {fileID: 4412879634740803491}
     - time: 0.125
-      value: {fileID: 205821157486799285}
+      value: {fileID: -2356106159825233548, guid: fc1ba66648fe16b4eb7415a6a85dc0ef, type: 2}
     - time: 0.25
-      value: {fileID: -8637646527382792659}
+      value: {fileID: 205821157486799285}
     - time: 0.375
-      value: {fileID: -4446052287981950824}
+      value: {fileID: -2356106159825233548, guid: fc1ba66648fe16b4eb7415a6a85dc0ef, type: 2}
     - time: 0.5
       value: {fileID: 4412879634740803491}
     attribute: m_Sprite
@@ -494,9 +494,9 @@ AnimationClip:
       metaData: 0
     pptrCurveMapping:
     - {fileID: 4412879634740803491}
+    - {fileID: -2356106159825233548, guid: fc1ba66648fe16b4eb7415a6a85dc0ef, type: 2}
     - {fileID: 205821157486799285}
-    - {fileID: -8637646527382792659}
-    - {fileID: -4446052287981950824}
+    - {fileID: -2356106159825233548, guid: fc1ba66648fe16b4eb7415a6a85dc0ef, type: 2}
     - {fileID: 4412879634740803491}
   m_AnimationClipSettings:
     serializedVersion: 2
@@ -544,7 +544,7 @@ Sprite:
   m_Extrude: 0
   m_PackingTag: 
   m_RenderDataKey:
-    00000000000000000000000000000000: 0
+    b8b45ece31a0ee9409616b5c97e30751: 205821157486799285
   m_AtlasTags: []
   m_SpriteAtlas: {fileID: 0}
   m_RD:
@@ -625,7 +625,7 @@ Sprite:
         format: 0
         dimension: 0
       m_DataSize: 80
-      _typelessdata: 000000c00000384000000000000000400000384000000000000000c0000090bf0000000000000040000090bf000000000000000000000000000000000000000000000000000000000000000000000000
+      _typelessdata: 000000c00000384000000000000000400000384000000000000000c0000090bf0000000000000040000090bf000000000000003e0000803fabaa2a3e0000803f0000003e0000603fabaa2a3e0000603f
     m_Bindpose: []
     m_BlendShapes:
       vertices: []
@@ -640,7 +640,7 @@ Sprite:
       height: 32
     textureRectOffset: {x: 0, y: 0}
     atlasRectOffset: {x: -1, y: -1}
-    settingsRaw: 3072
+    settingsRaw: 0
     uvTransform: {x: 8, y: 112, z: 8, w: 233}
     downscaleMultiplier: 1
   m_AtlasRD:
@@ -764,7 +764,7 @@ Sprite:
   m_Extrude: 0
   m_PackingTag: 
   m_RenderDataKey:
-    00000000000000000000000000000000: 0
+    b8b45ece31a0ee9409616b5c97e30751: 4412879634740803491
   m_AtlasTags: []
   m_SpriteAtlas: {fileID: 0}
   m_RD:
@@ -845,7 +845,7 @@ Sprite:
         format: 0
         dimension: 0
       m_DataSize: 80
-      _typelessdata: 000000c00000384000000000000000400000384000000000000000c0000090bf0000000000000040000090bf000000000000000000000000000000000000000000000000000000000000000000000000
+      _typelessdata: 000000c00000384000000000000000400000384000000000000000c0000090bf0000000000000040000090bf00000000abaaaa3d0000803f0000003e0000803fabaaaa3d0000603f0000003e0000603f
     m_Bindpose: []
     m_BlendShapes:
       vertices: []
@@ -860,7 +860,7 @@ Sprite:
       height: 32
     textureRectOffset: {x: 0, y: 0}
     atlasRectOffset: {x: -1, y: -1}
-    settingsRaw: 3072
+    settingsRaw: 0
     uvTransform: {x: 8, y: 80, z: 8, w: 233}
     downscaleMultiplier: 1
   m_AtlasRD:

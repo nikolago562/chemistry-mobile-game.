@@ -59,7 +59,7 @@ namespace ChemistryGame
             for (int i = 0; i < tabs.Count; i++)
             {
                 bool on = i == (int)category;
-                tabs[i].GetComponent<Image>().color = on ? UiTokens.Brass : UiTokens.LightSage;
+                tabs[i].GetComponent<Image>().color = on ? UiTokens.Brass : UiTokens.LightSage; LabUI.Pick(tabs[i], on);
             }
             var grid = LabUI.Object(content, "კატალოგი", typeof(GridLayoutGroup)).GetComponent<GridLayoutGroup>();
             grid.cellSize = new Vector2(310, 286); grid.spacing = new Vector2(14, 14);

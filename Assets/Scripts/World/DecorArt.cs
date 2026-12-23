@@ -16,11 +16,11 @@ namespace ChemistryGame
         { Fill(x0, y0, x1, y1, line); Fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, fill); }
         public void Disc(float cx, float cy, float r, Color32 c)
         { for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) Dot(x, y, c); }
-        public Sprite Build(string name, Vector2 pivot, float ppu, SpriteMeshType mesh = SpriteMeshType.Tight)
+        public Sprite Build(string name, Vector2 pivot, float ppu, SpriteMeshType mesh = SpriteMeshType.Tight, Vector4 border = default)
         {
             var texture = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             texture.SetPixels32(buffer); texture.Apply();
-            var sprite = PixelArt.Keep(texture, new Rect(0, 0, W, H), pivot, ppu, 0, mesh);
+            var sprite = PixelArt.Keep(texture, new Rect(0, 0, W, H), pivot, ppu, 0, mesh, border);
             sprite.name = name;
             return sprite;
         }

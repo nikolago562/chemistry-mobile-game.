@@ -531,9 +531,9 @@ public static partial class ConnectedLabChecks
     }
 
     /// <summary>The screen as a 19.5:9 phone with a notch shows it, one step after switching to that shape.</summary>
-    private static System.Collections.Generic.IEnumerable<int> Phone(string name)
+    private static System.Collections.Generic.IEnumerable<int> Phone(string name, int w = 1560)
     {
-        const int w = 1560, h = 720;
+        const int h = 720;
         var camera = Camera.main; var canvas = LabUI.Root.GetComponent<Canvas>(); var scaler = canvas.GetComponent<UnityEngine.UI.CanvasScaler>();
         var handle = typeof(UnityEngine.UI.CanvasScaler).GetMethod("Handle", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         var target = new RenderTexture(w, h, 24);

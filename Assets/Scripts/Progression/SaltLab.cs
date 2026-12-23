@@ -96,6 +96,7 @@ namespace ChemistryGame
         public SaltBattery battery = new SaltBattery();
         public SaltSchool school = new SaltSchool();
         public SaltWing wing = new SaltWing();
+        public SaltPlan plan = new SaltPlan();
         // What the player has already done; guidance fades with it.
         public int portions, pours;
         public bool sawCrystals, walked;
@@ -110,6 +111,10 @@ namespace ChemistryGame
         public const float DaySeconds = 720, Morning = 8, Bedtime = 22;
         public int day = 1;
         public float dayTime;
+        /// <summary>Grams that dried last night, until the crystal bench is opened.</summary>
+        public int nightSalt;
+        /// <summary>The morning's result stays while its salt waits in a dish, and for the first two minutes when the packer has already taken it.</summary>
+        public bool NightNews => nightSalt > 0 && (narrow.Ready || wide.Ready || dayTime < 120);
         public float Hour => Morning + (Bedtime - Morning) * Mathf.Clamp01(dayTime / DaySeconds);
 
         /// <summary>Set by Step for sound and motion; never saved.</summary>
@@ -144,6 +149,7 @@ namespace ChemistryGame
             Evaporate(narrow, dt); Evaporate(wide, dt);
             battery.Step(dt);
             wing.Step(this, dt);
+            school.ink.strip.Step(dt, SaltInk.HomeSeconds, school.ink.lift);
         }
 
         /// <summary>All dry salt so far: in the dishes, loose, and packed.</summary>
@@ -159,6 +165,7 @@ namespace ChemistryGame
             float before = Harvest, night = (24 - Hour + Morning) * DaySeconds / (Bedtime - Morning);
             for (float t = 0; t < night; t += step) Step(step);
             day++; dayTime = 0;
+            nightSalt = Mathf.RoundToInt(Harvest - before);
             return Harvest - before;
         }
 
@@ -299,6 +306,9 @@ namespace ChemistryGame
             }
         }
 
+        /// <summary>There is salt water or salt to take to the lamp.</summary>
+        public bool HasBrine => beakerPlace == Place.Hand && !beaker.Empty || jar >= Spoon || Array.Exists(battery.cups, c => c.mix.water > 0.5f);
+
         public bool Pinned(Idea idea) => idea == Idea.Tube ? planPinned : idea == Idea.Fan ? fanPinned : idea == Idea.Tank ? tankPinned : lampPinned;
         public bool Built(Idea idea) => idea == Idea.Tube ? tubeBuilt || tube : idea == Idea.Fan ? fanBuilt || fan : idea == Idea.Tank ? tankBuilt : lampPinned && battery.worked;
         /// <summary>A drawing can be pinned once both benches have been used; the tank only after the first choice.</summary>
@@ -313,7 +323,7 @@ namespace ChemistryGame
             return ideas;
         }
         /// <summary>The first improvement is free, and so is changing that choice before it is built.</summary>
-        public int Price(Idea idea) => idea == Idea.Tank ? TankPrice : idea == Idea.Lamp ? LampPrice - (school.wires ? SaltSchool.WiresOff : 0) : Built(idea == Idea.Tube ? Idea.Fan : Idea.Tube) ? SecondPrice : 0;
+        public int Price(Idea idea) => idea == Idea.Tank ? school.valve.stage == SaltValve.Stage.Complete ? 0 : TankPrice : idea == Idea.Lamp ? LampPrice - (school.wires ? SaltSchool.WiresOff : 0) : Built(idea == Idea.Tube ? Idea.Fan : Idea.Tube) ? SecondPrice : 0;
         /// <summary>The board has something new the player can pay for, and nothing bought still waits to be built.</summary>
         public bool CanAfford(int coins)
         {
@@ -337,7 +347,11 @@ namespace ChemistryGame
         {
             if (!CanPin(idea) || Price(idea) > coins) return false;
             coins -= Price(idea);
-            if (idea == Idea.Tank) return tankPinned = true;
+            if (idea == Idea.Tank)
+            {
+                if (school.valve.stage == SaltValve.Stage.Complete) school.valve.stage = SaltValve.Stage.Claimed; // earned, whichever way it is picked up
+                return tankPinned = true;
+            }
             if (idea == Idea.Lamp) return lampPinned = true;
             planPinned = idea == Idea.Tube || planPinned && Built(Idea.Tube);
             fanPinned = idea == Idea.Fan || fanPinned && Built(Idea.Fan);

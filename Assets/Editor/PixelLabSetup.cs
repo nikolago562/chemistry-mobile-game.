@@ -121,7 +121,7 @@ public static class PixelLabSetup
                 var keys = new ObjectReferenceKeyframe[count + 1];
                 for (int frame = 0; frame < count; frame++)
                 {
-                    int column = mode == 0 ? frame : frame + 2;
+                    int column = mode == 0 ? frame : new[] { 2, 1, 3, 1 }[frame]; // from column 4 on they hold weapons
                     var sprite = Sprite.Create(texture, new Rect(column * 32, texture.height - (row + 1) * 32, 32, 32),
                         new Vector2(0.5f, 9f / 32f), 8, 0, SpriteMeshType.FullRect);
                     sprite.name = name + "_" + frame;

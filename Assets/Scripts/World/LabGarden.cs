@@ -5,7 +5,7 @@ namespace ChemistryGame
     /// <summary>The garden of <see cref="SaltGarden"/> in the courtyard: tap a round tile to turn it, tap the gate, watch where the water goes.</summary>
     public sealed class LabGarden : MonoBehaviour
     {
-        public static readonly Vector2 GateAt = new Vector2(-5.6f, 0.4f), BoardAt = new Vector2(-5.8f, -3.2f);
+        public static readonly Vector2 BarrelAt = new Vector2(7.4f, 1.5f), GateAt = new Vector2(-5.6f, 0.4f), BoardAt = new Vector2(-5.8f, -3.2f);
         public static Vector2 CellAt(int cell) => new Vector2(-3.6f + cell % SaltGarden.Columns * 2, 0.4f - cell / SaltGarden.Columns * 2);
         /// <summary>The front middle of each bed: two at the right ends of the rows, one below the middle.</summary>
         public static readonly Vector2[] BedsAt = { new Vector2(2.7f, -0.2f), new Vector2(2.7f, -2.2f), new Vector2(-1.6f, -3.9f) };
@@ -16,7 +16,7 @@ namespace ChemistryGame
         private readonly SpriteRenderer[] tiles = new SpriteRenderer[SaltGarden.Cells], water = new SpriteRenderer[SaltGarden.Cells],
             beds = new SpriteRenderer[SaltGarden.Beds], basins = new SpriteRenderer[SaltGarden.Beds], puddles = new SpriteRenderer[8];
         private readonly float[] spin = new float[SaltGarden.Cells];
-        private SpriteRenderer gate, gateWater, can;
+        private SpriteRenderer gate, gateWater, can, barrel, barrelPuddle;
         private int frame = -1;
 
         private static GameSaveData Data => GameSaveManager.Instance.Data;
@@ -67,10 +67,62 @@ namespace ChemistryGame
                 if (!Data.effectsOff) AmbientAudio.Instance?.Clink();
                 Save();
             }, null, Glow.Optional);
+            barrelPuddle = LaboratoryArt.Draw(yard, "კასრის გუბე", BarrelAt + new Vector2(0, -0.05f), PuddleSprite, -290); barrelPuddle.transform.localScale = Vector3.one * 2.2f;
+            barrel = SchoolAreas.Prop(yard, "მარიამის კასრი", BarrelAt, BarrelSprite(false), new Vector2(1.3f, 0.6f));
+            WorldInteractable.Create(yard, BarrelAt + new Vector2(0, -0.4f), new Vector2(2.4f, 1.8f), 2.6f, () => Valve.stage == SaltValve.Stage.Claimed ? "ტივტივა ონკანს თვითონ კეტავს" : "[E] მარიამის კასრი", Barrel, () => BarrelShown, Glow.Equipment, () => Valve.stage is SaltValve.Stage.Accepted or SaltValve.Stage.Complete);
             // A place to sit and watch the beds from.
             SchoolAreas.Prop(yard, "სკამი", new Vector2(7.1f, -0.8f), RoomArt.Bench, new Vector2(1.6f, 0.5f));
             SchoolAreas.Prop(yard, "ბაღის მაგიდა", new Vector2(7.1f, -2.4f), RoomArt.SideTable, new Vector2(1f, 0.5f));
             Show();
+        }
+
+        // ------------------------------------------------------------ Mariam's barrel: a float valve to set, and the feed tank it earns
+
+        private static SaltValve Valve => School.valve;
+        /// <summary>Hers to fix, or fixed by the player. Whoever bought the tank first never sees the request.</summary>
+        private static bool BarrelShown => Valve.stage == SaltValve.Stage.Claimed || Valve.Open(Data.saltLab);
+
+        public void Talk()
+        {
+            var dialogue = game.Dialogue;
+            if (Valve.stage == SaltValve.Stage.Claimed || !Valve.Open(Data.saltLab)) { dialogue.Line(dialogue.End, Lines()); return; }
+            void Card() { dialogue.End(); Request(); }
+            if (Valve.stage == SaltValve.Stage.None) dialogue.Line(Card, "კასრს ვავსებ, მაგრამ სანამ მოვბრუნდები, წყალი უკვე გადმოდის!", "ონკანს ტივტივა აქვს. წესით, თვითონ უნდა კეტავდეს.");
+            else if (Valve.stage == SaltValve.Stage.Complete) dialogue.Line(Card, "აღარ გადმოდის! ონკანთან დგომა აღარ მჭირდება.");
+            else dialogue.Offer("რაზე ვილაპარაკოთ?", ("კასრი", Card), ("ბაღი", () => dialogue.Line(dialogue.End, Lines())), ("მერე", dialogue.End));
+        }
+
+        private void Barrel()
+        {
+            if (Valve.stage == SaltValve.Stage.Accepted) ValveBench.Open(() => { Show(); if (Valve.stage == SaltValve.Stage.Complete) Request(); });
+            else if (Valve.stage != SaltValve.Stage.Claimed) Request();
+        }
+
+        /// <summary>One card for the whole request: the offer, the reminder and the reward.</summary>
+        private void Request()
+        {
+            const string reward = "<b>ავზი შენი ფილტრისთვის</b>\nერთხელ შეავსებ, სამ ულუფას თვითონ გაუშვებს.";
+            const string task = "<b>გაასწორე ტივტივა</b>\nკასრთან, აქვე ეზოში: წყალი ნიშნულთან უნდა გაჩერდეს.";
+            if (Valve.stage == SaltValve.Stage.Complete)
+                CompletionCard.Request("მარიამის კასრი აღარ გადმოდის!", null, null, reward, SaltBench.TankIcon, "ავიღებ", () =>
+                {
+                    if (!Valve.Claim(Data.saltLab)) return;
+                    if (!Data.effectsOff) AmbientAudio.Instance?.Sparkle();
+                    Emotes.Show(mariam.transform, EmoteKind.Heart, 0.4f);
+                    Save(); game.HUD.Notify("ავზი შენი ფილტრის მაგიდის უჯრაშია.");
+                });
+            else if (Valve.stage == SaltValve.Stage.Accepted)
+                CompletionCard.Request("მარიამის კასრი", task, ValveBench.FloatSprite, reward, SaltBench.TankIcon, "გასაგებია", () => { });
+            else
+            {
+                Valve.Offer(); Save();
+                CompletionCard.Request("მარიამის კასრი", task, ValveBench.FloatSprite, reward, SaltBench.TankIcon, "დავეხმარები", () =>
+                {
+                    if (!Valve.Accept(Data.saltLab)) return;
+                    if (Data.saltLab.plan.kind == SaltPlan.Kind.None) Data.saltLab.plan.Pin(SaltPlan.Kind.Valve, Data.saltLab); // taken on, so it is the plan unless there is one
+                    Save();
+                }, "მერე", () => { });
+            }
         }
 
         private void Save() { GameSaveManager.Instance.Commit(); Show(); }
@@ -78,6 +130,7 @@ namespace ChemistryGame
         private void Update()
         {
             if (game == null || game.Personal.Inside || game.Areas.Current != SchoolAreas.Courtyard) return;
+            if (barrel.gameObject.activeSelf != BarrelShown) Show(); // the lab has moved on since the last visit
             if (Garden.day != Data.saltLab.day)
             {
                 bool grew = Garden.Morning(Data.saltLab.day); Save();
@@ -136,6 +189,8 @@ namespace ChemistryGame
                 water[i].sprite = WaterSprite(Garden.Mask(i), 0);
             }
             gate.sprite = GateSprite(Garden.open);
+            bool mended = Valve.stage >= SaltValve.Stage.Complete;
+            barrel.gameObject.SetActive(BarrelShown); barrel.sprite = BarrelSprite(mended); barrelPuddle.enabled = BarrelShown && !mended;
             int beside = 0, best = -1;
             for (int b = 0; b < beds.Length; b++)
             {
@@ -230,6 +285,16 @@ namespace ChemistryGame
                 Color32 petal = new[] { new Color32(226, 108, 122, 255), new Color32(238, 190, 88, 255), new Color32(170, 122, 202, 255) }[i % 3];
                 p.Disc(x, y + 17 - bow, 5, Ink); p.Disc(x, y + 17 - bow, 4, petal); p.Disc(x, y + 17 - bow, 1.5f, RoomArt.Cream);
             }
+        });
+        private static Sprite BarrelSprite(bool mended) => Art("barrel_" + mended, 36, 56, p =>
+        {
+            p.Box(3, 0, 32, 36, Oak, Ink); p.Fill(4, 1, 9, 35, OakLight); p.Fill(16, 1, 16, 35, Ink); p.Fill(25, 1, 25, 35, Ink);
+            p.Fill(3, 7, 32, 9, RoomArt.Steel); p.Fill(3, 26, 32, 28, RoomArt.Steel);
+            p.Box(2, 33, 33, 40, OakLight, Ink); p.Fill(5, 35, 30, mended ? 37 : 39, Blue); p.Fill(8, 37, 14, 37, Shine);
+            if (!mended) { p.Fill(6, 14, 8, 36, Blue); p.Fill(27, 4, 29, 36, Blue); p.Fill(7, 18, 7, 30, Shine); } // running over
+            p.Fill(0, 38, 1, 55, Ink); p.Fill(0, 52, 13, 55, Ink); p.Fill(1, 53, 12, 54, RoomArt.Steel); p.Box(10, 46, 15, 54, RoomArt.Brass, Ink); // the tap
+            if (!mended) p.Fill(12, 40, 13, 45, Blue);
+            p.Fill(16, 49, 24, 50, Ink); p.Fill(24, mended ? 42 : 46, 24, 50, Ink); p.Disc(24, mended ? 40 : 46, 4, Ink); p.Disc(24, mended ? 40 : 46, 3, new Color32(224, 104, 84, 255));
         });
         private static Sprite BoardSprite => Art("board", 30, 36, p =>
         {

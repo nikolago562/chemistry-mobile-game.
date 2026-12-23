@@ -1,0 +1,8 @@
+
+== the first bench, and a beaker in the hand
+   3.7s  walk   the dishes: 5.8 units, 1.2 s
+   3.7s  one room pixel on a 720-line screen: 1.925 screen pixels
+   4.0s  5 pieces of the line inside the walls with the first benches
+
+== a batch is packed
+   7.4s  10 pieces of the line inside the walls with the whole line

@@ -72,7 +72,7 @@ namespace ChemistryGame
                 {
                     var id = t.id;
                     var button = LabUI.Button(tabs.transform, t.name, () => { tab = id; shown = null; Render(); }, UiTokens.Secondary);
-                    button.GetComponent<Image>().color = id == tab ? UiTokens.Brass : UiTokens.LightSage;
+                    button.GetComponent<Image>().color = id == tab ? UiTokens.Brass : UiTokens.LightSage; LabUI.Pick(button, id == tab);
                     BenchScene.Ink(button, UiTokens.Minimum, UiTokens.Label);
                 }
                 var current = Tabs.First(t => t.id == tab);

@@ -73,12 +73,11 @@ namespace ChemistryGame
             LabUI.Fill(cog.rectTransform, 20);
 
             // The stage: about 60% of the screen, "virtual experiment" in one corner and the model chip in the other.
-            var stage = LabUI.Panel(window.Body, "სცენა", Color.white);
-            stage.type = Image.Type.Simple;
-            stage.sprite = BenchArt.Backdrop;
+            var stage = LabUI.Panel(window.Body, "სცენა", UiTokens.Slate);
+            stage.sprite = null;
             LabUI.FlexibleHeight(stage.gameObject);
             scene.Stage = stage.rectTransform;
-            var virtualLabel = LabUI.Text(stage.transform, "ვირტუალური ცდა", UiTokens.Minimum, UiTokens.Ink);
+            var virtualLabel = LabUI.Text(stage.transform, "ვირტუალური ცდა", UiTokens.Minimum, RoomArt.Cream);
             var v = virtualLabel.rectTransform; v.anchorMin = v.anchorMax = v.pivot = Vector2.zero; v.anchoredPosition = new Vector2(16, 10); v.sizeDelta = new Vector2(220, 30);
             stage.raycastTarget = true; // things are dropped on it
             if (chip != null) scene.Chip(chip, chipWhy);
@@ -149,7 +148,7 @@ namespace ChemistryGame
         public Button Tool(string label, Action pressed, bool on)
         {
             var button = LabUI.Button(Tools, label, pressed, UiTokens.Icon);
-            button.GetComponent<Image>().color = on ? UiTokens.Sage : UiTokens.Paper;
+            button.GetComponent<Image>().color = on ? UiTokens.Sage : UiTokens.Paper; LabUI.Pick(button, on);
             Ink(button, UiTokens.Minimum, UiTokens.Label);
             LabUI.Size(button.gameObject, UiTokens.Icon, 162, 0);
             Tools.GetComponent<LayoutElement>().minWidth = Tools.childCount * 174 - 12; // the name gives way, never the buttons

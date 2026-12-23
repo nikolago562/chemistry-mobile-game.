@@ -27,7 +27,7 @@ namespace ChemistryGame
         private float serviceUntil, nextSand;
         /// <summary>Heaps of salt on their way to the packer, for checks.</summary>
         public int OnBelt => onBelt;
-        private const float BeltFrom = -4.85f, BeltFlat = 2.65f, BeltLength = 3.7f, BeltSeconds = 1.6f; // from the packer's middle to over the left dish
+        private const float BeltFrom = -4.85f, BeltFlat = 2.65f, BeltLength = 3.7f, BeltSlope = 0.6f, BeltSeconds = 1.6f; // from the packer's middle to over the left dish
         private int built;
         // The open window: its picture and words follow the workshop, its buttons are redrawn when what is possible changes.
         private static LabWindow window;
@@ -58,7 +58,7 @@ namespace ChemistryGame
         private void Packer()
         {
             room.Bench(PackerAt, "საამქრო", LabWorktop.Models, Works, () => Wing.boxed >= SaltWing.BoxJars, () => "[E] " + Name(Craft.Works), 3);
-            belt = room.Draw("მარილის ღარი", PackerAt, new Vector2(BeltFrom, Top - 0.2f), 2); belt.sprite = BeltSprite;
+            belt = room.Draw("მარილის ღარი", PackerAt, new Vector2(BeltFrom, Top - 0.2f), 2); belt.sprite = SaltLineArt.Chute(BeltFlat, BeltSlope);
             packer = room.Draw("საამქრო", PackerAt, new Vector2(0, Top), 1);
             servicer = room.Draw("ფილტრის ხელი", SaltLabRoom.FilterBench, new Vector2(-1.2f, Top), 1);
             full = LaboratoryArt.Draw(root, "ყუთი სავსეა", PackerAt + new Vector2(0.6f, Top + 1.5f), SaltBench.BadgeSprite(true), 9);
@@ -77,10 +77,10 @@ namespace ChemistryGame
             if (Wing.ServicedNow) serviceUntil = Time.time + 1.6f;
             // A jar appears in the box once its salt has arrived; one that was sold leaves at once.
             shownJars = onBelt > 0 ? Mathf.Min(shownJars, Wing.boxed) : Wing.boxed;
-            packer.sprite = WorksSprite(shownJars, Swing);
+            packer.sprite = SaltLineArt.Packer(shownJars, Swing);
             full.enabled = shownJars >= SaltWing.BoxJars;
             bool servicing = Time.time < serviceUntil;
-            servicer.sprite = ServicerSprite(servicing && !Juice.Calm ? (int)(Time.time * 5) % 3 : 0);
+            servicer.sprite = SaltLineArt.Servicer(servicing && !Juice.Calm ? (int)(Time.time * 5) % 3 : 0);
             if (servicing && Time.time > nextSand)
             {
                 nextSand = Time.time + 0.12f;
@@ -94,12 +94,12 @@ namespace ChemistryGame
         }
         private static int Swing => Time.time < swingUntil && !Juice.Calm ? (int)(Time.time * 4) % 4 : 0;
 
-        private static Vector2 BeltPoint(float x) => new Vector2(BeltFrom + x, Top - 0.02f + Mathf.Max(0, x - BeltFlat) * 0.6f);
+        private static Vector2 BeltPoint(float x) => new Vector2(BeltFrom + x, Top - 0.02f + Mathf.Max(0, x - BeltFlat) * BeltSlope);
         /// <summary>One dish's dry salt slides along the bench and up into the hopper.</summary>
         private System.Collections.IEnumerator Carry(int spot)
         {
             onBelt++;
-            var heap = room.Draw("მშრალი მარილი", PackerAt, BeltPoint(spot + 0.3f), 3); heap.sprite = HeapSprite;
+            var heap = room.Draw("მშრალი მარილი", PackerAt, BeltPoint(spot + 0.3f), 3); heap.sprite = SaltLineArt.Heap;
             for (float t = 0; t < 1; t += Time.deltaTime / BeltSeconds)
             {
                 heap.transform.localPosition = PackerAt + BeltPoint(Mathf.Lerp(spot + 0.3f, BeltLength, t));
@@ -308,53 +308,18 @@ namespace ChemistryGame
 
         private static Sprite Picture(Craft craft) => craft switch
         {
-            Craft.Works => WorksSprite(Wing.boxed, Swing),
+            Craft.Works => SaltLineArt.Packer(Wing.boxed, Swing),
             Craft.Crystal => VatSprite(Mathf.CeilToInt(Wing.vat.water / SaltWing.VatCapacity * 6), Size(Wing.vat.Crystals), Clear(Wing.Clarity), Wing.open),
             Craft.Lantern => LanternSprite(Mathf.Min(Wing.lanterns, 5)),
             _ => EmptySprite,
         };
-        internal static Sprite Sample(Craft craft) => craft == Craft.Works ? WorksSprite(7, 0) : craft == Craft.Crystal ? VatSprite(4, 5, 2, false) : LanternSprite(4);
+        internal static Sprite Sample(Craft craft) => craft == Craft.Works ? SaltLineArt.Packer(7, 0) : craft == Craft.Crystal ? VatSprite(4, 5, 2, false) : LanternSprite(4);
 
-        private static readonly Color32 Ink = new Color32(41, 58, 66, 255), Glass = new Color32(214, 238, 225, 255), Water = new Color32(120, 190, 214, 255), Pale = new Color32(206, 228, 240, 255),
-            Salt = new Color32(252, 254, 255, 255), Steel = new Color32(117, 144, 140, 255), Gold = new Color32(239, 194, 102, 255), Wood = new Color32(176, 124, 74, 255), Coral = new Color32(224, 133, 102, 255);
+        private static readonly Color32 Ink = RoomArt.Ink, Glass = new Color32(214, 238, 225, 255), Water = new Color32(120, 190, 214, 255), Pale = new Color32(206, 228, 240, 255),
+            Salt = new Color32(252, 254, 255, 255), Steel = new Color32(117, 144, 140, 255), Gold = new Color32(239, 194, 102, 255), Wood = new Color32(176, 124, 74, 255);
 
         private static Sprite MatSprite => DecorArt.Paint("wing_mat", 104, 34, p => { p.Box(0, 0, 103, 33, new Color32(236, 236, 236, 255), new Color32(150, 150, 150, 255)); p.Fill(4, 4, 99, 4, Color.white); p.Fill(4, 29, 99, 29, Color.white); }, LabFixtures.PixelsPerUnit, new Vector2(0.5f, 0.5f));
         private static Sprite EmptySprite => DecorArt.Paint("wing_empty", 34, 18, p => { p.Box(0, 0, 33, 17, new Color32(38, 74, 112, 255), Ink); p.Fill(1, 16, 32, 16, Pale); p.Fill(14, 4, 19, 13, Pale); p.Fill(10, 7, 23, 10, Pale); }, LabFixtures.PixelsPerUnit);
-
-        /// <summary>A jointed arm between a hopper of salt and a crate that fills with jars.</summary>
-        private static Sprite WorksSprite(int jars, int swing) => DecorArt.Paint($"wing_works_{jars}_{swing}", 64, 42, p =>
-        {
-            p.Box(0, 0, 15, 15, Steel, Ink); p.Fill(2, 12, 13, 16, Salt); p.Fill(5, 16, 10, 17, Salt); p.Fill(2, 3, 4, 5, Gold);
-            p.Box(19, 0, 29, 6, Coral, Ink); p.Fill(23, 6, 25, 32, Ink); p.Fill(24, 6, 24, 32, Gold); p.Disc(24, 32, 3.2f, Ink); p.Disc(24, 32, 2, Gold);
-            int reach = swing == 0 ? -14 : swing == 2 ? 16 : 2;
-            for (int x = 0; x <= Mathf.Abs(reach); x++) { int at = 24 + (reach < 0 ? -x : x); p.Fill(at, 33, at, 36, Ink); p.Fill(at, 34, at, 35, Gold); }
-            p.Fill(23 + reach, 26, 25 + reach, 34, Ink); p.Fill(21 + reach, 24, 22 + reach, 26, Ink); p.Fill(26 + reach, 24, 27 + reach, 26, Ink);
-            if (swing != 3) p.Fill(22 + reach, 21, 26 + reach, 25, Salt);
-            p.Box(33, 0, 63, 19, Wood, Ink);
-            for (int i = 0; i < jars; i++)
-            {
-                int x = 35 + i % 6 * 5 - (i % 6 > 4 ? 1 : 0), y = i < 6 ? 2 : 10;
-                p.Fill(x, y, x + 3, y + 6, Ink); p.Fill(x + 1, y + 1, x + 2, y + 4, Salt); p.Fill(x + 1, y + 5, x + 2, y + 5, Gold);
-            }
-        }, LabFixtures.PixelsPerUnit);
-
-        /// <summary>The steel channel from under the dishes, along the bench top and up to the hopper's rim.</summary>
-        private static Sprite BeltSprite => DecorArt.Paint("wing_belt", 89, 20, p =>
-        {
-            for (int x = 0; x < 89; x++)
-            {
-                int y = Mathf.RoundToInt(Mathf.Max(0, x / 24f - BeltFlat) * 0.6f * 24);
-                p.Fill(x, y, x, y + 4, Ink); p.Fill(x, y + 1, x, y + 3, Steel); p.Dot(x, y + 3, x % 6 == 0 ? Gold : Pale);
-            }
-        }, LabFixtures.PixelsPerUnit, Vector2.zero);
-        private static Sprite HeapSprite => DecorArt.Paint("wing_heap", 10, 7, p => { p.Fill(0, 0, 9, 3, Ink); p.Fill(2, 3, 7, 6, Ink); p.Fill(1, 1, 8, 3, Salt); p.Fill(3, 3, 6, 5, Salt); }, LabFixtures.PixelsPerUnit);
-        /// <summary>A small arm at the filter: it lifts the paper, shakes the sand out and refills the tank.</summary>
-        private static Sprite ServicerSprite(int swing) => DecorArt.Paint("wing_servicer_" + swing, 24, 30, p =>
-        {
-            p.Box(2, 0, 11, 5, Coral, Ink); p.Fill(5, 5, 8, 22, Ink); p.Fill(6, 5, 7, 22, Gold); p.Disc(6.5f, 23, 3.2f, Ink); p.Disc(6.5f, 23, 2, Gold);
-            int hand = 14 + swing * 3;
-            p.Fill(7, 23, hand, 26, Ink); p.Fill(8, 24, hand - 1, 25, Gold); p.Fill(hand - 1, 19, hand + 1, 24, Ink);
-        }, LabFixtures.PixelsPerUnit);
 
         private static Sprite VatSprite(int level, int size, int clear, bool open) => DecorArt.Paint($"wing_vat_{level}_{size}_{clear}_{open}", 44, 42, p =>
         {

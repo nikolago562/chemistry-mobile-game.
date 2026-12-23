@@ -162,9 +162,9 @@ namespace ChemistryGame
             caption.fontSizeMin = UiTokens.Minimum;
             caption.fontSizeMax = UiTokens.Minimum;
             caption.textWrappingMode = TextWrappingModes.NoWrap;
-            PlaceText(caption.rectTransform, new Vector2(50, -10), new Vector2(125, 22));
+            PlaceText(caption.rectTransform, new Vector2(56, -10), new Vector2(125, 22));
             var value = LabUI.Text(card.transform, "", UiTokens.Body, UiTokens.Ink);
-            PlaceText(value.rectTransform, new Vector2(50, -32), new Vector2(125, 28));
+            PlaceText(value.rectTransform, new Vector2(56, -32), new Vector2(125, 28));
             value.fontStyle = FontStyles.Bold;
             return value;
         }

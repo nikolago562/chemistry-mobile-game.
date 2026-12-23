@@ -183,8 +183,7 @@ namespace ChemistryGame
             go.transform.SetParent(parent, false); go.transform.localPosition = point;
             var zone = go.GetComponent<BoxCollider2D>(); zone.isTrigger = true; zone.size = new Vector2(2.4f, 1.1f);
             go.GetComponent<LabDoorway>().Initialize(this, exit);
-            LaboratoryArt.Draw(go.transform, "კარის ფეხსაწმენდი", new Vector2(0, -0.1f), PixelArt.Make(40, 6,
-                (x, y) => x < 2 || x > 37 || y == 0 || y == 5 ? new Color32(105, 81, 53, 255) : new Color32(182, 155, 105, 255)), exit ? -295 : 3);
+            LaboratoryArt.Draw(go.transform, "კარის ფეხსაწმენდი", new Vector2(0, -0.1f), SaltLineArt.Doormat, exit ? -295 : 3);
             return go;
         }
         public bool Travel(bool exit)
@@ -362,10 +361,10 @@ namespace ChemistryGame
             Room = new GameObject("შენი ლაბორატორია").transform; Room.position = RoomOrigin;
             float left = Left, right = Right, front = Front, middle = (left + right) / 2;
             int top = Mathf.CeilToInt(BackWallY + 0.5f);
-            var floor = LaboratoryArt.Draw(Room, "იატაკი", new Vector2(middle, (front + top + 1.25f) / 2),
+            var floor = LaboratoryArt.Draw(Room, "იატაკი", new Vector2(middle, (front + top + 1) / 2),
                 RoomArt.PersonalFloor(CozyLabArt.FloorStyle), -300);
             floor.drawMode = SpriteDrawMode.Tiled;
-            floor.size = new Vector2(right - left - 0.5f, top + 0.75f - front);
+            floor.size = new Vector2(right - left, top + 1 - front);
             foreach (float x in new[] { left - 0.25f, right + 0.25f })
                 Wall(new Vector2(x, (front + top + 3.25f) / 2), new Vector2(0.5f, top + 3.75f - front));
             Wall(new Vector2(middle, BackWallY + 0.15f), new Vector2(right - left + 0.5f, 0.3f));
@@ -544,8 +543,7 @@ namespace ChemistryGame
         /// <summary>A room sign matching the shared enamel and brass fixtures.</summary>
         public static TMPro.TMP_Text DoorSign(Transform parent, string text, Vector2 point, int order, float width = 3.6f, bool brass = false)
         {
-            var plate = LaboratoryArt.Draw(parent, "კარის აბრა", point, RoomArt.Plate(brass), order);
-            plate.transform.localScale = new Vector3(width / 3f, 1, 1);
+            LaboratoryArt.Draw(parent, "კარის აბრა", point, RoomArt.Plate(brass, Mathf.RoundToInt(width * LabFixtures.PixelsPerUnit)), order);
             var go = new GameObject(text, typeof(RectTransform), typeof(Canvas)); go.transform.SetParent(parent, false);
             go.transform.localPosition = point; go.transform.localScale = Vector3.one / 64;
             go.GetComponent<RectTransform>().sizeDelta = new Vector2(width * 64 - 36, 40);
@@ -576,7 +574,7 @@ namespace ChemistryGame
         {
             lab = owner; exit = isExit;
             var zone = GetComponent<BoxCollider2D>();
-            Focus.Attach(gameObject, zone.size, zone.offset, () => Glow.Door, () => Missions.IsTarget(transform.position) || exit && ConnectedLab.Active && LabSchool.Calls).Selectable = false;
+            Focus.Attach(gameObject, zone.size, zone.offset, () => Glow.Door, () => Missions.IsTarget(transform.position) || exit && ConnectedLab.Active && (LabSchool.Calls || PlanNote.Out)).Selectable = false;
         }
         protected override bool Settling => lab.Settling;
         protected override void Enter() => lab.Travel(exit);

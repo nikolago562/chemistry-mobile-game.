@@ -13,7 +13,7 @@ namespace ChemistryGame
     /// </summary>
     public sealed class LabSchool : MonoBehaviour
     {
-        public static readonly Vector2 LampAt = new Vector2(-2.8f, SchoolLayout.HallFront + 0.9f), IceAt = new Vector2(2.6f, -0.6f), CratesAt = new Vector2(5.5f, 1.3f), BedsAt = new Vector2(0, -1.4f);
+        public static readonly Vector2 LampAt = new Vector2(-2.8f, SchoolLayout.HallFront + 0.9f), IceAt = new Vector2(2.6f, -0.6f), CratesAt = new Vector2(5.5f, 1.3f), BedsAt = new Vector2(-2, -1.4f);
         /// <summary>Nika's test table under the wall of lights, and the two model tables in the reading corner.</summary>
         public static readonly Vector2 TestAt = new Vector2(SchoolLayout.HallBoardX, 4.1f), AtomsAt = new Vector2(-1.8f, -1.8f), MoleculesAt = new Vector2(1.2f, -1.8f);
         public static readonly Vector2[] Stands = { new Vector2(-6.2f, -0.6f), new Vector2(-3.2f, -0.6f), new Vector2(3.2f, -0.6f) };
@@ -65,7 +65,7 @@ namespace ChemistryGame
             {
                 if (School.Dig(Lab)) Got("+3 ნატეხი ქვამარილი: შემდეგი " + School.rocks + " ულუფა უფრო მარილიანი იქნება.");
             });
-            WorldInteractable.Create(greenhouse, BedsAt, new Vector2(16, 1.6f), 3.2f, () => School.flowersDay == Lab.day ? "ახალი ყვავილები ხვალ გაიშლება" : School.flowers >= SaltSchool.MaxFlowers ? "ყვავილები საკმარისი გაქვს" : "[E] მორწყვა და ყვავილების დაკრეფა", () =>
+            for (int i = -1; i < 3; i++) WorldInteractable.Create(greenhouse, BedsAt + new Vector2(i * 4, 0), new Vector2(3.5f, 1.6f), 3.7f, () => School.flowersDay == Lab.day ? "ახალი ყვავილები ხვალ გაიშლება" : School.flowers >= SaltSchool.MaxFlowers ? "ყვავილები საკმარისი გაქვს" : "[E] მორწყვა და ყვავილების დაკრეფა", () =>
             {
                 if (!School.Pick(Lab)) return;
                 Data.greenhouseWateredDay = LabProgress.Today;
@@ -79,6 +79,7 @@ namespace ChemistryGame
             waterCard = LaboratoryArt.Draw(reading, "წყლის მოლეკულის ბარათი", new Vector2(3.75f, SchoolAreas.BackWall + 1.5f), WaterSprite, -286);
             foreach (var id in People) game.Classmates.Add(SchoolNPC.Spawn(game, Person(id)));
             gameObject.AddComponent<LabGarden>().Build(game, game.Areas.Room(SchoolAreas.Courtyard), game.Classmates.Find(n => n.Def.ID == "mariam"));
+            gameObject.AddComponent<LabInks>().Build(game, reading, game.Classmates.Find(n => n.Def.ID == "ana"));
             Show();
         }
 
@@ -91,7 +92,7 @@ namespace ChemistryGame
             (string, Vector2) at = id switch
             {
                 "nika" => ("hallway", new Vector2(-3.4f, 1.9f)), "ana" => ("reading", new Vector2(3.0f, 3.0f)), "giorgi" => ("storage", new Vector2(0.6f, -1.8f)),
-                "ketevan" => ("storage", new Vector2(-3, 1)), "mariam" => (SchoolAreas.Courtyard, new Vector2(5.2f, -0.4f)), _ => ("exhibition", new Vector2(0, 0.4f)),
+                "ketevan" => ("storage", new Vector2(-3, -0.7f)), "mariam" => (SchoolAreas.Courtyard, new Vector2(5.2f, -0.4f)), _ => ("exhibition", new Vector2(0, 0.4f)),
             };
             return new ClassmateDef
             {
@@ -103,9 +104,9 @@ namespace ChemistryGame
         // ------------------------------------------------------------ people
 
         private static int Bit(string id) => 1 << Array.IndexOf(People, id);
-        private static bool Ready(string id) => id == "nika" ? School.CanLight(Lab) : id == "giorgi" ? School.CanMelt(Lab) : id == "ana" && School.CanPaint(Lab);
+        private static bool Ready(string id) => id == "nika" ? School.CanLight(Lab) : id == "giorgi" ? School.CanMelt(Lab) : id == "mariam" ? School.valve.stage == SaltValve.Stage.Complete : id == "ana" && (School.CanPaint(Lab) || LabInks.Asks(SaltValve.Stage.Complete) || School.show.Ready(School));
         /// <summary>"?" when the lab already has what this person needs, "!" before the first talk.</summary>
-        public static string Marker(string id) => Ready(id) ? "?" : (School.met & Bit(id)) == 0 ? "!" : "";
+        public static string Marker(string id) => Ready(id) ? "?" : (School.met & Bit(id)) == 0 || id == "mariam" && School.valve.stage == SaltValve.Stage.None && School.valve.Open(Lab) || id == "ana" && (LabInks.Asks(SaltValve.Stage.None) || School.show.stage == SaltValve.Stage.None && School.show.Open(Lab)) ? "!" : "";
 
         public void Talk(SchoolNPC npc)
         {
@@ -125,13 +126,8 @@ namespace ChemistryGame
                         else Offer(npc, new[] { "ფრთხილად! მილიდან წყალმა ჩამოწვეთა და აქ გაიყინა.", "მარილი ყინულს ადნობს. ორი ქილა ეყოფა." }, "მარილს მოაყრი?", "მოვაყრი 2 ქილას", SaltSchool.IcePay, () => School.Melt(Lab),
                             "თაროზე " + Lab.jars + " ქილა გაქვს. ორი რომ დაგიგროვდება, მოდი.");
                         break;
-                    case "ana":
-                        if (School.pictureDay == Lab.day) { dialogue.Line(dialogue.End, "ნახე, მარილის ირგვლივ საღებავი როგორ გაიფანტა! ხვალ სხვა ფერს ვცდი.", School.waterModel ? "შენი წყლის მოლეკულა კი ნახატის გვერდით ჩამოვკიდე." : "ნამდვილი ფიფქის ექვსი სხივი წყლის მოლეკულების წყობიდან მოდის. ერთს ააწყობ? მოდელები აქვე დგას."); break; }
-                        Offer(npc, School.pictures == 0 ? new[] { "სველ აკვარელზე მარილს თუ მოაყრი, ფიფქები გაჩნდება.", "ერთი ქილა მარილი მინდა და ერთი ყვავილი საღებავისთვის. ყვავილები სათბურშია." } : new[] { "ახალი ნახატისთვის ისევ ერთი ქილა და ერთი ყვავილი მინდა." },
-                            "დავხატოთ?", "დავხატოთ", School.pictures == 0 ? SaltSchool.FirstPicturePay : SaltSchool.PicturePay, () => School.Paint(Lab),
-                            "ახლა გაქვს: " + Lab.jars + " ქილა, " + School.flowers + " ყვავილი.");
-                        break;
-                    case "mariam": dialogue.Line(dialogue.End, LabGarden.Lines()); break;
+                    case "ana": if (!GetComponent<LabInks>().Talk(() => Pictures(npc))) Pictures(npc); break;
+                    case "mariam": GetComponent<LabGarden>().Talk(); break;
                     case "ketevan": Shop(npc, "იქით ყუთებში ქვამარილია, ყოველდღე შეგიძლია აიღო. ხელსაწყოებიც მაქვს."); break;
                     default:
                         dialogue.Line(dialogue.End, School.Shown == Stands.Length ? "დარბაზი შენი ნამუშევრებით არის სავსე!"
@@ -139,6 +135,15 @@ namespace ChemistryGame
                         break;
                 }
             });
+        }
+
+        private void Pictures(SchoolNPC npc)
+        {
+            var dialogue = game.Dialogue;
+            if (School.pictureDay == Lab.day) { dialogue.Line(dialogue.End, "ნახე, მარილის ირგვლივ საღებავი როგორ გაიფანტა! ხვალ სხვა ფერს ვცდი.", School.waterModel ? "შენი წყლის მოლეკულა კი ნახატის გვერდით ჩამოვკიდე." : "ნამდვილი ფიფქის ექვსი სხივი წყლის მოლეკულების წყობიდან მოდის. ერთს ააწყობ? მოდელები აქვე დგას."); return; }
+            Offer(npc, School.pictures == 0 ? new[] { "სველ აკვარელზე მარილს თუ მოაყრი, ფიფქები გაჩნდება.", "ერთი ქილა მარილი მინდა და ერთი ყვავილი საღებავისთვის. ყვავილები სათბურშია." } : new[] { "ახალი ნახატისთვის ისევ ერთი ქილა და ერთი ყვავილი მინდა." },
+                "დავხატოთ?", "დავხატოთ", School.pictures == 0 ? SaltSchool.FirstPicturePay : SaltSchool.PicturePay, () => School.Paint(Lab),
+                "ახლა გაქვს: " + Lab.jars + " ქილა, " + School.flowers + " ყვავილი.");
         }
 
         /// <summary>Nika's wall of lights first; the lamp by the bench when the player asks about it.</summary>
@@ -177,7 +182,7 @@ namespace ChemistryGame
             }), ("მერე", dialogue.End));
         }
 
-        private void Paid(int coins)
+        internal void Paid(int coins)
         {
             Data.chemCoins += coins; Data.rank = School.Shown; // the hallway's trophy wall counts exhibits
             GameSaveManager.Instance.Commit();
@@ -389,7 +394,7 @@ namespace ChemistryGame
             for (int i = 0; i < 9; i++) { p.Fill(14 + i, 17 + i / 3, 15 + i, 17 + i / 3, Salt); p.Fill(46 + i, 8 + i / 3, 47 + i, 8 + i / 3, Salt); } // shine
         }, new Vector2(0.5f, 0.5f));
         /// <param name="colour">0: an empty sheet waiting; 1 to 3: a wash with pale snowflakes where the salt drank the paint.</param>
-        private static Sprite PictureSprite(int colour) => Art("picture_" + colour, 50, 36, p =>
+        internal static Sprite PictureSprite(int colour) => Art("picture_" + colour, 50, 36, p =>
         {
             p.Box(0, 0, 49, 35, new Color32(150, 104, 60, 255), Ink); p.Fill(3, 3, 46, 32, RoomArt.Cream);
             if (colour == 0) return;

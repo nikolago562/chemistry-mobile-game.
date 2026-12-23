@@ -361,7 +361,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChemistryGame.ClassroomCamera
   target: {fileID: 8666024669700026300}
   smoothing: 6
-  zoom: 2.8
+  zoom: 2.7
   limitToClassroom: 0
   minimum: {x: 0, y: 0}
   maximum: {x: 0, y: 0}

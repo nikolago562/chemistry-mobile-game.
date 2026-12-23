@@ -17,6 +17,8 @@ namespace ChemistryGame
         public static readonly Color Night = new Color32(0x1B, 0x2A, 0x24, 255);
         public static readonly Color Enamel = new Color32(235, 208, 163, 255);
         public static readonly Color Worktop = new Color32(70, 98, 85, 255);
+        /// <summary>The quiet wall behind every bench: glass, water, crystals, sand, brass and cream words all read against it.</summary>
+        public static readonly Color Slate = new Color32(84, 104, 114, 255);
         public static readonly Color Brass = new Color32(217, 180, 109, 255);
         public static readonly Color LightSage = new Color32(201, 219, 194, 255);
 

@@ -1,0 +1,12 @@
+
+== Ana's inks
+  12.5s  walk   the inks: 12.4 units, 2.6 s
+  31.3s  walk   the inks: 14.3 units, 2.9 s
+  60.7s  wait   forgotten strip: 27.2 s
+  64.3s  walk   the inks: 14.3 units, 2.9 s
+  90.1s  wait   strip to the mark: 24.4 s
+  99.5s  walk   the inks: 14.3 units, 2.9 s
+ 124.7s  wait   the second request's strip: 24.4 s
+ 132.9s  walk   the inks: 14.3 units, 2.9 s
+ 158.6s  wait   the lift: 24.7 s
+ 161.4s  done

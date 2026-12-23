@@ -76,11 +76,9 @@ namespace ChemistryGame
             accessory.enabled = accessoryItem != null;
             if (accessoryItem != null)
             {
-                bool goggles = accessoryItem.category == CosmeticCategory.SafetyGoggles;
-                accessory.sprite = goggles ? PixelArt.Goggles() : PixelArt.Hat(accessoryItem.itemID == "weekly_crown");
-                accessory.color = accessoryItem.color;
-                accessory.transform.localPosition = new Vector3(0, goggles ? 1.0f : 1.84f);
-                accessory.transform.localScale = Vector3.one * (goggles ? 0.65f : 0.8f);
+                accessory.sprite = PixelArt.Hat(accessoryItem.itemID == "weekly_crown"); // goggles are put on frame by frame
+                accessory.color = accessoryItem.color; accessory.flipX = false;
+                accessory.transform.localScale = Vector3.one * 0.8f;
             }
             desk.enabled = decor != null;
             if (decor != null)
@@ -102,11 +100,11 @@ namespace ChemistryGame
                 float glow = 0.93f + Mathf.Sin(Time.time * 2f) * 0.07f;
                 desk.color = new Color(glow, glow, 1);
             }
-            if (accessoryItem == null || accessoryItem.category != CosmeticCategory.SafetyGoggles) return;
-            var facing = game.player.Facing;
-            accessory.enabled = facing.y <= 0.4f;
-            accessory.transform.localScale = new Vector3(Mathf.Abs(facing.x) > 0.5f ? 0.35f : 0.65f, 0.65f, 0.65f);
+            if (accessoryItem == null || OriginalFrame == null) return;
+            if (accessoryItem.category == CosmeticCategory.SafetyGoggles) HeadAccessory.Glasses(accessory, OriginalFrame, GoggleRim, true);
+            else accessory.transform.localPosition = new Vector2(0, 1.84f) + HeadAccessory.Lift(OriginalFrame);
         }
+        private static readonly Color32 GoggleRim = new Color32(37, 59, 66, 255);
 
         private void OnDestroy()
         {

@@ -83,6 +83,30 @@ namespace ChemistryGame
             return window;
         }
 
+        /// <summary>Someone's request: what to do and where, and what it gives, each with its own picture and heading. The same card offers it, reminds of it and hands the reward over.</summary>
+        /// <param name="task">Null when the work is done and only the reward is left.</param>
+        public static LabWindow Request(string title, string task, Sprite taskArt, string reward, Sprite rewardArt, string primary, Action onPrimary, string secondary = null, Action onSecondary = null)
+        {
+            var window = Show(title, null, primary, onPrimary, secondary, onSecondary);
+            void Part(string heading, string text, Sprite art, Color color)
+            {
+                var card = LabUI.Card(window.Body, heading, color, 12);
+                LabUI.Size(card.gameObject, text.Split('\n').Length > 3 ? 168 : 124);
+                var row = LabUI.Row(card.transform, "ნაწილი", 20); LabUI.FlexibleHeight(row.gameObject);
+                var slot = LabUI.Panel(row.transform, "ჩარჩო", UiTokens.Slate); LabUI.Size(slot.gameObject, 96, 110, 0); // pale glass and gold both read on it
+                var icon = LabUI.Object(slot.transform, "სურათი", typeof(Image)).GetComponent<Image>();
+                icon.sprite = art; icon.preserveAspect = true; icon.raycastTarget = false; LabUI.Fill(icon.rectTransform, 12);
+                var words = LabUI.Text(row.transform, "<size=" + UiTokens.Size(UiTokens.Minimum) + ">" + heading + "</size>\n" + text, UiTokens.Body, UiTokens.Ink);
+                words.alignment = TextAlignmentOptions.MidlineLeft;
+                words.enableAutoSizing = true; words.fontSizeMin = UiTokens.Minimum; words.fontSizeMax = UiTokens.Size(UiTokens.Body);
+                LabUI.Size(words.gameObject, 100, -1, 1);
+                card.transform.SetSiblingIndex(window.Body.childCount - 2); // above the buttons
+            }
+            if (task != null) Part("საქმე", task, taskArt, UiTokens.Paper);
+            Part("ჯილდო", reward, rewardArt, UiTokens.LightSage);
+            return window;
+        }
+
         /// <summary>The exhibition's ideas: up to 3 options, each with "show me".</summary>
         public static LabWindow Ideas(string title, Exhibit[] ideas, Action<Exhibit> show, Action done, string action = "მაჩვენე")
         {

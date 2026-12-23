@@ -259,7 +259,7 @@ namespace ChemistryGame
             {
                 var def = Def(to);
                 // The hallway's door signs hang high: headroom for the goal banner's band keeps them readable below it.
-                camera.SetRoom(def.Origin + new Vector2(-def.HalfWidth - 1, def.Front - 0.3f), def.Origin + new Vector2(def.HalfWidth + 1, BackWall + 4.6f + (to == "hallway" ? 2.4f : 0)), true);
+                camera.SetRoom(def.Origin + new Vector2(-def.HalfWidth - 1, def.Front - 0.3f), def.Origin + new Vector2(def.HalfWidth + 1, BackWall + 4.6f + (to != "hallway" ? 0 : ConnectedLab.Active ? 0.6f : 2.4f)), true);
             }
             AmbientAudio.Instance?.Door();
             game.HUD.Refresh();
@@ -279,8 +279,8 @@ namespace ChemistryGame
             Solid(room, new Vector2(w + 0.25f, 0), new Vector2(0.5f, 14));
             RoomArt.Edge(room, new Vector2(w * 2 + 1, 0.5f), new Vector2(0, def.Front));
             foreach (float x in new[] { -w - 0.25f, w + 0.25f })
-                RoomArt.Edge(room, new Vector2(0.5f, BackWall - def.Front),
-                    new Vector2(x, (BackWall + def.Front) / 2f));
+                RoomArt.Edge(room, new Vector2(0.5f, BackWall + 4 - def.Front),
+                    new Vector2(x, (BackWall + 4 + def.Front) / 2f)); // up to the top of the back wall
             if (def.ID != "hallway") Door(room, 0, "hallway", "დერეფანი");
             return room;
         }
@@ -298,9 +298,9 @@ namespace ChemistryGame
             var leaf = LaboratoryArt.Draw(room, "კარი", new Vector2(x, BackWall),
                 RoomArt.Door(hasLook ? look.colour : RoomArt.Steel, to == "exhibition"), -288);
             if (hasLook)
-                LaboratoryArt.Draw(room, "კარის ნიშანი", new Vector2(x, BackWall + 0.34f), DoorIcon(look.icon), -286);
-            PersonalLab.DoorSign(room, sign, new Vector2(x, BackWall + 3.3f), -287, 2.1f);
-            if (Signs.ContainsKey(to))
+                LaboratoryArt.Draw(room, "კარის ნიშანი", new Vector2(x, BackWall + (ConnectedLab.Active ? 0.72f : 0.34f)), DoorIcon(look.icon), -286);
+            PersonalLab.DoorSign(room, sign, new Vector2(x, BackWall + 3.3f), -287, room == roots.GetValueOrDefault("hallway") && to == "classroom" ? 2.75f : 2.1f);
+            if (Signs.ContainsKey(to) && !ConnectedLab.Active) // the connected lab's doors say it with a colour and a symbol
             {
                 var point = new Vector2(x, BackWall + 1.31f);
                 var purpose = LaboratoryArt.Draw(room, "კარის დანიშნულება", point, RoomArt.Plate(false), -287);
@@ -343,7 +343,8 @@ namespace ChemistryGame
 
         private void BuildHallway(Transform room)
         {
-            foreach (var door in HallwayDoors) Door(room, door.x, door.to, NameOf(door.to));
+            // One word a sign in the connected lab: the full names shrank too far to read on a phone.
+            foreach (var door in HallwayDoors) Door(room, door.x, door.to, !ConnectedLab.Active ? NameOf(door.to) : door.to == "reading" ? "კითხვა" : door.to == "exhibition" ? "გამოფენა" : NameOf(door.to));
             if (ConnectedLab.Active) FrontDoorway(room);
             // Compact hallway: five doors share the back wall, so the noticeboard hangs small between two of them
             // and the trophy case, benches and plants stand along the front.
@@ -358,7 +359,6 @@ namespace ChemistryGame
             Prop(room, "ქოთნის მცენარე", new Vector2(SchoolLayout.HallPlants[0], 4.4f), RoomArt.Plant(1), new Vector2(0.7f, 0.4f));
             LaboratoryArt.Draw(room, "ვენტილაცია", new Vector2(SchoolLayout.HallTrophyX, BackWall + 3.4f), RoomArt.Vent, -287);
             LabAtmosphere.Instance?.AddFan(room, new Vector2(SchoolLayout.HallTrophyX, BackWall + 3.4f));
-            LabAtmosphere.Instance?.AddSafetyLight(room, new Vector2(-7.5f, BackWall + 4.3f));
             LabAtmosphere.Instance?.AddDust(room, new Vector2(0, 1), new Vector2(SchoolLayout.HallHalfWidth * 2 - 2, 6));
             Seasonal(room, new Vector2(0, BackWall + 3.5f), SchoolLayout.HallHalfWidth * 2 - 2);
             room.gameObject.AddComponent<TrophyWall>().Initialize(room, new Vector2(SchoolLayout.HallTrophyX, BackWall + 1.0f));
@@ -406,12 +406,12 @@ namespace ChemistryGame
             WorldInteractable.Create(room, new Vector2(-3, -1.3f), new Vector2(3.6f, 1.4f), 2.6f,
                 () => LabProgress.Data.storagePickupDay == LabProgress.Today ? "[E] მასალების ყიდვა" : "[E] დღის მასალების აღება",
                 () => game.Collection.OpenStorage(), null, Glow.Reward);
-            for (int i = 0; i < 3; i++) Prop(room, "თარო", new Vector2(-6 + i * 2.1f, BackWall - 1.4f), RoomArt.Cabinet(i), new Vector2(1.8f, 0.6f));
+            for (int i = 0; i < 3; i++) Prop(room, "თარო", new Vector2(-6.4f + i * 2.1f, BackWall - 1.4f), RoomArt.Cabinet(i), new Vector2(1.8f, 0.6f));
             Prop(room, "ყუთები", new Vector2(5.5f, 2.5f), RoomArt.Crates(1), new Vector2(2.2f, 0.8f));
             Prop(room, "ყუთები", new Vector2(-6f, -3f), RoomArt.Crates(), new Vector2(2.2f, 0.8f));
             LabAtmosphere.Instance?.AddSafetyLight(room, new Vector2(4, BackWall + 3.6f));
-            LabAtmosphere.Instance?.AddFan(room, new Vector2(-3, BackWall + 3f));
-            LaboratoryArt.Draw(room, "ვენტილაცია", new Vector2(-3, BackWall + 3f), RoomArt.Vent, -287);
+            LabAtmosphere.Instance?.AddFan(room, new Vector2(2.6f, BackWall + 3f));
+            LaboratoryArt.Draw(room, "ვენტილაცია", new Vector2(2.6f, BackWall + 3f), RoomArt.Vent, -287);
             WorldInteractable.Create(room, new Vector2(-4, BackWall - 2.6f), new Vector2(6, 1.4f), 2.6f,
                 () => LabProgress.Data.storagePickupDay == LabProgress.Today ? "[E] მასალების ყიდვა" : "[E] დღის მასალების აღება",
                 () => game.Collection.OpenStorage());
@@ -436,7 +436,7 @@ namespace ChemistryGame
 
         private void BuildReading(Transform room)
         {
-            for (int i = 0; i < 3; i++) Prop(room, "წიგნების თარო", new Vector2(-5 + i * 2.2f, BackWall - 1.5f), RoomArt.Cabinet(i, books: true), new Vector2(1.9f, 0.6f));
+            for (int i = 0; i < 3; i++) Prop(room, "წიგნების თარო", new Vector2(-6.3f + i * 2.05f, BackWall - 1.5f), RoomArt.Cabinet(i, books: true), new Vector2(1.9f, 0.6f));
             Prop(room, "სავარძელი", new Vector2(4.5f, 1), RoomArt.Sofa, new Vector2(2.2f, 0.6f));
             var mat = Prop(room, "ხალიჩა", new Vector2(4.5f, -1.4f), RoomArt.Runner, Vector2.zero, -295);
             mat.drawMode = SpriteDrawMode.Tiled;
@@ -446,7 +446,7 @@ namespace ChemistryGame
             LabAtmosphere.Instance?.AddGlow(room, new Vector2(6.8f, 3.1f), new Color(1f, 0.8f, 0.45f), 2.6f, true);
             LabAtmosphere.Instance?.AddWindow(room, new Vector2(5, BackWall + 2.2f), new Vector2(1.6f, 1.4f));
             LabAtmosphere.Instance?.AddDust(room, new Vector2(4, 1), new Vector2(8, 6));
-            WorldInteractable.Create(room, new Vector2(-3, BackWall - 2.6f), new Vector2(6.6f, 1.4f), 2.6f,
+            WorldInteractable.Create(room, new Vector2(-4.3f, BackWall - 2.6f), new Vector2(6, 1.4f), 2.6f,
                 () => LabProgress.Data.readingDay == LabProgress.Today ? "[E] ფაქტების კოლექცია" : "[E] წიგნის წაკითხვა", ReadBook);
         }
 

@@ -69,7 +69,7 @@ namespace ChemistryGame
         }
         /// <summary>Each sprite pixel covers this many UI units, so frames read as chunky pixel art.</summary>
         public const float PixelScale = 2;
-        private static Sprite frame, chunky, ring;
+        private static Sprite frame, chunky, flat, picked, ring;
 
         /// <summary>A hollow 4px ring with notched corners and a dark rim, for the "touch here next" glow.</summary>
         public static Sprite Ring() => ring ??= Pixel9(10, 10, Vector4.one * 4, (x, y) =>
@@ -94,30 +94,36 @@ namespace ChemistryGame
             return PixelArt.Keep(texture, new Rect(0, 0, w, h), Vector2.one * 0.5f, 100, 0, SpriteMeshType.FullRect, border);
         }
 
-        /// <summary>Panels and cards: a 1px dark outline with notched corners and a darker bottom edge.</summary>
-        public static Sprite Frame() => frame ??= Pixel9(14, 14, Vector4.one * 5, (x, y) =>
+        /// <summary>Panels and cards: a dark outline with stepped corners, one inner line and a flat fill.</summary>
+        public static Sprite Frame() => frame ??= Pixel9(16, 16, Vector4.one * 6, (x, y) =>
         {
-            int side = Mathf.Min(x, 13 - x);
-            int end = Mathf.Min(y, 13 - y);
-            if (side + end < 2) return -1;
-            if (side == 0 || end == 0 || side + end == 2) return 0.34f;
-            if (end == 1) return y < 7 ? 0.54f : 0.79f;
-            if (side == 1) return 0.66f;
-            if (side == 2 || end == 2) return y < 3 ? 0.74f : 0.93f;
-            return 1;
+            int side = Mathf.Min(x, 15 - x), end = Mathf.Min(y, 15 - y);
+            if (side + end < 3 && (side == 0 || end == 0)) return -1;
+            if (side == 0 || end == 0 || side == 1 && end < 3 || end == 1 && side < 3) return 0.3f;
+            return side == 1 || end == 1 || side == 2 && end == 2 ? 0.78f : 1;
         });
 
-        /// <summary>Buttons: the same outline plus a thick darker lip underneath, so they look pressable.</summary>
-        public static Sprite Chunky() => chunky ??= Pixel9(10, 13, new Vector4(3, 5, 3, 3), (x, y) =>
+        /// <summary>Buttons: the same stepped outline over a thick darker lip, so they look pressable.</summary>
+        private static Sprite Chunky() => chunky ??= Key(3, 1);
+        /// <summary>Held down or unavailable: the lip is gone and the face sits lower.</summary>
+        private static Sprite Flat() => flat ??= Key(0, 1);
+        /// <summary>Chosen: the outline is twice as thick.</summary>
+        private static Sprite Picked() => picked ??= Key(3, 2);
+        private static Sprite Key(int lip, int rim) => Pixel9(12, 15, new Vector4(4, 6, 4, 4), (x, y) =>
         {
-            bool corner = (x == 0 || x == 9) && (y == 0 || y == 12);
-            if (corner) return -1;
-            if (x == 0 || x == 9 || y == 0 || y == 12) return 0.32f;
-            if (y <= 2) return 0.57f;
-            if (y == 3) return 0.75f;
-            if (x == 1 || x == 8) return 0.87f;
-            return y == 11 ? 1 : 0.94f;
+            int top = lip > 0 ? 14 : 12, side = Mathf.Min(x, 11 - x), end = Mathf.Min(y, top - y);
+            if (end < 0 || side + end < 2 && (side == 0 || end == 0)) return -1;
+            if (side < rim || end < rim || side == 1 && end == 1) return 0.3f;
+            if (y <= lip) return 0.57f;
+            return side == rim || top - y == rim ? 0.88f : 1;
         });
+        /// <summary>Shows which of several buttons is the chosen one; its colour stays the caller's.</summary>
+        public static void Pick(Button button, bool on) => button.GetComponent<Image>().sprite = on ? Picked() : Chunky();
+        /// <summary>Drops the lip while a button is held or cannot be used.</summary>
+        internal static void Sink(Image image, bool down)
+        {
+            if (image.sprite == chunky || image.sprite == picked) image.overrideSprite = down ? Flat() : null;
+        }
 
         public static Sprite Rounded()
         {

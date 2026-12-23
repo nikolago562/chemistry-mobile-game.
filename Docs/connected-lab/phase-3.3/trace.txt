@@ -1,0 +1,8 @@
+
+== dialogue and the ID card
+
+== walking and carrying
+   3.2s  10 frames, facing Side left, Side, Front, Back
+
+== the school
+   9.7s  6 classmates met

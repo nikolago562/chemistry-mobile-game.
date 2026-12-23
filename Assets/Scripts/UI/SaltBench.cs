@@ -44,6 +44,7 @@ namespace ChemistryGame
         private RectTransform beaker, tube, endDish;
         private Image endLiquid, tankLiquid, tankSlot, tankStream;
         private RectTransform tank;
+        private TMP_Text tankHint;
         private TMP_Text jarLabel;
         private float shownTank;
         private Graphic paperSlot, beakerSlot;
@@ -83,6 +84,7 @@ namespace ChemistryGame
             var scene = BenchScene.Open(filterBench ? "საფილტრავი მაგიდა" : "კრისტალების მაგიდა", null);
             var bench = scene.Window.gameObject.AddComponent<SaltBench>();
             bench.scene = scene; bench.filter = filterBench;
+            if (!filterBench) Lab.nightSalt = 0; // last night's result has been looked at
             Current = bench;
             scene.Window.Closed += () => { if (Current == bench) Current = null; GameSaveManager.Instance.Commit(); };
             bench.Build();
@@ -157,6 +159,7 @@ namespace ChemistryGame
 
             // The header tank: above the funnel's rim, so it empties by itself.
             tankSlot = Box("ავზის ადგილი", TankAt, new Vector2(230, 50), Hint);
+            tankHint = Label("ავზის ადგილი: ერთი\nშევსება, სამი ულუფა", TankAt, 18, board); tankHint.color = UiTokens.Ink; tankHint.rectTransform.sizeDelta = new Vector2(226, 50);
             tank = (RectTransform)LabUI.Object(board, "ავზი").transform;
             tank.anchorMin = tank.anchorMax = new Vector2(0.5f, 0.5f); tank.anchoredPosition = TankAt; tank.sizeDelta = new Vector2(230, 50);
             ReactionWorkbench.Rect(tank, "საყრდენი", new Vector2(55, -47), new Vector2(12, 44), steel);
@@ -588,7 +591,9 @@ namespace ChemistryGame
                     funnelGrains[i].rectTransform.anchoredPosition = FunnelAt + new Vector2(side * 70 * v * funnelLiquid.fillAmount, -50 + 100 * v * funnelLiquid.fillAmount);
                 }
                 tank.gameObject.SetActive(lab.tank);
-                tankSlot.enabled = lab.tankPinned && !lab.tank; tankSlot.color = slot;
+                // Refilled by hand twice: the empty place says what would save the work.
+                bool wanted = lab.portions >= 2 && lab.CanPin(SaltLab.Idea.Tank);
+                tankSlot.enabled = wanted || lab.tankPinned && !lab.tank; tankSlot.color = slot; tankHint.enabled = wanted;
                 Set(tankLiquid, 40 * Mathf.Clamp01(shownTank / (SaltLab.TankPortions * SaltLab.Portion.water))); Tint(tankLiquid, lab.held);
                 tankStream.enabled = lab.tank && lab.funnel.water - shownFunnel > 8;
                 bool standing = lab.beakerPlace == SaltLab.Place.Stand;
@@ -852,7 +857,7 @@ namespace ChemistryGame
             foreach (var idea in ideas)
                 Plan(window, row.transform, idea, idea == SaltLab.Idea.Tube ? "მილი: წყალი თვითონ ჩავა დაბლა მდგომ ჯამში."
                     : idea == SaltLab.Idea.Fan ? "ვენტილატორი: წყალი უფრო სწრაფად აორთქლდება."
-                    : idea == SaltLab.Idea.Tank ? "ავზი: სამ ულუფას იტევს და თვითონ უშვებს." : "ახალი მაგიდა: მარილწყალი და ლითონები ნათურას აანთებს.");
+                    : idea == SaltLab.Idea.Tank ? "ავზი: სამ ულუფას იტევს და თვითონ უშვებს." + (LabSchool.Open && Lab.school.valve.Open(Lab) && Lab.school.valve.stage < SaltValve.Stage.Complete ? " ან სკოლის ეზოში მარიამს დაეხმარე." : "") : "ახალი მაგიდა: მარილწყალი და ლითონები ნათურას აანთებს.");
         }
 
         /// <summary>Until the first crystals the board holds one small drawing: what is being made now, and one connection it can grow into.</summary>
@@ -919,7 +924,7 @@ namespace ChemistryGame
             window.Card.GetComponent<Image>().color = UiTokens.Enamel;
             var view = LabUI.Object(window.Body, "ქილები");
             LabUI.FlexibleHeight(view);
-            var art = ReactionWorkbench.Rect(view.transform, "თარო", Vector2.zero, new Vector2(260, 220), Color.white, SaltLabRoom.ShelfSprite(Lab.jars));
+            var art = ReactionWorkbench.Rect(view.transform, "თარო", Vector2.zero, new Vector2(260, 220), Color.white, SaltLineArt.Shelf(Lab.jars));
             art.preserveAspect = true;
             var note = LabUI.Text(window.Body, Lab.jars == 0 ? "თარო ცარიელია. მარილი კრისტალების მაგიდასთან ქილებში ჩაყარე."
                 : "სამხატვრო წრე მარილს სველ აკვარელს აყრის და ფიფქისებრი ლაქები რჩება. ერთ ქილაში " + SaltLab.JarPrice + " ქიმქოინს იხდის." + (Lab.school.visited ? "" : " სკოლაში სხვებსაც გამოადგებათ."), UiTokens.Body, UiTokens.Ink);
@@ -1094,7 +1099,7 @@ namespace ChemistryGame
             if (d < 9.6f) return d > 7.6f || d < 1.8f ? (Color)RoomArt.Brass : Mathf.Repeat(Mathf.Atan2(y - 16, x - 9.5f) / (Mathf.PI * 2) * 3, 1) < 0.45f ? (Color)RoomArt.Steel : new Color(0.75f, 0.86f, 0.82f);
             return y < 2 && x > 3 && x < 16 || y < 8 && x > 8 && x < 11 ? (Color)RoomArt.Ink : Color.clear;
         });
-        private static Sprite TankIcon => tankIcon ??= PixelArt.Make(32, 22, (x, y) =>
+        internal static Sprite TankIcon => tankIcon ??= PixelArt.Make(32, 22, (x, y) =>
             x < 26 && y > 7 ? x == 0 || x == 25 || y == 8 ? (Color)RoomArt.Ink : y < 17 ? (Color)new Color32(190, 164, 116, 255) : new Color(0.7f, 0.85f, 0.85f, 0.6f)
             : x > 25 && y > 8 && y < 12 || x > 28 && y > 2 && y < 12 ? (Color)RoomArt.Brass : Color.clear);
         private static Sprite TubeCoil => coil ??= PixelArt.Make(24, 24, (x, y) => { float d = Vector2.Distance(new Vector2(x, y), new Vector2(11.5f, 11.5f)); return d < 11.5f && d > 8.5f || d < 6.5f && d > 4 ? new Color32(96, 160, 150, 255) : Color.clear; });

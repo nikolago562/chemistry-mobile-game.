@@ -152,7 +152,7 @@ namespace ChemistryGame
             {
                 int step = i;
                 var b = LabUI.Button(sizes.transform, i == 0 ? "ჩვეული" : "+" + i * 2, () => { Data.textSize = step; Save(); window.Close(); Settings(); }, UiTokens.Secondary);
-                b.GetComponent<Image>().color = Data.textSize == i ? UiTokens.Brass : UiTokens.Paper;
+                b.GetComponent<Image>().color = Data.textSize == i ? UiTokens.Brass : UiTokens.Paper; LabUI.Pick(b, Data.textSize == i);
                 BenchScene.Ink(b, UiTokens.Minimum, UiTokens.Label);
                 LabUI.Size(b.gameObject, UiTokens.Secondary, 150, 0);
             }

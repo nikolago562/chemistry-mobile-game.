@@ -65,11 +65,9 @@ namespace ChemistryGame
         private void End() { game.Dialogue.End(); GameSaveManager.Instance.Commit(); }
 
         /// <summary>After the first choice, while the first dish dries: Nika's lamp, offered for the rest of this visit and never required.</summary>
-        private static bool Trying => Lab.Next == SaltLab.Goal.None && Lab.Lent && !Lab.battery.worked && !Lab.solo && (Brine || !Lab.tube);
-        /// <summary>There is salt water or salt to take to the lamp.</summary>
-        private static bool Brine => SaltLabRoom.CarryingFull || Lab.jar >= SaltLab.Spoon || System.Array.Exists(Lab.battery.cups, c => c.mix.water > 0.5f);
+        private static bool Trying => Lab.Next == SaltLab.Goal.None && Lab.Lent && !Lab.battery.worked && !Lab.solo && (Lab.HasBrine || !Lab.tube);
 
-        private static string Words() => Trying ? Brine ? "მარილწყალი ნიკას ნათურასთან სცადე!" : "კიდევ გაფილტრე: ნიკას ნათურას ავანთებთ!" : Lab.Next switch
+        private static string Words() => Trying ? Lab.HasBrine ? "მარილწყალი ნიკას ნათურასთან სცადე!" : "კიდევ გაფილტრე: ნიკას ნათურას ავანთებთ!" : Lab.Next switch
         {
             SaltLab.Goal.Filter => Lab.portions > 0 ? "ნიმუში კიდევ გვაქვს. ფილტრთან სცადე!" : "ფილტრის მაგიდასთან მიდი.",
             SaltLab.Goal.Watch => "უყურე, რა რჩება ფილტრზე.",
@@ -89,7 +87,7 @@ namespace ChemistryGame
             string text = Words();
             if (words.text != text) { words.text = text; teacher.Pulse(); }
             arrow.enabled = show;
-            Vector2 over = Trying && Brine ? SaltLabRoom.LampAt + new Vector2(0, 3.3f) : next == SaltLab.Goal.Choose ? SaltLabRoom.PlanBoard + new Vector2(0, 2.3f)
+            Vector2 over = Trying && Lab.HasBrine ? SaltLabRoom.LampAt + new Vector2(0, 3.3f) : next == SaltLab.Goal.Choose ? SaltLabRoom.PlanBoard + new Vector2(0, 2.3f)
                 : (next == SaltLab.Goal.Carry || next == SaltLab.Goal.Grow ? SaltLabRoom.DishBench : SaltLabRoom.FilterBench) + new Vector2(0, 3.1f);
             arrow.transform.localPosition = over + new Vector2(0, Juice.Calm ? 0 : 0.12f * Mathf.Sin(Time.time * 4));
         }
