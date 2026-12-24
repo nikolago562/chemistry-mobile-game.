@@ -93,7 +93,7 @@ namespace ChemistryGame
                 case "holder": done = Shop.FitHolder(table); if (done) { Say("შენი სადგამი დგას!", "ახლა ავზს ორი ბოთლი მეტი ეტევა."); Win(); } break;
                 case "powder": done = Shop.AddPowder(table); if (done) Seat(0.6f); break;
                 case "chalk": done = Shop.AddPowder(table); if (done) Seat(1.1f); break;
-                case "form": done = Shop.ChangeForm(table); if (done) { Seat(1); Juice.Bounce(form.transform); } break;
+                case "form0" or "form1" or "form2": done = Shop.ChangeForm(table, what[4] - '0'); if (done) { Seat(1); Juice.Bounce(form.transform); } break;
                 case "pour": done = Shop.PourForm(table); if (done) { Say("ფორმა სავსეა", "თაბაშირი წყალს იერთებს და ცოტა თბება კიდეც."); Splash(); } break;
                 case "release":
                     var cast = Shop.Release(table); done = cast != Cast.None; if (!done) break;
@@ -120,7 +120,7 @@ namespace ChemistryGame
             {
                 if (table.cast) now.Insert(0, "release"); else if (Workshop.Enough(table)) now.Insert(0, "pour");
                 if (table.powder + Workshop.Scoop <= Workshop.MostPlaster) now.Add("powder");
-                if (!table.cast && (Shop.found & Workshop.Fitted) != 0) now.Add("form");
+                if (!table.cast && Shop.Forms > 1) for (int i = 0; i < Shop.Forms; i++) now.Add("form" + i);
             }
             else if (table.kind == Kind.Reactor)
             {
@@ -131,7 +131,6 @@ namespace ChemistryGame
             }
         }
 
-        private int NextShape => (table.shape + 1) % (Shop.built ? 3 : 2);
         private static Sprite ShapeSprite(int shape) => shape == 0 ? HolderSprite : shape == 1 ? StarSprite : PlaqueSprite(-1);
 
         private void PutCraft(string id)
@@ -140,10 +139,11 @@ namespace ChemistryGame
             var (name, sprite) = id switch
             {
                 "holder" => ("სადგამი", HolderSprite), "powder" => ("თაბაშირი", BagSprite), "pour" => ("ფორმაში ჩასხმა", FormSprite(table.shape, 1)), "release" => ("ფორმის გახსნა", FormSprite(table.shape, 2)),
-                "form" => (NextShape switch { 0 => "ფორმა: სადგამი", 1 => "ფორმა: ვარსკვლავი", _ => "ფორმა: ფირფიტები" }, ShapeSprite(NextShape)), "chalk" => ("ცარცი", ChalkSprite), "vinegar" => ("ძმარი", VinegarSprite),
+                "form0" => ("სადგამი", ShapeSprite(0)), "form1" => ("ვარსკვლავი", ShapeSprite(1)), "form2" => ("ფირფიტები", ShapeSprite(2)), "chalk" => ("ცარცი", ChalkSprite), "vinegar" => ("ძმარი", VinegarSprite),
                 "jar" => ("ქილის გადადგმა", JarSprite), "candle" => ("ქილა სანთელს", FlameSprite), _ => ("ქილა კირიან წყალს", JarSprite),
             };
             Put(id, name, sprite, Color.white);
+            if (id == "form" + table.shape) tiles[id].GetComponent<Image>().color = UiTokens.Sage; // the one in place
         }
 
         private void WordsCraft()
@@ -178,6 +178,7 @@ namespace ChemistryGame
         private (string id, string words, RectTransform source, RectTransform target) LeadCraft()
         {
             if (table.kind == Kind.Stand) return LeadStand();
+            if (Shop.Next == Workshop.Hint.Plate && Shop.plates == 0 && table.kind == Kind.Mold && !table.cast && table.shape != 2) return ("form2", "ფირფიტების ფორმა აირჩიე.", null, form.rectTransform);
             if (Shop.Next is Workshop.Hint.Compare or Workshop.Hint.Plate) return default;
             bool water = table.kind == Kind.Mold ? table.mix.water > 0 : table.mix.water >= Workshop.Bath;
             if (table.kind == Kind.Mold)

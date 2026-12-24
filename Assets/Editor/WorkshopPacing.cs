@@ -32,7 +32,7 @@ public static partial class ConnectedLabChecks
         Ensure(Try(W, 1, W, 1, true) == -1 && Try(L, 1, W, 0, true) == -1 && Try(L, 0, V, 0, false) == -1 && Try(W, 0, W, 1, true, 0, 9) == -1 && Workshop.Differences(stand) == 2 && Try(W, 0, W, 1, false) == -1, "Nothing from the same, from two changes at once, or without the juice");
         shop.flask = new SaltMix(50, 10, 5); shop.Drain(stand); Ensure(!shop.FillTube(stand, 0, W, true), "Only clear water from the flask"); shop.flask = new SaltMix();
         Try(L, 1, W, 1, false); shop.Step(0.1f); Ensure(shop.noticed == 1 && shop.Next == Hint.Plate && !shop.Note(stand), "Seen, and a plate is wanted"); shop.plates = 1; Ensure(shop.Note(stand) && !shop.Note(stand) && shop.notes == 1 && shop.plates == 0 && shop.Next == Hint.None, "On the wall once");
-        var mold = new Table { kind = Kind.Mold, shape = 1 }; shop.ChangeForm(mold); Ensure(mold.shape == 2, "The third form"); mold.cast = true; mold.wet = 0.6f; mold.hard = 1; Ensure(shop.Release(mold) == Workshop.Cast.Good && shop.plates == 2, "Two plates at once");
+        var mold = new Table { kind = Kind.Mold, shape = 1 }; Ensure(shop.ChangeForm(mold, 2) && !shop.ChangeForm(mold, 2) && !shop.ChangeForm(mold, 3) && mold.shape == 2, "The third form"); mold.cast = true; mold.wet = 0.6f; mold.hard = 1; Ensure(shop.Release(mold) == Workshop.Cast.Good && shop.plates == 2, "Two plates at once");
         string saved = JsonUtility.ToJson(shop); var copy = JsonUtility.FromJson<Workshop>(saved); copy.Settle(); Ensure(JsonUtility.ToJson(copy) == saved && copy.built && copy.notes == 1, "The stand survives a save"); shop.Drain(stand); Ensure(shop.Store(stand) && shop.Add(Kind.Stand) != null, "Put away, it comes back free");
     }
 
@@ -75,7 +75,7 @@ public static partial class ConnectedLabChecks
     }
     private static void CastOne(Pace p, int shape)
     {
-        var shop = p.Shop; var mold = p.One(Kind.Mold); p.Go(mold); while (mold.shape != shape) p.Do(shop.ChangeForm(mold), "change the form", 1.5f);
+        var shop = p.Shop; var mold = p.One(Kind.Mold); p.Go(mold); if (mold.shape != shape) p.Do(shop.ChangeForm(mold, shape), "change the form", 1.5f);
         if (shop.To(mold) != null) p.Until(() => mold.mix.water >= 85, "water through the pipe"); else if (mold.mix.water < 95) p.Do(shop.PourIn(mold), "pour water in"); for (int i = 0; i < 4; i++) p.Do(shop.AddPowder(mold), "add plaster", 1.5f);
         shop.Stir(mold, 4); p.Do(true, "stir", 4); p.Do(shop.PourForm(mold), "fill the form"); p.Until(() => mold.hard >= 1, "hard plaster"); p.Do(shop.Release(mold) == Workshop.Cast.Good, "open it");
     }
@@ -152,6 +152,9 @@ public static partial class ConnectedLabChecks
         Ensure(shop.noticed == 1 && bench.Headline.Contains("ორი პასუხი"), "The first finding: " + bench.Headline); foreach (var _ in Phone("stand-first")) yield return 0.1f; shop.plates = 1; yield return 0.3f; int coins = Save.Data.chemCoins; Drag(bench.BoardRect, bench.Tile("note"), bench.PlaceFor("note")); Ensure(shop.notes == 1 && Save.Data.chemCoins == coins + Workshop.NotePay, "On a plate"); yield return 0.6f; foreach (var _ in Phone("stand-note")) yield return 0.1f;
         Ensure(bench.Do("drain"), "Rinsed"); shop.jars = 1; shop.doses = 0; yield return 0.3f; Ensure(bench.Do("load") && bench.Do("limewater", 0) && bench.Do("sour", 1) && bench.Do("dye"), "The next one"); yield return 4; foreach (var _ in Phone("stand-colours-16x9", 1280)) yield return 0.1f; Ensure(bench.Headline.Contains("ორი ფერი"), "Two colours: " + bench.Headline); LabUI.CloseTop(); yield return 0.5f;
         shop.notes = 31; yield return 0.3f; foreach (var _ in Phone("stand-wall")) yield return 0.1f; shop.notes = 1; Save.Commit(); Relaunch(); yield return 1.5f; Ensure(Lab.workshop.built && Lab.workshop.notes == 1 && Lab.workshop.tables.Exists(t => t.kind == Kind.Stand && t.right.dye), "The stand and its tubes are still there");
-        var mold = Lab.workshop.tables.Find(t => t.kind == Kind.Mold); mold.shape = 2; Game.Personal.Move(true); Game.Areas.Move(Workshop.Area); yield return 1; WorkshopTable.Open(mold); yield return 0.6f; foreach (var _ in Phone("stand-plate-form")) yield return 0.1f; LabUI.CloseTop(); yield return 0.3f; Note("done");
+        var mold = Lab.workshop.tables.Find(t => t.kind == Kind.Mold); Game.Personal.Move(true); Game.Areas.Move(Workshop.Area); yield return 1; Lab.workshop.notes = 0; WorkshopTable.Open(mold); yield return 1.2f; foreach (var _ in Phone("stand-forms-lead")) yield return 0.1f;
+        Lab.workshop.notes = 1; mold.mix = new SaltMix(100, 0, 0); mold.powder = 160; Lab.workshop.flask = new SaltMix(50, 0, 0); mold.mix.water = 90; yield return 0.5f; bench = WorkshopTable.Current;
+        foreach (int shape in new[] { 1, 0, 2 }) { bench.Tile("form" + shape).GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return 0.4f; Ensure(mold.shape == shape, "Its own button picks form " + shape); }
+        foreach (var _ in Phone("stand-forms")) yield return 0.1f; foreach (var _ in Phone("stand-forms-16x9", 1280)) yield return 0.1f; Ensure(bench.Tile("pour") != null && bench.Tile("give") != null && bench.Tile("powder") != null, "All six fit"); Ensure(bench.Do("form1") && mold.shape == 1 && !bench.Do("form1"), "Back to the star"); LabUI.CloseTop(); yield return 0.3f; Note("done");
     }
 }

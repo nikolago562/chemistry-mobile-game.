@@ -2,7 +2,7 @@
 
 **Active design direction.** Build a personal alchemist's workshop. Players choose, arrange and connect tables, then run most experiments by hand. Changing the route can change what they make or discover. Chemistry comes through the actions and what players see happen.
 
-**Current roadmap** — [Chapter 5](#chapter-5--build-your-own-laboratory) is the planned direction. The first playable milestone covers about five to seven sessions, with six sessions mapped below. All four build order steps are built: movable tables and pipes ([record](#phase-51-record-24-december-2026)), one complete starter room ([record](#phase-52-record-24-december-2026)), rooms, shaping, reactions and progression ([record](#phase-53-record-24-december-2026)), and the testing stand with a pacing pass ([record](#phase-54-record-24-december-2026)). Next is the owner's phone playtest and Georgian proofreading; see the [playtest plan](#playtest-plan).
+**Current roadmap** — [Chapter 5](#chapter-5--build-your-own-laboratory) is the planned direction. The first playable milestone covers about five to seven sessions, with six sessions mapped below. All four build order steps are built: movable tables and pipes ([record](#phase-51-record-24-december-2026)), one complete starter room ([record](#phase-52-record-24-december-2026)), rooms, shaping, reactions and progression ([record](#phase-53-record-24-december-2026)), and the testing stand with a pacing pass ([record](#phase-54-record-24-december-2026)). Phases 5.1 to 5.4 were pushed to `redesign` and `life-sim-expansion` on 24 December 2026 (`cfa98e5`). See [what is next](#next-after-chapter-5).
 
 **Playable baseline** — Connected-lab phases 0–8, Reworks 0–5, and Chapters 2–4 are recorded below. Chapter 4.1–4.7 are built in the current Unity project. Its newcomer and phone tests remain open. The previous demo is at `324e034`. Read its original handoff with `git show 324e034:HANDOFF.md`.
 
@@ -70,12 +70,12 @@ The sessions are a pacing target. Play can overlap the rows, and progress comes 
 
 - **Rooms.** The workshop is now a row of up to three rooms on one floor (`Workshop.Rooms`, `Progression/WorkshopRooms.cs`). The player walks between them through a doorway and the camera follows. Two different good results taken by hand open the hot room; the first cast holder on a sample tank opens the gas room. Shut doors say what opens them. Tables can be sent to any open room with what they hold. The molding bench and the gas bench stay in their own rooms. A heater in the hot room boils twice as fast.
 - **Carrying, then pipes.** A flask of liquid carried from one room and poured out in another opens that wall for pipes. All rooms share one grid, so a pipe finds its way through the wall by the same rules as before. The plan board shows one room at a time, and a picked port stays picked when switching.
-- **Shaping.** Water goes into the bowl by flask or pipe. The player adds plaster until it is like cream, stirs in circles, pours it into the form, waits 20 seconds and opens it. Too thin, too thick, lumpy and too early each fail in their own way; plaster is free. Salt water sets it up to twice as fast. The first form is a bottle holder that raises a tank from three samples to five. After that a star form sells for 8 coins, so the workshop has its own income.
+- **Shaping.** Water goes into the bowl by flask or pipe. The player adds plaster until it is like cream, stirs in circles, pours it into the form, waits 20 seconds (15 since 5.4) and opens it. Too thin, too thick, lumpy and too early each fail in their own way; plaster is free. Salt water sets it up to twice as fast. The first form is a bottle holder that raises a tank from three samples to five. After that a star form sells for 8 coins, so the workshop has its own income.
 - **Reaction.** Vinegar drips onto chalk through a tap the player turns, and the gas is caught in a jar standing in water. Too quick and it foams over. Without water the gas gets away. Salt water keeps more of it. A full jar goes to the shelf and is used on a candle (it goes out) or on limewater (it turns white). The amounts per gram are close to the real ones; the time is not.
 - **Coins.** The first table of each kind is free and a second costs 30 to 100. It stays bought when put away. A bigger flask costs 60.
 - **Saves.** The loader no longer resets the lab on another version number. It keeps the lab, fills in what is missing and leaves the file as it was beside it (`save_lab<version>_backup.json`). A second table from before prices stays the player's.
 - **Checks.** `RunWorkshopRules` now includes the rooms and both benches. `RunWorkshopRooms` (new, under a minute) plays both rooms with a purchase, a pipe through the wall and a relaunch. `RunWorkshopOpening` and `RunWorkshop` still pass with the new rooms. All four passed. Not rerun: the older suites, as the owner asked.
-- **Open.** Not tried on a phone or by a player. Prices, the 20-second wait and the pace of sessions 2 to 5 are first guesses. Sound was not listened to. New Georgian text needs the owner's proofreading. Jars of gas have only the two tests until step 4. Evidence: [phase-5.3](Docs/connected-lab/phase-5.3/).
+- **Open.** Not tried on a phone or by a player. Prices, the 20-second wait and the pace of sessions 2 to 5 are first guesses (some changed in 5.4). Sound was not listened to. New Georgian text needs the owner's proofreading. Jars of gas had only the two tests until the 5.4 testing stand. Evidence: [phase-5.3](Docs/connected-lab/phase-5.3/).
 
 ### Phase 5.4 record (24 December 2026)
 
@@ -86,6 +86,16 @@ The sessions are a pacing target. Play can overlap the rows, and progress comes 
 - **Pacing, measured by script.** `RunWorkshopPacing` plays all six sessions for three first choices in three layouts (nine runs, no Play mode). First result after 39-63 s, longest wait 36 s, walking 19-21% and waiting 20-25% of the time, first comparison after about 5 min, all five findings after about 10 min. This player knows every step and never fails, so real play is slower. Hand times are estimates, and the pass limits were chosen here. The old timings were not run through it. [Table](Docs/connected-lab/phase-5.4/pacing.txt).
 - **Checks.** `RunWorkshopRules` now covers the stand, and `RunWorkshopStand` (new, about 26 s) plays it through a relaunch. Those, `RunWorkshopPacing`, `RunWorkshopOpening`, `RunWorkshopRooms` and `RunWorkshop` all passed. The older first bench, first project and cast suites have not been run since before 5.2.
 - **Open.** Not tried on a phone or by a player. Sound was not listened to. New Georgian text needs the owner's proofreading. After the fifth finding the workshop suggests nothing further. Evidence: [phase-5.4](Docs/connected-lab/phase-5.4/).
+
+**Making plaster plates.** Build the testing stand first: plan board, "+ მაგიდა", "საცდელი სადგამი", for one cast holder and one jar of gas. At the molding bench ("ჩამოსასხმელი") tap "ფირფიტები"; the chosen form's button is green and the box shows two rectangles. Pour in a full 100 g flask, add plaster 4 times (3 is too thin, 5 still works, 6 is too thick), stir about 4 turns, pour it into the form, wait and open it. Each casting gives 2 plates. "აღბეჭდვა" on the stand uses one per finding.
+
+### Next after Chapter 5
+
+1. **Make the plates easier to find. Done.** The owner had to ask how to make them (24 December 2026). Each form now has its own button in place of one that cycled, the chosen one is green, and the teacher points at "ფირფიტები" when a first plate is needed. The plate button still appears only after the stand is built. `RunWorkshopRules`, `RunWorkshopPacing`, `RunWorkshopStand` and `RunWorkshopRooms` passed with it.
+2. **Phone playtest** by the plan below. No APK has been built for Chapter 5; build one only when the owner asks.
+3. **Georgian proofreading** of the text new in Chapter 5.
+4. **Older checks.** Run the first bench, first project and cast suites, last run before 5.2.
+5. **After the fifth finding** the workshop has nothing new to suggest. Decide what comes next once the playtest shows where players stop.
 
 ### Playtest plan
 

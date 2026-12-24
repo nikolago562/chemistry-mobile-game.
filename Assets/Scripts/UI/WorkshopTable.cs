@@ -214,7 +214,7 @@ namespace ChemistryGame
         private static void Seat(float pitch) { if (Audible) AmbientAudio.Instance?.Clink(pitch); }
         private void Win() { Juice.Sparkle(vessel, 12); if (Audible) AmbientAudio.Instance?.Sparkle(); }
 
-        private Vector2 PlaceOf(string id) => id switch { "valve" => valve.anchoredPosition, "coil" => new Vector2(Middle, 78), "paper" => new Vector2(Middle, 88), "drop" => SlideAt, "pour" or "release" => FormAt, "chalk" => ChalkAt, "vinegar" => FunnelAt, "candle" or "lime" => CellAt, "load" => JarAt, "note" => new Vector2(TubeX(0) / 2 + TubeX(1) / 2, -40), _ => new Vector2(Middle, Bottom + Size.y / 2) };
+        private Vector2 PlaceOf(string id) => id switch { "valve" => valve.anchoredPosition, "coil" => new Vector2(Middle, 78), "paper" => new Vector2(Middle, 88), "drop" => SlideAt, "pour" or "release" or "form0" or "form1" or "form2" => FormAt, "chalk" => ChalkAt, "vinegar" => FunnelAt, "candle" or "lime" => CellAt, "load" => JarAt, "note" => new Vector2(TubeX(0) / 2 + TubeX(1) / 2, -40), _ => new Vector2(Middle, Bottom + Size.y / 2) };
         private void Put(string id, string name, Sprite sprite, Color color) => tiles[id] = SaltBench.Tile(scene, name, sprite, color, () => Do(id), e =>
         {
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(board, e.position, e.pressEventCamera, out var at) && (table.kind == Kind.Stand && id != "load" && id != "note" ? OverTubes(at) : Vector2.Distance(at, PlaceOf(id)) < Reach)) Do(id);

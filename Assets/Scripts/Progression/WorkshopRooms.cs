@@ -129,8 +129,9 @@ namespace ChemistryGame
             if (result == Cast.Good && table.shape == 2) plates += PlatesInForm;
             return result;
         }
-        /// <summary>The next form: a star to sell once the holder is in use, plates for notes once the stand is built.</summary>
-        public bool ChangeForm(Table table) { if (table.kind != Kind.Mold || table.cast || (found & Fitted) == 0) return false; table.shape = (table.shape + 1) % (built ? 3 : 2); return true; }
+        /// <summary>Forms to choose from: a star to sell once the holder is in use, plates for notes once the stand is built.</summary>
+        public int Forms => (found & Fitted) == 0 ? 1 : built ? 3 : 2;
+        public bool ChangeForm(Table table, int shape) { if (table.kind != Kind.Mold || table.cast || shape == table.shape || shape < 0 || shape >= Forms) return false; table.shape = shape; return true; }
         /// <summary>The holder carries two more bottles over a tank.</summary>
         public bool FitHolder(Table table) { if (table.kind != Kind.Source || table.holder || holders == 0) return false; holders--; found |= Fitted; return table.holder = true; }
 
