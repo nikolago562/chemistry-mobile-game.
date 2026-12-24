@@ -176,7 +176,7 @@ namespace ChemistryGame
                 if (d < 1) p.Dot(x, y, d > 0.72f ? RoomArt.Ink : y > 7 ? new Color32(224, 104, 84, 255) : RoomArt.Cream);
             }
         }, LabFixtures.PixelsPerUnit);
-        private static Sprite DropSprite => DecorArt.Paint("valve_drop", 16, 20, p =>
+        internal static Sprite DropSprite => DecorArt.Paint("valve_drop", 16, 20, p =>
         {
             p.Disc(7.5f, 7, 7, RoomArt.Ink); p.Fill(6, 13, 9, 17, RoomArt.Ink); p.Fill(7, 17, 8, 19, RoomArt.Ink);
             p.Disc(7.5f, 7, 6, new Color32(92, 172, 212, 255)); p.Fill(7, 12, 8, 16, new Color32(92, 172, 212, 255)); p.Fill(4, 6, 5, 9, Color.white);

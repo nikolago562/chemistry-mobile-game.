@@ -64,7 +64,7 @@ namespace ChemistryGame
             tank = Draw("ავზი", FilterBench, new Vector2(-0.38f, Top + 1.42f), 2);
             for (int i = 0; i < ShelfSpots.Length; i++) Shelf(i);
             hatch = LaboratoryArt.Draw(root, "ლუკი", HatchAt, HatchSprite, -298);
-            WorldInteractable.Create(root, HatchAt + new Vector2(0, 0.45f), new Vector2(1.9f, 1.2f), 2.2f, () => "[E] ქვემოთ, სახელოსნოში", () => { game.Personal.Move(true); game.Areas.Move(Workshop.Area); }, () => Lab.sawCrystals, Glow.Door, () => !Lab.workshop.seen);
+            WorldInteractable.Create(root, HatchAt + new Vector2(0, 0.45f), new Vector2(1.9f, 1.2f), 2.2f, () => "[E] ქვემოთ, სახელოსნოში", () => { game.Personal.Move(true); game.Areas.Move(Workshop.Area); }, () => Lab.sawCrystals || Lab.workshop.seen, Glow.Door, () => !Lab.workshop.seen);
             Draw("სავარძელი", SofaAt, Vector2.zero, 0).sprite = RoomArt.Sofa;
             Draw("საბანი", SofaAt, new Vector2(0.45f, 0.62f), 1).sprite = BlanketSprite;
             AcademyArt.ContactShadow(root, SofaAt, 2.6f, -298);
@@ -299,7 +299,7 @@ namespace ChemistryGame
                 dishes[i].enabled = dish != null;
                 if (dish != null) Swap(dishes[i], SaltLineArt.Dish(dish.wide, Steps(dish.mix.water / dish.Capacity, 9), Steps(dish.mix.Crystals / 40, 6), dish.mix.sand > 0.5f));
             }
-            hatch.enabled = lab.sawCrystals;
+            hatch.enabled = lab.sawCrystals || lab.workshop.seen;
             clock.transform.localPosition = new Vector2(2.2f, game.Personal.BackWallY + 3);
             Swap(clock, ClockSprite(Mathf.FloorToInt(lab.Hour * 4)));
             if (lab.lampPinned || lab.Lent)

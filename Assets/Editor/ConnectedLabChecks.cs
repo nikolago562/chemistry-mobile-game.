@@ -610,7 +610,7 @@ public static partial class ConnectedLabChecks
     private static System.Collections.Generic.IEnumerable<float> Press(Vector2 at)
     {
         Game.player.GetComponent<Rigidbody2D>().position = Game.Personal.RoomOrigin + at; yield return 0.6f;
-        Ensure(TouchControls.Instance.Action != null, "A button is offered at " + at + " (feet " + Feet + ", inside " + Game.Personal.Inside + ", window " + LabUI.AnyOpen + ", sold " + Lab.sold + ")");
+        Ensure(TouchControls.Instance.Action != null, "A button is offered at " + at + " (feet " + Feet + ", inside " + Game.Personal.Inside + ", window " + LabUI.AnyOpen + ", dialogue " + Game.Dialogue.IsOpen + ", focus " + (Focus.Current == null ? "none" : Focus.Current.transform.parent?.name) + ", time " + Time.timeScale + ", sold " + Lab.sold + ")");
         TouchControls.Instance.Action.GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return 0.5f;
     }
 

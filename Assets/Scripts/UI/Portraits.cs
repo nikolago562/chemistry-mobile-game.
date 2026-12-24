@@ -6,20 +6,41 @@ namespace ChemistryGame
     public enum Mood { Neutral, Happy, Excited, Surprised, Thinking, Concerned }
 
     /// <summary>
-    /// Dialogue portraits (64 x 64 px): head and shoulders from PortraitBust, in the walking sprite's own clothes, hair and
-    /// colours, with a face painted on top in six expressions and an open-mouth talking frame.
+    /// Dialogue portraits painted in code (40 x 40 px): each character has their own hair, clothes,
+    /// accessory and backdrop colour, six expressions and an open-mouth talking frame.
     /// </summary>
     public static class Portraits
     {
-        private const int Size = 64, From = 18; // the sprite row at the portrait's lower edge
-        private static Color32 C(byte r, byte g, byte b) => new Color32(r, g, b, 255);
+        private enum Hair { Curly, Messy, Long, SidePart, Bob, Spiky, Bun, Bald, GrayBun }
+        private enum Extra { None, Cap, Bow, Glasses, Beret, Headband, Goggles, Spectacles, HalfMoon }
+        private sealed class Look { public Color32 Skin, HairColor, Shirt, Back; public Hair Hair; public Extra Extra; public bool Coat, Tweed; }
+
+        private static Color32 C(byte r, byte g, byte b, byte a = 255) => new Color32(r, g, b, a);
+        private static readonly Color32 Ink = RoomArt.Ink;
         private static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
 
-        private static Color32 Back(string id) => id switch
+        private static Look For(string id)
         {
-            "nika" => C(240, 196, 118), "mariam" => C(150, 200, 226), "giorgi" => C(160, 206, 146), "ana" => C(224, 176, 222),
-            "luka" => C(144, 168, 226), "ketevan" => C(186, 166, 214), "levani" => C(214, 184, 132), "elene" => C(236, 178, 150), "lasha" => C(150, 212, 214), _ => C(128, 188, 166),
-        };
+            var def = Classmates.Get(id);
+            var look = new Look { Skin = C(236, 190, 150), HairColor = C(60, 40, 30), Shirt = C(120, 170, 200), Back = C(120, 170, 160) };
+            if (def != null) { look.Skin = def.Skin; look.HairColor = def.Hair; look.Shirt = def.Shirt; }
+            switch (id)
+            {
+                case "nika": look.Hair = Hair.Messy; look.Extra = Extra.Cap; look.Back = C(236, 186, 110); break;
+                case "mariam": look.Hair = Hair.Long; look.Extra = Extra.Bow; look.Back = C(150, 190, 214); break;
+                case "giorgi": look.Hair = Hair.SidePart; look.Extra = Extra.Glasses; look.Back = C(150, 196, 140); break;
+                case "ana": look.Hair = Hair.Bob; look.Extra = Extra.Beret; look.Back = C(214, 160, 214); break;
+                case "luka": look.Hair = Hair.Spiky; look.Extra = Extra.Headband; look.Back = C(130, 150, 214); break;
+                case "ketevan": look.Hair = Hair.Bun; look.Extra = Extra.Goggles; look.Coat = true; look.Back = C(170, 150, 200); break;
+                case "levani": look.Hair = Hair.Bald; look.Extra = Extra.Spectacles; look.Tweed = true; look.Back = C(200, 170, 120); break;
+                case "elene": look.Hair = Hair.Curly; look.Back = C(226, 164, 136); break;
+                case "lasha": look.Hair = Hair.SidePart; look.Back = C(140, 198, 202); break;
+                default: // the chemistry teacher
+                    look.Skin = C(236, 196, 160); look.HairColor = C(226, 226, 232); look.Shirt = C(120, 160, 150);
+                    look.Hair = Hair.GrayBun; look.Extra = Extra.HalfMoon; look.Coat = true; look.Back = C(116, 170, 150); break;
+            }
+            return look;
+        }
 
         /// <summary>A guess at the speaker's expression from the line itself (Georgian cue words and punctuation).</summary>
         public static Mood Guess(string text)
@@ -41,105 +62,199 @@ namespace ChemistryGame
         {
             string key = id + ":" + mood + ":" + talking;
             if (cache.TryGetValue(key, out var s) && s != null) return s;
-            var p = new Px(Size, Size); var look = CharacterLook.For(id);
-            Backdrop(p, Back(id)); Bust(p, look); Face(p, look, mood, talking);
+            var look = For(id);
+            var p = new Px(40, 40);
+            Paint(p, look, mood, talking);
             return cache[key] = p.Build("portrait:" + key, new Vector2(0.5f, 0.5f), 16);
         }
 
-        private static void Backdrop(Px p, Color32 back)
+        private static Color32 Shade(Color32 c, int by) => C((byte)Mathf.Clamp(c.r + by, 0, 255), (byte)Mathf.Clamp(c.g + by, 0, 255), (byte)Mathf.Clamp(c.b + by, 0, 255));
+
+        private static void Paint(Px p, Look k, Mood mood, bool talking)
         {
-            var ramp = CharacterArt.Ramp(back);
-            for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++)
-            {   // light falls from the upper left, in steps joined by a checkered row
-                float d = (x - 20) * (x - 20) + (y - 44) * (y - 44); int weave = (x + y) % 2 == 0 ? 90 : -90;
-                p.Dot(x, y, d + weave < 500 ? ramp[3] : d + weave < 2000 ? ramp[2] : ramp[1]);
+            // A small framed color field, with light from the same side as the classroom window.
+            p.Box(0, 0, 39, 39, Shade(k.Back, -19), Ink);
+            p.Fill(2, 3, 37, 36, k.Back);
+            p.Disc(16, 25, 13, Shade(k.Back, 13));
+            p.Fill(2, 37, 37, 37, RoomArt.Brass);
+            p.Dot(2, 2, RoomArt.Brass);
+            p.Dot(37, 2, RoomArt.Brass);
+            Color32 hair = k.HairColor, hairDark = Shade(hair, -34), hairLight = Shade(hair, 26), skin = k.Skin, skinDark = Shade(skin, -30);
+
+            // long hair falls behind the shoulders
+            if (k.Hair == Hair.Long) { p.Fill(9, 6, 31, 24, Ink); p.Fill(10, 7, 30, 24, hairDark); }
+            if (k.Hair == Hair.Bob) { p.Fill(9, 12, 31, 24, Ink); p.Fill(10, 13, 30, 24, hairDark); }
+
+            // shoulders and clothes
+            Color32 cloth = k.Coat ? C(245, 233, 208) : k.Tweed ? C(154, 107, 76) : k.Shirt;
+            for (int y = 0; y < 11; y++) { int half = 13 + Mathf.Min(y, 3) - (y > 7 ? y - 7 : 0); p.Fill(20 - half - 1, y, 19 + half + 1, y, Ink); p.Fill(20 - half, y, 19 + half, y, cloth); }
+            p.Fill(7, 0, 32, 1, Shade(cloth, -26));
+            for (int y = 2; y <= 7; y++)
+            {
+                int left = 8 - y / 3, right = 32 + y / 3;
+                p.Fill(left, y, left + 4, y, Shade(cloth, 12));
+                p.Fill(right - 5, y, right, y, Shade(cloth, -21));
             }
+            if (k.Coat)
+            {   // lab coat lapels over a coloured shirt
+                p.Fill(17, 0, 22, 9, k.Shirt); p.Fill(16, 2, 16, 9, Shade(cloth, -40)); p.Fill(23, 2, 23, 9, Shade(cloth, -40));
+                p.Fill(10, 5, 12, 6, C(120, 170, 200)); // pocket pen
+            }
+            else if (k.Tweed) { p.Fill(17, 0, 22, 9, C(240, 236, 222)); p.Fill(18, 8, 21, 9, C(180, 60, 60)); p.Dot(17, 9, C(180, 60, 60)); p.Dot(22, 9, C(180, 60, 60)); for (int x = 9; x < 31; x += 3) p.Dot(x, 4, Shade(cloth, -22)); }
+            else { p.Fill(16, 8, 23, 9, Shade(cloth, -30)); p.Fill(18, 7, 21, 7, Shade(cloth, 20)); }
+            // neck
+            p.Fill(17, 9, 22, 12, Ink); p.Fill(18, 9, 21, 12, skinDark);
+
+            // head
+            for (int y = 11; y <= 32; y++) for (int x = 9; x <= 30; x++)
+            {
+                float d = Mathf.Pow((x - 19.5f) / 10f, 2) + Mathf.Pow((y - 21.5f) / 10.6f, 2);
+                if (d > 1) continue;
+                Color32 skinTone = x >= 25 || y < 14 ? Shade(skin, -16) : x <= 17 && y >= 22 ? Shade(skin, 12) : skin;
+                p.Dot(x, y, d > 0.86f ? Ink : skinTone);
+            }
+            p.Fill(8, 19, 9, 22, Ink); p.Fill(30, 19, 31, 22, Ink); p.Dot(9, 20, skin); p.Dot(30, 20, skin); // ears
+            p.Dot(19, 18, skinDark); p.Dot(20, 18, skinDark); // nose
+            if (mood == Mood.Happy || mood == Mood.Excited) { p.Fill(12, 16, 14, 17, C(240, 150, 140)); p.Fill(25, 16, 27, 17, C(240, 150, 140)); }
+
+            Eyes(p, mood, hair);
+            Mouth(p, mood, talking);
+            HairOn(p, k, hair, hairDark, hairLight);
+            ExtraOn(p, k, mood);
         }
 
-        private static void Bust(Px p, CharacterLook k)
+        private static void Eyes(Px p, Mood mood, Color32 hair)
         {
-            var from = PortraitBust.Paint(k); var hair = CharacterArt.Ramp(k.Hair);
-            bool Same(Color32 a, Color32 b) => a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
-            Color32 At(int x, int y) => x < 0 || y < 0 || x >= PortraitBust.W || y >= PortraitBust.H ? default : from[y * PortraitBust.W + x];
-            for (int y = 0; y < Size / 2; y++) for (int x = 0; x < PortraitBust.W; x++)
+            Color32 brow = Shade(hair, -40);
+            foreach (int ex in new[] { 15, 24 })
             {
-                int sy = y + From; Color32 c = At(x, sy), up = At(x, sy + 1), down = At(x, sy - 1), left = At(x - 1, sy), right = At(x + 1, sy);
-                for (int half = 0; half < 4; half++)
-                {   // scale2x: corners round off along the neighbours that agree
-                    bool east = half % 2 == 1, north = half > 1; Color32 side = east ? right : left, other = east ? left : right, near = north ? up : down, far = north ? down : up;
-                    var dot = Same(side, near) && !Same(side, far) && !Same(near, other) ? near : c;
-                    if (dot.a == 0) continue;
-                    int px = x * 2 + (east ? 1 : 0), py = y * 2 + (north ? 1 : 0);
-                    if (Same(dot, hair[2]) && (px * 3 + py / 4) % 7 == 0) dot = hair[1]; // single hairs
-                    else if (Same(dot, hair[3]) && (px * 3 + py / 4) % 5 == 0) dot = hair[4];
-                    p.Dot(px, py, dot);
-                }
-            }
-        }
-
-        private static void Face(Px p, CharacterLook k, Mood mood, bool talking)
-        {
-            var hair = CharacterArt.Ramp(k.Hair); var skin = CharacterArt.Ramp(k.Skin); var iris = CharacterArt.Ramp(k.Eyes);
-            Color32 lash = hair[0], brow = Color32.Lerp(hair[0], hair[1], 0.5f), white = C(252, 252, 255), shade = C(206, 214, 232);
-            bool wide = mood == Mood.Surprised || mood == Mood.Excited, blush = mood == Mood.Happy || mood == Mood.Excited;
-            for (int side = 0; side < 2; side++)
-            {
-                // Everything is written for the left eye; m mirrors it.
-                int M(int x) => side == 0 ? x : Size - 1 - x;
-                void Fill(int x0, int y0, int x1, int y1, Color32 c) { for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) p.Dot(M(x), y, c); }
-                if (mood == Mood.Happy && !talking)
-                {   // smiling shut
-                    Fill(20, 22, 21, 23, lash); Fill(21, 24, 22, 24, lash); Fill(22, 25, 25, 25, lash); Fill(23, 26, 24, 26, lash); Fill(25, 24, 26, 24, lash); Fill(26, 22, 27, 23, lash);
-                }
-                else
+                switch (mood)
                 {
-                    int top = wide ? 28 : 26, look = mood == Mood.Thinking ? (side == 0 ? 1 : -1) : 0;
-                    Fill(20, 20, 27, top, white); Fill(20, top - 1, 27, top, shade); Fill(19, 22, 19, top - 1, white);
-                    int at = 23 + look; Fill(at, 20, at + 3, top, iris[2]); Fill(at, 20, at + 3, 21, iris[3]); Fill(at + 1, 22, at + 2, 25, iris[0]); Fill(at, top - 1, at + 3, top, iris[1]);
-                    p.Dot(side == 0 ? at : M(at + 3), 25, white); p.Dot(side == 0 ? at : M(at + 3), 24, white); p.Dot(side == 0 ? at + 1 : M(at + 2), 25, white); // both highlights face the window
-                    Fill(19, top + 1, 27, top + 1, lash); Fill(20, top + 2, 26, top + 2, lash); Fill(18, top - 1, 18, top + 1, lash); Fill(19, 20, 19, 21, skin[1]); Fill(21, 19, 26, 19, skin[1]);
+                    case Mood.Happy:
+                        p.Dot(ex - 1, 21, Ink); p.Dot(ex, 22, Ink); p.Dot(ex + 1, 21, Ink); break;
+                    case Mood.Excited:
+                        p.Fill(ex - 1, 20, ex + 1, 23, Ink); p.Dot(ex, 22, Color.white); p.Dot(ex - 1, 23, Color.white); break;
+                    case Mood.Surprised:
+                        p.Fill(ex - 1, 20, ex + 1, 23, Ink); p.Fill(ex, 21, ex, 22, Color.white); break;
+                    case Mood.Thinking:
+                        p.Fill(ex + 1, 21, ex + 1, 23, Ink); p.Dot(ex + 1, 23, C(90, 80, 90)); break;
+                    default:
+                        p.Fill(ex, 20, ex, 22, Ink); p.Dot(ex, 22, C(90, 80, 90)); break;
                 }
-                int inner = 0, outer = 0, height = wide ? 33 : 31;
-                if (mood == Mood.Concerned) { inner = 2; outer = -1; } else if (mood == Mood.Thinking) { if (side == 0) inner = -2; else height = 33; }
-                Fill(19, height + outer, 21, height + 1 + outer, brow); Fill(22, height, 24, height + 1, brow); Fill(25, height + inner, 27, height + 1 + inner, brow);
-                if (blush) { Fill(18, 15, 22, 17, Color32.Lerp(k.Skin, C(236, 80, 92), 0.42f)); p.Dot(M(19), 17, skin[3]); p.Dot(M(21), 17, skin[3]); }
             }
-            Mouth(p, mood, talking, CharacterArt.Ramp(Color32.Lerp(k.Skin, C(150, 40, 60), 0.62f)));
-            if (k.OnEyes) Lenses(p, k);
+            switch (mood)
+            {
+                case Mood.Surprised: case Mood.Excited:
+                    p.Fill(13, 26, 16, 26, brow); p.Fill(23, 26, 26, 26, brow); break;
+                case Mood.Concerned:
+                    p.Fill(13, 24, 14, 24, brow); p.Fill(15, 25, 16, 25, brow); p.Fill(23, 25, 24, 25, brow); p.Fill(25, 24, 26, 24, brow); break;
+                case Mood.Thinking:
+                    p.Fill(13, 24, 16, 24, brow); p.Fill(23, 26, 26, 26, brow); break;
+                default:
+                    p.Fill(13, 25, 16, 25, brow); p.Fill(23, 25, 26, 25, brow); break;
+            }
         }
 
-        private static void Mouth(Px p, Mood mood, bool talking, Color32[] lip)
+        private static void Mouth(Px p, Mood mood, bool talking)
         {
-            Color32 line = lip[0], inside = C(112, 34, 52), tongue = C(232, 112, 120);
+            Color32 lip = C(150, 70, 70), inside = C(120, 46, 56), tongue = C(230, 120, 120);
             if (talking || mood == Mood.Excited)
             {
-                int w = mood == Mood.Excited ? 5 : mood == Mood.Surprised ? 2 : 4;
-                p.Fill(32 - w, 11, 31 + w, 15, line); p.Fill(33 - w, 11, 30 + w, 15, inside); p.Fill(34 - w, 10, 29 + w, 10, line); p.Fill(34 - w, 11, 29 + w, 12, tongue);
-                if (mood != Mood.Surprised) p.Fill(33 - w, 15, 30 + w, 15, Color.white);
-                p.Fill(32 - w, 16, 31 + w, 16, line);
+                int w = mood == Mood.Excited ? 3 : 2;
+                p.Fill(20 - w, 14, 19 + w, 16, Ink); p.Fill(21 - w, 14, 18 + w, 15, inside); p.Fill(19, 14, 20, 14, tongue);
+                if (mood == Mood.Happy || mood == Mood.Excited) p.Fill(21 - w, 16, 18 + w, 16, Color.white);
                 return;
             }
             switch (mood)
             {
-                case Mood.Happy: p.Fill(28, 13, 35, 13, line); p.Fill(26, 14, 27, 15, line); p.Fill(36, 14, 37, 15, line); p.Fill(29, 12, 34, 12, lip[2]); break;
-                case Mood.Surprised: p.Fill(30, 11, 33, 15, line); p.Fill(31, 12, 32, 14, inside); break;
-                case Mood.Thinking: p.Fill(30, 13, 36, 13, line); p.Fill(37, 14, 37, 14, line); break;
-                case Mood.Concerned: p.Fill(29, 14, 34, 14, line); p.Fill(27, 13, 28, 13, line); p.Fill(35, 13, 36, 13, line); break;
-                default: p.Fill(29, 13, 34, 13, line); p.Fill(28, 14, 28, 14, line); p.Fill(35, 14, 35, 14, line); p.Fill(30, 12, 33, 12, lip[2]); break;
+                case Mood.Happy: p.Dot(16, 16, Ink); p.Fill(17, 15, 22, 15, Ink); p.Dot(23, 16, Ink); break;
+                case Mood.Surprised: p.Fill(19, 14, 20, 16, Ink); p.Dot(19, 15, inside); p.Dot(20, 15, inside); break;
+                case Mood.Thinking: p.Fill(19, 15, 23, 15, lip); p.Dot(24, 16, lip); break;
+                case Mood.Concerned: p.Dot(17, 15, lip); p.Fill(18, 16, 21, 16, lip); p.Dot(22, 15, lip); break;
+                default: p.Fill(18, 15, 21, 15, lip); p.Dot(17, 16, lip); p.Dot(22, 16, lip); break;
             }
         }
 
-        private static void Lenses(Px p, CharacterLook k)
+        private static void HairOn(Px p, Look k, Color32 hair, Color32 dark, Color32 light)
         {
-            var rim = CharacterArt.Ramp(k.WearColor);
-            foreach (int x in new[] { 17, 35 })
-            {
-                int top = k.Wear == Wear.HalfMoon ? 21 : 29, right = x + 11;
-                p.Fill(x + 1, 17, right - 1, 17, rim[1]); p.Fill(x, 18, x, top, rim[2]); p.Fill(right, 18, right, top, rim[1]);
-                if (k.Wear == Wear.HalfMoon) continue;
-                p.Fill(x + 1, 30, right - 1, 30, rim[3]); p.Dot(x + 2, 28, Color.white); p.Dot(x + 2, 27, Color.white); p.Dot(x + 3, 28, Color.white);
+            void Cap(int top, int lowEdge)
+            {   // hair covering the top of the head down to lowEdge, following the head outline
+                for (int y = lowEdge; y <= top; y++) for (int x = 8; x <= 31; x++)
+                {
+                    float d = Mathf.Pow((x - 19.5f) / 11f, 2) + Mathf.Pow((y - 22f) / 11.6f, 2);
+                    if (d <= 1) p.Dot(x, y, d > 0.84f ? Ink : hair);
+                }
             }
-            int bridge = k.Wear == Wear.HalfMoon ? 20 : 25; p.Fill(29, bridge, 34, bridge, rim[2]);
+            switch (k.Hair)
+            {
+                case Hair.Curly:
+                    foreach (var (x, y) in new[] { (10, 20), (29, 20), (9, 25), (30, 25), (11, 30), (28, 30), (16, 33), (23, 33) }) { p.Disc(x, y, 4, Ink); p.Disc(x, y, 3, hair); p.Dot(x - 1, y + 1, light); }
+                    Cap(32, 27); foreach (int x in new[] { 13, 18, 23 }) { p.Disc(x + 1, 28, 2.4f, hair); p.Dot(x, 29, light); p.Dot(x + 2, 27, dark); }
+                    break;
+                case Hair.Messy:
+                    Cap(33, 26);
+                    for (int x = 10; x < 30; x += 3) { p.Dot(x, 34, Ink); p.Dot(x + 1, 33, hair); }
+                    p.Fill(11, 24, 13, 26, hair); p.Fill(26, 24, 28, 26, hair); p.Fill(17, 25, 19, 26, hair);
+                    p.Fill(13, 30, 18, 30, light); break;
+                case Hair.Long:
+                    Cap(33, 25);
+                    p.Fill(9, 12, 11, 25, hair); p.Fill(28, 12, 30, 25, hair); p.Fill(8, 12, 8, 25, Ink); p.Fill(31, 12, 31, 25, Ink);
+                    p.Fill(20, 25, 27, 27, hair); p.Fill(12, 30, 17, 30, light); break;
+                case Hair.SidePart:
+                    Cap(32, 26); p.Fill(12, 25, 22, 27, hair); p.Fill(23, 28, 23, 31, dark); p.Fill(14, 29, 21, 29, light); break;
+                case Hair.Bob:
+                    Cap(33, 24); p.Fill(9, 15, 11, 24, hair); p.Fill(28, 15, 30, 24, hair); p.Fill(8, 15, 8, 24, Ink); p.Fill(31, 15, 31, 24, Ink);
+                    p.Fill(12, 24, 27, 25, hair); p.Fill(9, 14, 11, 14, Ink); p.Fill(28, 14, 30, 14, Ink); p.Fill(13, 30, 19, 30, light); break;
+                case Hair.Spiky:
+                    Cap(32, 27);
+                    foreach (int x in new[] { 11, 15, 19, 23, 27 }) { p.Fill(x, 33, x + 1, 35, hair); p.Dot(x, 36, Ink); p.Dot(x + 1, 36, Ink); p.Dot(x - 1, 34, Ink); }
+                    p.Fill(14, 30, 20, 30, light); break;
+                case Hair.Bun:
+                    p.Disc(19.5f, 34.5f, 4.4f, Ink); p.Disc(19.5f, 34.5f, 3.5f, hair); p.Dot(18, 36, light);
+                    Cap(32, 26); p.Fill(11, 25, 14, 27, hair); p.Fill(25, 25, 28, 27, hair); break;
+                case Hair.GrayBun:
+                    p.Disc(19.5f, 34.5f, 4.4f, Ink); p.Disc(19.5f, 34.5f, 3.5f, hair); p.Dot(18, 36, Color.white);
+                    Cap(32, 26); p.Fill(10, 22, 12, 27, hair); p.Fill(27, 22, 29, 27, hair); p.Fill(14, 30, 20, 30, Color.white); break;
+                case Hair.Bald:
+                    p.Fill(9, 19, 11, 25, hair); p.Fill(28, 19, 30, 25, hair); p.Fill(8, 19, 8, 25, Ink); p.Fill(31, 19, 31, 25, Ink);
+                    p.Fill(14, 29, 17, 30, Shade(k.Skin, 24)); // shine
+                    // a neat grey beard
+                    for (int y = 11; y <= 17; y++) for (int x = 11; x <= 28; x++)
+                    {
+                        float d = Mathf.Pow((x - 19.5f) / 8.8f, 2) + Mathf.Pow((y - 17f) / 6.4f, 2);
+                        if (d <= 1 && !(y >= 14 && y <= 16 && x >= 17 && x <= 22)) p.Dot(x, y, d > 0.8f ? dark : hair);
+                    }
+                    p.Fill(15, 17, 24, 18, hair); break;
+            }
+        }
+
+        private static void ExtraOn(Px p, Look k, Mood mood)
+        {
+            switch (k.Extra)
+            {
+                case Extra.Cap:
+                    p.Fill(10, 29, 29, 34, Ink); p.Fill(11, 30, 28, 33, C(210, 80, 70)); p.Fill(11, 33, 28, 33, C(236, 120, 100));
+                    p.Fill(24, 28, 33, 30, Ink); p.Fill(25, 29, 32, 29, C(180, 60, 56)); p.Fill(17, 31, 19, 32, C(250, 230, 120)); break;
+                case Extra.Bow:
+                    p.Fill(25, 31, 32, 36, Ink); p.Fill(26, 32, 28, 35, C(240, 120, 140)); p.Fill(29, 32, 31, 35, C(240, 120, 140)); p.Fill(28, 33, 29, 34, C(200, 80, 100)); break;
+                case Extra.Glasses:
+                case Extra.Spectacles:
+                    Color32 rim = k.Extra == Extra.Glasses ? C(60, 50, 60) : C(200, 160, 70);
+                    foreach (int ex in new[] { 15, 24 }) { p.Fill(ex - 3, 19, ex + 3, 19, rim); p.Fill(ex - 3, 24, ex + 3, 24, rim); p.Fill(ex - 3, 19, ex - 3, 24, rim); p.Fill(ex + 3, 19, ex + 3, 24, rim); p.Dot(ex - 2, 23, Color.white); }
+                    p.Fill(18, 22, 21, 22, rim); break;
+                case Extra.HalfMoon:
+                    foreach (int ex in new[] { 15, 24 }) { p.Fill(ex - 3, 19, ex + 3, 19, C(200, 160, 70)); p.Dot(ex - 3, 20, C(200, 160, 70)); p.Dot(ex + 3, 20, C(200, 160, 70)); }
+                    p.Fill(18, 20, 21, 20, C(200, 160, 70)); break;
+                case Extra.Beret:
+                    p.Disc(18, 33, 9, Ink); p.Disc(18, 33, 8, C(150, 110, 200)); p.Fill(9, 27, 30, 29, Ink); p.Fill(10, 28, 29, 28, C(124, 86, 170));
+                    p.Fill(17, 41, 18, 42, Ink); p.Dot(23, 35, C(180, 150, 230)); p.Dot(12, 24, C(240, 200, 90)); p.Dot(13, 23, C(90, 170, 200)); break; // and a paint fleck
+                case Extra.Headband:
+                    p.Fill(9, 26, 30, 29, Ink); p.Fill(10, 27, 29, 28, C(220, 70, 70)); p.Fill(10, 27, 29, 27, Color.white); break;
+                case Extra.Goggles:
+                    p.Fill(9, 27, 30, 28, Ink);
+                    foreach (int ex in new[] { 15, 24 }) { p.Disc(ex, 29.5f, 3.6f, Ink); p.Disc(ex, 29.5f, 2.6f, C(130, 210, 230)); p.Dot(ex - 1, 30, Color.white); }
+                    break;
+            }
         }
     }
 }

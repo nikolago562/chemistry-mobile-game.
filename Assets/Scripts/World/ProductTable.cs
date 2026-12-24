@@ -4,8 +4,8 @@ using UnityEngine;
 namespace ChemistryGame
 {
     /// <summary>
-    /// The product bench in the room, where a new game begins: first the player's own look, then the camera shows the bench and the
-    /// teacher leads there until the first bomb is sold. Also the mirror that opens the look again.
+    /// The product bench in the room, where a new game's life upstairs begins. The player's own look comes first, then the alchemist's workshop
+    /// below; back up here the teacher leads to this bench until the first bomb is sold. Also the mirror that opens the look again.
     /// </summary>
     public sealed class ProductTable : MonoBehaviour
     {
@@ -53,6 +53,7 @@ namespace ChemistryGame
             {
                 bool printed = false; game.Profile.OpenIdCard(() => printed = true);
                 while (!printed) yield return null;
+                if (Lab.Making && !Lab.workshop.seen) { game.Personal.Move(true); game.Areas.Move(Workshop.Area); yield break; }
             }
             if (!Lab.Making) yield break;
             var look = new GameObject("საით").transform; look.SetParent(root, false); look.localPosition = At;

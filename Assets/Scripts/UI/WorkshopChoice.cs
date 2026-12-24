@@ -1,0 +1,78 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using Kind = ChemistryGame.Workshop.Kind;
+using Table = ChemistryGame.Workshop.Table;
+
+namespace ChemistryGame
+{
+    /// <summary>The workshop's tables as cards that play a short preview of what each one makes: the first choice of a new game, and later the store behind the plan's "+".</summary>
+    public static class WorkshopChoice
+    {
+        /// <summary>The first choice. The other tables stay free to add from the plan, so nothing is lost by picking one.</summary>
+        public static void First(Action<Kind> picked)
+        {
+            LabWindow window = null;
+            window = LabUI.Window("ამ მღვრიე წყალში რაღაც იმალება. რას გამოიყვან?", 1120, 560);
+            var row = LabUI.Row(window.Body, "არჩევანი", 18); row.childForceExpandWidth = true; row.childForceExpandHeight = true; LabUI.FlexibleHeight(row.gameObject);
+            foreach (var kind in new[] { Kind.Dish, Kind.Heater, Kind.Seed }) { var one = kind; Card(row.transform, one, () => { window.Close(); picked(one); }, true); }
+        }
+
+        public static void Store(Workshop shop, Action<Kind> picked)
+        {
+            LabWindow window = null;
+            window = LabUI.Window("რომელი მაგიდა დავდგათ?", 1120, 640);
+            var column = LabUI.Column(window.Body, "მაგიდები", 14); LabUI.FlexibleHeight(column.gameObject); column.childForceExpandHeight = true;
+            HorizontalLayoutGroup row = null; int n = 0;
+            foreach (Kind kind in Enum.GetValues(typeof(Kind)))
+            {
+                if (n++ % 3 == 0) { row = LabUI.Row(column.transform, "რიგი", 14); row.childForceExpandWidth = true; row.childForceExpandHeight = true; LabUI.FlexibleHeight(row.gameObject); }
+                var one = kind; var card = Card(row.transform, one, () => { window.Close(); picked(one); }, false); card.interactable = shop.Count(one) < Workshop.Stock;
+            }
+        }
+
+        private static Button Card(Transform parent, Kind kind, Action act, bool big)
+        {
+            var card = LabUI.Button(parent, Title(kind, big) + "\n<size=75%>" + What(kind, big) + "</size>", act, big ? 380 : 210);
+            card.name = WorkshopRoom.Name(kind); card.GetComponent<Image>().color = UiTokens.Paper; LabUI.Size(card.gameObject, big ? 380 : 210, 0, 1);
+            BenchScene.Ink(card, UiTokens.Minimum, big ? UiTokens.Title : UiTokens.Label);
+            var text = card.GetComponentInChildren<TMP_Text>(); text.alignment = TextAlignmentOptions.Center; text.textWrappingMode = TextWrappingModes.Normal;
+            text.rectTransform.anchorMin = Vector2.zero; text.rectTransform.anchorMax = new Vector2(1, big ? 0.36f : 0.42f); text.rectTransform.offsetMin = new Vector2(12, 8); text.rectTransform.offsetMax = new Vector2(-12, 0);
+            var plate = LabUI.Panel(card.transform, "ფონი", new Color32(38, 72, 78, 255)); plate.raycastTarget = false;
+            var p = plate.rectTransform; p.anchorMin = new Vector2(0, big ? 0.38f : 0.44f); p.anchorMax = Vector2.one; p.offsetMin = new Vector2(14, 0); p.offsetMax = new Vector2(-14, -14);
+            var picture = LabUI.Object(plate.transform, "ნახატი", typeof(Image)).GetComponent<Image>(); picture.preserveAspect = true; picture.raycastTarget = false; LabUI.Fill(picture.rectTransform, big ? 26 : 12);
+            picture.gameObject.AddComponent<Preview>().Show(picture, Frames(kind));
+            return card;
+        }
+
+        private static string Title(Kind kind, bool result) => !result ? WorkshopRoom.Name(kind) : kind switch { Kind.Dish => "მარილი", Kind.Heater => "სუფთა წყალი", _ => "დიდი კრისტალი" };
+        private static string What(Kind kind, bool result) => kind switch
+        {
+            Kind.Source => "აქ ნიმუში ესხმება", Kind.Filter => "ქვიშას იჭერს", Kind.Dish => "წყალი შრება, მარილი რჩება", Kind.Heater => result ? "ცეცხლი და ცივი კოჭა" : "წყალს ორთქლად აქცევს",
+            Kind.Cooler => "ორთქლს წვეთებად აქცევს", _ => "ერთი მარცვალი იზრდება",
+        };
+
+        /// <summary>The table empty, at work and with its result: its own pictures, so the card cannot promise something else.</summary>
+        private static Sprite[] Frames(Kind kind)
+        {
+            Sprite At(SaltMix mix, SaltMix top = null, float sand = 0, float heat = 0, float crystal = 0) => WorkshopRoom.Picture(new Table { kind = kind, mix = mix, top = top ?? new SaltMix(), sand = sand, heat = heat, crystal = crystal, coil = true });
+            return kind switch
+            {
+                Kind.Source => new[] { At(new SaltMix()), At(new SaltMix(100, 30, 20)), At(new SaltMix(280, 80, 50)) },
+                Kind.Filter => new[] { At(new SaltMix(), new SaltMix(100, 30, 20)), At(new SaltMix(60, 18, 0), new SaltMix(40, 12, 8), 12), At(new SaltMix(120, 30, 0), null, 40) },
+                Kind.Dish => new[] { At(new SaltMix(180, 40, 0)), At(new SaltMix(60, 40, 0)), At(new SaltMix(0, 40, 0)) },
+                Kind.Heater => new[] { At(new SaltMix(180, 40, 0)), At(new SaltMix(120, 40, 0), null, 0, 1), At(new SaltMix(20, 40, 0), null, 0, 1) },
+                Kind.Cooler => new[] { At(new SaltMix()), At(new SaltMix(70, 0, 0)), At(new SaltMix(180, 0, 0)) },
+                _ => new[] { At(new SaltMix(90, 30, 0), null, 0, 0, 0), At(new SaltMix(90, 32, 0), null, 0, 0, 12), At(new SaltMix(90, 32, 0), null, 0, 0, 60) },
+            };
+        }
+
+        private sealed class Preview : MonoBehaviour
+        {
+            private Image image; private Sprite[] frames;
+            public void Show(Image picture, Sprite[] all) { image = picture; frames = all; image.sprite = all[^1]; }
+            private void Update() { if (!Juice.Calm) image.sprite = frames[Mathf.Min((int)(Time.unscaledTime / 0.8f) % 4, 2)]; } // the result stays twice as long
+        }
+    }
+}

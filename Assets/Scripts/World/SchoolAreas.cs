@@ -246,7 +246,7 @@ namespace ChemistryGame
                 // In the connected lab the hallway's first door is the player's own.
                 bool below = Current == Workshop.Area;
                 Current = to; ShowCurrentRoom(); game.Personal.Move(false); AmbientAudio.Instance?.Door();
-                if (below) game.player.GetComponent<Rigidbody2D>().position = game.Personal.RoomOrigin + SaltLabRoom.HatchAt + new Vector2(1.3f, -0.6f);
+                if (below) game.player.GetComponent<Rigidbody2D>().position = game.Personal.RoomOrigin + SaltLabRoom.HatchAt + new Vector2(0, -1.2f);
                 return;
             }
             string from = Current;

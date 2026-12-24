@@ -9,18 +9,18 @@ using Object = UnityEngine.Object;
 /// <summary>HANDOFF Phase 3.3: the whole cast on one sheet, and the same people walking, carrying and talking in the live game.</summary>
 public static partial class ConnectedLabChecks
 {
-    private static readonly string[] Cast = { "teacher", "nika", "mariam", "giorgi", "ana", "luka", "ketevan", "levani" };
+    private static readonly string[] Cast = { "teacher", "nika", "mariam", "giorgi", "ana", "luka", "ketevan", "levani", "elene", "lasha" };
 
     /// <summary>Drawn without Play mode: everyone's portraits.</summary>
     [MenuItem("Chemistry Lab/Draw the cast portraits")]
-    private static void Faces()
+    public static void Faces()
     {
-        var moods = (Mood[])System.Enum.GetValues(typeof(Mood)); const int k = 2, size = 64 * k;
+        var moods = (Mood[])System.Enum.GetValues(typeof(Mood)); const int k = 3, size = 40 * k;
         var sheet = new Texture2D(Cast.Length * size, (moods.Length + 1) * size, TextureFormat.RGB24, false);
         for (int c = 0; c < Cast.Length; c++) for (int r = 0; r <= moods.Length; r++)
         {
             var from = Portraits.Get(Cast[c], r < moods.Length ? moods[r] : Mood.Neutral, r == moods.Length).texture.GetPixels32();
-            var to = new Color32[size * size]; for (int i = 0; i < to.Length; i++) to[i] = from[i / size / k * 64 + i % size / k];
+            var to = new Color32[size * size]; for (int i = 0; i < to.Length; i++) to[i] = from[i / size / k * 40 + i % size / k];
             sheet.SetPixels32(c * size, (moods.Length - r) * size, size, size, to);
         }
         File.WriteAllBytes("Logs/cast-faces.png", sheet.EncodeToPNG()); Object.DestroyImmediate(sheet);

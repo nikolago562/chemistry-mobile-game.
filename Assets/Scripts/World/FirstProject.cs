@@ -11,8 +11,8 @@ namespace ChemistryGame
     /// </summary>
     public sealed class FirstProject : MonoBehaviour
     {
-        /// <summary>Below the board, clear of the benches, and where the player starts beside her until the project is done.</summary>
-        public static readonly Vector2 TeacherAt = new Vector2(-5.3f, -0.3f), StartAt = new Vector2(-3.7f, -0.6f);
+        /// <summary>Between the hatch and the benches, clear of both, and where the player starts beside her until the project is done.</summary>
+        public static readonly Vector2 TeacherAt = new Vector2(-3.3f, -0.2f), StartAt = new Vector2(-4.9f, -0.9f);
         private const string Teacher = "მასწავლებელი";
         private LabGame game;
         private StandIn teacher;

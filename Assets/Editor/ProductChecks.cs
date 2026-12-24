@@ -39,7 +39,7 @@ public static partial class ConnectedLabChecks
         GameSaveManager.TestDirectory = Path.Combine(folder, "product"); Relaunch(); yield return 1.5f;
         Start("first product"); var card = Card();
         foreach (var _ in Phone("product-card")) yield return 0.2f;
-        card.SelectAppearance(1, 2, 3); card.NameInput.text = "ნინო"; Ensure(card.Confirm(), "The card prints"); Start("after the card"); yield return 1.4f;
+        Lab.workshop.seen = true; /* the workshop below comes first otherwise */ card.SelectAppearance(1, 2, 3); card.NameInput.text = "ნინო"; Ensure(card.Confirm(), "The card prints"); Start("after the card"); yield return 1.4f;
         Ensure(Save.Data.playerName == "ნინო" && Save.Data.shirtColor == 3 && Lab.Making, "The look is saved"); foreach (var _ in Phone("product-room")) yield return 0.2f;
         yield return 1.5f; Ensure(!LabUI.AnyOpen && !Game.Dialogue.IsOpen, "Nothing to read stands in the way");
         foreach (var wait in Walk("the product bench", InLab(ProductTable.At + new Vector2(0, 1.7f)))) yield return wait;

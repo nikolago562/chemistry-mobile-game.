@@ -1096,15 +1096,15 @@ namespace ChemistryGame
         }
 
         private static Sprite cone, funnelGlass, cube, coil, wisp, fanIcon, tankIcon, narrowIcon, wideIcon;
-        private static Sprite Cone => cone ??= PixelArt.Make(38, 25, (x, y) => Mathf.Abs(x - 18.5f) <= 1 + y * 0.74f ? Color.white : Color.clear);
-        private static Sprite FunnelGlass => funnelGlass ??= PixelArt.Make(48, 39, (x, y) =>
+        internal static Sprite Cone => cone ??= PixelArt.Make(38, 25, (x, y) => Mathf.Abs(x - 18.5f) <= 1 + y * 0.74f ? Color.white : Color.clear);
+        internal static Sprite FunnelGlass => funnelGlass ??= PixelArt.Make(48, 39, (x, y) =>
         {
             float d = Mathf.Abs(x - 23.5f), half = y < 12 ? 2.5f : 3 + (y - 12) * 0.78f;
             if (y == 38) return d <= 23.5f ? RoomArt.Glass : Color.clear;
             return d <= half + 0.5f && d > half - 1.2f ? (Color)RoomArt.Glass : d <= half ? new Color(0.84f, 0.93f, 0.88f, 0.14f) : Color.clear;
         });
-        private static Sprite Cube => cube ??= PixelArt.Make(8, 8, (x, y) => x == 0 || y == 0 || x == 7 || y == 7 ? new Color32(150, 178, 200, 255) : x < 3 && y > 4 ? Color.white : new Color32(226, 238, 248, 255));
-        private static Sprite Wisp => wisp ??= PixelArt.Make(9, 11, (x, y) => Mathf.Abs(x - 4 - 2.2f * Mathf.Sin(y * 0.65f)) < 1.2f ? Color.white : Color.clear);
+        internal static Sprite Cube => cube ??= PixelArt.Make(8, 8, (x, y) => x == 0 || y == 0 || x == 7 || y == 7 ? new Color32(150, 178, 200, 255) : x < 3 && y > 4 ? Color.white : new Color32(226, 238, 248, 255));
+        internal static Sprite Wisp => wisp ??= PixelArt.Make(9, 11, (x, y) => Mathf.Abs(x - 4 - 2.2f * Mathf.Sin(y * 0.65f)) < 1.2f ? Color.white : Color.clear);
         private static Sprite FanIcon => fanIcon ??= PixelArt.Make(20, 26, (x, y) =>
         {
             float d = Vector2.Distance(new Vector2(x, y), new Vector2(9.5f, 16));
@@ -1114,7 +1114,7 @@ namespace ChemistryGame
         internal static Sprite TankIcon => tankIcon ??= PixelArt.Make(32, 22, (x, y) =>
             x < 26 && y > 7 ? x == 0 || x == 25 || y == 8 ? (Color)RoomArt.Ink : y < 17 ? (Color)new Color32(190, 164, 116, 255) : new Color(0.7f, 0.85f, 0.85f, 0.6f)
             : x > 25 && y > 8 && y < 12 || x > 28 && y > 2 && y < 12 ? (Color)RoomArt.Brass : Color.clear);
-        private static Sprite TubeCoil => coil ??= PixelArt.Make(24, 24, (x, y) => { float d = Vector2.Distance(new Vector2(x, y), new Vector2(11.5f, 11.5f)); return d < 11.5f && d > 8.5f || d < 6.5f && d > 4 ? new Color32(96, 160, 150, 255) : Color.clear; });
+        internal static Sprite TubeCoil => coil ??= PixelArt.Make(24, 24, (x, y) => { float d = Vector2.Distance(new Vector2(x, y), new Vector2(11.5f, 11.5f)); return d < 11.5f && d > 8.5f || d < 6.5f && d > 4 ? new Color32(96, 160, 150, 255) : Color.clear; });
         private static Sprite NarrowIcon => narrowIcon ??= DishIcon(20);
         private static Sprite WideIcon => wideIcon ??= DishIcon(30);
         private static Sprite DishIcon(int width) => PixelArt.Make(32, 18, (x, y) => { float d = Mathf.Abs(x - 15.5f) * 2; return d > width || y > 15 ? Color.clear : d > width - 4 || y < 2 ? RoomArt.Ink : new Color(0.7f, 0.85f, 0.85f, 0.6f); });

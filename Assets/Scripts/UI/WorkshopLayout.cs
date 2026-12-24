@@ -124,8 +124,7 @@ namespace ChemistryGame
             }
             else
             {
-                foreach (Kind kind in Enum.GetValues(typeof(Kind)))
-                    if (Shop.Count(kind) < Workshop.Stock) { var add = kind; Key(tray, "+ " + WorkshopRoom.Name(kind), () => { if (!Change(() => Shop.Add(add) != null)) Render("ადგილი აღარ არის. ჯერ სხვა მაგიდა გადასწიე."); }, 270); }
+                Key(tray, "+ მაგიდა", () => WorkshopChoice.Store(Shop, kind => { if (!Change(() => Shop.Add(kind) != null)) Render("ადგილი აღარ არის. ჯერ სხვა მაგიდა გადასწიე."); }), 270);
                 say ??= Shop.pipes.Exists(p => p.path == null) ? "ერთ მილს გზა აღარ აქვს. გაათავისუფლე გასასვლელი ან თავიდან შეაერთე." : "მაგიდა გაასრიალე. მილისთვის შეეხე სპილენძის გასასვლელს.";
             }
             words.text = say;
