@@ -72,7 +72,7 @@ namespace ChemistryGame
         private void SettleRooms()
         {
             rooms = Mathf.Clamp(rooms, 1, Rooms); flaskRoom = Mathf.Clamp(flaskRoom, 0, rooms - 1); holders = Mathf.Max(0, holders); jars = Mathf.Clamp(jars, 0, MostJars);
-            plates = Mathf.Max(0, plates); doses = Mathf.Max(0, doses);
+            SettlePlanter(); plates = Mathf.Max(0, plates); doses = Mathf.Max(0, doses);
             foreach (var table in tables)
             {
                 table.left ??= new Tube(); table.right ??= new Tube(); if (table.kind == Kind.Stand) built = true;
@@ -85,11 +85,11 @@ namespace ChemistryGame
         // ------------------------------------------------------------ coins
 
         public static int Price(Kind kind) => kind switch { Kind.Source => 30, Kind.Dish => 30, Kind.Filter => 40, Kind.Seed => 50, Kind.Heater => 60, Kind.Cooler => 60, Kind.Mold => 80, _ => 100 };
-        public int Owned(Kind kind) => kind == Kind.Stand ? built ? 1 : 0 : (spares & 1 << (int)kind) != 0 ? Stock : 1;
+        public int Owned(Kind kind) => kind == Kind.Strips ? planter > 0 ? 1 : 0 : kind == Kind.Stand ? built ? 1 : 0 : (spares & 1 << (int)kind) != 0 ? Stock : 1;
         /// <summary>A second table of a kind already standing. It stays the player's when it is put away.</summary>
         public bool Buy(Kind kind, ref int coins)
         {
-            if (kind == Kind.Stand || Owned(kind) >= Stock || Count(kind) == 0 || coins < Price(kind)) return false;
+            if (kind == Kind.Stand || kind == Kind.Strips || Owned(kind) >= Stock || Count(kind) == 0 || coins < Price(kind)) return false;
             coins -= Price(kind); spares |= 1 << (int)kind;
             return true;
         }
@@ -173,6 +173,7 @@ namespace ChemistryGame
                 if ((found & Fitted) == 0) return holders > 0 ? Hint.Fit : tables.Exists(t => t.cast) ? Hint.Release : Hint.Cast;
                 if (rooms > 2 && (been & 4) == 0) return Hint.Door;
                 if ((found & (Candle | Lime)) == 0) return jars > 0 ? Hint.Test : Hint.React;
+                if (PlanterLeads) return PlanterHint;
                 if (!built) return walked != 0 && !piped && holders == 0 && jars == 0 ? Hint.Through : Hint.Build;
                 return notes != 0 ? Hint.None : noticed == 0 ? Hint.Compare : Hint.Plate;
             }

@@ -14,7 +14,7 @@ public static partial class ConnectedLabChecks
 {
     private static void StandRules()
     {
-        var shop = new Workshop { rooms = 3, been = 7, taken = 3, found = Workshop.Fitted | Workshop.Gas }; shop.Settle(); shop.Choose(Kind.Dish); shop.jars = 1; shop.holders = 1;
+        var shop = new Workshop { rooms = 3, been = 7, taken = 3, found = Workshop.Fitted | Workshop.Gas, planter = Workshop.Works }; shop.Settle(); shop.Choose(Kind.Dish); shop.jars = 1; shop.holders = 1;
         Ensure(shop.Next == Hint.Test && !shop.CanBuild && !shop.Build(), "Not before the gas was tried"); shop.found |= Workshop.Candle; shop.jars = 0; Ensure(shop.Next == Hint.Build && !shop.Build(), "Not without a jar"); shop.jars = 1; int coins = 999;
         Ensure(shop.Add(Kind.Stand) == null && shop.Build() && !shop.Build() && shop.holders == 0 && shop.jars == 0 && shop.doses == 3 && !shop.Buy(Kind.Stand, ref coins), "Made once, of a holder and a jar");
         var stand = shop.Add(Kind.Stand); Ensure(stand != null && shop.Add(Kind.Stand) == null && shop.Next == Hint.Compare && !shop.PourIn(stand), "It stands");
@@ -87,7 +87,7 @@ public static partial class ConnectedLabChecks
 
     private static Pace Sessions(Kind first, int layout)
     {
-        var p = new Pace(); var shop = p.Shop; shop.Settle(); p.Do(true, "choose", 6); shop.Choose(first); Table source = p.One(Kind.Source), filter = p.One(Kind.Filter);
+        var p = new Pace(); var shop = p.Shop; shop.planter = Workshop.Works; shop.Settle(); p.Do(true, "choose", 6); shop.Choose(first); Table source = p.One(Kind.Source), filter = p.One(Kind.Filter);
         if (layout == 1) { shop.Move(filter, 7, 1); shop.Move(source, 1, 1); } else if (layout == 2) { shop.Move(source, 1, 7); shop.Move(filter, 13, 1); }
         p.Plan(() => shop.Connect(source, filter), "lay the first pipe"); MakeOne(p, first);
         // 1: a second result from the same water opens the hot room.
@@ -141,7 +141,7 @@ public static partial class ConnectedLabChecks
         foreach (var wait in Until("the character card", () => Object.FindAnyObjectByType<CharacterCreationUI>()?.IsOpen == true, 10)) yield return wait; Card().Confirm();
         foreach (var wait in Until("the first choice", () => WorkshopRoom.Inside && LabUI.AnyOpen, 8)) yield return wait; Named(WorkshopRoom.Name(Kind.Dish)).onClick.Invoke(); yield return 0.6f;
         var shop = Lab.workshop; var room = WorkshopRoom.Instance; shop.Pour(shop.tables[0]); shop.Connect(shop.tables[0], shop.tables[1]); yield return 0.4f; Ensure(shop.Next == Hint.Valve, "The valve is offered while it runs"); foreach (var _ in Phone("stand-valve-hint")) yield return 0.1f; WorkshopTable.Open(shop.tables[0]); yield return 1.2f; foreach (var _ in Phone("stand-valve-lead")) yield return 0.1f; LabUI.CloseTop(); yield return 0.4f;
-        shop.taken = 3; shop.found = 255 - Workshop.Lime; shop.been = 7; yield return 0.8f; Ensure(shop.rooms == 3, "All rooms"); shop.holders = 1; yield return 0.3f; foreach (var _ in Phone("stand-hint")) yield return 0.1f;
+        shop.planter = Workshop.Works; shop.taken = 3; shop.found = 255 - Workshop.Lime; shop.been = 7; yield return 0.8f; Ensure(shop.rooms == 3, "All rooms"); shop.holders = 1; yield return 0.3f; foreach (var _ in Phone("stand-hint")) yield return 0.1f;
         Game.player.GetComponent<Rigidbody2D>().position = room.World(new Vector2(2 * WorkshopRoom.Step + 3, 4)); yield return 0.6f; WorkshopLayout.Open(2); yield return 0.8f; CardButton("+ მაგიდა").onClick.Invoke(); yield return 0.5f; Ensure(!Named(WorkshopRoom.Name(Kind.Stand)).interactable, "Not without the gas"); LabUI.CloseTop(); yield return 0.4f;
         shop.jars = 1; CardButton("+ მაგიდა").onClick.Invoke(); yield return 0.5f; foreach (var _ in Phone("stand-store")) yield return 0.1f; foreach (var _ in Phone("stand-store-16x9", 1280)) yield return 0.1f; Named(WorkshopRoom.Name(Kind.Stand)).onClick.Invoke(); yield return 0.5f;
         var stand = shop.tables.Find(t => t.kind == Kind.Stand); Ensure(stand != null && stand.room == 2 && shop.holders == 0 && shop.jars == 0, "Put together"); WorkshopLayout.Current.GetComponentInParent<LabWindow>().Close(); yield return 0.8f; foreach (var _ in Phone("stand-room")) yield return 0.1f;

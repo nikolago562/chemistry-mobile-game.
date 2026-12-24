@@ -2,9 +2,81 @@
 
 **Active design direction.** Build a personal alchemist's workshop. Players choose, arrange and connect tables, then run most experiments by hand. Changing the route can change what they make or discover. Chemistry comes through the actions and what players see happen.
 
-**Current roadmap** — [Chapter 5](#chapter-5--build-your-own-laboratory) is the planned direction. The first playable milestone covers about five to seven sessions, with six sessions mapped below. All four build order steps are built: movable tables and pipes ([record](#phase-51-record-24-december-2026)), one complete starter room ([record](#phase-52-record-24-december-2026)), rooms, shaping, reactions and progression ([record](#phase-53-record-24-december-2026)), and the testing stand with a pacing pass ([record](#phase-54-record-24-december-2026)). Phases 5.1 to 5.4 were pushed to `redesign` and `life-sim-expansion` on 24 December 2026 (`cfa98e5`). See [what is next](#next-after-chapter-5).
+**Current roadmap** — [Chapter 6](#chapter-6--give-the-lab-a-life-outside-the-basement) is the agreed design plan. Its first step, the greenhouse planter, is built ([record](#phase-61-record-24-december-2026)); crops, the materials room and the connector (6.2) are next. [Chapter 5](#chapter-5--build-your-own-laboratory) is the current game. All four phases, from movable tables and pipes through the testing stand and scripted pacing pass, were pushed to `redesign` and `life-sim-expansion` on 24 December 2026 (`cfa98e5`). Chapter 5 still awaits a newcomer phone playtest.
 
-**Playable baseline** — Connected-lab phases 0–8, Reworks 0–5, and Chapters 2–4 are recorded below. Chapter 4.1–4.7 are built in the current Unity project. Its newcomer and phone tests remain open. The previous demo is at `324e034`. Read its original handoff with `git show 324e034:HANDOFF.md`.
+**Playable baseline** — Connected-lab phases 0–8, Reworks 0–5, and Chapters 2–5 are recorded below. The previous demo is at `324e034`. Read its original handoff with `git show 324e034:HANDOFF.md`.
+
+## Chapter 6 — Give the lab a life outside the basement
+
+### Goal and scope
+
+The owner enjoyed the pace of Chapter 5 through opening the gas room. After that point the lab ran out of meaningful things to do too quickly. Chapter 6 gives the gas room unlock an immediate follow-up, adds a connected materials system, and gives the player useful reasons to leave and return to their lab.
+
+Aim for about **65–70% of play in the personal lab and 30–35% outside it** across several projects. Treat this as a playtest target. A session can be spent mostly downstairs, with another spent harvesting, helping in the courtyard, or preparing an exhibition. The lab still supports hands-on experiments, room layouts the player chooses, and chemistry learned through visible effects.
+
+### Main progression
+
+| Milestone | Player experience | Payoff |
+|---|---|---|
+| **1 · A project beyond the gas room** | After opening the gas room, the player learns that a greenhouse bed needs a self-watering planter. They see where it will go and return downstairs with a clear project. | A visible goal gives the new materials equipment a purpose as soon as the previous chapter's momentum fades. |
+| **2 · Test and install a planter** | Use one familiar bench to cast a holder. Compare starter wick materials with the new tools. The player can swap materials or reshape or layer a strip, test it again, and fit the chosen wick into the planter. Show it working in the greenhouse. | The player gets a greenhouse corner to develop. The compact materials room becomes available **after** the planter works. Players can keep the new equipment in existing rooms or move it into the dedicated room. |
+| **3 · Grow materials for later parts** | Preview crops by the properties their materials offer, pick what fits the next project, and plant it. The first sample is ready after the player has had time to do something else in the lab. If they leave first, they can return to harvest. | The greenhouse visibly grows and gives players new materials to compare and use. The first planter uses starter materials, so the player can complete it before planting a crop. |
+| **4 · Use the hot, gas, and materials rooms together** | Cast a fitting in the hot room, prepare and compare seal materials, and use a virtual bubble test at the gas bench to see which seal leaks. Let the player adjust the part and retest. | A switchable connector sends liquid to either of two tables. It changes how players can use and rearrange the pipes in their personal lab. |
+
+The new bench family is about designing parts from observed material properties. Prepare a sample, test what it does, fit it into a part, and see the part work. Later projects can ask for different properties so a material unsuitable for one job can be useful for another. Keep each action distinct. Reuse the existing hands-on and layout controls where they fit.
+
+### Bedroom, workshop, and school
+
+- **Bedroom above the workshop.** Make the upper room a personal bedroom with a bed, decorations, and space for the player's pet. The working lab remains underneath it. Move the older upstairs experiment benches into a shared school lab. Preserve the player's existing progress, contents, and work in progress through the move.
+- **Distinct, expandable rooms.** Start the hot and gas rooms a little smaller and give each a different layout. Let the player expand them and choose how to use the space for experiments, additional tables, storage, or display. A proposed implementation is to use different usable footprints within the current grid, then open more floor space. Check existing table positions and routing before changing room dimensions. The current world coordinates depend on the common room grid. [Workshop grid](Assets/Scripts/Progression/Workshop.cs#L19)
+- **Courtyard corner.** Give classmates a short series of small projects for the same corner. Pieces players make should stay in place and have a visible use, such as fittings for a shaded spot or a repaired water dish. Show classmates and pets using the finished area. Let the player keep a personal companion in the bedroom and take it to the courtyard.
+- **Shared school lab.** The moved benches give players another reason to visit the school and a way to resume older activities. The personal workshop remains the main place to design and connect equipment.
+
+### Exhibition
+
+The exhibition is optional and the player chooses any eligible completed project. After the planter is installed, the game can suggest exhibiting it. The player can instead choose another experiment they want to show.
+
+- **Demonstrate and explain.** The player performs an action on their apparatus and chooses a line that fits what the audience just saw. Use real observations from the demonstration, such as water reaching the tray through the wick.
+- **Recover before judging finishes.** If something spills, let the player refill and demonstrate again. If they choose the wrong explanation, let them revisit the observation and correct it. Judge the result they finish with.
+- **One medal, one upgrade choice.** Offer useful alternatives such as an attachment, extra bench capacity, or a tool that opens another experiment. Core capabilities also need a lab route so the exhibition can remain optional.
+- **Reuse the hall.** Keep the existing exhibition location and persistent displays where they fit. Give Chapter 6 projects their own eligibility so the player's path from the gas room does not depend on the older ink storyline. [Existing exhibition rules](Assets/Scripts/Progression/SaltShow.cs#L22)
+
+### Build order and exit checks
+
+1. **Greenhouse planter and starter materials tools. Built (24 December 2026); the newcomer test is open.** Make the first round trip playable, from the gas room follow-up through installing the planter and seeing it work. Reuse the mold for the holder. Verify both swapping a material and changing a strip. Watch whether a newcomer finds the greenhouse project and understands the test without coaching.
+2. **Crops, materials room, and connector.** Start with two selectable crops that provide meaningfully different materials. Verify growth and harvest after relaunch, and that the player can do useful lab work while waiting. Open the optional materials room after installation. Build the three-room connector project and use its finished output in a normal pipe layout.
+3. **Bedroom, shared lab, and room sizing.** Move the legacy stations into the school, repurpose the upstairs room, and make the hot and gas rooms compact and individually expandable. Verify travel and existing saves with pipes, tables, inventory, and work in progress. Check a compact room and the same room after expansion.
+4. **Judged exhibition and prizes.** Build project selection, the hands-on action, evidence-based lines, recovery during judging, and the medal upgrade pick. Test both a suggested and a freely chosen project. Verify that an award cannot be claimed twice and that the chosen perk works after relaunch.
+5. **Courtyard projects and a companion.** Add the related improvements and the bedroom-to-courtyard pet route. Verify that each improvement has a visible effect and stays after relaunch. Play through the full lab-and-school loop and adjust the frequency and length of trips.
+
+### Phase 6.1 record (24 December 2026)
+
+- **The project.** Once a jar of gas was tried on the candle or limewater, the teacher sends the player to wilted seedlings in the greenhouse. It comes before the testing stand, which can still be built at any time. A finished Chapter 5 save gets it too.
+- **Getting there.** The school door used to open only after the first packed jar, so a player who had only used the workshop could not leave. `LabSchool.Open` now also opens for this project. `SaltLead` puts it first upstairs and at school (`Spot.Planter`, and `Spot.Workshop` for the hatch) until the planter works, ahead of the first upstairs bench.
+- **Materials table.** `Kind.Strips`, free, from the plan board after the project is taken on. Rules in `Progression/WorkshopPlanter.cs`, close-up in `UI/WorkshopStrips.cs`. Two strips hang over water, are let down together and soak for 8 seconds; a line shows where the soil starts (10 cm). Cotton reaches 8, wool 2, microfibre 11; a folded strip climbs 1.35 times as high. So swapping the cloth and folding the cotton both work. The heights are model values chosen for play, not measurements.
+- **The wick.** A strip that reaches the soil goes into a cast holder from the existing mold. In the greenhouse (`World/GreenhousePlanter.cs`) the player steps aside, water climbs the chosen strip and the seedlings stand up.
+- **Trap for later phases.** `LabSchool.Build` destroys every `WorldInteractable` built into a school room before it. New school stations must be built from there, as the planter is.
+- **Checks.** `RunWorkshopPlanter` (new, about 56 s) plays the round trip on a save with nothing made upstairs, with a relaunch during a test and one at the end; the cast holder is given, not cast. `RunWorkshopRules` now includes the planter. Those, `RunLeadRules`, `RunWorkshopPacing` and `RunWorkshopStand` passed. The pacing script and the stand check skip the planter. Not rerun: the opening, the rooms and the older suites.
+- **Open.** Not tried by touch, on a phone or by a newcomer. New Georgian text needs the owner's proofreading. After the planter works there is no reward beyond the greenhouse itself until 6.2. Evidence: [phase-6.1](Docs/connected-lab/phase-6.1/).
+
+### Playtest plan
+
+| Test | What to observe |
+|---|---|
+| **A newcomer after the gas room unlock** | Do they discover the greenhouse project, return to the lab with a goal, and choose or modify a wick based on what they see? Where is the first natural stop? |
+| **Harvest and return** | Do they do something purposeful in the lab while a crop grows? If they close the game, can they name what they planted and use the harvest to make a part after reopening? |
+| **Lab and outside pacing** | Track active time by location across several activities. Record transit and idle time separately. Check whether the outside share is filled by growing, demonstrating, helping, and spending time with the pet. |
+| **The combined experiment** | Can the player explain what each bench contributed? Do they choose a place in their own layout where the finished connector helps? |
+| **Exhibition and recovery** | Can the player recover from one mistake, use evidence to explain the result, and say why they picked their upgrade? |
+| **Phone and saved progress** | Check touch targets, Georgian text, room travel, saved batches, old equipment after the move, expansion with existing pipes, crop growth across relaunch, and rewards retained after reopening. |
+
+**Success.** The player goes upstairs for something they want to do, comes back with a new idea or material, and uses it in the lab. The planter proves the first round trip. The connector, exhibition, and courtyard show whether it keeps working after that project.
+
+### Reference games
+
+- **My Time at Sandrock** ties workshop projects to visible changes in town. This supports installing the planter and courtyard parts where players can see them in use. [Pathea overview](https://sandrock.pathea.net/)
+- **Slime Rancher 2 and New Pokémon Snap** give players reasons to revisit a familiar place when an upgrade or new observation changes what they can do there. Qimia's greenhouse can change through crops, harvested materials, and work the player has installed. [Slime Rancher 2 overview](https://monomipark.com/press-slime-rancher-2/) · [New Pokémon Snap exploration](https://newpokemonsnap.pokemon.com/en-gb/explore/)
+- **Pokémon Super Contest Shows** distinguish preparation from live performance. Qimia can use that distinction while judging a working demonstration and the player's explanation of what happened. [Contest features](https://diamondpearl.pokemon.com/en-ca/features/)
 
 ## Chapter 5 — Build your own laboratory
 
@@ -898,5 +970,5 @@ The previous design is a playable Georgian school chemistry campaign for grades 
 
 - Unity `6000.6.9f1`, branch `redesign`, editor `D:/unity/editors/6000.6.9f1/Editor/Unity.exe`. Keep builds, captures, generated files and temporary work on D:. Phone-first, free and offline, no ads, in-app purchases or data collection. Player-facing text in Georgian. Code, comments and documentation in English.
 - Keep local-only changes out of commits for `Assets/Art/Fonts/FiraGO/TMP/FiraGO-Regular.asset`, `Packages/manifest.json`, `Packages/packages-lock.json` and `ProjectSettings/EditorSettings.asset`.
-- Use Unity MCP with the open Editor. Outside Play mode call `LabOpeningChecks.Run()` directly for demo regression coverage. Check `Logs/opening-checks-result.txt`. `LabDeviceChecks.Run()` covers resume and display shapes. `ConnectedLabChecks.RunWorkshopOpening()` covers the workshop opening and `RunWorkshopRooms()` its other two rooms. `ConnectedLabChecks.Run()` covers launch choice, a new player's start, isolation, resume, restart, both benches, the shelf, sales, the tank, sleep, the lamp bench, the school and the extensions in under three minutes. `RunLab`, `RunSchool` and `RunRooms` run one part alone while working on it, `RunResume` records what a player sees after closing and reopening, `RunRequest` covers Mariam's barrel, `RunInk` covers Ana's inks, `RunFrames` captures every bench, card and button state, `RunTravel` every room and `RunDoors` walks every door, `RunShow` covers her exhibition and the returning player, and `RunWorkshop` covers Chapter 5's tables and pipes. Build an APK only when the owner asks. Run at most one quick suite per phase. Add focused coverage for the new loop as it lands. Scripted completion cannot establish fun.
+- Use Unity MCP with the open Editor. Outside Play mode call `LabOpeningChecks.Run()` directly for demo regression coverage. Check `Logs/opening-checks-result.txt`. `LabDeviceChecks.Run()` covers resume and display shapes. `ConnectedLabChecks.RunWorkshopOpening()` covers the workshop opening and `RunWorkshopRooms()` its other two rooms. `ConnectedLabChecks.Run()` covers launch choice, a new player's start, isolation, resume, restart, both benches, the shelf, sales, the tank, sleep, the lamp bench, the school and the extensions in under three minutes. `RunLab`, `RunSchool` and `RunRooms` run one part alone while working on it, `RunResume` records what a player sees after closing and reopening, `RunRequest` covers Mariam's barrel, `RunInk` covers Ana's inks, `RunFrames` captures every bench, card and button state, `RunTravel` every room and `RunDoors` walks every door, `RunShow` covers her exhibition and the returning player, `RunWorkshop` covers Chapter 5's tables and pipes, and `RunWorkshopPlanter` the greenhouse planter of 6.1. Build an APK only when the owner asks. Run at most one quick suite per phase. Add focused coverage for the new loop as it lands. Scripted completion cannot establish fun.
 - For manual Editor tests use `GameSaveManager.TestDirectory` with a disposable folder such as `Logs/connected-lab-qa`, then restore `null`. Leave dev playtest coins off for honest pacing tests. Build entry points in `Assets/Editor/BuildChemistryLab.cs` include `RunAndroid` and `RunAndroidDev`. Never publish the dev build or debug signing key.

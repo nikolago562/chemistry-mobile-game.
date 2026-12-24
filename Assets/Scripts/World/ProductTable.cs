@@ -66,7 +66,7 @@ namespace ChemistryGame
         private void Update()
         {
             Show();
-            bool lead = Lab.Making && game.Personal.Inside && !LabUI.AnyOpen && GameSaveManager.Instance.Data.profileCompleted && !game.Dialogue.IsOpen;
+            bool lead = Lab.Making && !Lab.workshop.PlanterLeads && game.Personal.Inside && !LabUI.AnyOpen && GameSaveManager.Instance.Data.profileCompleted && !game.Dialogue.IsOpen;
             guide.Say(!lead ? null : Made.made > 0 || Made.Powder ? "შუშხუნა მაგიდაზე გელოდება!" : Lab.walked ? "აი ამ მაგიდასთან მოდი." : "გამარჯობა! მოდი, რაღაც შუშხუნა გავაკეთოთ.");
         }
 

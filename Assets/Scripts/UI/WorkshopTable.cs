@@ -119,7 +119,7 @@ namespace ChemistryGame
                 var thread = Box("ძაფი", new Vector2(0, Size.y / 2), new Vector2(3, 150), RoomArt.Cream, null, vessel); thread.rectTransform.pivot = new Vector2(0.5f, 1);
                 crystal = Box("კრისტალი", new Vector2(0, -36), Vector2.one * 20, Color.white, null, vessel).rectTransform;
             }
-            if (table.kind != Kind.Stand) SaltBench.Glass(vessel, Size.x, Size.y, table.kind != Kind.Dish);
+            if (!Sided) SaltBench.Glass(vessel, Size.x, Size.y, table.kind != Kind.Dish);
             if (table.kind == Kind.Filter)
             {
                 var stem = Box("ღერო", new Vector2(Middle, 24), new Vector2(12, 60), new Color32(196, 228, 224, 120)); stem.transform.SetSiblingIndex(vessel.GetSiblingIndex());
@@ -134,7 +134,7 @@ namespace ChemistryGame
             arrows = Boxes(5, "საით", new Vector2(24, 19), Color.white, WorkshopRoom.DropSprite);
 
             if (Craft) BuildCraft();
-            if (table.TakesValve || table.kind == Kind.Heater || Craft && table.kind != Kind.Stand)
+            if (table.TakesValve || table.kind == Kind.Heater || Craft && !Sided)
             {
                 var at = Craft ? DialAt : table.kind == Kind.Heater ? new Vector2(190, -118) : new Vector2(230, OutY + 26);
                 valve = Box("ონკანის ტანი", at, new Vector2(92, 92), Color.white, ValveBody).rectTransform;
@@ -217,7 +217,7 @@ namespace ChemistryGame
         private Vector2 PlaceOf(string id) => id switch { "valve" => valve.anchoredPosition, "coil" => new Vector2(Middle, 78), "paper" => new Vector2(Middle, 88), "drop" => SlideAt, "pour" or "release" or "form0" or "form1" or "form2" => FormAt, "chalk" => ChalkAt, "vinegar" => FunnelAt, "candle" or "lime" => CellAt, "load" => JarAt, "note" => new Vector2(TubeX(0) / 2 + TubeX(1) / 2, -40), _ => new Vector2(Middle, Bottom + Size.y / 2) };
         private void Put(string id, string name, Sprite sprite, Color color) => tiles[id] = SaltBench.Tile(scene, name, sprite, color, () => Do(id), e =>
         {
-            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(board, e.position, e.pressEventCamera, out var at) && (table.kind == Kind.Stand && id != "load" && id != "note" ? OverTubes(at) : Vector2.Distance(at, PlaceOf(id)) < Reach)) Do(id);
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(board, e.position, e.pressEventCamera, out var at) && (Sided && id != "load" && id != "note" && id != "dip" ? OverTubes(at) : Vector2.Distance(at, PlaceOf(id)) < Reach)) Do(id);
             aim = -1;
         }, _ => { });
 
@@ -232,7 +232,7 @@ namespace ChemistryGame
             if (table.kind == Kind.Cooler && !table.coil) now.Add("coil");
             if (table.sand > 0.01f) now.Add("paper");
             if (table.TakesValve && !table.Valved) now.Add("valve");
-            if (Shop.flask.water > 0 && table.Room > 0.5f && table.kind != Kind.Stand) now.Add("give");
+            if (Shop.flask.water > 0 && table.Room > 0.5f && !Sided) now.Add("give");
             if (mix.water > 0.5f && !full && !Craft) now.Add("take");
             if (mix.water > 0.5f && !Craft) now.Add("drop");
             TrayCraft(now);
@@ -334,8 +334,8 @@ namespace ChemistryGame
         /// <summary>What the smallest parts do, only while something happens: water leaves and salt stays, the paper holds the sand, salt joins the crystal.</summary>
         private void Lens(bool boils, float t)
         {
-            int mode = boils ? 1 : table.kind == Kind.Filter && table.top.water > 0 ? 2 : table.growing > 0 ? 3 : table.growing < 0 ? 4 : table.fizzing ? 5 : table.cast && table.hard < 1 ? 6 : 0;
-            lens.gameObject.SetActive(mode > 0); string text = mode switch { 1 => "წყალი მიდის, მარილი რჩება", 2 => "ქვიშა ვერ ეტევა, მარილი გადის", 3 => "მარილი კრისტალს უერთდება", 4 => "მარილი წყალში ბრუნდება", 5 => "ძმარი ცარცს შლის", 6 => "წყალი თაბაშირს უერთდება", _ => "" };
+            int mode = boils ? 1 : table.kind == Kind.Filter && table.top.water > 0 ? 2 : table.growing > 0 ? 3 : table.growing < 0 ? 4 : table.fizzing ? 5 : table.cast && table.hard < 1 ? 6 : Workshop.Climbing(table) ? 7 : 0;
+            lens.gameObject.SetActive(mode > 0); string text = mode switch { 1 => "წყალი მიდის, მარილი რჩება", 2 => "ქვიშა ვერ ეტევა, მარილი გადის", 3 => "მარილი კრისტალს უერთდება", 4 => "მარილი წყალში ბრუნდება", 5 => "ძმარი ცარცს შლის", 6 => "წყალი თაბაშირს უერთდება", 7 => "ბოჭკოებს შორის", _ => "" };
             if (lensWords.text != text) lensWords.text = text;
             if (mode == 0) return;
             for (int i = 0; i < dots.Length; i++)
@@ -353,6 +353,11 @@ namespace ChemistryGame
                     if (i < 7) { color = RoomArt.Cream; size = 21; at = new Vector2((i - 3) * 20, -50 + i % 2 * 8); }
                     else if (i < 13) { color = new Color32(232, 200, 96, 255); at = new Vector2((i - 9.5f) * 24, 60 - k * 90); }
                     else { color = new Color(1, 1, 1, 1 - k * 0.5f); size = 18; at = new Vector2((i - 16) * 22 + shake * 5, -36 + k * 104); }
+                }
+                else if (mode == 7)
+                {   // two fibres, and water that holds on to them
+                    if (i < 12) { color = RoomArt.Cream; size = 19; at = new Vector2(i % 2 == 0 ? -28 : 28, (i / 2 - 2.5f) * 18); }
+                    else { size = 14; at = new Vector2((i % 3 - 1) * 14, -62 + k * 112); color.a = 1 - k * 0.4f; }
                 }
                 else if (i < 9) { color = Salt; size = 17; at = new Vector2(i % 3 - 1, i / 3 - 1) * 17; }
                 else if (i < 14) { color = Salt; size = 17; float a = i * 1.26f; at = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Mathf.Lerp(74, 32, mode == 4 ? 1 - k : k); }
@@ -433,7 +438,7 @@ namespace ChemistryGame
                 {
                     case Hint.Pour when table.kind == Kind.Source: id = "sample"; words = "მღვრიე ნიმუში ავზში ჩაასხი."; break;
                     case Hint.Fit when table.kind == Kind.Source: id = "holder"; words = "შენი სადგამი ავზზე დადგი."; break;
-                    case Hint.Cast or Hint.Release or Hint.React or Hint.Test or Hint.Compare or Hint.Plate when Craft: (id, words, source, target) = LeadCraft(); break;
+                    case Hint.Cast or Hint.Release or Hint.React or Hint.Test or Hint.Compare or Hint.Plate or Hint.Wick when Craft: (id, words, source, target) = LeadCraft(); break;
                     case Hint.Valve when table.kind == Kind.Source && !table.Valved: id = "valve"; words = table.valve == 0 ? "ონკანის ტანი გასასვლელზე დადე." : "ახლა სახელური დაამატე."; target = valve; break;
                     case Hint.Coil when table.kind == Kind.Cooler: id = "coil"; words = "ცივი კოჭა ადგილზე დადე."; target = coil.rectTransform; break;
                     case Hint.Heat when table.kind == Kind.Heater: source = dial; target = null; words = "სახელური მოატრიალე და ცეცხლი აანთე."; break;

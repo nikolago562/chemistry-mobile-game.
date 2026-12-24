@@ -87,7 +87,7 @@ namespace ChemistryGame
         {
             var next = Lab.Next;
             if (!greeting && !Lab.products.saltOffered && !Lab.Making && Lab.products.sold > 0 && next == SaltLab.Goal.Filter && Lab.portions == 0 && !LabUI.AnyOpen) StartCoroutine(Greet());
-            bool making = Lab.Making && game.Personal.Inside && GameSaveManager.Instance.Data.profileCompleted; // there the guide speaks for her
+            bool making = Lab.Making && !Lab.workshop.PlanterLeads && game.Personal.Inside && GameSaveManager.Instance.Data.profileCompleted; // there the guide speaks for her
             bool show = !Lab.Making && game.Personal.Inside && (next == SaltLab.Goal.Choose || Lab.Guided || Trying); // the bubble keeps in view, so it would follow the player to school
             if (bubble.activeSelf != (show && !game.Dialogue.IsOpen)) bubble.SetActive(!bubble.activeSelf);
             Leading = show;

@@ -48,7 +48,7 @@ namespace ChemistryGame
         private void Update()
         {
             if (Time.unscaledTime >= next) Look();
-            bool busy = LabUI.AnyOpen || game.Dialogue.IsOpen || ScreenFade.Busy || Lab.Making || FirstProject.Leading || WorkshopRoom.Inside || !GameSaveManager.Instance.Data.profileCompleted;
+            bool busy = LabUI.AnyOpen || game.Dialogue.IsOpen || ScreenFade.Busy || Lab.Making && !Lab.workshop.PlanterLeads || FirstProject.Leading || WorkshopRoom.Inside || !GameSaveManager.Instance.Data.profileCompleted;
             quiet = busy ? 0 : quiet + Time.unscaledDeltaTime;
             bool show = quiet > Patience;
             // The words come once for each new thing; the arrow comes back whenever the player pauses.
@@ -86,6 +86,7 @@ namespace ChemistryGame
             var front = new Vector2(0, -0.5f);
             switch (at)
             {
+                case Spot.Workshop: up = 2.4f; return SaltLabRoom.HatchAt + new Vector2(0, 0.45f);
                 case Spot.Filter: return SaltLabRoom.FilterBench + front;
                 case Spot.Crystals: return SaltLabRoom.DishBench + front;
                 case Spot.Lamp: return SaltLabRoom.LampAt + front;
@@ -119,6 +120,7 @@ namespace ChemistryGame
                 Spot.Inks => (origin + LabInks.TableAt + new Vector2(0, -0.5f), 2.8f),
                 Spot.Crates => (origin + LabSchool.CratesAt, 2.4f),
                 Spot.Flowers => (origin + LabSchool.BedsAt, 2.2f),
+                Spot.Planter => (origin + GreenhousePlanter.At + new Vector2(0, -0.6f), 3.9f),
                 Spot.Barrel => (origin + LabGarden.BarrelAt + new Vector2(0, -0.4f), 2.8f),
                 Spot.Gate => (origin + LabGarden.GateAt, 1.4f),
                 _ => (origin + LabGarden.BedsAt[Mathf.Max(0, System.Array.IndexOf(Lab.school.garden.stage, SaltGarden.Bloom))] + new Vector2(0, 0.4f), 1.6f),

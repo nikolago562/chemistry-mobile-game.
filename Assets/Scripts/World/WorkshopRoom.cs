@@ -152,7 +152,7 @@ namespace ChemistryGame
                 var sprite = Picture(view.Table);
                 if (view.Set.sprite != sprite) view.Set.sprite = sprite;
                 if (view.Valve != null) { view.Valve.enabled = view.Table.Valved; view.Valve.transform.localRotation = Quaternion.Euler(0, 0, 135 - 270 * view.Table.open); }
-                view.Ready.enabled = view.Table.Dry || view.Table.crystal >= 3 || view.Table.kind == Kind.Cooler && view.Table.mix.water > 20 || view.Table.cast && view.Table.hard >= 1 || view.Table.gas >= Workshop.JarSize - 0.5f;
+                view.Ready.enabled = view.Table.Dry || view.Table.crystal >= 3 || view.Table.kind == Kind.Cooler && view.Table.mix.water > 20 || view.Table.cast && view.Table.hard >= 1 || view.Table.gas >= Workshop.JarSize - 0.5f || Shop.planter == Workshop.Asked && (Workshop.Lifts(view.Table, 0) || Workshop.Lifts(view.Table, 1));
                 if (view.Ready.enabled) view.Ready.transform.localPosition = new Vector3(0, Top + 1.1f + Bob);
             }
             foreach (var line in lines) Run(line);
@@ -175,6 +175,7 @@ namespace ChemistryGame
             Hint.Take => "მზადაა! ნახე, რა გამოვიდა.",
             Hint.Another => "იმავე წყლიდან სხვა რამეც გამოვა. დაფაზე ახალი მაგიდა დაამატე!",
             Hint.Door => "მარჯვნივ ახალი ოთახი გაიღო. შედი და ნახე!",
+            Hint.Cast when Shop.planter == Workshop.Asked => "ზოლი ნაპოვნია! ახლა ცხელ ოთახში სადგამი ჩამოასხი.",
             Hint.Cast => "ცხელ ოთახში თაბაშირი გელოდება. კოლბით წყალი მიუტანე.",
             Hint.Release => "ფორმაში თაბაშირი მყარდება. მერე გახსენი!",
             Hint.Fit => "სადგამი მზადაა. ნიმუშის ავზზე დადგი: მეტი ბოთლი დაეტევა.",
@@ -183,6 +184,10 @@ namespace ChemistryGame
             Hint.Through => "კოლბით ოთახიდან ოთახში იარე. დაფაზე აქ მილსაც გაიყვან!",
             Hint.Valve => "სანამ მიდის, ავზს ონკანი აუწყვე. ნაკადს შენ მართავ!",
             Hint.Build => Shop.holders == 0 ? "ახალი გამოგონება: საცდელი სადგამი! კიდევ ერთი სადგამი ჩამოასხი." : Shop.jars == 0 ? "საცდელ სადგამს გაზის ქილაც სჭირდება. ერთიც შეაგროვე!" : "ყველაფერი გაქვს! დაფაზე საცდელი სადგამი დადგი.",
+            Hint.Greenhouse => "სათბურში ნერგები ჭკნება. ზემოთ ადი და ნახე, რა სჭირდებათ!",
+            Hint.Strips => "დაფაზე მასალების მაგიდა დაამატე. იქ ზოლებს შეადარებ.",
+            Hint.Wick => "მასალების მაგიდაზე იპოვე ზოლი, რომელიც წყალს მიწამდე აიტანს.",
+            Hint.Install => "ქოთანი მზადაა! ზემოთ, სათბურში დადგი.",
             Hint.Compare => "საცდელ სადგამზე ორი სინჯარაა. ერთი გაზი ორივეში სცადე!",
             Hint.Plate => Shop.plates > 0 ? "ცდა ფირფიტაზე აღბეჭდე და კედელზე დაკიდე!" : "ნანახი რომ შეინახო, თაბაშირის ფირფიტები ჩამოასხი.",
             _ => null,
@@ -291,7 +296,7 @@ namespace ChemistryGame
 
         // ------------------------------------------------------------ pictures
 
-        public static string Name(Kind kind) => kind switch { Kind.Source => "ნიმუშის ავზი", Kind.Filter => "ფილტრი", Kind.Dish => "კრისტალების ჯამი", Kind.Heater => "გამაცხელებელი", Kind.Cooler => "გამაცივებელი", Kind.Mold => "ჩამოსასხმელი", Kind.Reactor => "გაზის მაგიდა", Kind.Stand => "საცდელი სადგამი", _ => "კრისტალის სახლი" };
+        public static string Name(Kind kind) => kind switch { Kind.Source => "ნიმუშის ავზი", Kind.Filter => "ფილტრი", Kind.Dish => "კრისტალების ჯამი", Kind.Heater => "გამაცხელებელი", Kind.Cooler => "გამაცივებელი", Kind.Mold => "ჩამოსასხმელი", Kind.Reactor => "გაზის მაგიდა", Kind.Stand => "საცდელი სადგამი", Kind.Strips => "მასალების მაგიდა", _ => "კრისტალის სახლი" };
         private static int Steps(float k, int steps) => k <= 0.001f ? 0 : Mathf.Clamp(Mathf.CeilToInt(k * steps), 1, steps);
         public static Sprite Picture(Table table) => table.kind switch
         {
@@ -302,6 +307,7 @@ namespace ChemistryGame
             Kind.Seed => SeedSprite(Steps(table.mix.water / table.Capacity, 8), WorkshopTable.CrystalSize(table.crystal), table.mix.sand > 0.01f, table.cloudy),
             Kind.Mold => MoldSprite(table.powder > 0 ? 2 : table.mix.water > 0 ? 1 : 0, !table.cast ? 0 : table.hard < 1 ? 1 : 2, table.shape),
             Kind.Reactor => ReactorSprite(Steps(table.gas / Workshop.JarSize, 6), table.mix.water >= Workshop.Bath, table.powder > 0, table.acid > 0, table.foam > 0.5f),
+            Kind.Strips => WorkshopTable.StripsSprite(table.strips[0], table.strips[1], Steps(Workshop.Height(table, 0) / 16, 24), Steps(Workshop.Height(table, 1) / 16, 24)),
             Kind.Stand => StandSprite(WorkshopTable.Look(table, 0), WorkshopTable.Look(table, 1), Shop.doses > 0),
             _ => SaltLineArt.Dish(true, Steps(table.mix.water / table.Capacity, 9), Steps(table.mix.Crystals / 40, 6), table.mix.sand > 0.01f),
         };

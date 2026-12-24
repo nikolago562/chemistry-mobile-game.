@@ -27,8 +27,8 @@ namespace ChemistryGame
         private static GameSaveData Data => GameSaveManager.Instance.Data;
         private static SaltLab Lab => Data.saltLab;
         private static SaltSchool School => Lab.school;
-        /// <summary>The first jar is the first thing worth taking to anyone.</summary>
-        public static bool Open => Lab.packed > 0;
+        /// <summary>The first jar is the first thing worth taking to anyone; the workshop's planter has its place out there too.</summary>
+        public static bool Open => Lab.packed > 0 || Lab.workshop.Calls;
 
         public static void GoOut(LabGame game)
         {
@@ -76,6 +76,7 @@ namespace ChemistryGame
                 AmbientAudio.Instance?.Splash();
                 Got((picked ? "+2 ყვავილი " : "") + (cabbage ? "+2 წითელი კომბოსტო" : ""));
             });
+            GreenhousePlanter.Build(game, greenhouse);
             for (int i = 0; i < Stands.Length; i++) Stand(fair, (Piece)i);
             Lights(hall);
             Board(hall);
