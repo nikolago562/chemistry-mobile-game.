@@ -24,9 +24,9 @@ namespace ChemistryGame
         {
             var data = GameSaveManager.Instance.Data;
             LabWindow window = null;
-            window = LabUI.Window("რომელი მაგიდა დავდგათ? • " + data.chemCoins + " ქიმქოინი", 1120, 640);
+            window = LabUI.Window("რომელი მაგიდა დავდგათ? • " + data.chemCoins + " ქიმქოინი", shop.switches > 0 ? 1236 : 1120, 640);
             var column = LabUI.Column(window.Body, "მაგიდები", 14); LabUI.FlexibleHeight(column.gameObject); column.childForceExpandHeight = true;
-            HorizontalLayoutGroup row = null; int n = 0, wide = shop.rooms > 2 ? 5 : shop.rooms > 1 ? 4 : 3;
+            HorizontalLayoutGroup row = null; int n = 0, wide = shop.switches > 0 ? 6 : shop.rooms > 2 ? 5 : shop.rooms > 1 ? 4 : 3;
             void Next()
             {
                 if (n++ % wide == 0) { row = LabUI.Row(column.transform, "რიგი", 14); row.childForceExpandWidth = true; row.childForceExpandHeight = true; LabUI.FlexibleHeight(row.gameObject); }
@@ -41,8 +41,8 @@ namespace ChemistryGame
                     stand.interactable = !stands && (shop.built || shop.CanBuild); continue;
                 }
                 if (!shop.Stands(kind, room) || shop.Owned(kind) == 0) continue;
-                var one = kind; bool more = shop.Count(one) < shop.Owned(one), sold = !more && one != Kind.Strips && shop.Owned(one) < Workshop.Stock; Next();
-                var card = Card(row.transform, one, () => { if (sold && !shop.Buy(one, ref data.chemCoins)) return; window.Close(); picked(one); GameSaveManager.Instance.Commit(); }, false, sold ? "მეორე: " + Workshop.Price(one) + " ქიმქოინი" : more ? null : one == Kind.Strips ? "უკვე დგას" : "ორივე უკვე დგას");
+                var one = kind; bool more = shop.Count(one) < shop.Owned(one), sold = !more && !Workshop.Made(one) && shop.Owned(one) < Workshop.Stock; Next();
+                var card = Card(row.transform, one, () => { if (sold && !shop.Buy(one, ref data.chemCoins)) return; window.Close(); picked(one); GameSaveManager.Instance.Commit(); }, false, sold ? "მეორე: " + Workshop.Price(one) + " ქიმქოინი" : more ? null : Workshop.Made(one) ? "უკვე დგას" : "ორივე უკვე დგას");
                 card.interactable = more || sold && data.chemCoins >= Workshop.Price(one);
             }
             if (shop.rooms == 1 || shop.bigFlask) return;
@@ -51,13 +51,13 @@ namespace ChemistryGame
             flask.interactable = data.chemCoins >= Workshop.FlaskPrice;
         }
 
-        private static Button Card(Transform parent, Kind kind, Action act, bool big, string note = null, string title = null, Sprite only = null)
+        internal static Button Card(Transform parent, Kind kind, Action act, bool big, string note = null, string title = null, Sprite only = null)
         {
             var card = LabUI.Button(parent, (title ?? Title(kind, big)) + "\n<size=75%>" + (note ?? What(kind, big)) + "</size>", act, big ? 380 : 210);
             card.name = title ?? WorkshopRoom.Name(kind); card.GetComponent<Image>().color = UiTokens.Paper; LabUI.Size(card.gameObject, big ? 380 : 210, 0, 1);
             BenchScene.Ink(card, UiTokens.Minimum, big ? UiTokens.Title : UiTokens.Label);
             var text = card.GetComponentInChildren<TMP_Text>(); text.alignment = TextAlignmentOptions.Center; text.textWrappingMode = TextWrappingModes.Normal;
-            text.rectTransform.anchorMin = Vector2.zero; text.rectTransform.anchorMax = new Vector2(1, big ? 0.36f : 0.42f); text.rectTransform.offsetMin = new Vector2(12, 8); text.rectTransform.offsetMax = new Vector2(-12, 0);
+            text.rectTransform.anchorMin = Vector2.zero; text.rectTransform.anchorMax = new Vector2(1, big ? 0.36f : 0.42f); text.rectTransform.offsetMin = new Vector2(big ? 12 : 5, 8); text.rectTransform.offsetMax = new Vector2(big ? -12 : -5, 0);
             var plate = LabUI.Panel(card.transform, "ფონი", new Color32(38, 72, 78, 255)); plate.raycastTarget = false;
             var p = plate.rectTransform; p.anchorMin = new Vector2(0, big ? 0.38f : 0.44f); p.anchorMax = Vector2.one; p.offsetMin = new Vector2(14, 0); p.offsetMax = new Vector2(-14, -14);
             var picture = LabUI.Object(plate.transform, "ნახატი", typeof(Image)).GetComponent<Image>(); picture.preserveAspect = true; picture.raycastTarget = false; LabUI.Fill(picture.rectTransform, big ? 26 : 12);
@@ -69,7 +69,7 @@ namespace ChemistryGame
         private static string What(Kind kind, bool result) => kind switch
         {
             Kind.Source => "აქ ნიმუში ესხმება", Kind.Filter => "ქვიშას იჭერს", Kind.Dish => "წყალი შრება, მარილი რჩება", Kind.Heater => result ? "ცეცხლი და ცივი კოჭა" : "წყალს ორთქლად აქცევს",
-            Kind.Cooler => "ორთქლს წვეთებად აქცევს", Kind.Mold => "თაბაშირს ფორმას აძლევს", Kind.Reactor => "ცარცი და ძმარი გაზს უშვებს", Kind.Stand => "ორი სინჯარა, ერთი განსხვავება", Kind.Strips => "რომელი აიტანს წყალს მაღლა?", _ => "ერთი მარცვალი იზრდება",
+            Kind.Cooler => "ორთქლს წვეთებად აქცევს", Kind.Mold => "თაბაშირს ფორმას აძლევს", Kind.Reactor => "ცარცი და ძმარი გაზს უშვებს", Kind.Stand => "ორი სინჯარა, ერთი განსხვავება", Kind.Strips => "რომელი აიტანს წყალს მაღლა?", Kind.Switch => "ერთი შესასვლელი, ორი გზა", _ => "ერთი მარცვალი იზრდება",
         };
 
         /// <summary>The table empty, at work and with its result: its own pictures, so the card cannot promise something else.</summary>
@@ -87,6 +87,7 @@ namespace ChemistryGame
                 Kind.Cooler => new[] { At(new SaltMix()), At(new SaltMix(70, 0, 0)), At(new SaltMix(180, 0, 0)) },
                 Kind.Mold => new[] { Bench(new Table { powder = 40 }), Bench(new Table { cast = true }), Bench(new Table { cast = true, hard = 1 }) },
                 Kind.Stand => new[] { Bench(new Table { left = new Workshop.Tube { what = 1 }, right = new Workshop.Tube { what = 2 } }), Bench(new Table { left = new Workshop.Tube { what = 1, dye = true }, right = new Workshop.Tube { what = 2, dye = true } }), Bench(new Table { left = new Workshop.Tube { what = 1, dye = true, gas = 1 }, right = new Workshop.Tube { what = 2, dye = true, gas = 1 } }) },
+                Kind.Switch => new[] { Bench(new Table()), Bench(new Table { shape = 1 }), Bench(new Table()) },
                 Kind.Strips => new[] { Hung(0), Hung(0.3f), Hung(1) },
                 Kind.Reactor => new[] { Bench(new Table { powder = 2, acid = 50, mix = new SaltMix(100, 0, 0) }), Bench(new Table { powder = 2, acid = 30, gas = 120, mix = new SaltMix(100, 0, 0) }), Bench(new Table { powder = 1, gas = 250, mix = new SaltMix(100, 0, 0) }) },
                 _ => new[] { At(new SaltMix(90, 30, 0), null, 0, 0, 0), At(new SaltMix(90, 32, 0), null, 0, 0, 12), At(new SaltMix(90, 32, 0), null, 0, 0, 60) },

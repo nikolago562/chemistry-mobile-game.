@@ -22,7 +22,7 @@ namespace ChemistryGame
         {
             public Table Table;
             public Transform Root;
-            public SpriteRenderer Bench, Set, Ready, Inlet, Outlet, Stuck, Valve;
+            public SpriteRenderer Bench, Set, Ready, Inlet, Outlet, Second, Stuck, Valve;
         }
         private sealed class Line { public Pipe Pipe; public Vector2[] Points; public readonly List<SpriteRenderer> Drops = new List<SpriteRenderer>(); }
 
@@ -40,10 +40,12 @@ namespace ChemistryGame
         private readonly SpriteRenderer[] plaques = new SpriteRenderer[Workshop.Findings];
         private readonly SpriteRenderer[] gasShelf = new SpriteRenderer[Workshop.MostJars];
         private int opened;
+        /// <summary>The materials room's shelf: loofah, rubber, cast parts.</summary>
+        private readonly SpriteRenderer[] stores = new SpriteRenderer[8];
         /// <summary>From one room's middle to the next: the floor and the wall between them.</summary>
         public const float Step = Workshop.Columns + 0.5f, DoorLow = -2.1f, DoorHigh = 0.3f;
         public static float Extra => (Shop.rooms - 1) * Step;
-        public static string RoomName(int at) => at switch { 0 => "სახელოსნო", 1 => "ცხელი ოთახი", _ => "გაზის ოთახი" };
+        public static string RoomName(int at) => at switch { 0 => "სახელოსნო", 1 => "ცხელი ოთახი", 2 => "გაზის ოთახი", _ => "მასალების ოთახი" };
 
         private static SaltLab Lab => GameSaveManager.Instance.Data.saltLab;
         private static Workshop Shop => Lab.workshop;
@@ -59,7 +61,7 @@ namespace ChemistryGame
                 if (i > 0)
                 {
                     hall.localPosition = new Vector2(i * Step, 0);
-                    RoomArt.Build(i == 1 ? Workshop.HotFloor : Workshop.GasFloor, hall, Workshop.Columns / 2, SchoolAreas.BackWall, front);
+                    RoomArt.Build(i == 1 ? Workshop.HotFloor : i == 2 ? Workshop.GasFloor : Workshop.MaterialFloor, hall, Workshop.Columns / 2, SchoolAreas.BackWall, front);
                     SchoolAreas.Solid(hall, new Vector2(0, SchoolAreas.BackWall + 0.15f), new Vector2(Workshop.Columns + 2, 0.3f)); SchoolAreas.Solid(hall, new Vector2(0, front), new Vector2(Workshop.Columns + 2, 0.5f));
                     RoomArt.Edge(hall, new Vector2(Workshop.Columns + 1, 0.5f), new Vector2(0, front));
                 }
@@ -70,12 +72,14 @@ namespace ChemistryGame
                     LaboratoryArt.Draw(hall, "ლამპარი", new Vector2(x, SchoolAreas.BackWall + 2.2f), RoomArt.Sconce, -287);
                     LabAtmosphere.Instance?.AddGlow(hall, new Vector2(x, SchoolAreas.BackWall + 1.6f), new Color(1f, 0.7f, 0.34f), 5, false);
                 }
-                LabAtmosphere.Instance?.AddGlow(hall, new Vector2(0, 0.5f), i == 2 ? new Color(0.62f, 0.72f, 1f) : new Color(1f, i == 1 ? 0.52f : 0.7f, i == 1 ? 0.24f : 0.34f), 9, false);
+                LabAtmosphere.Instance?.AddGlow(hall, new Vector2(0, 0.5f), i == 2 ? new Color(0.62f, 0.72f, 1f) : i == 3 ? new Color(0.78f, 1f, 0.66f) : new Color(1f, i == 1 ? 0.52f : 0.7f, i == 1 ? 0.24f : 0.34f), 9, false);
             }
             LaboratoryArt.Draw(halls[1], "ღუმელი", new Vector2(-1, SchoolAreas.BackWall), StoveSprite, -286); LabAtmosphere.Instance?.AddGlow(halls[1], new Vector2(-1, SchoolAreas.BackWall + 0.8f), new Color(1f, 0.5f, 0.2f), 4, true);
             LaboratoryArt.Draw(halls[2], "ქილების თარო", ShelfAt, ShelfSprite, -287);
             for (int i = 0; i < gasShelf.Length; i++) gasShelf[i] = LaboratoryArt.Draw(halls[2], "გაზის ქილა", ShelfAt + new Vector2(-1.2f + 0.8f * i, 0.34f), WorkshopTable.JarSprite, -286);
             for (int i = 0; i < plaques.Length; i++) plaques[i] = LaboratoryArt.Draw(halls[2], "დაფიქსირებული ცდა", new Vector2(4.9f + 0.85f * i, SchoolAreas.BackWall + 1.1f), null, -286);
+            LaboratoryArt.Draw(halls[3], "მასალების თარო", ShelfAt, ShelfSprite, -287);
+            for (int i = 0; i < stores.Length; i++) stores[i] = LaboratoryArt.Draw(halls[3], "მასალა", ShelfAt + new Vector2(-1.5f + 0.43f * i, 0.2f), null, -286);
             LaboratoryArt.Draw(room, "კრისტალების თარო", ShelfAt, ShelfSprite, -287);
             for (int i = 0; i < shelf.Length; i++) shelf[i] = LaboratoryArt.Draw(room, "შენახული კრისტალი", ShelfAt + new Vector2(-1.4f + 0.7f * i, 0.2f), null, -286);
             guide = Guide.On((RectTransform)LabUI.Root, new Vector2(0.5f, 1), new Vector2(0, -14)); guide.transform.SetAsFirstSibling(); // windows open over her
@@ -90,7 +94,7 @@ namespace ChemistryGame
         public static Vector2 Centre(Vector2Int cell) => new Vector2(cell.x - Workshop.Columns / 2f + 0.5f + cell.x / Workshop.Columns * (Step - Workshop.Columns), cell.y - 4.5f);
         /// <summary>The middle of a table's front edge, where its picture stands.</summary>
         public static Vector2 Foot(Table table) => Centre(table.Corner + Vector2Int.right) + new Vector2(0, -0.5f);
-        public static Vector2 Port(Table table, bool outlet) => Foot(table) + new Vector2(outlet ? 1.5f : -1.5f, 0.5f);
+        public static Vector2 Port(Table table, bool outlet, int side = 0) => Foot(table) + new Vector2(outlet ? 1.5f : -1.5f, 0.5f + side);
         public Vector2 World(Vector2 local) => (Vector2)room.position + local;
         /// <summary>The nearest corner cell for a table whose front edge has its middle at a point of the world.</summary>
         public Vector2Int Corner(Vector2 world, int hall)
@@ -121,7 +125,7 @@ namespace ChemistryGame
                 if (way) { LaboratoryArt.Draw(walls, "ზღურბლი", new Vector2(x, DoorLow), SillSprite, -296); continue; }
                 if (i + 1 >= Workshop.Rooms) continue;
                 LaboratoryArt.Draw(walls, "დაკეტილი კარი", new Vector2(x, DoorLow), ShutSprite, -285); int next = i + 1;
-                WorldInteractable.Create(walls, new Vector2(x - 1, -0.9f), new Vector2(1.6f, 2), 2.2f, () => "[E] " + RoomName(next), () => game.HUD.Notify(next == 1 ? "ამ კარს ორი სხვადასხვა შედეგი გახსნის: მარილი, სუფთა წყალი ან კრისტალი." : "ამ კარს თაბაშირის სადგამი გახსნის. ჩამოასხი და ნიმუშის ავზზე დადგი."), null, Glow.Door);
+                WorldInteractable.Create(walls, new Vector2(x - 1, -0.9f), new Vector2(1.6f, 2), 2.2f, () => "[E] " + RoomName(next), () => game.HUD.Notify(next == 1 ? "ამ კარს ორი სხვადასხვა შედეგი გახსნის: მარილი, სუფთა წყალი ან კრისტალი." : next == 2 ? "ამ კარს თაბაშირის სადგამი გახსნის. ჩამოასხი და ნიმუშის ავზზე დადგი." : "ეს კარი მაშინ გაიღება, როცა სათბურში თვითმორწყავი ქოთანი ამუშავდება."), null, Glow.Door);
             }
         }
 
@@ -139,6 +143,11 @@ namespace ChemistryGame
             }
             int here = 1 << HallAt(game.player.transform.position); if ((Shop.been & here) == 0) { Shop.been |= here; GameSaveManager.Instance.Commit(); }
             for (int i = 0; i < gasShelf.Length; i++) gasShelf[i].enabled = i < Shop.jars;
+            for (int i = 0; i < stores.Length; i++)
+            {
+                int l = Shop.loofah, r = l + Shop.rubber, f = r + Shop.fittings; stores[i].enabled = i < f;
+                if (i < f) stores[i].sprite = i < r ? WorkshopTable.CropSprite(i < l ? Workshop.Loofah : Workshop.Rubber) : WorkshopTable.PartSmall;
+            }
             for (int i = 0; i < plaques.Length; i++) { plaques[i].enabled = Shop.built; if (!Shop.built) continue; bool noted = (Shop.notes & 1 << i) != 0; plaques[i].sprite = WorkshopTable.PlaqueSprite(noted ? i : -1); plaques[i].color = noted ? Color.white : new Color(1, 1, 1, 0.35f); }
             if (shown != Shop.Version) Show();
             for (int i = 0; i < shelf.Length; i++)
@@ -179,6 +188,7 @@ namespace ChemistryGame
             Hint.Cast => "ცხელ ოთახში თაბაშირი გელოდება. კოლბით წყალი მიუტანე.",
             Hint.Release => "ფორმაში თაბაშირი მყარდება. მერე გახსენი!",
             Hint.Fit => "სადგამი მზადაა. ნიმუშის ავზზე დადგი: მეტი ბოთლი დაეტევა.",
+            Hint.React when Shop.planter == Workshop.Works && Shop.fittings > 0 => "ჟონვის ცდას ერთი ქილა გაზი სჭირდება. შეაგროვე!",
             Hint.React => "გაზის ოთახში ცარცი და ძმარია. ერთი ქილა გაზი შეაგროვე!",
             Hint.Test => "გაზის ქილა თაროზეა. სანთელთან სცადე!",
             Hint.Through => "კოლბით ოთახიდან ოთახში იარე. დაფაზე აქ მილსაც გაიყვან!",
@@ -188,6 +198,12 @@ namespace ChemistryGame
             Hint.Strips => "დაფაზე მასალების მაგიდა დაამატე. იქ ზოლებს შეადარებ.",
             Hint.Wick => "მასალების მაგიდაზე იპოვე ზოლი, რომელიც წყალს მიწამდე აიტანს.",
             Hint.Install => "ქოთანი მზადაა! ზემოთ, სათბურში დადგი.",
+            Hint.Sow => Shop.sown == 0 ? "ქოთანი მუშაობს! სათბურში აირჩიე, რა დათესო." : "შუასადებს მკვრივი და დრეკადი მასალა სჭირდება. ნახე, რა დაითესება სათბურში!",
+            Hint.Harvest => "სათბურში მოსავალი მწიფეა. ადი და აიღე!",
+            Hint.Part => "ახალი გამოგონება: გადამრთველი! ცხელ ოთახში მილის ნაწილი ჩამოასხი.",
+            Hint.Seal => "გაზის მაგიდაზე ნახე, რომელი შუასადები არ უშვებს ბუშტებს.",
+            Hint.Switch => "გადამრთველი აწყობილია! დაფიდან დადგი.",
+            Hint.Branch => "გადამრთველს ორი გასასვლელი აქვს. დაფაზე ორივეს მილი შეუერთე!",
             Hint.Compare => "საცდელ სადგამზე ორი სინჯარაა. ერთი გაზი ორივეში სცადე!",
             Hint.Plate => Shop.plates > 0 ? "ცდა ფირფიტაზე აღბეჭდე და კედელზე დაკიდე!" : "ნანახი რომ შეინახო, თაბაშირის ფირფიტები ჩამოასხი.",
             _ => null,
@@ -227,8 +243,9 @@ namespace ChemistryGame
                 view.Bench.sortingOrder = order; view.Set.sortingOrder = order + 1;
                 if (view.Inlet != null) view.Inlet.sortingOrder = order + 2;
                 if (view.Outlet != null) view.Outlet.sortingOrder = order + 2;
+                if (view.Second != null) view.Second.sortingOrder = order + 2;
                 if (view.Valve != null) view.Valve.sortingOrder = order + 3;
-                view.Stuck.enabled = Shop.From(table) is Pipe pipe && pipe.path == null;
+                view.Stuck.enabled = Shop.pipes.Exists(p => p.from == table.id && p.path == null);
                 view.Bench.color = view.Set.color = Shop.Fits(table, table.x, table.y) ? Color.white : new Color(1, 0.5f, 0.45f, 0.8f);
             }
             Clear(pipes); lines.Clear();
@@ -238,7 +255,7 @@ namespace ChemistryGame
                 if (pipe.path == null) continue;
                 Draw(pipes, pipe.path, PipeOrder + Mathf.Min(i, Layers), Color.white);
                 var line = new Line { Pipe = pipe, Points = new Vector2[pipe.path.Count + 2] };
-                line.Points[0] = Port(Shop.At(pipe.from), true); line.Points[^1] = Port(Shop.At(pipe.to), false);
+                line.Points[0] = Port(Shop.At(pipe.from), true, pipe.side); line.Points[^1] = Port(Shop.At(pipe.to), false);
                 for (int k = 0; k < pipe.path.Count; k++) line.Points[k + 1] = Centre(pipe.path[k]);
                 for (float at = 0; at < line.Points.Length - 1; at += 1.5f) { var drop = LaboratoryArt.Draw(pipes, "ნაკადი", Vector2.zero, DropSprite, PipeOrder + Layers + 4); drop.enabled = false; line.Drops.Add(drop); }
                 lines.Add(line);
@@ -254,6 +271,7 @@ namespace ChemistryGame
             view.Ready = LaboratoryArt.Draw(root, "მზადაა", Vector2.zero, SaltBench.BadgeSprite(true), 9);
             if (table.HasInlet) view.Inlet = LaboratoryArt.Draw(root, "შესასვლელი", new Vector2(-1.4f, 0.5f), PortSprite(false), 2);
             if (table.HasOutlet) view.Outlet = LaboratoryArt.Draw(root, "გასასვლელი", new Vector2(1.4f, 0.5f), PortSprite(true), 2);
+            if (table.Exits > 1) view.Second = LaboratoryArt.Draw(root, "მეორე გასასვლელი", new Vector2(1.4f, 1.5f), PortSprite(true), 2);
             if (table.TakesValve) { view.Valve = LaboratoryArt.Draw(root, "ონკანი", new Vector2(1.4f, 0.98f), WorkshopTable.WheelSprite, 3); view.Valve.transform.localScale = Vector3.one * 0.5f; }
             view.Stuck = LaboratoryArt.Draw(root, "გზა არ არის", new Vector2(1.6f, 1.1f), SaltBench.BadgeSprite(false), 9);
             AcademyArt.ContactShadow(root, Vector2.zero, 3.3f, -298);
@@ -296,7 +314,7 @@ namespace ChemistryGame
 
         // ------------------------------------------------------------ pictures
 
-        public static string Name(Kind kind) => kind switch { Kind.Source => "ნიმუშის ავზი", Kind.Filter => "ფილტრი", Kind.Dish => "კრისტალების ჯამი", Kind.Heater => "გამაცხელებელი", Kind.Cooler => "გამაცივებელი", Kind.Mold => "ჩამოსასხმელი", Kind.Reactor => "გაზის მაგიდა", Kind.Stand => "საცდელი სადგამი", Kind.Strips => "მასალების მაგიდა", _ => "კრისტალის სახლი" };
+        public static string Name(Kind kind) => kind switch { Kind.Source => "ნიმუშის ავზი", Kind.Filter => "ფილტრი", Kind.Dish => "კრისტალების ჯამი", Kind.Heater => "გამაცხელებელი", Kind.Cooler => "გამაცივებელი", Kind.Mold => "ჩამოსასხმელი", Kind.Reactor => "გაზის მაგიდა", Kind.Stand => "საცდელი სადგამი", Kind.Strips => "მასალების მაგიდა", Kind.Switch => "გადამრთველი", _ => "კრისტალის სახლი" };
         private static int Steps(float k, int steps) => k <= 0.001f ? 0 : Mathf.Clamp(Mathf.CeilToInt(k * steps), 1, steps);
         public static Sprite Picture(Table table) => table.kind switch
         {
@@ -308,6 +326,7 @@ namespace ChemistryGame
             Kind.Mold => MoldSprite(table.powder > 0 ? 2 : table.mix.water > 0 ? 1 : 0, !table.cast ? 0 : table.hard < 1 ? 1 : 2, table.shape),
             Kind.Reactor => ReactorSprite(Steps(table.gas / Workshop.JarSize, 6), table.mix.water >= Workshop.Bath, table.powder > 0, table.acid > 0, table.foam > 0.5f),
             Kind.Strips => WorkshopTable.StripsSprite(table.strips[0], table.strips[1], Steps(Workshop.Height(table, 0) / 16, 24), Steps(Workshop.Height(table, 1) / 16, 24)),
+            Kind.Switch => WorkshopTable.SwitchSprite(table.shape),
             Kind.Stand => StandSprite(WorkshopTable.Look(table, 0), WorkshopTable.Look(table, 1), Shop.doses > 0),
             _ => SaltLineArt.Dish(true, Steps(table.mix.water / table.Capacity, 9), Steps(table.mix.Crystals / 40, 6), table.mix.sand > 0.01f),
         };

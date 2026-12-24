@@ -14,7 +14,7 @@ public static partial class ConnectedLabChecks
 {
     private static void StandRules()
     {
-        var shop = new Workshop { rooms = 3, been = 7, taken = 3, found = Workshop.Fitted | Workshop.Gas, planter = Workshop.Works }; shop.Settle(); shop.Choose(Kind.Dish); shop.jars = 1; shop.holders = 1;
+        var shop = new Workshop { rooms = 3, been = 7, taken = 3, found = Workshop.Fitted | Workshop.Gas, planter = Workshop.Works, sown = 1, harvests = 1, split = true }; shop.Settle(); shop.Choose(Kind.Dish); shop.jars = 1; shop.holders = 1;
         Ensure(shop.Next == Hint.Test && !shop.CanBuild && !shop.Build(), "Not before the gas was tried"); shop.found |= Workshop.Candle; shop.jars = 0; Ensure(shop.Next == Hint.Build && !shop.Build(), "Not without a jar"); shop.jars = 1; int coins = 999;
         Ensure(shop.Add(Kind.Stand) == null && shop.Build() && !shop.Build() && shop.holders == 0 && shop.jars == 0 && shop.doses == 3 && !shop.Buy(Kind.Stand, ref coins), "Made once, of a holder and a jar");
         var stand = shop.Add(Kind.Stand); Ensure(stand != null && shop.Add(Kind.Stand) == null && shop.Next == Hint.Compare && !shop.PourIn(stand), "It stands");
@@ -32,7 +32,7 @@ public static partial class ConnectedLabChecks
         Ensure(Try(W, 1, W, 1, true) == -1 && Try(L, 1, W, 0, true) == -1 && Try(L, 0, V, 0, false) == -1 && Try(W, 0, W, 1, true, 0, 9) == -1 && Workshop.Differences(stand) == 2 && Try(W, 0, W, 1, false) == -1, "Nothing from the same, from two changes at once, or without the juice");
         shop.flask = new SaltMix(50, 10, 5); shop.Drain(stand); Ensure(!shop.FillTube(stand, 0, W, true), "Only clear water from the flask"); shop.flask = new SaltMix();
         Try(L, 1, W, 1, false); shop.Step(0.1f); Ensure(shop.noticed == 1 && shop.Next == Hint.Plate && !shop.Note(stand), "Seen, and a plate is wanted"); shop.plates = 1; Ensure(shop.Note(stand) && !shop.Note(stand) && shop.notes == 1 && shop.plates == 0 && shop.Next == Hint.None, "On the wall once");
-        var mold = new Table { kind = Kind.Mold, shape = 1 }; Ensure(shop.ChangeForm(mold, 2) && !shop.ChangeForm(mold, 2) && !shop.ChangeForm(mold, 3) && mold.shape == 2, "The third form"); mold.cast = true; mold.wet = 0.6f; mold.hard = 1; Ensure(shop.Release(mold) == Workshop.Cast.Good && shop.plates == 2, "Two plates at once");
+        var mold = new Table { kind = Kind.Mold, shape = 1 }; Ensure(shop.ChangeForm(mold, 2) && !shop.ChangeForm(mold, 2) && !shop.ChangeForm(mold, 4) && mold.shape == 2, "The third form"); mold.cast = true; mold.wet = 0.6f; mold.hard = 1; Ensure(shop.Release(mold) == Workshop.Cast.Good && shop.plates == 2, "Two plates at once");
         string saved = JsonUtility.ToJson(shop); var copy = JsonUtility.FromJson<Workshop>(saved); copy.Settle(); Ensure(JsonUtility.ToJson(copy) == saved && copy.built && copy.notes == 1, "The stand survives a save"); shop.Drain(stand); Ensure(shop.Store(stand) && shop.Add(Kind.Stand) != null, "Put away, it comes back free");
     }
 
@@ -87,13 +87,13 @@ public static partial class ConnectedLabChecks
 
     private static Pace Sessions(Kind first, int layout)
     {
-        var p = new Pace(); var shop = p.Shop; shop.planter = Workshop.Works; shop.Settle(); p.Do(true, "choose", 6); shop.Choose(first); Table source = p.One(Kind.Source), filter = p.One(Kind.Filter);
+        var p = new Pace(); var shop = p.Shop; shop.planter = Workshop.Works; shop.sown = shop.harvests = 1; shop.split = true; shop.Settle(); p.Do(true, "choose", 6); shop.Choose(first); Table source = p.One(Kind.Source), filter = p.One(Kind.Filter);
         if (layout == 1) { shop.Move(filter, 7, 1); shop.Move(source, 1, 1); } else if (layout == 2) { shop.Move(source, 1, 7); shop.Move(filter, 13, 1); }
         p.Plan(() => shop.Connect(source, filter), "lay the first pipe"); MakeOne(p, first);
         // 1: a second result from the same water opens the hot room.
         var second = first == Kind.Seed ? Kind.Dish : Kind.Seed; p.Plan(() => { bool ok = shop.Add(second) != null; return ok; }, "add a table"); MakeOne(p, second); p.Mark(); Ensure(shop.rooms == 2, "Two results open the hot room"); shop.been |= 2;
         // 2 and 3: water carried over, and the holder.
-        Brine(p); CastOne(p, 0); p.Go(source); p.Do(shop.FitHolder(source), "fit the holder"); p.Mark(); Ensure(shop.rooms == 3, "The holder opens the gas room"); shop.been |= 4;
+        Brine(p); CastOne(p, 0); p.Go(source); p.Do(shop.FitHolder(source), "fit the holder"); p.Mark(); Ensure(shop.rooms >= 3, "The holder opens the gas room"); shop.been |= 4;
         // 4: the reaction.
         Brine(p); Jar(p); p.Do(shop.Try(Workshop.Candle), "try the candle", 5); p.Mark();
         // 5: a pipe takes over the trip to the hot room.
@@ -141,7 +141,7 @@ public static partial class ConnectedLabChecks
         foreach (var wait in Until("the character card", () => Object.FindAnyObjectByType<CharacterCreationUI>()?.IsOpen == true, 10)) yield return wait; Card().Confirm();
         foreach (var wait in Until("the first choice", () => WorkshopRoom.Inside && LabUI.AnyOpen, 8)) yield return wait; Named(WorkshopRoom.Name(Kind.Dish)).onClick.Invoke(); yield return 0.6f;
         var shop = Lab.workshop; var room = WorkshopRoom.Instance; shop.Pour(shop.tables[0]); shop.Connect(shop.tables[0], shop.tables[1]); yield return 0.4f; Ensure(shop.Next == Hint.Valve, "The valve is offered while it runs"); foreach (var _ in Phone("stand-valve-hint")) yield return 0.1f; WorkshopTable.Open(shop.tables[0]); yield return 1.2f; foreach (var _ in Phone("stand-valve-lead")) yield return 0.1f; LabUI.CloseTop(); yield return 0.4f;
-        shop.planter = Workshop.Works; shop.taken = 3; shop.found = 255 - Workshop.Lime; shop.been = 7; yield return 0.8f; Ensure(shop.rooms == 3, "All rooms"); shop.holders = 1; yield return 0.3f; foreach (var _ in Phone("stand-hint")) yield return 0.1f;
+        shop.planter = Workshop.Works; shop.sown = shop.harvests = 1; shop.split = true; shop.taken = 3; shop.found = 255 - Workshop.Lime; shop.been = 7; yield return 0.8f; Ensure(shop.rooms == 4, "All rooms"); shop.holders = 1; yield return 0.3f; foreach (var _ in Phone("stand-hint")) yield return 0.1f;
         Game.player.GetComponent<Rigidbody2D>().position = room.World(new Vector2(2 * WorkshopRoom.Step + 3, 4)); yield return 0.6f; WorkshopLayout.Open(2); yield return 0.8f; CardButton("+ მაგიდა").onClick.Invoke(); yield return 0.5f; Ensure(!Named(WorkshopRoom.Name(Kind.Stand)).interactable, "Not without the gas"); LabUI.CloseTop(); yield return 0.4f;
         shop.jars = 1; CardButton("+ მაგიდა").onClick.Invoke(); yield return 0.5f; foreach (var _ in Phone("stand-store")) yield return 0.1f; foreach (var _ in Phone("stand-store-16x9", 1280)) yield return 0.1f; Named(WorkshopRoom.Name(Kind.Stand)).onClick.Invoke(); yield return 0.5f;
         var stand = shop.tables.Find(t => t.kind == Kind.Stand); Ensure(stand != null && stand.room == 2 && shop.holders == 0 && shop.jars == 0, "Put together"); WorkshopLayout.Current.GetComponentInParent<LabWindow>().Close(); yield return 0.8f; foreach (var _ in Phone("stand-room")) yield return 0.1f;

@@ -17,7 +17,7 @@ public static partial class ConnectedLabChecks
     public static void RunWorkshopOpening() => Run(folder => Record("workshop-opening", NewGame(folder), folder));
     /// <summary>The rules alone, without Play mode.</summary>
     [MenuItem("Chemistry Lab/Check workshop rules")]
-    public static void RunWorkshopRules() { WorkshopRules(); StarterRules(); HallRules(); StandRules(); PlanterRules(); Debug.Log("WORKSHOP_RULES_PASSED"); }
+    public static void RunWorkshopRules() { WorkshopRules(); StarterRules(); HallRules(); StandRules(); PlanterRules(); CropRules(); Debug.Log("WORKSHOP_RULES_PASSED"); }
 
     private static float SaltIn(Workshop shop) => shop.flask.salt + shop.kept.Sum(c => c.grams) + shop.tables.Sum(t => t.top.salt + t.mix.salt + t.crystal);
     private static float SandIn(Workshop shop) => shop.flask.sand + shop.tables.Sum(t => t.top.sand + t.mix.sand + t.sand);
@@ -29,7 +29,7 @@ public static partial class ConnectedLabChecks
         var used = new Dictionary<Vector2Int, bool>();
         foreach (var pipe in shop.pipes.Where(p => p.path != null))
         {
-            Ensure(pipe.path[0] == shop.At(pipe.from).Out && pipe.path[^1] == shop.At(pipe.to).In, "A pipe joins its ports " + when);
+            Ensure(pipe.path[0] == shop.At(pipe.from).Exit(pipe.side) && pipe.path[^1] == shop.At(pipe.to).In, "A pipe joins its ports " + when);
             for (int i = 0; i < pipe.path.Count; i++)
             {
                 var cell = pipe.path[i]; var (into, outOf) = Workshop.Turn(pipe.path, i);
@@ -87,7 +87,7 @@ public static partial class ConnectedLabChecks
         var dice = new System.Random(5); int laid = 0, stuck = 0;
         for (int game = 0; game < 40; game++)
         {
-            var any = new Workshop(); if (game % 2 == 1) { any.rooms = 3; any.walked = 3; } any.Settle(); foreach (Kind kind in System.Enum.GetValues(typeof(Kind))) any.Add(kind); float poured = 0;
+            var any = new Workshop(); if (game % 2 == 1) { any.rooms = 3; any.walked = 3; any.switches = 1; } any.Settle(); foreach (Kind kind in System.Enum.GetValues(typeof(Kind))) any.Add(kind); float poured = 0;
             for (int turn = 0; turn < 40; turn++)
             {
                 var table = any.tables[dice.Next(any.tables.Count)]; var other = any.tables[dice.Next(any.tables.Count)];
@@ -95,7 +95,7 @@ public static partial class ConnectedLabChecks
                 {
                     case 0: if (!any.Send(table, dice.Next(3))) any.Move(table, dice.Next(Workshop.Columns), dice.Next(Workshop.Rows)); break;
                     case 1: any.Move(table, dice.Next(Workshop.Columns), dice.Next(Workshop.Rows)); break;
-                    case 2: case 3: any.Connect(table, other); break;
+                    case 2: case 3: any.Flip(table); any.Connect(table, other, dice.Next(3) / 2); break;
                     case 4: if (any.Pour(table)) poured += 30; any.Dilute(table); any.FitValve(table); any.FitCoil(table); table.open = 0.25f * dice.Next(5); table.heat = 0.25f * dice.Next(5); any.Keep(table); break;
                     default: if (dice.Next(4) == 0 && any.pipes.Count > 0) any.Disconnect(any.pipes[0]); else if (any.Fill(table)) any.PourIn(other); break;
                 }
@@ -113,7 +113,7 @@ public static partial class ConnectedLabChecks
         bad.pipes.Add(new Workshop.Pipe { from = 1, to = 77 }); bad.pipes.Add(new Workshop.Pipe { from = 1, to = 2 }); bad.pipes.Add(new Workshop.Pipe { from = 1, to = 2 }); bad.Settle();
         Ensure(bad.tables.Count == 3 && bad.tables.All(t => bad.Fits(t, t.x, t.y)) && bad.tables.Select(t => t.id).Distinct().Count() == 3 && bad.pipes.Count == 1 && Near(SaltIn(bad), 9), "It is put right and keeps what it held");
     }
-    private static string Places(Workshop shop) => string.Join(";", shop.tables.OrderBy(t => t.id).Select(t => t.id + ":" + t.room + "/" + t.x + "," + t.y)) + "|" + string.Join(";", shop.pipes.Select(p => p.from + ">" + p.to + "=" + (p.path == null ? "-" : string.Join("", p.path))));
+    private static string Places(Workshop shop) => string.Join(";", shop.tables.OrderBy(t => t.id).Select(t => t.id + ":" + t.room + "/" + t.x + "," + t.y)) + "|" + string.Join(";", shop.pipes.Select(p => p.from + "." + p.side + ">" + p.to + "=" + (p.path == null ? "-" : string.Join("", p.path))));
 
     private static IEnumerable<float> WorkshopRoute(string folder)
     {

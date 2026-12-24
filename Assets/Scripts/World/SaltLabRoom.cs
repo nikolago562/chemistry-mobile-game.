@@ -179,7 +179,7 @@ namespace ChemistryGame
         /// <summary>Real time: what grows, the new day's requests, and what the lab made while the app was closed.</summary>
         private void Look()
         {
-            float passed = Lab.grow.Look(Now);
+            float passed = Lab.grow.Look(Now); Lab.workshop.Ripen(passed);
             bool away = passed > AwaySeconds;
             if (away) Lab.Away(passed);
             if (Lab.asks.Refresh(Lab, Lab.grow.total, System.DateTimeOffset.FromUnixTimeSeconds(Now).LocalDateTime) || away) GameSaveManager.Instance.Commit();

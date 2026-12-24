@@ -20,8 +20,8 @@ namespace ChemistryGame
         /// <summary>Two sides that take what is let go over them.</summary>
         private bool Sided => table.kind == Kind.Stand || table.kind == Kind.Strips;
 
-        private static Color32 Cloth(int what) => what switch { Workshop.Cotton => new Color32(246, 240, 224, 255), Workshop.Wool => new Color32(168, 146, 122, 255), _ => new Color32(214, 156, 192, 255) };
-        private static string ClothName(int what) => what switch { Workshop.Cotton => "ბამბა", Workshop.Wool => "შალი", _ => "მიკროფიბრა" };
+        internal static Color32 Cloth(int what) => what switch { Workshop.Cotton => new Color32(246, 240, 224, 255), Workshop.Wool => new Color32(168, 146, 122, 255), Workshop.Loofah => new Color32(222, 200, 128, 255), Workshop.Rubber => new Color32(92, 88, 96, 255), _ => new Color32(214, 156, 192, 255) };
+        internal static string ClothName(int what) => what switch { Workshop.Cotton => "ბამბა", Workshop.Wool => "შალი", Workshop.Loofah => "ლუფა", Workshop.Rubber => "რეზინი", _ => "მიკროფიბრა" };
 
         private void BuildStrips()
         {
@@ -50,12 +50,12 @@ namespace ChemistryGame
                 strip[i].enabled = hung; layer[i].enabled = hung && now.folded; soaked[i].enabled = hung && table.wicked > 0;
                 clip[i].rectTransform.anchoredPosition = new Vector2(x, low + StripTall);
                 strip[i].rectTransform.anchoredPosition = new Vector2(x, low); layer[i].rectTransform.anchoredPosition = new Vector2(x + 12, low + 6); soaked[i].rectTransform.anchoredPosition = new Vector2(x, low);
-                soaked[i].rectTransform.sizeDelta = new Vector2(48, WaterY - StripLow + high * PerCm);
+                soaked[i].rectTransform.sizeDelta = new Vector2(48, Mathf.Min(StripTall, WaterY - StripLow + high * PerCm));
                 Color cloth = Cloth(now.what); strip[i].color = cloth; layer[i].color = Color.Lerp(cloth, Ink, 0.25f); soaked[i].color = Color.Lerp(cloth, new Color32(40, 120, 170, 255), 0.65f);
                 reached[i].rectTransform.anchoredPosition = new Vector2(x + (i == 0 ? -72 : 78), WaterY + high * PerCm);
                 string text = hung && table.wicked > 0 ? Mathf.RoundToInt(high) + " სმ" : ""; if (reached[i].text != text) reached[i].text = text;
             }
-            pot.sprite = GreenhousePlanter.Picture(Shop.planter >= Workshop.WickReady ? Shop.wick : null, Shop.planter == Workshop.Works ? GreenhousePlanter.Steps : 0);
+            pot.sprite = GreenhousePlanter.Now(Shop);
             if (climbed && table.wicked >= 1 && (Workshop.Lifts(table, 0) || Workshop.Lifts(table, 1)))
             {
                 for (int i = 0; i < 2; i++) if (Workshop.Lifts(table, i)) Juice.Sparkle(clip[i].rectTransform, 10);
@@ -69,7 +69,7 @@ namespace ChemistryGame
         {
             if (aim >= 0) return aim;
             Strip a = table.strips[0], b = table.strips[1];
-            if (what == "wick") return Workshop.Lifts(table, 0) ? 0 : 1;
+            if (what == "wick") return !Workshop.Lifts(table, 0) || Workshop.Lifts(table, 1) && Shop.planter == Workshop.Works && Workshop.Climb(b) > Workshop.Climb(a) ? 1 : 0;
             if (what == "fold") return a.what == 0 || b.what != 0 && (a.folded && !b.folded || a.folded == b.folded && Workshop.Climb(b) > Workshop.Climb(a)) ? 1 : 0;
             return a.what == 0 ? 0 : b.what == 0 || Workshop.Climb(b) <= Workshop.Climb(a) ? 1 : 0;
         }
@@ -82,11 +82,13 @@ namespace ChemistryGame
                 case "cotton": done = Shop.Hang(table, side, Workshop.Cotton); if (done) Seat(1); break;
                 case "wool": done = Shop.Hang(table, side, Workshop.Wool); if (done) Seat(0.9f); break;
                 case "fibre": done = Shop.Hang(table, side, Workshop.Microfibre); if (done) Seat(1.1f); break;
+                case "loofah": done = Shop.Hang(table, side, Workshop.Loofah); if (done) Seat(1); break;
+                case "rubber": done = Shop.Hang(table, side, Workshop.Rubber); if (done) Seat(0.7f); break;
                 case "fold": done = Shop.Fold(table, side); if (done) { Seat(1.2f); Juice.Bounce(strip[side].transform); } break;
                 case "dip": done = Shop.Dip(table); if (done) { hold = 0; Splash(); } break;
                 case "wick":
                     done = Shop.FitWick(table, side);
-                    if (done) { Say("ქოთანი მზადაა!", "ზემოთ, სათბურში წაიღე და დადგი."); Juice.Bounce(pot.transform); Juice.Sparkle(pot.rectTransform, 12); if (Audible) AmbientAudio.Instance?.Sparkle(); }
+                    if (done) { if (Shop.planter == Workshop.Works) Say("ქოთანს უკეთესი ზოლი აქვს!", "წყალი მეტია და მოსავალი უფრო ჩქარა გაიზრდება."); else Say("ქოთანი მზადაა!", "ზემოთ, სათბურში წაიღე და დადგი."); Juice.Bounce(pot.transform); Juice.Sparkle(pot.rectTransform, 12); if (Audible) AmbientAudio.Instance?.Sparkle(); }
                     else if (Shop.planter == Workshop.Asked) Say("ეს ზოლი მიწამდე ვერ აღწევს", "ის ჩასვი, რომელიც ხაზს გასცდა.");
                     break;
                 default: done = false; break;
@@ -98,9 +100,9 @@ namespace ChemistryGame
         {
             if (Workshop.Climbing(table)) return;
             Strip a = table.strips[0], b = table.strips[1];
-            if (Shop.planter == Workshop.Asked && Shop.holders > 0 && (Workshop.Lifts(table, 0) || Workshop.Lifts(table, 1))) now.Add("wick");
+            if (Shop.planter == Workshop.Asked && Shop.holders > 0 && (Workshop.Lifts(table, 0) || Workshop.Lifts(table, 1)) || Shop.Better(table, 0) || Shop.Better(table, 1)) now.Add("wick");
             if (table.wicked <= 0 && a.what != 0 && b.what != 0) now.Add("dip");
-            now.Add("cotton"); now.Add("wool"); now.Add("fibre");
+            now.Add("cotton"); now.Add("wool"); now.Add("fibre"); if (Shop.loofah > 0) now.Add("loofah"); if (Shop.rubber > 0) now.Add("rubber");
             if (a.what != 0 || b.what != 0) now.Add("fold");
         }
 
@@ -109,6 +111,7 @@ namespace ChemistryGame
             var (name, sprite) = id switch
             {
                 "cotton" => (ClothName(Workshop.Cotton), StripSprite(Workshop.Cotton, false)), "wool" => (ClothName(Workshop.Wool), StripSprite(Workshop.Wool, false)), "fibre" => (ClothName(Workshop.Microfibre), StripSprite(Workshop.Microfibre, false)),
+                "loofah" => (ClothName(Workshop.Loofah), StripSprite(Workshop.Loofah, false)), "rubber" => (ClothName(Workshop.Rubber), StripSprite(Workshop.Rubber, false)),
                 "fold" => ("გაკეცვა", StripSprite(Workshop.Cotton, true)), "dip" => ("წყალში ჩაშვება", SaltLineArt.Carried(5, false)), _ => ("სადგამში ჩასმა", HolderSprite),
             };
             Put(id, name, sprite, Color.white);
@@ -121,7 +124,8 @@ namespace ChemistryGame
             else if (a.what == 0 || b.what == 0) Show("მეორე ზოლიც ჩამოკიდე", "შედარებას ორი სჭირდება.", false);
             else if (Workshop.Climbing(table)) Show("წყალი ზემოთ მიიწევს!", "ბოჭკოებს შორის ვიწრო ღრეჩოებში თვითონ ადის.", false);
             else if (table.wicked <= 0) Show(a.what == b.what && a.folded == b.folded ? "ორივე ერთნაირია" : "ორივე ზოლი მზადაა", a.what == b.what && a.folded == b.folded ? "ერთი გაკეცე, ან სხვა ქსოვილი აიღე." : "წყალში ჩაუშვი. რომელი აიტანს წყალს მიწამდე?", false);
-            else if (!Workshop.Lifts(table, 0) && !Workshop.Lifts(table, 1)) Show("მიწამდე ვერცერთი ვერ ავიდა", a.what == Workshop.Wool || b.what == Workshop.Wool ? "შალი ცხიმიანია და წყალს ცუდად იწოვს. სხვა ქსოვილი სცადე, ან ზოლი გაკეცე." : "სხვა ქსოვილი სცადე, ან ზოლი გაკეცე.", true);
+            else if (!Workshop.Lifts(table, 0) && !Workshop.Lifts(table, 1)) Show("მიწამდე ვერცერთი ვერ ავიდა", a.what == Workshop.Rubber || b.what == Workshop.Rubber ? "რეზინში ღრეჩოები არ არის: წყალი ვერსად შედის." : a.what == Workshop.Wool || b.what == Workshop.Wool ? "შალი ცხიმიანია და წყალს ცუდად იწოვს. სხვა ქსოვილი სცადე, ან ზოლი გაკეცე." : "სხვა ქსოვილი სცადე, ან ზოლი გაკეცე.", true);
+            else if (Shop.Better(table, 0) || Shop.Better(table, 1)) Show("ეს ქოთნის ზოლს სჯობს!", "ჩასვი, და მოსავალი უფრო ჩქარა გაიზრდება.", false);
             else Show("წყალი მიწამდე ავიდა!", Shop.planter != Workshop.Asked ? a.folded || b.folded ? "ორ ფენას შორის წყალს მეტი ვიწრო გზა აქვს." : "ამ ქსოვილში ბევრი ვიწრო ღრეჩოა." : Shop.holders > 0 ? "ეს ზოლი სადგამში ჩასვი." : "სადგამიც გჭირდება: ცხელ ოთახში ჩამოასხი.", false);
         }
 

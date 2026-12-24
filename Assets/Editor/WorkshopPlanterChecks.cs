@@ -27,7 +27,7 @@ public static partial class ConnectedLabChecks
         shop.holders = 1; Ensure(!Works(C, false) && !shop.FitWick(table, 0) && !Works(W, true), "Cotton falls short, and wool even folded"); Ensure(Works(C, true) && Works(M, false), "Folding it helps, and so does another cloth");
         shop.holders = 0; Ensure(shop.Next == Hint.Cast && !shop.FitWick(table, 0), "It wants a holder"); shop.holders = 1; Ensure(shop.Next == Hint.Wick && !shop.FitWick(table, 1) && !shop.Install() && shop.FitWick(table, 0) && shop.holders == 0 && shop.Next == Hint.Install && SaltLead.Next(lab, 0, 0, true).at == Way.Planter, "The one that works goes in");
         string saved = JsonUtility.ToJson(shop); var copy = JsonUtility.FromJson<Workshop>(saved); copy.Settle(); Ensure(JsonUtility.ToJson(copy) == saved && copy.wick.what == M, "It survives a save");
-        Ensure(shop.Install() && !shop.Install() && shop.Next == Hint.Build && SaltLead.Next(lab, 0, 0, true).at == Way.Product, "At work, and the stand is next"); shop.Drain(table); Ensure(shop.Store(table) && shop.Add(Kind.Strips) != null, "The table comes back free");
+        Ensure(shop.Install() && !shop.Install() && shop.Next == Hint.Sow && SaltLead.Next(lab, 0, 0, true).at == Way.Planter && shop.Sow(Workshop.Rubber) && shop.Next == Hint.Build && SaltLead.Next(lab, 0, 0, true).at == Way.Product, "At work, a first crop, and the stand is next"); shop.Drain(table); Ensure(shop.Store(table) && shop.Add(Kind.Strips) != null, "The table comes back free");
         var old = JsonUtility.FromJson<Workshop>("{\"rooms\":3,\"lastId\":1,\"taken\":2,\"found\":127,\"built\":true,\"notes\":31,\"tables\":[{\"id\":1,\"kind\":0,\"x\":2,\"y\":4}]}"); old.Settle(); Ensure(old.tables[0].strips.Length == 2 && old.planter == 0 && old.Next is Hint.Greenhouse or Hint.Door, "A finished Chapter 5 save gets the project");
     }
 
@@ -61,6 +61,6 @@ public static partial class ConnectedLabChecks
 
         // Up again: water climbs, the seedlings stand, and still do after a relaunch.
         LabSchool.GoOut(Game); yield return 1; Game.Areas.Move("greenhouse"); yield return 1.2f; Ensure(Lead == Way.Planter, "The greenhouse leads again"); foreach (var wait in Use("greenhouse", GreenhousePlanter.At + new Vector2(0, -0.8f))) yield return wait; Ensure(shop.planter == Workshop.Works, "It is in place"); yield return 1.2f; foreach (var _ in Phone("planter-filling")) yield return 0.1f; Ensure(Game.player.transform.position.x > Game.Areas.World("greenhouse", GreenhousePlanter.At).x + 1.8f, "The player steps aside to see it"); yield return 2.6f; foreach (var _ in Phone("planter-works")) yield return 0.1f; foreach (var _ in Phone("planter-works-16x9", 1280)) yield return 0.1f;
-        Save.Commit(); Relaunch(); yield return 1.5f; Ensure(Lab.workshop.planter == Workshop.Works && Lab.workshop.Next == Hint.Build && Lead != Way.Planter, "Still at work, and the next project leads"); Note("done");
+        Save.Commit(); Relaunch(); yield return 1.5f; Ensure(Lab.workshop.planter == Workshop.Works && Lab.workshop.Next == Hint.Sow && Lead == Way.Planter, "Still at work, and asks what to grow"); Note("done");
     }
 }

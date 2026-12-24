@@ -9,7 +9,7 @@ namespace ChemistryGame
     /// </summary>
     public sealed partial class Workshop
     {
-        public const int Rooms = 3;
+        public const int Rooms = 4;
         public const string HotFloor = "workshop_hot", GasFloor = "workshop_gas";
         /// <summary>Rooms open so far, those the player has been in, and the walls something was carried past, as bits.</summary>
         public int rooms = 1, been, walked, flaskRoom;
@@ -65,6 +65,7 @@ namespace ChemistryGame
             int good = (found & CleanSalt) / CleanSalt + (found & PureWater) / PureWater + (found & BigCrystal) / BigCrystal;
             if (rooms == 1 && taken >= 2 && good >= 2) { rooms = 2; Furnish(Kind.Mold); }
             else if (rooms == 2 && (found & Fitted) != 0) { rooms = 3; Furnish(Kind.Reactor); }
+            else if (rooms == 3 && planter == Works) { rooms = 4; Version++; } // room for the materials; nothing in it is needed
         }
         private void Furnish(Kind kind) { if (Count(kind) == 0 && Add(kind) is Table table) Move(table, 7, 4); Version++; }
 
@@ -72,7 +73,7 @@ namespace ChemistryGame
         private void SettleRooms()
         {
             rooms = Mathf.Clamp(rooms, 1, Rooms); flaskRoom = Mathf.Clamp(flaskRoom, 0, rooms - 1); holders = Mathf.Max(0, holders); jars = Mathf.Clamp(jars, 0, MostJars);
-            SettlePlanter(); plates = Mathf.Max(0, plates); doses = Mathf.Max(0, doses);
+            SettlePlanter(); SettleCrops(); plates = Mathf.Max(0, plates); doses = Mathf.Max(0, doses);
             foreach (var table in tables)
             {
                 table.left ??= new Tube(); table.right ??= new Tube(); if (table.kind == Kind.Stand) built = true;
@@ -85,11 +86,13 @@ namespace ChemistryGame
         // ------------------------------------------------------------ coins
 
         public static int Price(Kind kind) => kind switch { Kind.Source => 30, Kind.Dish => 30, Kind.Filter => 40, Kind.Seed => 50, Kind.Heater => 60, Kind.Cooler => 60, Kind.Mold => 80, _ => 100 };
-        public int Owned(Kind kind) => kind == Kind.Strips ? planter > 0 ? 1 : 0 : kind == Kind.Stand ? built ? 1 : 0 : (spares & 1 << (int)kind) != 0 ? Stock : 1;
+        public int Owned(Kind kind) => kind == Kind.Switch ? switches : kind == Kind.Strips ? planter > 0 ? 1 : 0 : kind == Kind.Stand ? built ? 1 : 0 : (spares & 1 << (int)kind) != 0 ? Stock : 1;
+        /// <summary>Tables that are made or given, never bought.</summary>
+        public static bool Made(Kind kind) => kind is Kind.Stand or Kind.Strips or Kind.Switch;
         /// <summary>A second table of a kind already standing. It stays the player's when it is put away.</summary>
         public bool Buy(Kind kind, ref int coins)
         {
-            if (kind == Kind.Stand || kind == Kind.Strips || Owned(kind) >= Stock || Count(kind) == 0 || coins < Price(kind)) return false;
+            if (Made(kind) || Owned(kind) >= Stock || Count(kind) == 0 || coins < Price(kind)) return false;
             coins -= Price(kind); spares |= 1 << (int)kind;
             return true;
         }
@@ -127,11 +130,13 @@ namespace ChemistryGame
             table.cast = false; table.hard = 0;
             if (result == Cast.Good && table.shape == 0) holders++;
             if (result == Cast.Good && table.shape == 2) plates += PlatesInForm;
+            if (result == Cast.Good && table.shape == 3) fittings++;
             return result;
         }
-        /// <summary>Forms to choose from: a star to sell once the holder is in use, plates for notes once the stand is built.</summary>
-        public int Forms => (found & Fitted) == 0 ? 1 : built ? 3 : 2;
-        public bool ChangeForm(Table table, int shape) { if (table.kind != Kind.Mold || table.cast || shape == table.shape || shape < 0 || shape >= Forms) return false; table.shape = shape; return true; }
+        /// <summary>Forms to choose from: a star to sell once the holder is in use, plates for notes once the stand is built, a pipe part once the planter works.</summary>
+        public const int Forms = 4;
+        public bool HasForm(int shape) => shape switch { 0 => true, 1 => (found & Fitted) != 0, 2 => built, 3 => planter == Works, _ => false };
+        public bool ChangeForm(Table table, int shape) { if (table.kind != Kind.Mold || table.cast || shape == table.shape || !HasForm(shape)) return false; table.shape = shape; return true; }
         /// <summary>The holder carries two more bottles over a tank.</summary>
         public bool FitHolder(Table table) { if (table.kind != Kind.Source || table.holder || holders == 0) return false; holders--; found |= Fitted; return table.holder = true; }
 
@@ -175,7 +180,7 @@ namespace ChemistryGame
                 if ((found & (Candle | Lime)) == 0) return jars > 0 ? Hint.Test : Hint.React;
                 if (PlanterLeads) return PlanterHint;
                 if (!built) return walked != 0 && !piped && holders == 0 && jars == 0 ? Hint.Through : Hint.Build;
-                return notes != 0 ? Hint.None : noticed == 0 ? Hint.Compare : Hint.Plate;
+                return notes != 0 ? SwitchHint : noticed == 0 ? Hint.Compare : Hint.Plate;
             }
         }
 

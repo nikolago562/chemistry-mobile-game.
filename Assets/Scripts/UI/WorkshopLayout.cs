@@ -30,6 +30,8 @@ namespace ChemistryGame
         private readonly Stack<Workshop.Plan> past = new Stack<Workshop.Plan>();
         private Table picked, port;
         private bool outlet;
+        /// <summary>Which way out of a switch is picked.</summary>
+        private int exit;
         /// <summary>The room on the plan now.</summary>
         private int floor;
         // The table under the finger: where it stood, and what the plan was before it moved.
@@ -107,8 +109,8 @@ namespace ChemistryGame
             var ways = new List<List<Vector2Int>>();
             if (port != null)
             {
-                foreach (var other in Shop.tables) if ((outlet ? Shop.Preview(port, other) : Shop.Preview(other, port)) is List<Vector2Int> way) ways.Add(way);
-                var pipe = outlet ? Shop.From(port) : Shop.To(port);
+                foreach (var other in Shop.tables) foreach (var (side, at) in Ports(other)) if (side != outlet && Way(other, at) is List<Vector2Int> way) ways.Add(way);
+                var pipe = outlet ? Shop.From(port, exit) : Shop.To(port);
                 if (pipe != null) Key(tray, "მილის მოხსნა", () => { Change(() => { Shop.Disconnect(pipe); return true; }); }, 220);
                 Key(tray, "გაუქმება", Clear, 180); Rooms();
                 say ??= Beyond() ? "სხვა ოთახამდე მილისთვის ჯერ ერთხელ კოლბით გაიარე." : ways.Count == 0 ? "აქედან გზა არ არის. მაგიდები გადააადგილე." : outlet ? "საით წავიდეს? აირჩიე ლურჯი შესასვლელი." : "საიდან მოვიდეს? აირჩიე სპილენძის გასასვლელი.";
@@ -164,6 +166,10 @@ namespace ChemistryGame
             past.Pop(); GameSaveManager.Instance.Commit(); Clear();
         }
 
+        /// <summary>A table's ports: the way in, and one or two ways out.</summary>
+        private static IEnumerable<(bool side, int at)> Ports(Table table) { if (table.HasInlet) yield return (false, 0); for (int i = 0; i < table.Exits; i++) yield return (true, i); }
+        private List<Vector2Int> Way(Table other, int at) => outlet ? Shop.Preview(port, other, exit) : Shop.Preview(other, port, at);
+
         /// <summary>Rings on the ports that can be tapped now: all of them, or only the ones that fit the picked one.</summary>
         private void Marks(bool on)
         {
@@ -171,12 +177,11 @@ namespace ChemistryGame
             marks.Clear();
             if (!on) return;
             foreach (var table in Shop.tables)
-                foreach (bool side in new[] { false, true })
+                foreach (var (side, at) in Ports(table))
                 {
-                    if (side ? !table.HasOutlet : !table.HasInlet) continue;
-                    bool chosen = table == port && side == outlet;
-                    if (port != null && !chosen && (side == outlet || (outlet ? Shop.Preview(port, table) : Shop.Preview(table, port)) == null)) continue;
-                    var mark = LaboratoryArt.Draw(null, "პორტი", Room.World(WorkshopRoom.Port(table, side)), WorkshopRoom.PortSprite(side), 11);
+                    bool chosen = table == port && side == outlet && at == exit;
+                    if (port != null && !chosen && (side == outlet || Way(table, at) == null)) continue;
+                    var mark = LaboratoryArt.Draw(null, "პორტი", Room.World(WorkshopRoom.Port(table, side, at)), WorkshopRoom.PortSprite(side), 11);
                     mark.transform.localScale = Vector3.one * (chosen ? 1.9f : 1.4f);
                     marks.Add(mark);
                 }
@@ -187,16 +192,15 @@ namespace ChemistryGame
         private static Vector2 At(PointerEventData e) => Camera.main.ScreenToWorldPoint(e.position);
 
         /// <summary>The nearest port in reach, first of all one that fits the picked port.</summary>
-        private bool Touch(Vector2 at, out Table table, out bool side)
+        private bool Touch(Vector2 at, out Table table, out bool side, out int way)
         {
-            table = null; side = false; float best = Reach;
+            table = null; side = false; way = 0; float best = Reach;
             foreach (var other in Shop.tables)
-                foreach (bool way in new[] { false, true })
+                foreach (var (kind, index) in Ports(other))
                 {
-                    if (way ? !other.HasOutlet : !other.HasInlet) continue;
-                    if (port != null && (way == outlet || other == port)) continue;
-                    float d = Vector2.Distance(at, Room.World(WorkshopRoom.Port(other, way)));
-                    if (d < best) { best = d; table = other; side = way; }
+                    if (port != null && (kind == outlet || other == port)) continue;
+                    float d = Vector2.Distance(at, Room.World(WorkshopRoom.Port(other, kind, index)));
+                    if (d < best) { best = d; table = other; side = kind; way = index; }
                 }
             return table != null;
         }
@@ -208,10 +212,10 @@ namespace ChemistryGame
         public void Down(Vector2 at)
         {
             if (held != null) return; // a second finger
-            if (Touch(at, out var table, out bool side))
+            if (Touch(at, out var table, out bool side, out int way))
             {
-                if (port == null) { port = table; outlet = side; picked = null; Render(); }
-                else if (!Change(() => outlet ? Shop.Connect(port, table) : Shop.Connect(table, port))) Render("იქამდე გზა არ არის. მაგიდები გადააადგილე.");
+                if (port == null) { port = table; outlet = side; exit = way; picked = null; Render(); }
+                else if (!Change(() => outlet ? Shop.Connect(port, table, exit) : Shop.Connect(table, port, way))) Render("იქამდე გზა არ არის. მაგიდები გადააადგილე.");
                 return;
             }
             held = Shop.tables.Find(t => { var d = at - Room.World(WorkshopRoom.Foot(t)); return Mathf.Abs(d.x) < 1.6f && d.y > -0.2f && d.y < 2.7f; });

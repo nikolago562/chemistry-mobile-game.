@@ -47,7 +47,7 @@ namespace ChemistryGame
             bool hand = lab.beakerPlace == SaltLab.Place.Hand && !lab.beaker.Empty, today = school.pictureDay == lab.day;
             // The workshop's own project, also for a player who has done nothing up here yet.
             var shop = lab.workshop;
-            if (shop.PlanterLeads) yield return shop.planter == 0 ? (Spot.Planter, "სათბურში ნერგები ჭკნება. ნახე, რა სჭირდებათ!") : shop.planter == Workshop.Asked ? (Spot.Workshop, "ქვემოთ, სახელოსნოში, ზოლები შეადარე.") : (Spot.Planter, "ქოთანი მზადაა. სათბურში დადგი!");
+            if (shop.PlanterLeads) yield return shop.planter == 0 ? (Spot.Planter, "სათბურში ნერგები ჭკნება. ნახე, რა სჭირდებათ!") : shop.planter == Workshop.Asked ? (Spot.Workshop, "ქვემოთ, სახელოსნოში, ზოლები შეადარე.") : (Spot.Planter, shop.planter == Workshop.WickReady ? "ქოთანი მზადაა. სათბურში დადგი!" : shop.sown == 0 ? "ქოთანი მუშაობს! აირჩიე, რა დათესო." : "სათბურში მოსავალი მწიფეა. აიღე!");
             if (lab.Making) { yield return (Spot.Product, "შუშხუნების მაგიდასთან მოდი."); yield break; }
             if (!lab.sawCrystals)
             {

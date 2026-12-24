@@ -14,7 +14,7 @@ namespace ChemistryGame
     {
         public const string Area = "workshop";
         /// <summary>Only add at the end: the number is in the save.</summary>
-        public enum Kind { Source, Filter, Dish, Heater, Cooler, Seed, Mold, Reactor, Stand, Strips }
+        public enum Kind { Source, Filter, Dish, Heater, Cooler, Seed, Mold, Reactor, Stand, Strips, Switch }
         /// <summary>The floor in cells of one unit; a table covers 3 by 2, its ports are in the cells beside its front row.</summary>
         public const int Columns = 18, Rows = 9, Wide = 3, Deep = 2, Stock = 2;
         private const float PipeRate = 12, FilterRate = 14, DryRate = 2.5f, SeedDryRate = 5f / 3, BoilRate = 8;
@@ -64,18 +64,21 @@ namespace ChemistryGame
             [NonSerialized] public int growing;
             public bool HasOutlet => kind != Kind.Dish && kind != Kind.Seed && kind != Kind.Mold && kind != Kind.Reactor && kind != Kind.Stand && kind != Kind.Strips;
             /// <summary>Never on the heater: steam must always have a way out.</summary>
-            public bool TakesValve => HasOutlet && kind != Kind.Heater;
+            public bool TakesValve => HasOutlet && kind != Kind.Heater && kind != Kind.Switch;
             public bool Valved => TakesValve && valve >= ValveParts;
             public bool HasInlet => kind != Kind.Source && kind != Kind.Stand && kind != Kind.Strips;
             public bool Empty => top.Empty && mix.Empty && sand < 0.01f && crystal < 0.01f && powder < 0.01f && !cast && acid < 0.01f && gas < 0.01f && left.what == 0 && right.what == 0 && strips[0].what == 0 && strips[1].what == 0;
             /// <summary>Where a pipe or the flask pours in, and how much water still fits there.</summary>
             public SaltMix Inlet => kind == Kind.Filter ? top : mix;
             public float Room => (kind == Kind.Filter ? 100 : Capacity) - Inlet.water;
-            public float Capacity => kind == Kind.Source ? holder ? 500 : 300 : kind == Kind.Seed || kind == Kind.Mold ? 100 : 200;
+            public float Capacity => kind == Kind.Source ? holder ? 500 : 300 : kind == Kind.Seed || kind == Kind.Mold ? 100 : kind == Kind.Switch ? 60 : 200;
             public bool Dry => (kind == Kind.Dish || kind == Kind.Heater || kind == Kind.Seed) && mix.water <= 0 && mix.Crystals > 0.01f;
             /// <summary>Its corner on the floor of all rooms, which stand in one row; x and y are inside its own room.</summary>
             public Vector2Int Corner => new Vector2Int(room * Columns + x, y);
-            public Vector2Int Out => Corner + new Vector2Int(Wide, 0);
+            public Vector2Int Out => Exit(0);
+            /// <summary>A switch has a second way out, in the row behind the first.</summary>
+            public int Exits => !HasOutlet ? 0 : kind == Kind.Switch ? 2 : 1;
+            public Vector2Int Exit(int side) => Corner + new Vector2Int(Wide, side);
             public Vector2Int In => Corner + Vector2Int.left;
             public bool Covers(Vector2Int cell) => cell.x >= Corner.x && cell.x < Corner.x + Wide && cell.y >= y && cell.y < y + Deep;
         }
@@ -84,6 +87,8 @@ namespace ChemistryGame
         public sealed class Pipe
         {
             public int from, to;
+            /// <summary>Which way out of a switch it is on; 0 everywhere else.</summary>
+            public int side;
             /// <summary>Its cells from port to port, worked out from the layout; null when there is no way.</summary>
             [NonSerialized] public List<Vector2Int> path;
             [NonSerialized] public bool flowing;
@@ -107,13 +112,14 @@ namespace ChemistryGame
 
         public Table At(int id) { foreach (var table in tables) if (table.id == id) return table; return null; }
         public int Count(Kind kind) { int n = 0; foreach (var table in tables) if (table.kind == kind) n++; return n; }
-        public Pipe From(Table table) => pipes.Find(p => p.from == table.id);
+        public Pipe From(Table table, int side = 0) => pipes.Find(p => p.from == table.id && p.side == side);
         public Pipe To(Table table) => pipes.Find(p => p.to == table.id);
         public bool Busy
         {
             get
             {
                 foreach (var t in tables) if (t.kind == Kind.Filter && t.top.water > 0 || (t.kind == Kind.Dish || t.kind == Kind.Seed || t.kind == Kind.Heater && t.heat > 0) && t.mix.water > 0 || t.cast && t.hard < 1 || t.Reacts || Climbing(t)) return true;
+                if (Pressing) return true;
                 foreach (var p in pipes) if (p.flowing) return true;
                 return false;
             }
@@ -134,8 +140,8 @@ namespace ChemistryGame
                 if (!Fits(table, table.x, table.y) && Free(table) is Vector2Int spot) { table.x = spot.x; table.y = spot.y; }
                 tables.Add(table);
             }
-            var ports = new HashSet<(int, bool)>();
-            pipes.RemoveAll(p => p == null || !Joins(At(p.from), At(p.to)) || !ports.Add((p.from, true)) || !ports.Add((p.to, false)));
+            var ports = new HashSet<(int, int)>();
+            pipes.RemoveAll(p => p == null || !Joins(At(p.from), At(p.to)) || p.side < 0 || p.side >= At(p.from).Exits || !ports.Add((p.from, p.side)) || !ports.Add((p.to, -1)));
             Lay();
         }
 
@@ -190,20 +196,20 @@ namespace ChemistryGame
         public bool Joins(Table from, Table to) => from != null && to != null && from != to && from.HasOutlet && to.HasInlet && Reaches(from.room, to.room) && from.kind == Kind.Heater == (to.kind == Kind.Cooler); // only steam goes to the cooler
 
         /// <summary>The way a new pipe would take, with whatever it replaces out of the way; null when there is none.</summary>
-        public List<Vector2Int> Preview(Table from, Table to)
+        public List<Vector2Int> Preview(Table from, Table to, int side = 0)
         {
-            if (!Joins(from, to)) return null;
+            if (!Joins(from, to) || side >= from.Exits) return null;
             var taken = new int[Columns * Rooms * Rows];
-            foreach (var pipe in pipes) if (pipe.path != null && pipe.from != from.id && pipe.to != to.id) Mark(taken, pipe.path);
-            return Route(from, to, taken);
+            foreach (var pipe in pipes) if (pipe.path != null && (pipe.from != from.id || pipe.side != side) && pipe.to != to.id) Mark(taken, pipe.path);
+            return Route(from, to, taken, side);
         }
 
         /// <summary>One pipe a port: a new one takes the old one's place. Without a way nothing changes.</summary>
-        public bool Connect(Table from, Table to)
+        public bool Connect(Table from, Table to, int side = 0)
         {
-            if (Preview(from, to) == null) return false;
-            pipes.RemoveAll(p => p.from == from.id || p.to == to.id);
-            pipes.Add(new Pipe { from = from.id, to = to.id }); piped |= from.room != to.room; Lay();
+            if (Preview(from, to, side) == null) return false;
+            pipes.RemoveAll(p => p.from == from.id && p.side == side || p.to == to.id);
+            pipes.Add(new Pipe { from = from.id, to = to.id, side = side }); split |= from.Exits > 1 && From(from, 1 - side) != null; piped |= from.room != to.room; Lay();
             return true;
         }
         public void Disconnect(Pipe pipe) { pipes.Remove(pipe); Lay(); }
@@ -215,7 +221,7 @@ namespace ChemistryGame
             foreach (var pipe in pipes)
             {
                 Table from = At(pipe.from), to = At(pipe.to);
-                pipe.path = Route(from, to, taken); pipe.flowing = false;
+                pipe.path = Route(from, to, taken, pipe.side); pipe.flowing = false;
                 if (pipe.path != null) Mark(taken, pipe.path);
             }
             Version++;
@@ -244,7 +250,7 @@ namespace ChemistryGame
         /// The shortest way with few bends. Two pipes may cross at a right angle and never share a lane. It keeps off other
         /// tables' ports and out from behind tables when it can.
         /// </summary>
-        private List<Vector2Int> Route(Table from, Table to, int[] taken)
+        private List<Vector2Int> Route(Table from, Table to, int[] taken, int side)
         {
             const int across = Columns * Rooms, cells = across * Rows;
             int left = Mathf.Min(from.room, to.room) * Columns, right = (Mathf.Max(from.room, to.room) + 1) * Columns; // through the walls between the two, and no further
@@ -252,13 +258,13 @@ namespace ChemistryGame
             foreach (var table in tables)
             {
                 for (int x = 0; x < Wide; x++) for (int y = 0; y <= Deep; y++) if (table.y + y < Rows) price[Index(table.Corner + new Vector2Int(x, y))] = y < Deep ? -1 : 20;
-                if (table != from && table.HasOutlet) price[Index(table.Out)] += 30;
+                for (int i = 0; i < table.Exits; i++) if (table != from || i != side) price[Index(table.Exit(i))] += 30;
                 if (table != to && table.HasInlet) price[Index(table.In)] += 30;
             }
             var cost = new int[cells * 4]; var before = new int[cells * 4];
             for (int i = 0; i < cost.Length; i++) { cost[i] = int.MaxValue; before[i] = -1; }
             bool Passes(int cell, int into, int outOf) => taken[cell] == 0 || into == outOf && taken[cell] == (into % 2 == 0 ? Along : Across);
-            int start = Index(from.Out), goal = Index(to.In), best = -1;
+            int start = Index(from.Exit(side)), goal = Index(to.In), best = -1;
             var open = new Queue<int>();
             cost[start * 4] = 0; open.Enqueue(start * 4);
             while (open.Count > 0)
@@ -287,12 +293,12 @@ namespace ChemistryGame
 
         // ------------------------------------------------------------ undo: where things stand, never what they hold
 
-        public sealed class Plan { internal List<(Table table, int room, int x, int y)> Tables = new(); internal List<(int from, int to)> Pipes = new(); }
+        public sealed class Plan { internal List<(Table table, int room, int x, int y)> Tables = new(); internal List<(int from, int to, int side)> Pipes = new(); }
         public Plan Remember()
         {
             var plan = new Plan();
             foreach (var t in tables) plan.Tables.Add((t, t.room, t.x, t.y));
-            foreach (var p in pipes) plan.Pipes.Add((p.from, p.to));
+            foreach (var p in pipes) plan.Pipes.Add((p.from, p.to, p.side));
             return plan;
         }
         /// <summary>False when a table that would have to go has something in it.</summary>
@@ -307,7 +313,7 @@ namespace ChemistryGame
                 table.room = room; table.x = x; table.y = y;
             }
             pipes.Clear();
-            foreach (var (from, to) in plan.Pipes) pipes.Add(new Pipe { from = from, to = to });
+            foreach (var (from, to, side) in plan.Pipes) pipes.Add(new Pipe { from = from, to = to, side = side });
             Lay();
             return true;
         }
@@ -318,14 +324,15 @@ namespace ChemistryGame
         {
             if (Version == 0 && pipes.Count > 0) Lay(); // read straight from a file
             foreach (var table in tables) table.rough = false;
+            StepSeal(dt);
             foreach (var pipe in pipes)
             {
                 pipe.flowing = false;
                 Table from = At(pipe.from), to = At(pipe.to);
-                if (pipe.path == null || from.kind == Kind.Heater) continue;
-                float rate = from.Valved ? ValveRate * from.open : PipeRate, grams = Mathf.Min(rate * dt, from.mix.water, to.Room);
+                if (pipe.path == null || from.kind == Kind.Heater || from.kind == Kind.Switch && from.shape != pipe.side) continue;
+                float rate = from.kind == Kind.Switch ? ValveRate : from.Valved ? ValveRate * from.open : PipeRate, grams = Mathf.Min(rate * dt, from.mix.water, to.Room);
                 if (grams <= 0) continue;
-                pipe.sandy = from.mix.sand > 0.01f; pipe.flowing = true; to.rough = rate > Gentle && grams > rate * dt * 0.5f;
+                pipe.sandy = from.mix.sand > 0.01f; pipe.flowing = true; to.rough = rate > Gentle && grams > (from.kind == Kind.Switch ? Gentle * 1.01f : rate * 0.5f) * dt; // a switch only passes on how strong it came
                 to.Inlet.Add(from.mix.Take(grams / from.mix.water));
             }
             foreach (var table in tables)
@@ -426,7 +433,7 @@ namespace ChemistryGame
 
         // ------------------------------------------------------------ the first result, and a second way
 
-        public enum Hint { None, Choose, Join, Pour, Heat, Coil, Wait, Take, Another, Door, Cast, Release, Fit, React, Test, Through, Valve, Build, Compare, Plate, Greenhouse, Strips, Wick, Install }
+        public enum Hint { None, Choose, Join, Pour, Heat, Coil, Wait, Take, Another, Door, Cast, Release, Fit, React, Test, Through, Valve, Build, Compare, Plate, Greenhouse, Strips, Wick, Install, Sow, Harvest, Part, Seal, Switch, Branch }
         /// <summary>The next useful thing until the first result is in hand, then one word about another way. Read off the tables, never stored.</summary>
         public Hint Next
         {
