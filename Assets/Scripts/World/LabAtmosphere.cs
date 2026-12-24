@@ -379,7 +379,7 @@ namespace ChemistryGame
         private void Update()
         {
             string area = game.Areas != null ? game.Areas.Current : "classroom";
-            bool personal = game.Personal != null && game.Personal.Inside;
+            bool personal = game.Personal != null && game.Personal.AmongDecor; // where the radio, the fish and the plants are
             bool windows = area == "classroom" || area == "hallway" || area == "greenhouse" || area == "reading" || area == SchoolAreas.Courtyard || personal;
             // Calm walks the placements and formats today's date; the birds only need it now and then.
             if (Time.unscaledTime >= nextCalm) { nextCalm = Time.unscaledTime + 1; calmCached = personal ? Mathf.Clamp01(PersonalDecor.Calm / 10f) : 0; }

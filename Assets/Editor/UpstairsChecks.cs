@@ -30,7 +30,7 @@ public static partial class ConnectedLabChecks
         Ensure(wash.rooms.Blow() && wash.rooms.Free(wash, 20) == SaltRooms.FirstPay && wash.rooms.Free(wash, 9) == 0 && wash.rooms.record == 20, "The record stays"); wash.rooms.breaths = 0;
         wash.makes.pieces[2] = 1; wash.makes.drying = 5; Ensure(!wash.rooms.Lather(wash), "Soft soap is not ready"); wash.makes.drying = 0; Ensure(wash.rooms.Lather(wash) && wash.makes.pieces[2] == 0, "A bar is spent");
         // Every room is reached from every other by its own doors.
-        var all = new[] { "hallway", "storage", "reading", "greenhouse", SchoolAreas.Courtyard, "exhibition", SaltRooms.Upstairs, SaltRooms.Lessons, SaltRooms.Art, SaltRooms.Wash };
+        var all = new[] { "hallway", "storage", "reading", "greenhouse", SchoolAreas.Courtyard, "exhibition", SaltRooms.Upstairs, SaltRooms.Lessons, SaltRooms.Art, SaltRooms.Wash, Bedroom.Area, Workshop.Area };
         foreach (string from in all) foreach (string to in all.Append("classroom"))
         {
             string at = from; int steps = 0;

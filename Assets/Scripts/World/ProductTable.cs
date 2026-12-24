@@ -5,19 +5,16 @@ namespace ChemistryGame
 {
     /// <summary>
     /// The product bench in the room, where a new game's life upstairs begins. The player's own look comes first, then the alchemist's workshop
-    /// below; back up here the teacher leads to this bench until the first bomb is sold. Also the mirror that opens the look again.
+    /// below; back up here the teacher leads to this bench until the first bomb is sold.
     /// </summary>
     public sealed class ProductTable : MonoBehaviour
     {
-        public static readonly Vector2 At = new Vector2(-1, -2), MirrorAt = new Vector2(9.1f, -1);
+        public static readonly Vector2 At = new Vector2(-1, -2);
         private const float Top = 1.12f;
         private LabGame game;
         private SpriteRenderer bowl;
         private readonly SpriteRenderer[] bombs = new SpriteRenderer[SaltProducts.Batch];
         private Guide guide;
-        private readonly SpriteRenderer[] charms = new SpriteRenderer[3];
-        private SpriteRenderer photos;
-        private int friends = -1;
         private static SaltLab Lab => GameSaveManager.Instance.Data.saltLab;
         private static SaltProducts Made => Lab.products;
 
@@ -33,12 +30,6 @@ namespace ChemistryGame
             room.Draw("ლიმონმჟავა", At, new Vector2(-0.6f, Top), 1).sprite = ProductBench.JarSprite(1);
             bowl = room.Draw("ჯამი", At, new Vector2(0.1f, Top), 1);
             for (int i = 0; i < bombs.Length; i++) bombs[i] = room.Draw("შუშხუნა", At, new Vector2(0.8f + 0.4f * i, Top), 1);
-            room.Draw("სარკე", MirrorAt, Vector2.zero, 0).sprite = MirrorSprite;
-            AcademyArt.ContactShadow(root, MirrorAt, 1.2f, -298);
-            room.Solid(MirrorAt, new Vector2(0.9f, 0.4f), new Vector2(0, 0.2f));
-            WorldInteractable.Create(root, MirrorAt + new Vector2(0, -0.6f), new Vector2(1.7f, 1.4f), 2.9f, () => "[E] სარკე", () => game.Profile.OpenIdCard(null), null, Glow.Optional);
-            for (int i = 0; i < charms.Length; i++) charms[i] = LaboratoryArt.Draw(root, "სამკაული", new Vector2(-0.7f + 0.5f * i, lab.Personal.BackWallY + 2.35f + i % 2 * 0.2f), null, -284);
-            photos = LaboratoryArt.Draw(root, "მეგობრების ფოტოები", new Vector2(-2.6f, lab.Personal.BackWallY + 2.2f), null, -286);
             guide = Guide.On((RectTransform)LabUI.Root, new Vector2(0.5f, 1), new Vector2(0, -14));
             guide.transform.SetAsFirstSibling(); // windows open over her
             Show();
@@ -53,8 +44,9 @@ namespace ChemistryGame
             {
                 bool printed = false; game.Profile.OpenIdCard(() => printed = true);
                 while (!printed) yield return null;
-                if (Lab.Making && !Lab.workshop.seen) { game.Personal.Move(true); game.Areas.Move(Workshop.Area); yield break; }
+                if (Lab.Making && !Lab.workshop.seen) { game.Areas.Move(Workshop.Area); yield break; }
             }
+            while (!game.Personal.Inside) yield return null;
             if (!Lab.Making) yield break;
             var look = new GameObject("საით").transform; look.SetParent(root, false); look.localPosition = At;
             var camera = Camera.main.GetComponent<ClassroomCamera>();
@@ -72,9 +64,6 @@ namespace ChemistryGame
 
         private void Show()
         {
-            for (int i = 0; i < charms.Length; i++) { int shape = Lab.makes.charms[i]; charms[i].sprite = shape == 0 ? null : HungCharm(shape - 1); }
-            int all = 0; for (int i = 0; i < SaltFriends.Ids.Length; i++) if (Lab.friends.seen[i] == SaltFriends.Moments) all |= 1 << i;
-            if (all != friends) { friends = all; photos.sprite = all == 0 ? null : PhotosSprite(all); }
             var heap = ProductBench.BowlSprite(Mathf.Min(3, Made.soda + Made.acid), Made.colour);
             if (bowl.sprite != heap) bowl.sprite = heap;
             for (int i = 0; i < bombs.Length; i++)
@@ -85,7 +74,7 @@ namespace ChemistryGame
             }
         }
 
-        private static Sprite HungCharm(int shape) => DecorArt.Paint("lab_charm" + shape, 9, 24, p =>
+        internal static Sprite HungCharm(int shape) => DecorArt.Paint("lab_charm" + shape, 9, 24, p =>
         {
             var art = ProductBench.PieceSprite(SaltMakes.Kind.Charm, shape, small: true); p.Fill(4, 9, 4, 23, new Color32(110, 90, 90, 255));
             for (int y = 0; y < 10; y++) for (int x = 0; x < 9; x++) { Color32 c = art.texture.GetPixel((int)art.rect.x + x, (int)art.rect.y + y); if (c.a > 0) p.Dot(x, y, c); }
@@ -103,7 +92,7 @@ namespace ChemistryGame
             }
         }, LabFixtures.PixelsPerUnit);
 
-        private static Sprite MirrorSprite => DecorArt.Paint("lab_mirror", 24, 46, p =>
+        internal static Sprite MirrorSprite => DecorArt.Paint("lab_mirror", 24, 46, p =>
         {
             Color32 ink = RoomArt.Ink, wood = new Color32(150, 104, 60, 255), glass = new Color32(176, 214, 222, 255), shine = new Color32(226, 242, 244, 255);
             p.Fill(2, 0, 4, 8, ink); p.Fill(19, 0, 21, 8, ink);

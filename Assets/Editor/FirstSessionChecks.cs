@@ -78,7 +78,7 @@ public static partial class ConnectedLabChecks
 
         // Out with one jar: a light with Nika, water in the garden, flowers, Ana's picture.
         foreach (var wait in Walk("lab door", Game.Personal.ExitPosition)) yield return wait;
-        yield return 0.4f; CardButton("სკოლაში").onClick.Invoke(); inputs++; yield return 1.2f;
+        yield return 0.4f; yield return 1.2f;
         foreach (var wait in Talk("nika", "დიდი ნათურა")) yield return wait;
         for (int i = 0; i < 6 && Game.Dialogue.IsOpen; i++) { Game.Dialogue.Advance(); yield return 0.2f; }
         Ensure(Lab.school.wires, "Nika's wires make the bench cheaper");

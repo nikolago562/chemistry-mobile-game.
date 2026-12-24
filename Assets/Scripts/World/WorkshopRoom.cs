@@ -39,7 +39,7 @@ namespace ChemistryGame
         private readonly Transform[] halls = new Transform[Workshop.Rooms];
         private readonly SpriteRenderer[] plaques = new SpriteRenderer[Workshop.Findings];
         private readonly SpriteRenderer[] gasShelf = new SpriteRenderer[Workshop.MostJars];
-        private int opened;
+        private int opened, full;
         /// <summary>The materials room's shelf: loofah, rubber, cast parts.</summary>
         private readonly SpriteRenderer[] stores = new SpriteRenderer[8];
         /// <summary>From one room's middle to the next: the floor and the wall between them.</summary>
@@ -112,7 +112,7 @@ namespace ChemistryGame
         private void Walls()
         {
             if (walls != null) Destroy(walls.gameObject);
-            walls = Group("კედლები"); opened = Shop.rooms; float front = SchoolAreas.Def(Workshop.Area).Front, top = SchoolAreas.BackWall + 4;
+            walls = Group("კედლები"); opened = Shop.rooms; full = Shop.full; for (int i = 1; i < opened; i++) Shut(i); float front = SchoolAreas.Def(Workshop.Area).Front, top = SchoolAreas.BackWall + 4;
             for (int i = 0; i < halls.Length; i++)
             {
                 if (i > 0) halls[i].gameObject.SetActive(i < opened);
@@ -129,6 +129,34 @@ namespace ChemistryGame
             }
         }
 
+        /// <summary>The part of a compact room that is not in use yet: dark, behind crates, with its price on the way in.</summary>
+        private void Shut(int hall)
+        {
+            var cells = Shop.Closed(hall); if (cells.width == 0) return;
+            float front = SchoolAreas.Def(Workshop.Area).Front;
+            Vector2 low = Centre(cells.min + new Vector2Int(hall * Workshop.Columns, 0)) - Vector2.one / 2, high = low + cells.size;
+            if (cells.yMin == 0) low.y = front; bool back = cells.yMax == Workshop.Rows; if (back) high.y = SchoolAreas.BackWall;
+            SchoolAreas.Solid(walls, (low + high) / 2, high - low);
+            var shade = LaboratoryArt.Draw(walls, "დახურული კუთხე", new Vector2(low.x + high.x, low.y + (back ? high.y + 4 : high.y)) / 2, DecorArt.Square(), -283);
+            shade.transform.localScale = new Vector3(high.x - low.x, (back ? high.y + 4 : high.y) - low.y, 1) * 16; shade.color = new Color(0.07f, 0.06f, 0.1f, 0.72f);
+            bool side = cells.yMin == 0 && back; // shut from the left; the others from the front or from behind
+            if (side) for (float y = front + 0.8f; y < high.y - 0.5f; y += 1.7f) Crate(new Vector2(low.x + 1.1f, y));
+            else for (float x = low.x + 1.1f; x < high.x - 0.9f; x += 2.25f) Crate(new Vector2(x, back ? low.y + 0.05f : high.y - 1.2f));
+            void Crate(Vector2 at) => LaboratoryArt.Draw(walls, "ყუთები", at, RoomArt.Crates((int)(at.x * 3 + at.y) & 1), -50 - Mathf.RoundToInt(at.y * 10));
+            Vector2 way = side ? new Vector2(low.x - 0.6f, -1.2f) : new Vector2((low.x + high.x) / 2, back ? low.y - 0.6f : high.y + 0.5f);
+            WorldInteractable.Create(walls, way, side ? new Vector2(1.4f, 3) : new Vector2(3, 1.2f), 2.4f, () => "[E] მეტი ადგილი • " + Workshop.SpacePrice(hall), () => Widen(hall), null, Glow.Optional);
+        }
+        private void Widen(int hall)
+        {
+            var data = GameSaveManager.Instance.Data; int price = Workshop.SpacePrice(hall);
+            if (data.chemCoins < price) { game.HUD.Notify("ამ კუთხის გასათავისუფლებლად " + price + " ქიმქოინი გჭირდება."); return; }
+            CompletionCard.Show("გავათავისუფლოთ ეს კუთხე?", RoomName(hall) + " გაიზრდება. აქ მაგიდებიც დაეტევა და მილებიც.", "კი • " + price, () =>
+            {
+                if (!Shop.Widen(hall, ref data.chemCoins)) return;
+                GameSaveManager.Instance.Commit(); AudioManager.Instance?.Milestone(); game.HUD.Refresh();
+            }, "ჯერ არა", () => { });
+        }
+
         private void Update()
         {
             flask.enabled = Inside && Shop.flask.water > 0;
@@ -136,6 +164,7 @@ namespace ChemistryGame
             if (!Inside) { asked = false; return; }
             if (!Shop.seen) { Shop.seen = true; GameSaveManager.Instance.Commit(); }
             if (Shop.Undecided && !asked && !LabUI.AnyOpen && !ScreenFade.Busy && !game.Areas.Settling) { asked = true; WorkshopChoice.First(Pick); }
+            if (full != Shop.full && opened == Shop.rooms) Walls();
             if (opened != Shop.rooms)
             {
                 Walls(); game.Areas.Limit(Workshop.Area); game.HUD.Notify("მარჯვნივ კარი გაიღო: " + RoomName(opened - 1) + "!"); GameSaveManager.Instance.Commit();

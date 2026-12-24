@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace ChemistryGame
 {
-    /// <summary>The connected lab's room plan, on the stand by the back wall: more rooms, furniture and colours. All of it is optional.</summary>
+    /// <summary>Two stands, one window: more space in the school's lab, and furniture and colours in the bedroom. All of it is optional.</summary>
     public static class LabHome
     {
         /// <summary>Demo furniture that needs nothing from the campaign.</summary>
@@ -37,20 +37,23 @@ namespace ChemistryGame
             if (now != null) Personal.Store(id); else LabGame.Instance.HUD.Notify("თავისუფალი ადგილი არ არის. რამე გადაინაცვლე ან შეინახე.");
         }
 
-        public static void Open() => Open(MoreRooms || !Data.saltLab.wing.packer ? "rooms" : "decor");
         public static void Open(string tab)
         {
             if (tab == "decor") Data.saltLab.homeSeen = true;
-            var window = BenchScene.Screen("ჩემი ლაბორატორია", out var bar);
+            var window = BenchScene.Screen(tab == "rooms" ? "სკოლის ლაბორატორია" : "ჩემი ოთახი", out var bar);
             window.Card.GetComponent<Image>().color = UiTokens.Enamel;
             UIArt.Chip(bar, LabIcon.Coin, Data.chemCoins + " ქიმქოინი", UiTokens.Brass);
             void Again(Action act) { act(); window.Close(); Open(tab); }
-            var tabs = LabUI.Row(window.Body, "ჩანართები", 8);
-            LabUI.Size(tabs.gameObject, UiTokens.Secondary);
-            foreach (var (id, name) in new[] { ("rooms", "სივრცე"), ("decor", "ავეჯი"), ("colours", "ფერები") })
+            if (tab != "rooms")
+            {
+                var tabs = LabUI.Row(window.Body, "ჩანართები", 8);
+                LabUI.Size(tabs.gameObject, UiTokens.Secondary);
+                foreach (var (id, name) in new[] { ("decor", "ავეჯი"), ("colours", "ფერები") }) Tab(tabs.transform, id, name);
+            }
+            void Tab(Transform row, string id, string name)
             {
                 var to = id;
-                var button = LabUI.Button(tabs.transform, name, () => { window.Close(); Open(to); }, UiTokens.Secondary);
+                var button = LabUI.Button(row, name, () => { window.Close(); Open(to); }, UiTokens.Secondary);
                 button.GetComponent<Image>().color = id == tab ? UiTokens.Brass : UiTokens.LightSage; LabUI.Pick(button, id == tab);
                 BenchScene.Ink(button, UiTokens.Minimum, UiTokens.Label);
             }

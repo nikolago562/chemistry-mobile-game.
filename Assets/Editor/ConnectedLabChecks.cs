@@ -50,6 +50,7 @@ public static partial class ConnectedLabChecks
         GameSaveManager.TestDirectory = folder;
         GameSaveManager.DevOverride = false;
         JournalHub.SkipContinue = true;
+        ConnectedLab.StartInLab = true; // most checks are about the lab's benches
         ConnectedLab.ForceDemo = true; // the first scene is the demo, to compare against; later launches are real
         error = null;
         steps = parts(folder);
@@ -401,9 +402,9 @@ public static partial class ConnectedLabChecks
         // Late evening, then sleep, with the line still running.
         Lab.dayTime = SaltLab.DaySeconds; SchoolCalendar.Refresh(); LabAtmosphere.Instance.Apply(true); yield return 0.3f;
         Ensure(LabAtmosphere.Night && Near(Lab.Hour, 22), "The clock waits at night");
-        var body = Game.player.GetComponent<Rigidbody2D>(); body.position = Game.Personal.RoomOrigin + SaltLabRoom.SofaAt + new Vector2(0, -0.9f); yield return 0.6f;
+        Game.Areas.Move(Bedroom.Area); var body = Game.player.GetComponent<Rigidbody2D>(); body.position = Game.Areas.World(Bedroom.Area, Bedroom.BedUse); yield return 0.6f;
         foreach (var _ in Phone("night")) yield return 0.4f;
-        Ensure(TouchControls.Instance.Action != null, "The sofa offers its button");
+        Ensure(TouchControls.Instance.Action != null, "The bed offers its button");
         TouchControls.Instance.Action.GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return 0.5f;
         CardButton("ჯერ არა").onClick.Invoke(); yield return 0.4f; Ensure(Lab.day == 1, "Staying up is fine");
         TouchControls.Instance.Action.GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return 0.5f;
@@ -489,9 +490,7 @@ public static partial class ConnectedLabChecks
     private static System.Collections.Generic.IEnumerable<float> SchoolSession()
     {
         Lab.jars = 5; Lab.packed = Lab.supplied.salt = 150; Save.Data.chemCoins = 0; yield return 1.1f;
-        Ensure(!Game.Personal.Travel(true) && CompletionCard.IsOpen, "The door asks where to"); yield return 0.4f;
-        foreach (var _ in Phone("school-door")) yield return 0.3f;
-        CardButton("სკოლაში").onClick.Invoke(); yield return 1.2f;
+        Ensure(Game.Personal.Travel(true), "The door needs no question"); yield return 1.2f;
         Ensure(!Game.Personal.Inside && Game.Areas.Current == "hallway" && Lab.school.visited && Game.Classmates.Count == 8 && !LabUI.AnyOpen, "The door leads to the hallway");
         foreach (var _ in Phone("hall-dark")) yield return 0.3f;
         foreach (var wait in Talk("nika", "ავაწყოთ", "nika")) yield return wait;
@@ -643,7 +642,7 @@ public static partial class ConnectedLabChecks
         int coins = Save.Data.chemCoins, box = Lab.wing.boxed; CardButton("გავყიდი ყუთს: +" + box * SaltWing.BoxPrice).onClick.Invoke(); yield return 0.3f;
         Ensure(Save.Data.chemCoins == coins + box * SaltWing.BoxPrice && Lab.wing.boxed == 0, "The box is sold");
         LabUI.CloseTop(); yield return 0.4f;
-        LabHome.Open(); yield return 0.5f; Under("room1").onClick.Invoke(); yield return 0.6f;
+        LabHome.Open("rooms"); yield return 0.5f; Under("room1").onClick.Invoke(); yield return 0.6f;
         Ensure(Game.Personal.Level == 2, "The third room follows");
         foreach (var wait in Press(LabWing.Benches[1] + new Vector2(0, -0.8f))) yield return wait;
         foreach (var _ in Phone("workshops")) yield return 0.4f;
@@ -677,7 +676,7 @@ public static partial class ConnectedLabChecks
         Ensure(Save.Data.chemCoins == coins + SaltWing.LanternPay && Lab.wing.lanterns == 3, "The lantern is sold"); LabUI.CloseTop(); yield return 0.4f;
         foreach (var _ in Phone("room-lanterns")) yield return 0.4f;
         coins = Save.Data.chemCoins; Lab.wing.boxed = 12;
-        foreach (var wait in Press(SaltLabRoom.SofaAt + new Vector2(0, -0.9f))) yield return wait;
+        Game.Areas.Move(Bedroom.Area); foreach (var wait in Use(Bedroom.Area, Bedroom.BedUse)) yield return wait; yield return 0.3f;
         CardButton("ძილი").onClick.Invoke(); yield return 3.5f;
         Ensure(Save.Data.chemCoins == coins + 12 * SaltWing.BoxPrice, "The morning's box pays once: " + (Save.Data.chemCoins - coins));
         Ensure(Lab.Imbalance() < 0.05f, "The books hold in the new rooms: " + Lab.Imbalance());
@@ -701,10 +700,10 @@ public static partial class ConnectedLabChecks
         Ensure(!LabUI.AnyOpen, "Demo menus stay shut");
 
         Save.Data.chemCoins = 7; Save.Commit();
-        Ensure(!Game.Personal.Travel(true) && CompletionCard.IsOpen && Game.Personal.Inside, "The door offers the way out");
+        ConnectedLab.Restart(); Ensure(CompletionCard.IsOpen, "The settings offer a fresh start, and ask first");
         ScreenCapture.CaptureScreenshot("Logs/connected-lab-door.png"); yield return null;
         LabUI.CloseTop(); yield return null;
-        Ensure(ConnectedLab.Active && !CompletionCard.IsOpen, "Backing out of the door card stays in the trial");
+        Ensure(ConnectedLab.Active && !CompletionCard.IsOpen, "Backing out of the card stays in the trial");
         Ensure(File.ReadAllText(demoFile) == demoSaved, "Playing the trial never writes the demo save");
 
         ConnectedLab.Leave(); yield return 1.5f;
@@ -802,7 +801,7 @@ public static partial class ConnectedLabChecks
         EditorSettings.enterPlayModeOptions = previousOptions;
         GameSaveManager.TestDirectory = previousDirectory;
         GameSaveManager.DevOverride = null;
-        ConnectedLab.ForceDemo = false;
+        ConnectedLab.ForceDemo = ConnectedLab.StartInLab = false;
         JournalHub.SkipContinue = false;
         EditorApplication.isPlaying = false;
     }

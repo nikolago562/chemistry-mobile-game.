@@ -777,10 +777,10 @@ namespace ChemistryGame
             switch (id)
             {
                 case "hallway":
-                    Runner(new Vector2(0, 0.9f), new Vector2(SchoolLayout.HallHalfWidth * 2 - 3, 1.5f), new Color(0.46f, 0.62f, 0.57f));
+                    Runner(new Vector2(0, 0.9f), new Vector2(SchoolAreas.Def(id).HalfWidth * 2 - 3, 1.5f), new Color(0.46f, 0.62f, 0.57f));
                     foreach (float x in SchoolLayout.HallPlants) Lamp(new Vector2(x, backWall + 2.3f), 1);
-                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(-7.2f, SchoolLayout.HallFront + 0.9f), Plant(0), 0.9f).transform);
-                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(7.2f, SchoolLayout.HallFront + 0.9f), Plant(1), 0.9f).transform);
+                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(0.8f - SchoolAreas.Def(id).HalfWidth, SchoolLayout.HallFront + 0.9f), Plant(0), 0.9f).transform);
+                    ambience.Sway(Thing("დიდი მცენარე", new Vector2(SchoolAreas.Def(id).HalfWidth - 0.8f, SchoolLayout.HallFront + 0.9f), Plant(1), 0.9f).transform);
                     Loose("წიგნები", new Vector2(-6, SchoolLayout.HallFront + 0.8f), BookStack);
                     break;
                 case SaltRooms.Upstairs:

@@ -11,8 +11,8 @@ namespace ChemistryGame
     /// </summary>
     public sealed class FirstProject : MonoBehaviour
     {
-        /// <summary>Between the hatch and the benches, clear of both, and where the player starts beside her until the project is done.</summary>
-        public static readonly Vector2 TeacherAt = new Vector2(-3.3f, -0.2f), StartAt = new Vector2(-4.9f, -0.9f);
+        /// <summary>Between the door and the benches, clear of both.</summary>
+        public static readonly Vector2 TeacherAt = new Vector2(-3.3f, -0.2f);
         private const string Teacher = "მასწავლებელი";
         private LabGame game;
         private StandIn teacher;
@@ -41,7 +41,6 @@ namespace ChemistryGame
             words.rectTransform.offsetMin = new Vector2(10, 4); words.rectTransform.offsetMax = new Vector2(-10, -4);
             arrow = LaboratoryArt.Draw(root, "საით", Vector2.zero, ArrowSprite, 9);
             Update();
-            game.player.GetComponent<Rigidbody2D>().position = (Vector2)root.position + StartAt; // the door is behind her bubble
         }
 
         /// <summary>After the first sale: why the lab makes salt at all.</summary>
@@ -86,7 +85,7 @@ namespace ChemistryGame
         private void Update()
         {
             var next = Lab.Next;
-            if (!greeting && !Lab.products.saltOffered && !Lab.Making && Lab.products.sold > 0 && next == SaltLab.Goal.Filter && Lab.portions == 0 && !LabUI.AnyOpen) StartCoroutine(Greet());
+            if (!greeting && !Lab.products.saltOffered && !Lab.Making && Lab.products.sold > 0 && next == SaltLab.Goal.Filter && Lab.portions == 0 && game.Personal.Inside && !LabUI.AnyOpen) StartCoroutine(Greet());
             bool making = Lab.Making && !Lab.workshop.PlanterLeads && game.Personal.Inside && GameSaveManager.Instance.Data.profileCompleted; // there the guide speaks for her
             bool show = !Lab.Making && game.Personal.Inside && (next == SaltLab.Goal.Choose || Lab.Guided || Trying); // the bubble keeps in view, so it would follow the player to school
             if (bubble.activeSelf != (show && !game.Dialogue.IsOpen)) bubble.SetActive(!bubble.activeSelf);

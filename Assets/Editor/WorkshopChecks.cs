@@ -17,7 +17,7 @@ public static partial class ConnectedLabChecks
     public static void RunWorkshopOpening() => Run(folder => Record("workshop-opening", NewGame(folder), folder));
     /// <summary>The rules alone, without Play mode.</summary>
     [MenuItem("Chemistry Lab/Check workshop rules")]
-    public static void RunWorkshopRules() { WorkshopRules(); StarterRules(); HallRules(); StandRules(); PlanterRules(); CropRules(); Debug.Log("WORKSHOP_RULES_PASSED"); }
+    public static void RunWorkshopRules() { WorkshopRules(); StarterRules(); HallRules(); SpaceRules(); StandRules(); PlanterRules(); CropRules(); Debug.Log("WORKSHOP_RULES_PASSED"); }
 
     private static float SaltIn(Workshop shop) => shop.flask.salt + shop.kept.Sum(c => c.grams) + shop.tables.Sum(t => t.top.salt + t.mix.salt + t.crystal);
     private static float SandIn(Workshop shop) => shop.flask.sand + shop.tables.Sum(t => t.top.sand + t.mix.sand + t.sand);
@@ -120,10 +120,9 @@ public static partial class ConnectedLabChecks
         Start("workshop"); WorkshopRules(); StarterRules(); Note("rules hold");
         GameSaveManager.TestDirectory = Path.Combine(folder, "workshop"); Relaunch(); yield return 1.5f;
         foreach (var wait in Until("the character card", () => Object.FindAnyObjectByType<CharacterCreationUI>()?.IsOpen == true, 10)) yield return wait; Greeted(); yield return 0.3f; // the first load can be slow
-        Lab.packed = Lab.supplied.salt = 30; Lab.jars = Lab.shelf = Lab.sold = 1; Lab.walked = Lab.paper = Lab.sawCrystals = Lab.planPinned = Lab.tube = Lab.tubeBuilt = true; Lab.products.tried = 1; yield return 0.5f;
-        foreach (var _ in Phone("shop-hatch")) yield return 0.1f;
-        foreach (var wait in Press(SaltLabRoom.HatchAt + new Vector2(0, 0.2f))) yield return wait;
-        yield return 1.1f; Ensure(WorkshopRoom.Inside && Lab.workshop.seen, "The hatch leads down"); Named(WorkshopRoom.Name(Kind.Dish)).onClick.Invoke(); yield return 0.4f;
+        Lab.packed = Lab.supplied.salt = 30; Lab.jars = Lab.shelf = Lab.sold = 1; Lab.walked = Lab.paper = Lab.sawCrystals = Lab.planPinned = Lab.tube = Lab.tubeBuilt = true; Lab.products.tried = 1; Game.Areas.Move(Bedroom.Area); yield return 1.2f;
+        foreach (var wait in Through(Workshop.Area)) yield return wait;
+        yield return 1.1f; Ensure(WorkshopRoom.Inside && Lab.workshop.seen, "The stairs lead down"); Named(WorkshopRoom.Name(Kind.Dish)).onClick.Invoke(); yield return 0.4f;
         var shop = Lab.workshop; Table source = shop.tables[0], filter = shop.tables[1], dish = shop.tables[2]; var room = WorkshopRoom.Instance;
         Vector2 Port(Table t, bool o) => room.World(WorkshopRoom.Port(t, o)); Vector2 Body(Table t) => room.World(WorkshopRoom.Foot(t)) + new Vector2(0, 1.2f);
 
@@ -142,12 +141,12 @@ public static partial class ConnectedLabChecks
         // Closed in the middle of a batch: the layout and the grams are where they were, and the line goes on.
         float salt = SaltIn(shop); string places = Places(shop); Save.Commit(); Relaunch(); yield return 1.5f; shop = Lab.workshop;
         Ensure(Places(shop) == places && Near(SaltIn(shop), salt), "Everything is where it was after a relaunch");
-        foreach (var wait in Press(SaltLabRoom.HatchAt + new Vector2(0, 0.2f))) yield return wait; yield return 1.1f; room = WorkshopRoom.Instance; dish = shop.tables[2];
+        Game.Areas.Move(Workshop.Area); yield return 1.1f; room = WorkshopRoom.Instance; dish = shop.tables[2];
         Time.timeScale = 15; foreach (var wait in Until("dry salt", () => dish.Dry, 40)) yield return wait; Time.timeScale = 1; foreach (var _ in Phone("shop-dry")) yield return 0.1f;
         foreach (var wait in Use(Workshop.Area, WorkshopRoom.Foot(dish) + new Vector2(0, -0.6f))) yield return wait;
         yield return 0.5f; foreach (var _ in Phone("shop-table")) yield return 0.1f; float jar = Lab.jar; Ensure(WorkshopTable.Current.Do("scrape"), "The scraper takes it"); Ensure(Near(Lab.jar - jar, 30, 0.2f) && Lab.Imbalance() < 0.05f, "The salt is the lab's own: " + (Lab.jar - jar)); LabUI.CloseTop(); yield return 0.4f;
         foreach (var wait in Walk("the stairs", Game.Areas.World(Workshop.Area, new Vector2(0, SchoolAreas.BackWall - 0.6f)))) yield return wait;
-        yield return 0.8f; Ensure(Game.Personal.Inside, "The stairs lead up"); foreach (var _ in Phone("shop-up")) yield return 0.1f; LabSchool.GoOut(Game); yield return 1;
+        yield return 0.8f; Ensure(Bedroom.Inside, "The stairs lead up"); foreach (var _ in Phone("shop-up")) yield return 0.1f; LabSchool.GoOut(Game); yield return 1;
         Game.Personal.Move(true); Game.Areas.Move(Workshop.Area); yield return 0.6f; Ensure(WorkshopRoom.Instance.GetComponentsInChildren<Transform>().Length > 0 && Object.FindObjectsByType<WorldInteractable>(FindObjectsSortMode.None).Length >= 5, "The school leaves the workshop alone");
         Note("done");
     }
@@ -275,7 +274,7 @@ public static partial class ConnectedLabChecks
     /// <summary>The opening: after the card the workshop, a first choice, a first line, and a second setup beside it.</summary>
     private static IEnumerable<float> NewGame(string folder)
     {
-        Start("new game"); GameSaveManager.TestDirectory = Path.Combine(folder, "workshop-new"); Relaunch(); yield return 1.5f;
+        Start("new game"); ConnectedLab.StartInLab = false; GameSaveManager.TestDirectory = Path.Combine(folder, "workshop-new"); Relaunch(); yield return 1.5f;
         foreach (var wait in Until("the character card", () => Object.FindAnyObjectByType<CharacterCreationUI>()?.IsOpen == true, 10)) yield return wait;
         Ensure(Card().Confirm(), "The card prints"); foreach (var wait in Until("the first choice", () => WorkshopRoom.Inside && LabUI.AnyOpen, 8)) yield return wait; yield return 0.5f; Note("CHOICE"); foreach (var _ in Phone("start-choice")) yield return 0.1f;
         var shop = Lab.workshop; Named(WorkshopRoom.Name(Kind.Seed)).onClick.Invoke(); yield return 1; Ensure(shop.tables.Count == 3 && !LabUI.AnyOpen, "The third table stands"); foreach (var _ in Phone("start-room")) yield return 0.1f; foreach (var _ in Phone("start-room-16x9", 1280)) yield return 0.1f;
@@ -293,8 +292,10 @@ public static partial class ConnectedLabChecks
         WorkshopTable.Open(heater); bench = WorkshopTable.Current; bench.Turn(0.8f); yield return 1.6f; Ensure(heater.heat > 0.7f && cooler.mix.water > 1, "It boils over into the cooler"); foreach (var _ in Phone("bench-heater")) yield return 0.1f; LabUI.CloseTop(); yield return 0.4f; foreach (var _ in Phone("start-running")) yield return 0.1f;
         WorkshopTable.Open(cooler); bench = WorkshopTable.Current; yield return 0.5f; foreach (var _ in Phone("bench-cooler")) yield return 0.1f; Ensure(bench.Do("drop"), "One drop"); yield return 2.8f; Ensure(bench.Headline.Contains("არაფერი"), "Pure water leaves nothing: " + bench.Headline); foreach (var _ in Phone("bench-drop")) yield return 0.1f; LabUI.CloseTop(); yield return 0.4f;
 
-        // Up the stairs the lab goes on as it always has, and the hatch leads back.
-        Game.Areas.Move("classroom"); yield return 1.2f; Ensure(Game.Personal.Inside && Lab.Making && !LabUI.AnyOpen, "Upstairs the first bench waits"); foreach (var _ in Phone("start-upstairs")) yield return 0.1f;
-        foreach (var wait in Press(SaltLabRoom.HatchAt + new Vector2(0, 0.2f))) yield return wait; yield return 1.1f; Ensure(WorkshopRoom.Inside && !LabUI.AnyOpen, "And down again"); Note("OPENING DONE");
+        // The school lab goes on as it always has, and the way back is on foot.
+        Game.Areas.Move("classroom"); yield return 1.2f; Ensure(Game.Personal.Inside && Lab.Making && !LabUI.AnyOpen, "In the school lab the first bench waits"); foreach (var _ in Phone("start-upstairs")) yield return 0.1f;
+        foreach (var wait in Walk("the hall", Game.Personal.ExitPosition)) yield return wait; yield return 0.6f; Ensure(Game.Areas.Current == "hallway" && !Lab.school.visited, "The hall, with no errands yet");
+        foreach (string to in new[] { Bedroom.Area, Workshop.Area }) foreach (var wait in Through(to)) yield return wait;
+        yield return 0.6f; Ensure(WorkshopRoom.Inside && !LabUI.AnyOpen, "And down again"); Note("OPENING DONE");
     }
 }

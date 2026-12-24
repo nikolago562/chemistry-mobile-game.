@@ -28,7 +28,7 @@ public static partial class ConnectedLabChecks
         Lab.packed = Lab.supplied.salt = 30; Lab.shelf = 0; Lab.walked = Lab.paper = true; Lab.wing.kept = 0;
         Start("a school day with empty hands");
         foreach (var wait in Walk("lab door", Game.Personal.ExitPosition)) yield return wait;
-        yield return 0.4f; CardButton("სკოლაში").onClick.Invoke(); inputs++; yield return 1.2f;
+        yield return 0.4f; yield return 1.2f;
         foreach (var _ in Phone("day-hall-dark")) yield return 0.3f;
         foreach (var wait in Walk("Nika's test table", Game.Areas.World("hallway", LabSchool.TestAt + new Vector2(0, -1)))) yield return wait;
         yield return 0.4f; Ensure(TouchControls.Instance.Action != null, "The test table can be used at once");

@@ -39,7 +39,7 @@ public static partial class ConnectedLabChecks
     {
         GameSaveManager.TestDirectory = Path.Combine(folder, "first-project"); Relaunch(); yield return 1.5f; foreach (var wait in Introduced()) yield return wait;
         Start("the first project");
-        Ensure(Game.Dialogue.IsOpen && Vector2.Distance(Feet, FirstProject.StartAt) < 0.2f, "A new player wakes up beside the teacher");
+        Ensure(Game.Dialogue.IsOpen, "The teacher speaks first");
         yield return 2.5f; foreach (var _ in Phone("project-greeting")) yield return 0.2f;
         Ensure(Game.Dialogue.IsOpen && Object.FindAnyObjectByType<GhostHand>() == null, "Nothing hurries the reader");
         foreach (var wait in Choose("მაჩვენე")) yield return wait;

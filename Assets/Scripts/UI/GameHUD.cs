@@ -68,9 +68,11 @@ namespace ChemistryGame
             labKey.gameObject.AddComponent<SafeInset>();
         }
 
+        /// <summary>Home is the bedroom in the connected lab, and the personal lab in the campaign.</summary>
+        private bool AtHome => ConnectedLab.Active ? Bedroom.Inside : game.Personal.Inside;
         public void GoHome()
         {
-            if (game.Personal.Inside) { Notify("შენს ლაბორატორიაში ხარ."); return; }
+            if (AtHome) { Notify(ConnectedLab.Active ? "შენს ოთახში ხარ." : "შენს ლაბორატორიაში ხარ."); return; }
             Opening.MapPin = "lab";
             Trail.Instance?.Pulse();
             homeward = true; homeSteps = 0;
@@ -81,7 +83,7 @@ namespace ChemistryGame
         {
             if (!homeward) return;
             var player = game.player;
-            if (game.Personal.Inside || PlayerController.ReadMovement() != Vector2.zero || homeSteps > 8) { homeward = false; return; }
+            if (AtHome || PlayerController.ReadMovement() != Vector2.zero || homeSteps > 8) { homeward = false; return; }
             // Wait out the arrival pause: a door reached during it refuses, and the player would stand in it.
             if (LabUI.AnyOpen || player.Walking || game.Areas.Settling) return;
             var door = HomeDoor();
@@ -95,8 +97,8 @@ namespace ChemistryGame
         private Transform HomeDoor()
         {
             string here = game.Areas.Current;
-            if (here == "classroom") return game.Personal.EntryDoor;
-            string to = SchoolLayout.Toward(here, "classroom");
+            if (here == "classroom") return ConnectedLab.Active ? game.Personal.ExitDoor : game.Personal.EntryDoor;
+            string to = SchoolLayout.Toward(here, ConnectedLab.Active ? Bedroom.Area : "classroom");
             // The nearest one: the classroom's own hallway door stays active while the player is in a side room.
             Transform best = null;
             Vector2 at = game.player.transform.position;

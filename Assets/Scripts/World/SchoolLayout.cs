@@ -73,20 +73,21 @@ namespace ChemistryGame
         public static (string to, float x)[] HallDoors => ConnectedLab.Active ? LabHallDoors : DemoHallDoors;
         private static readonly (string to, float x)[] DemoHallDoors =
             { ("classroom", -6.7f), ("storage", -4.3f), ("reading", -0.2f), ("greenhouse", 2.2f), ("exhibition", 6.6f) };
-        /// <summary>In the connected lab the player's own door is in the middle, opposite the way out to the courtyard.</summary>
+        /// <summary>In the connected lab the player's own door is in the middle, opposite the way out to the courtyard; the school's lab is the next one to its left.</summary>
         private static readonly (string to, float x)[] LabHallDoors =
-            { ("storage", -6.6f), ("reading", -4.2f), ("classroom", 0), ("greenhouse", 4.2f), (SaltRooms.Upstairs, StairsX) };
+            { ("storage", -8.9f), ("reading", -6.7f), ("classroom", -4.4f), (Bedroom.Area, 0), ("greenhouse", 4.2f), (SaltRooms.Upstairs, StairsX) };
         public const float StairsX = 6.6f;
         /// <summary>The second floor's corridor; its stairs are right above the hall's.</summary>
         private static readonly (string to, float x)[] UpperDoors =
             { (SaltRooms.Lessons, -6.4f), (SaltRooms.Art, -3.2f), ("exhibition", 0), (SaltRooms.Wash, 3.2f), ("hallway", StairsX) };
 
         /// <summary>The corridor a room's own door leads to.</summary>
-        public static string Corridor(string room) => room == Workshop.Area ? "classroom" : ConnectedLab.Active && (room == "exhibition" || SaltRooms.Of(room) != null) ? SaltRooms.Upstairs : "hallway";
+        public static string Corridor(string room) => room == Workshop.Area ? Bedroom.Area : ConnectedLab.Active && (room == "exhibition" || SaltRooms.Of(room) != null) ? SaltRooms.Upstairs : "hallway";
         /// <summary>A room's doors, left to right. The hall's way out to the courtyard is in its front wall and is not here.</summary>
         public static (string to, float x)[] Doors(string room) => room switch
         {
             "hallway" => HallDoors, SaltRooms.Upstairs => UpperDoors,
+            Bedroom.Area => new[] { (Workshop.Area, -6.4f), ("hallway", 6.4f) },
             "greenhouse" => new[] { ("hallway", 0f), (SchoolAreas.Courtyard, GreenhouseYardDoor) }, SchoolAreas.Courtyard => new[] { ("hallway", 0f), ("greenhouse", YardGreenhouseDoor) },
             _ => new[] { (Corridor(room), 0f) },
         };
@@ -103,7 +104,7 @@ namespace ChemistryGame
         public static float HallTrophyX => ConnectedLab.Active ? 2.1f : 4.3f;
         /// <summary>Narrow gaps between two doors, for a potted plant each.</summary>
         public static float[] HallPlants => ConnectedLab.Active ? LabHallPlants : DemoHallPlants;
-        private static readonly float[] DemoHallPlants = { -5.5f, 1f }, LabHallPlants = { -5.4f, 5.4f };
+        private static readonly float[] DemoHallPlants = { -5.5f, 1f }, LabHallPlants = { -5.55f, 5.4f };
         /// <summary>The door between the greenhouse and the courtyard, in each room.</summary>
         public const float GreenhouseYardDoor = 3.4f, YardGreenhouseDoor = 6;
         /// <summary>Maps an old hallway point (30 x 11) into the compact one.</summary>

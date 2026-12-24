@@ -19,7 +19,7 @@ namespace ChemistryGame
         private void LateUpdate()
         {
             if (group == null || lab == null) return;
-            int order = lab.Inside || WorkshopRoom.Inside ? -50 - Mathf.RoundToInt((transform.position.y - lab.RoomOrigin.y + 0.08f) * 10)
+            int order = lab.Inside || WorkshopRoom.Inside || Bedroom.Inside ? -50 - Mathf.RoundToInt((transform.position.y - lab.RoomOrigin.y + 0.08f) * 10)
                 : DepthOccluders.Behind(transform.position) ? BehindFurnitureOrder : classroomOrder;
             if (group.sortingOrder != order) group.sortingOrder = order;
         }

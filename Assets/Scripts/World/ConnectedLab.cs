@@ -1,7 +1,6 @@
 using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 namespace ChemistryGame
 {
@@ -12,10 +11,11 @@ namespace ChemistryGame
     public static class ConnectedLab
     {
         public const string Folder = "connected-lab";
-        private const string Title = "ჩემი ლაბორატორია";
         public static bool Active { get; private set; }
         private static bool launched;
 #if UNITY_EDITOR
+        /// <summary>Checks of the school lab's benches only: a launch starts beside them.</summary>
+        public static bool StartInLab;
         /// <summary>Checks of the demo only: a launch starts in the campaign.</summary>
         public static bool ForceDemo;
 #else
@@ -63,33 +63,21 @@ namespace ChemistryGame
             data.musicOff = demo.musicOff; data.effectsOff = demo.effectsOff; data.blipsOff = demo.blipsOff;
         }
 
-        /// <summary>Starts the player in the lab, in place of the campaign's opening.</summary>
+        /// <summary>Starts the player in the bedroom, in place of the campaign's opening.</summary>
         public static void Begin(LabGame game)
         {
-            game.Personal.Move(false);
+            string start = Bedroom.Area;
+#if UNITY_EDITOR
+            if (StartInLab) start = "classroom";
+#endif
+            game.Areas.Move(start);
+            if (start == Bedroom.Area) game.player.GetComponent<Rigidbody2D>().position = game.Areas.World(start, Bedroom.StartAt);
             JournalHub.Apply();
-            game.gameObject.AddComponent<SaltLabRoom>().Initialize(game);
+            game.gameObject.AddComponent<SaltLabRoom>().Initialize(game); // its pointer needs to know where the player is
         }
 
-        /// <summary>The lab's door: the school once there is something to take there, stay, start again, or go back to the school campaign when there is one.</summary>
-        public static void Door()
-        {
-            bool school = LabSchool.Open;
-            var window = school ? CompletionCard.Show(Title, "სანამ სკოლაში ხარ, მაგიდები მუშაობას აგრძელებს.", "სკოლაში", () => LabSchool.GoOut(LabGame.Instance), "დარჩენა", () => { })
-                : CompletionCard.Show(Title, "ყველაფერი ავტომატურად ინახება. დაბრუნებისას აქაურობა ისეთივე დაგხვდება.", "დარჩენა", null);
-            if (school) window.Card.sizeDelta = new Vector2(1060, window.Card.sizeDelta.y); // up to four choices
-            var row = window.Body.Find("არჩევანი");
-            void Side(string label, System.Action act)
-            {
-                var button = LabUI.Secondary(row, label, () => { window.Close(); act(); }, UiTokens.Secondary);
-                button.GetComponent<Image>().color = UiTokens.Paper;
-                BenchScene.Ink(button, UiTokens.Minimum, UiTokens.Label);
-                LabUI.Size(button.gameObject, UiTokens.Secondary, 165, 0);
-            }
-            bool demo = GameSaveManager.HasDemo;
-            if (demo) Side("ძველი თამაში", Leave);
-            Side("თავიდან", () => CompletionCard.Show("თავიდან დავიწყოთ?", "ლაბორატორია დაცარიელდება. ამის დაბრუნება შეუძლებელია." + (demo ? " ძველი თამაში არ შეიცვლება." : ""),
-                "თავიდან", () => GameSaveManager.Instance.StartOver(), "არა", () => { }));
-        }
+        /// <summary>Asked for in the settings.</summary>
+        public static void Restart() => CompletionCard.Show("თავიდან დავიწყოთ?", "ლაბორატორია და შენი ოთახი დაცარიელდება. ამის დაბრუნება შეუძლებელია." + (GameSaveManager.HasDemo ? " ძველი თამაში არ შეიცვლება." : ""),
+            "თავიდან", () => GameSaveManager.Instance.StartOver(), "არა", () => { });
     }
 }

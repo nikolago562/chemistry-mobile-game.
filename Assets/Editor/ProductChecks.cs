@@ -67,8 +67,7 @@ public static partial class ConnectedLabChecks
         Relaunch(); yield return 1.2f; foreach (var wait in Until("her words again", () => Game.Dialogue.IsOpen, 5)) yield return wait; yield return 1; foreach (var _ in Phone("product-salt")) yield return 0.2f;
         foreach (var wait in Choose("მაჩვენე")) yield return wait; LabUI.CloseTop(); yield return 0.4f; Ensure(Lab.products.saltOffered && Lab.Guided && Lab.Next == SaltLab.Goal.Filter, "And the salt begins");
         // The mirror.
-        foreach (var wait in Walk("the mirror", InLab(ProductTable.MirrorAt + new Vector2(0, -0.9f)))) yield return wait; yield return 0.3f;
-        TouchControls.Instance.Action.GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return 0.5f; foreach (var _ in Phone("product-mirror")) yield return 0.2f;
+        Game.Areas.Move(Bedroom.Area); yield return 1; foreach (var wait in Use(Bedroom.Area, Bedroom.MirrorUse)) yield return wait; yield return 0.3f; foreach (var _ in Phone("product-mirror")) yield return 0.2f;
         card = Card(); Ensure(card.NameInput.text == "ნინო", "The mirror knows the name"); LabUI.CloseTop(); yield return 0.4f; Ensure(!card.IsOpen, "And can be left");
         // The player's own crystals go into the next one.
         Lab.jar = 30; Lab.supplied.salt += 30; bench = ProductBench.Open(); yield return 0.4f; bench.Add("soda"); bench.Add("soda"); bench.Add("acid"); yield return 0.4f;

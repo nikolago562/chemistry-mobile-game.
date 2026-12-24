@@ -12,20 +12,21 @@ namespace ChemistryGame
     /// </summary>
     public static class SaltLead
     {
-        public enum Spot { None, Product, Filter, Crystals, Board, Shelf, Lamp, Ink, Packer, Room0, Room1, Rooms, Sofa, Grow, Workshop, Nika, Lights, Giorgi, Ana, Inks, Flowers, Planter, Mariam, Barrel, Gate, Beds, Ketevan, Crates, Luka, Notices, Paint, Bubbles, Slate, Elene, Lasha, Banners, Flags, Wall }
-        /// <summary>From Nika on, the places are out at school.</summary>
+        public enum Spot { None, Product, Filter, Crystals, Board, Shelf, Lamp, Ink, Packer, Room0, Room1, Rooms, Sofa, Grow, Workshop, Home, Nika, Lights, Giorgi, Ana, Inks, Flowers, Planter, Mariam, Barrel, Gate, Beds, Ketevan, Crates, Luka, Notices, Paint, Bubbles, Slate, Elene, Lasha, Banners, Flags, Wall }
+        /// <summary>From Nika on, the places are around the school; the ones before are the lab's benches and the bedroom.</summary>
         public static bool AtSchool(Spot spot) => spot >= Spot.Nika;
 
-        /// <summary>The school room of a place out there.</summary>
+        /// <summary>The room a place is in; the school's lab is "classroom".</summary>
         public static string Area(Spot at) => at switch
         {
+            Spot.Sofa or Spot.Home => Bedroom.Area, Spot.Workshop => Workshop.Area, > Spot.None and < Spot.Nika => "classroom",
             Spot.Giorgi or Spot.Ketevan or Spot.Crates => "storage", Spot.Ana or Spot.Inks => "reading", Spot.Flowers or Spot.Planter => "greenhouse", Spot.Luka => "exhibition",
             Spot.Paint or Spot.Bubbles or Spot.Slate => SaltRooms.Id((SaltRooms.Room)(at - Spot.Paint)),
             Spot.Elene => SaltRooms.Art, Spot.Lasha => SaltRooms.Wash, Spot.Banners => SaltRooms.Upstairs,
             Spot.Flags or Spot.Wall or Spot.Mariam or Spot.Barrel or Spot.Gate or Spot.Beds => SchoolAreas.Courtyard, _ => "hallway",
         };
 
-        /// <summary>The first useful place in the player's room, then on their side of the lab's door, so nobody is sent back and forth; else the first anywhere.</summary>
+        /// <summary>The first useful place from the lab, the bedroom or the workshop; around the school, first what is there, so nobody is sent back and forth; else the first anywhere.</summary>
         /// <param name="rooms">Extra rooms the player owns.</param>
         public static (Spot at, string text) Next(SaltLab lab, int coins, int rooms, bool inside, string room = null)
         {
@@ -109,8 +110,8 @@ namespace ChemistryGame
             // The first shopping is worth a glow of its own; the rest of the coins wait for a wish.
             if (lab.CanAfford(coins)) yield return (Spot.Board, "ახალ ნახაზზე უკვე გეყოფა. დაფა ნახე!");
             if (lab.sold > 0 && (!wing.packer && coins >= SaltWing.PackerPrice || rooms < SaltWing.MaxRooms && coins >= SaltWing.RoomPrice(rooms))) yield return (Spot.Rooms, "ლაბორატორიის გაზრდა უკვე შეგიძლია!");
-            if (lab.sold > 0 && !lab.homeSeen && wing.packer && rooms >= SaltWing.MaxRooms && coins >= 60) yield return (Spot.Rooms, "ლაბორატორია გაალამაზე! ქიმქოინები გაქვს.");
-            if (lab.sold > 0 && !school.visited) { yield return (Spot.Nika, "კარს იქით სკოლაა. გავიდეთ!"); }
+            if (lab.sold > 0 && !lab.homeSeen && wing.packer && rooms >= SaltWing.MaxRooms && coins >= 60) yield return (Spot.Home, "შენი ოთახი გაალამაზე! ქიმქოინები გაქვს.");
+            if (lab.sold > 0 && !school.visited) { yield return (Spot.Nika, "დერეფანში ნიკა გელოდება. გავიდეთ!"); }
             if (school.visited)
             {
                 if (school.CanLight(lab)) yield return (Spot.Nika, "ნიკას შენი ნათურა უნდა!");

@@ -170,7 +170,7 @@ namespace ChemistryGame
                 Prototype("რეაქციის მანქანა (საცდელი)", () => ReactionWorkbench.Open());
                 Prototype("ახალი ლაბორატორია", ConnectedLab.Enter);
             }
-            else Prototype("სკოლის თამაში (ძველი ვერსია)", ConnectedLab.Leave);
+            else { Prototype("სკოლის თამაში (ძველი ვერსია)", ConnectedLab.Leave); Prototype("თავიდან დაწყება", ConnectedLab.Restart); }
             var about = LabUI.Text(list, "პროგრესი ავტომატურად ინახება ამ ტელეფონზე. თამაში ინტერნეტს არ იყენებს და მონაცემებს არ აგროვებს.\n"
                 + "შრიფტი: FiraGO (SIL Open Font License). სხვა გრაფიკისა და ხმების სია გამოშვებამდე შეივსება.", UiTokens.Minimum, LabUI.Muted);
             LabUI.Size(about.gameObject, 64);

@@ -92,7 +92,10 @@ namespace ChemistryGame
     {
         public string ID, Name, Purpose;
         public Vector2 Origin;
-        public int HalfWidth;
+        private int half;
+        /// <summary>Set where the connected lab's room is wider than the campaign's.</summary>
+        public int Wide;
+        public int HalfWidth { get => Wide > 0 && ConnectedLab.Active ? Wide : half; set => half = value; }
         /// <summary>The front (bottom) wall's height; the back wall is <see cref="SchoolAreas.BackWall"/>.</summary>
         public float Front = -5.7f;
         public int Reputation;
@@ -110,7 +113,7 @@ namespace ChemistryGame
         public const string Courtyard = "courtyard";
         public static readonly AreaDef[] Defs =
         {
-            new AreaDef { ID = "hallway", Name = "დერეფანი", Purpose = "განცხადებების დაფა, ჯილდოების ვიტრინა და კლასელები", Origin = new Vector2(200, 0), HalfWidth = SchoolLayout.HallHalfWidth, Front = SchoolLayout.HallFront },
+            new AreaDef { Wide = 10, ID = "hallway", Name = "დერეფანი", Purpose = "განცხადებების დაფა, ჯილდოების ვიტრინა და კლასელები", Origin = new Vector2(200, 0), HalfWidth = SchoolLayout.HallHalfWidth, Front = SchoolLayout.HallFront },
             new AreaDef { ID = "storage", Name = "სათავსო", Purpose = "ყოველდღიური მასალები და ლაბორანტი ქეთევანი", Origin = new Vector2(260, 0), HalfWidth = 8 },
             new AreaDef { ID = "reading", Name = "კითხვის კუთხე", Purpose = "ქიმიური ფაქტები და წყნარი დასვენება", Origin = new Vector2(300, 0), HalfWidth = 8 },
             new AreaDef { ID = "greenhouse", Name = "სათბური", Purpose = "მცენარეების მორწყვა, მოსავალი და წვიმის წყალი", Origin = new Vector2(340, 0), HalfWidth = 9 },
@@ -120,6 +123,7 @@ namespace ChemistryGame
             new AreaDef { ID = SaltRooms.Lessons, Name = "ქიმიის კლასი", Origin = new Vector2(540, 0), HalfWidth = 8, Connected = true },
             new AreaDef { ID = SaltRooms.Art, Name = "სამხატვრო", Origin = new Vector2(590, 0), HalfWidth = 8, Connected = true },
             new AreaDef { ID = Workshop.Area, Name = "ალქიმიკოსის სახელოსნო", Origin = new Vector2(690, 0), HalfWidth = Workshop.Columns / 2, Connected = true },
+            new AreaDef { ID = Bedroom.Area, Name = "ჩემი ოთახი", Origin = new Vector2(780, 0), HalfWidth = 8, Front = -3.4f, Connected = true },
             new AreaDef { ID = SaltRooms.Wash, Name = "აბაზანა", Origin = new Vector2(640, 0), HalfWidth = 8, Connected = true },
         };
 
@@ -136,7 +140,7 @@ namespace ChemistryGame
             foreach (var d in Defs) if (d.ID == id) return d;
             return null;
         }
-        public static string NameOf(string id) => id == "classroom" ? ConnectedLab.Active ? "ლაბორატორია" : "ქიმიის კლასი" : id == "personal" ? "პირადი ლაბორატორია" : Def(id)?.Name ?? id;
+        public static string NameOf(string id) => id == "classroom" ? ConnectedLab.Active ? "სკოლის ლაბორატორია" : "ქიმიის კლასი" : id == "personal" ? "პირადი ლაბორატორია" : Def(id)?.Name ?? id;
         /// <summary>The redesign's one-line door purposes (02 beat 11).</summary>
         private static readonly Dictionary<string, string> Signs = new Dictionary<string, string>
         {
@@ -206,7 +210,7 @@ namespace ChemistryGame
             BuildExhibition(roots["exhibition"]);
             BuildClassroomExtras();
             BuildOutcomes();
-            if (ConnectedLab.Active) { BuildCourtyard(roots[Courtyard]); BuildUpstairs(roots[SaltRooms.Upstairs]); gameObject.AddComponent<WorkshopRoom>().Initialize(game, roots[Workshop.Area]); }
+            if (ConnectedLab.Active) { BuildCourtyard(roots[Courtyard]); BuildUpstairs(roots[SaltRooms.Upstairs]); gameObject.AddComponent<WorkshopRoom>().Initialize(game, roots[Workshop.Area]); BuildBedroom(roots[Bedroom.Area]); }
             foreach (var def in defs) RoomArt.Dress(def.ID, roots[def.ID], BackWall, Prop);
             ShowCurrentRoom();
         }
@@ -243,11 +247,14 @@ namespace ChemistryGame
         {
             if (to == "classroom" && ConnectedLab.Active)
             {
-                // In the connected lab the hallway's first door is the player's own.
-                bool below = Current == Workshop.Area;
+                // In the connected lab this door leads to the school's lab, which is the campaign's personal one.
                 Current = to; ShowCurrentRoom(); game.Personal.Move(false); AmbientAudio.Instance?.Door();
-                if (below) game.player.GetComponent<Rigidbody2D>().position = game.Personal.RoomOrigin + SaltLabRoom.HatchAt + new Vector2(0, -1.2f);
                 return;
+            }
+            if (ConnectedLab.Active)
+            {
+                if (game.Personal.Inside) game.Personal.Move(true);
+                if (to != Bedroom.Area && to != Workshop.Area) LabSchool.Arrive(game);
             }
             string from = Current;
             Vector2 arrival;
@@ -297,7 +304,7 @@ namespace ChemistryGame
             foreach (float x in grows ? new[] { -w - 0.25f } : new[] { -w - 0.25f, w + 0.25f })
                 RoomArt.Edge(room, new Vector2(0.5f, BackWall + 4 - def.Front),
                     new Vector2(x, (BackWall + 4 + def.Front) / 2f)); // up to the top of the back wall
-            if (def.ID != "hallway" && def.ID != SaltRooms.Upstairs) Door(room, 0, SchoolLayout.Corridor(def.ID), def.ID == Workshop.Area ? "ლაბორატორია" : "დერეფანი");
+            if (def.ID != "hallway" && def.ID != SaltRooms.Upstairs && def.ID != Bedroom.Area) Door(room, 0, SchoolLayout.Corridor(def.ID), def.ID == Workshop.Area ? "ჩემი ოთახი" : "დერეფანი");
             return room;
         }
 
@@ -310,12 +317,12 @@ namespace ChemistryGame
 
         private void Door(Transform room, float x, string to, string sign)
         {
-            bool hasLook = DoorLooks.TryGetValue(to, out var look), up = to == SaltRooms.Upstairs || room.name == Def(Workshop.Area).Name, stairs = up || ConnectedLab.Active && Mathf.Approximately(x, SchoolLayout.StairsX);
+            bool hasLook = DoorLooks.TryGetValue(to, out var look), up = to == SaltRooms.Upstairs || room.name == Def(Workshop.Area).Name, stairs = up || to == Workshop.Area || ConnectedLab.Active && Mathf.Approximately(x, SchoolLayout.StairsX);
             var leaf = LaboratoryArt.Draw(room, "კარი", new Vector2(x, BackWall),
                 stairs ? RoomArt.Stairs(up) : RoomArt.Door(hasLook ? look.colour : RoomArt.Steel, to == "exhibition"), -288);
             if (hasLook)
                 LaboratoryArt.Draw(room, "კარის ნიშანი", new Vector2(x, BackWall + (ConnectedLab.Active ? 0.72f : 0.34f)), DoorIcon(look.icon), -286);
-            PersonalLab.DoorSign(room, sign, new Vector2(x, BackWall + 3.3f), -287, room == roots.GetValueOrDefault("hallway") && to == "classroom" ? 2.75f : 2.1f);
+            PersonalLab.DoorSign(room, sign, new Vector2(x, BackWall + 3.3f), -287, room == roots.GetValueOrDefault("hallway") && to == "classroom" ? ConnectedLab.Active ? 2.3f : 2.75f : 2.1f);
             if (Signs.ContainsKey(to) && !ConnectedLab.Active) // the connected lab's doors say it with a colour and a symbol
             {
                 var point = new Vector2(x, BackWall + 1.31f);
@@ -366,7 +373,7 @@ namespace ChemistryGame
         private void BuildHallway(Transform room)
         {
             // One word a sign in the connected lab: the full names shrank too far to read on a phone.
-            foreach (var door in SchoolLayout.HallDoors) Door(room, door.x, door.to, !ConnectedLab.Active ? NameOf(door.to) : door.to == "reading" ? "კითხვა" : door.to == "exhibition" ? "გამოფენა" : door.to == SaltRooms.Upstairs ? "↑ ზემოთ" : NameOf(door.to));
+            foreach (var door in SchoolLayout.HallDoors) Door(room, door.x, door.to, !ConnectedLab.Active ? NameOf(door.to) : door.to == "classroom" ? "ლაბორატორია" : door.to == "reading" ? "კითხვა" : door.to == "exhibition" ? "გამოფენა" : door.to == SaltRooms.Upstairs ? "↑ ზემოთ" : NameOf(door.to));
             if (ConnectedLab.Active) FrontDoorway(room);
             // Compact hallway: five doors share the back wall, so the noticeboard hangs small between two of them
             // and the trophy case, benches and plants stand along the front.
@@ -378,7 +385,8 @@ namespace ChemistryGame
             Prop(room, "სკამი", new Vector2(-4.4f, SchoolLayout.HallFront + 0.9f), RoomArt.Bench, new Vector2(1.6f, 0.5f));
             Prop(room, "სკამი", new Vector2(5.2f, SchoolLayout.HallFront + 0.9f), RoomArt.Bench, new Vector2(1.6f, 0.5f));
             Prop(room, "ქოთნის მცენარე", new Vector2(SchoolLayout.HallPlants[1], 4.4f), RoomArt.Plant(0), new Vector2(0.7f, 0.4f));
-            Prop(room, "ქოთნის მცენარე", new Vector2(SchoolLayout.HallPlants[0], 4.4f), RoomArt.Plant(1), new Vector2(0.7f, 0.4f));
+            if (!ConnectedLab.Active) Prop(room, "ქოთნის მცენარე", new Vector2(SchoolLayout.HallPlants[0], 4.4f), RoomArt.Plant(1), new Vector2(0.7f, 0.4f));
+            if (ConnectedLab.Active) Prop(room, "წიგნების თარო", new Vector2(8.9f, 4), RoomArt.Cabinet(1, books: true), new Vector2(1.9f, 0.6f)); // past the stairs
             LaboratoryArt.Draw(room, "ვენტილაცია", new Vector2(SchoolLayout.HallTrophyX, BackWall + 3.4f), RoomArt.Vent, -287);
             LabAtmosphere.Instance?.AddFan(room, new Vector2(SchoolLayout.HallTrophyX, BackWall + 3.4f));
             LabAtmosphere.Instance?.AddDust(room, new Vector2(0, 1), new Vector2(SchoolLayout.HallHalfWidth * 2 - 2, 6));
@@ -398,6 +406,13 @@ namespace ChemistryGame
             go.transform.SetParent(room, false); go.transform.localPosition = new Vector2(0, y + 0.45f);
             var zone = go.GetComponent<BoxCollider2D>(); zone.isTrigger = true; zone.size = new Vector2(2.4f, 0.6f);
             var door = go.GetComponent<AreaDoor>(); door.To = Courtyard; door.Areas = this;
+        }
+
+        /// <summary>The stairs down to the workshop and the way out to school; the rest is in <see cref="Bedroom"/>.</summary>
+        private void BuildBedroom(Transform room)
+        {
+            foreach (var (to, x) in SchoolLayout.Doors(Bedroom.Area)) Door(room, x, to, to == Workshop.Area ? "↓ სახელოსნო" : "სკოლა");
+            gameObject.AddComponent<Bedroom>().Initialize(game, room);
         }
 
         /// <summary>The second floor's corridor: a lounge along the front, the exhibition in the middle and the three rooms that products open.</summary>

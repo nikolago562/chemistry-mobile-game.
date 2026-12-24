@@ -127,7 +127,7 @@ public static partial class ConnectedLabChecks
         Lab.packed = Lab.supplied.salt = 30; Lab.jars = Lab.shelf = 1; Lab.walked = Lab.paper = true; // the first jar opens the school
         Start("school round trip");
         foreach (var wait in Walk("lab door", Game.Personal.ExitPosition)) yield return wait;
-        yield return 0.4f; CardButton("სკოლაში").onClick.Invoke(); inputs++; yield return 1.2f;
+        yield return 1.2f;
         Ensure(Game.Areas.Current == "hallway", "The door leads to the hall");
         foreach (var _ in Phone("rework-hall")) yield return 0.3f;
         Vector2 InHall(string room) => Game.Areas.World("hallway", new Vector2(Array.Find(SchoolLayout.HallDoors, d => d.to == room).x, SchoolAreas.BackWall - 0.6f));
@@ -138,10 +138,10 @@ public static partial class ConnectedLabChecks
         foreach (var wait in Walk("back to the hall", Game.Areas.World(SchoolAreas.Courtyard, new Vector2(0, SchoolAreas.BackWall - 0.6f)))) yield return wait;
         yield return 0.3f; Ensure(Game.Areas.Current == "hallway", "The courtyard door leads to the hall");
         foreach (var wait in Walk("the lab door", InHall("classroom"))) yield return wait;
-        yield return 0.5f; Ensure(Game.Personal.Inside, "The lab is straight ahead");
+        yield return 0.5f; Ensure(Game.Personal.Inside, "The lab is the next door");
         Note("total  lab - hall - courtyard - lab: walking " + walked.ToString("0.0") + " s");
         foreach (var wait in Walk("lab door", Game.Personal.ExitPosition)) yield return wait;
-        yield return 0.4f; if (LabUI.AnyOpen) { CardButton("სკოლაში").onClick.Invoke(); inputs++; } yield return 1.2f;
+        yield return 1.2f;
         // Straight at each door: a walk that only crosses another door's threshold does not go in.
         foreach (var (room, at) in new[] { ("greenhouse", LabSchool.BedsAt), ("storage", LabSchool.CratesAt), ("reading", new Vector2(-3, 2.9f)) })
         {
@@ -161,7 +161,7 @@ public static partial class ConnectedLabChecks
             Note("total  so far: walking " + walked.ToString("0.0") + " s");
         }
         foreach (var wait in Walk("the lab door", InHall("classroom"))) yield return wait;
-        yield return 0.5f; Ensure(Game.Personal.Inside, "The middle door leads home");
+        yield return 0.5f; Ensure(Game.Personal.Inside, "And back to the lab");
         Note("total  walking " + walked.ToString("0.0") + " s");
     }
 

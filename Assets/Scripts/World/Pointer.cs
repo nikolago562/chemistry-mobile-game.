@@ -39,7 +39,7 @@ namespace ChemistryGame
         private void Look()
         {
             next = Time.unscaledTime + 0.25f;
-            var (at, text) = SaltLead.Next(Lab, GameSaveManager.Instance.Data.chemCoins, game.Personal.Level, game.Personal.Inside || WorkshopRoom.Inside, game.Areas.Current);
+            var (at, text) = SaltLead.Next(Lab, GameSaveManager.Instance.Data.chemCoins, game.Personal.Level, game.Personal.Inside || Bedroom.Inside || WorkshopRoom.Inside, game.Areas.Current);
             if (at != At || text != Text) quiet = 0;
             At = at; Text = text;
             (Target, height) = Find(at);
@@ -48,13 +48,14 @@ namespace ChemistryGame
         private void Update()
         {
             if (Time.unscaledTime >= next) Look();
-            bool busy = LabUI.AnyOpen || game.Dialogue.IsOpen || ScreenFade.Busy || Lab.Making && !Lab.workshop.PlanterLeads || FirstProject.Leading || WorkshopRoom.Inside || !GameSaveManager.Instance.Data.profileCompleted;
+            bool busy = LabUI.AnyOpen || game.Dialogue.IsOpen || ScreenFade.Busy || Lab.Making && game.Personal.Inside && !Lab.workshop.PlanterLeads || FirstProject.Leading || WorkshopRoom.Inside || !GameSaveManager.Instance.Data.profileCompleted;
             quiet = busy ? 0 : quiet + Time.unscaledDeltaTime;
             bool show = quiet > Patience;
             // The words come once for each new thing; the arrow comes back whenever the player pauses.
             bool speak = show && quiet < Patience + WordSeconds && said != Text;
             if (quiet >= Patience + WordSeconds) said = Text;
-            guide.Say(speak ? Text : null);
+            // From elsewhere, first of all where that bench is.
+            guide.Say(!speak ? null : !game.Personal.Inside && SaltLead.Area(At) == "classroom" ? "სკოლის ლაბორატორიაში: " + Text : Text);
             arrow.enabled = show;
             if (!show) return;
             var camera = Camera.main; float tall = camera.orthographicSize, wide = tall * camera.aspect;
@@ -69,10 +70,10 @@ namespace ChemistryGame
 
         private (Vector2, float) Find(Spot at)
         {
-            bool school = SaltLead.AtSchool(at);
-            if (game.Personal.Inside) return school ? (game.Personal.ExitPosition, 2.6f) : ((Vector2)game.Personal.RoomOrigin + Inside(at, out float up), up);
-            string here = game.Areas.Current, there = !school ? "classroom" : SaltLead.Area(at);
+            string here = game.Areas.Current, there = SaltLead.Area(at);
+            if (game.Personal.Inside) return there != "classroom" ? (game.Personal.ExitPosition, 2.6f) : ((Vector2)game.Personal.RoomOrigin + Inside(at, out float up), up);
             if (here == there) return Outside(at);
+            if (here == "classroom") return (game.player.transform.position, 3); // the campaign's classroom, for a moment between two rooms
             var origin = SchoolAreas.Def(here).Origin;
             string step = SchoolLayout.Toward(here, there);
             if (here == "hallway" && step == SchoolAreas.Courtyard) return (origin + new Vector2(0, SchoolLayout.HallFront + 0.45f), 1.6f);
@@ -86,7 +87,6 @@ namespace ChemistryGame
             var front = new Vector2(0, -0.5f);
             switch (at)
             {
-                case Spot.Workshop: up = 2.4f; return SaltLabRoom.HatchAt + new Vector2(0, 0.45f);
                 case Spot.Filter: return SaltLabRoom.FilterBench + front;
                 case Spot.Crystals: return SaltLabRoom.DishBench + front;
                 case Spot.Lamp: return SaltLabRoom.LampAt + front;
@@ -95,7 +95,6 @@ namespace ChemistryGame
                 case Spot.Board: up = 2.9f; return SaltLabRoom.PlanBoard + new Vector2(0, -0.6f);
                 case Spot.Ink: return InkTable.At + front;
                 case Spot.Grow: up = 3; return GrowShelf.At + new Vector2(0, -0.6f);
-                case Spot.Sofa: up = 2.4f; return SaltLabRoom.SofaAt + new Vector2(0, -0.6f);
                 case Spot.Shelf: up = 2.9f; return SaltLabRoom.ShelfSpots[Mathf.Max(0, Lab.shelf - 1)] + new Vector2(0, -0.6f);
                 case Spot.Rooms: up = 2.6f; return (Vector2)game.Personal.PlanStand - (Vector2)game.Personal.RoomOrigin + front;
                 default: up = 2.6f; return ProductTable.At + new Vector2(0, 0.5f);
@@ -113,6 +112,9 @@ namespace ChemistryGame
             var origin = SchoolAreas.Def(SaltLead.Area(at)).Origin;
             return at switch
             {
+                Spot.Sofa => (origin + Bedroom.BedUse, 3.6f),
+                Spot.Home => (origin + Bedroom.StandUse, 2.6f),
+                Spot.Workshop => (origin, 3),
                 Spot.Notices => (origin + LabSchool.BoardAt + new Vector2(0, -0.7f), 3),
                 Spot.Paint or Spot.Bubbles or Spot.Slate => (origin + LabUpstairs.UseAt(at - Spot.Paint), 3),
                 Spot.Banners or Spot.Flags or Spot.Wall => (origin + LabRewards.Places[at - Spot.Banners], 3),

@@ -115,7 +115,7 @@ namespace ChemistryGame
                 return ("საჩუქარი: +" + item.Price + " ქიმქოინი", item.Name + " უკვე გქონდა. ამით სხვა რამე აირჩიე!");
             }
             bool stands = game.Personal.Award(what);
-            return ("საჩუქარი: " + item.Name, stands ? "უკვე შენს ლაბორატორიაში დგას." : "ლაბორატორიაში ადგილი აურჩიე: დეკორაციების სიაშია.");
+            return ("საჩუქარი: " + item.Name, stands ? "უკვე შენს ოთახში დგას." : "ლაბორატორიაში ადგილი აურჩიე: დეკორაციების სიაშია.");
         }
 
         /// <summary>By person and moment, in SaltFriends' order.</summary>

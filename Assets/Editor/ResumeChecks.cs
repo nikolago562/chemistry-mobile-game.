@@ -85,7 +85,7 @@ public static partial class ConnectedLabChecks
 
         // 4. A night with a dish filled before bed, then closed in the morning.
         Ensure(Lab.PourInto(Lab.wide), "The dish is filled for the night"); Lab.dayTime = SaltLab.DaySeconds;
-        Game.player.GetComponent<Rigidbody2D>().position = Game.Personal.RoomOrigin + SaltLabRoom.SofaAt + new Vector2(0, -0.9f); yield return 0.6f;
+        Game.Areas.Move(Bedroom.Area); Game.player.GetComponent<Rigidbody2D>().position = Game.Areas.World(Bedroom.Area, Bedroom.BedUse); yield return 0.6f;
         TouchControls.Instance.Action.GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return 0.5f;
         CardButton("ძილი").onClick.Invoke(); yield return 1.3f; Cues("asleep"); yield return 2f;
         Ensure(Lab.day == 2 && Lab.wide.Ready, "The night dried the dish"); SaltBench bench;

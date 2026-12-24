@@ -152,6 +152,7 @@ namespace ChemistryGame
         {
             if (x < 1 || x + Wide > Columns - 1 || y < 1 || y + Deep > Rows) return false;
             if (table.room == 0 && y + Deep > 6 && x + Wide > 7 && x <= 12) return false;
+            if (Closed(table.room).Overlaps(new RectInt(x - 1, y, Wide + 2, Deep))) return false; // with a lane beside it, as at the walls
             foreach (var other in tables) if (other != table && other.room == table.room && Mathf.Abs(other.x - x) < Wide + 2 && Mathf.Abs(other.y - y) < Deep + 1) return false;
             return true;
         }
@@ -255,6 +256,7 @@ namespace ChemistryGame
             const int across = Columns * Rooms, cells = across * Rows;
             int left = Mathf.Min(from.room, to.room) * Columns, right = (Mathf.Max(from.room, to.room) + 1) * Columns; // through the walls between the two, and no further
             var price = new int[cells];
+            for (int room = 0; room < rooms; room++) foreach (var cell in Closed(room).allPositionsWithin) price[Index(cell + new Vector2Int(room * Columns, 0))] = -1;
             foreach (var table in tables)
             {
                 for (int x = 0; x < Wide; x++) for (int y = 0; y <= Deep; y++) if (table.y + y < Rows) price[Index(table.Corner + new Vector2Int(x, y))] = y < Deep ? -1 : 20;

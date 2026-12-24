@@ -20,9 +20,6 @@ namespace ChemistryGame
         public static readonly Vector2[] ShelfSpots = { new Vector2(-7, 0.2f), new Vector2(-4.8f, -2) };
         /// <summary>The player is choosing a new place; the shelf stays where it is until then.</summary>
         public static bool MovingShelf;
-        public static readonly Vector2 SofaAt = new Vector2(-6.85f, -2.2f);
-        /// <summary>The hatch down to the alchemist's workshop.</summary>
-        public static readonly Vector2 HatchAt = new Vector2(-5, 0.55f);
         private const float Top = 1.12f, SaveSeconds = 5, StemX = 0.1f;
         /// <summary>From the funnel's stem to over the left dish.</summary>
         private static readonly int TubePixels = Mathf.RoundToInt((DishBench.x - 0.95f - FilterBench.x - StemX) * 24);
@@ -32,7 +29,7 @@ namespace ChemistryGame
         private readonly SpriteRenderer[] dishes = new SpriteRenderer[2];
         private readonly SpriteRenderer[] ready = new SpriteRenderer[2];
         private SpriteRenderer drop, clear, warning, sheet, fan, tank, clock, plate;
-        private SpriteRenderer hatch, cups, lamp, lampGlow, lampWarning, loan;
+        private SpriteRenderer cups, lamp, lampGlow, lampWarning, loan;
         private bool wasLit;
         private bool sleeping;
         private readonly SpriteRenderer[] shelves = new SpriteRenderer[ShelfSpots.Length];
@@ -63,14 +60,7 @@ namespace ChemistryGame
             plate = Draw("თბილი ფირფიტა", DishBench, new Vector2(-0.45f, Top - 0.08f), 0); plate.sprite = PlateSprite;
             tank = Draw("ავზი", FilterBench, new Vector2(-0.38f, Top + 1.42f), 2);
             for (int i = 0; i < ShelfSpots.Length; i++) Shelf(i);
-            hatch = LaboratoryArt.Draw(root, "ლუკი", HatchAt, HatchSprite, -298);
-            WorldInteractable.Create(root, HatchAt + new Vector2(0, 0.45f), new Vector2(1.9f, 1.2f), 2.2f, () => "[E] ქვემოთ, სახელოსნოში", () => { game.Personal.Move(true); game.Areas.Move(Workshop.Area); }, () => Lab.sawCrystals || Lab.workshop.seen, Glow.Door, () => !Lab.workshop.seen);
-            Draw("სავარძელი", SofaAt, Vector2.zero, 0).sprite = RoomArt.Sofa;
-            Draw("საბანი", SofaAt, new Vector2(0.45f, 0.62f), 1).sprite = BlanketSprite;
-            AcademyArt.ContactShadow(root, SofaAt, 2.6f, -298);
-            Solid(SofaAt, new Vector2(2.3f, 0.7f), new Vector2(0, 0.4f));
-            WorldInteractable.Create(root, SofaAt + new Vector2(0, -0.6f), new Vector2(2.4f, 1.4f), 2.6f, () => "[E] ძილი", Bed, () => !sleeping, Glow.Optional, () => LabAtmosphere.Night);
-            foreach (var lamp in new[] { SofaAt, FilterBench, DishBench }) LabAtmosphere.Instance?.AddGlow(root, lamp + new Vector2(0, 1.2f), new Color(1f, 0.76f, 0.44f), 6, true);
+            foreach (var lamp in new[] { FilterBench, DishBench }) LabAtmosphere.Instance?.AddGlow(root, lamp + new Vector2(0, 1.2f), new Color(1f, 0.76f, 0.44f), 6, true);
             clock = LaboratoryArt.Draw(root, "კედლის საათი", new Vector2(2.2f, game.Personal.BackWallY + 3), null, -285);
             stand = Draw("ძაბრი და ჭიქა", FilterBench, new Vector2(0, Top), 1);
             for (int i = 0; i < 2; i++) dishes[i] = Draw("ჯამი", DishBench, new Vector2(-0.95f + i * 1.0f, Top), 1);
@@ -102,7 +92,7 @@ namespace ChemistryGame
         }
 
         /// <summary>Sleeping is always allowed and never required; the card says what the night does.</summary>
-        private void Bed() => CompletionCard.Show("დავიძინოთ დილამდე?", "დღე " + Lab.day + ". ღამით მაგიდები მუშაობას აგრძელებს.", "ძილი", () => StartCoroutine(Night()), "ჯერ არა", () => { });
+        public void Bed() { if (!sleeping) CompletionCard.Show("დავიძინოთ დილამდე?", "დღე " + Lab.day + ". ღამით მაგიდები მუშაობას აგრძელებს.", "ძილი", () => StartCoroutine(Night()), "ჯერ არა", () => { }); }
 
         private IEnumerator Night()
         {
@@ -299,7 +289,6 @@ namespace ChemistryGame
                 dishes[i].enabled = dish != null;
                 if (dish != null) Swap(dishes[i], SaltLineArt.Dish(dish.wide, Steps(dish.mix.water / dish.Capacity, 9), Steps(dish.mix.Crystals / 40, 6), dish.mix.sand > 0.5f));
             }
-            hatch.enabled = lab.sawCrystals || lab.workshop.seen;
             clock.transform.localPosition = new Vector2(2.2f, game.Personal.BackWallY + 3);
             Swap(clock, ClockSprite(Mathf.FloorToInt(lab.Hour * 4)));
             if (lab.lampPinned || lab.Lent)
@@ -445,17 +434,6 @@ namespace ChemistryGame
             else p.Fill(5, 27, 6, 29, new Color32(190, 130, 120, 255));
         }, LabFixtures.PixelsPerUnit);
         private static Sprite PlateSprite => DecorArt.Paint("salt_plate", 52, 4, p => { p.Box(0, 0, 51, 3, new Color32(224, 133, 102, 255), Ink); p.Fill(2, 2, 49, 2, Gold); }, LabFixtures.PixelsPerUnit);
-        private static Sprite BlanketSprite => DecorArt.Paint("salt_blanket", 22, 10, p =>
-        {
-            p.Box(0, 0, 21, 9, new Color32(224, 133, 102, 255), Ink);
-            p.Fill(1, 2, 20, 2, Gold); p.Fill(1, 6, 20, 6, Gold);
-        }, LabFixtures.PixelsPerUnit);
-        private static Sprite HatchSprite => DecorArt.Paint("salt_hatch", 44, 26, p =>
-        {
-            p.Box(0, 0, 43, 25, new Color32(112, 72, 53, 255), Ink); p.Fill(3, 3, 40, 22, Ink);
-            for (int i = 0; i < 4; i++) { var step = new Color32((byte)(150 - i * 28), (byte)(104 - i * 20), (byte)(70 - i * 12), 255); p.Fill(6 + i * 2, 4 + i * 5, 37 - i * 2, 6 + i * 5, step); }
-            p.Fill(4, 23, 39, 23, Gold); p.Fill(1, 6, 2, 9, Gold); p.Fill(1, 17, 2, 20, Gold);
-        }, LabFixtures.PixelsPerUnit);
         private static Sprite SheetSprite => DecorArt.Paint("salt_sheet", 18, 12, p =>
         {
             p.Box(0, 0, 17, 11, Blue, Ink); p.Fill(1, 10, 16, 10, Pale); p.Fill(14, 1, 16, 2, Pale); // a curled corner

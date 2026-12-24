@@ -30,13 +30,15 @@ namespace ChemistryGame
         /// <summary>The first jar is the first thing worth taking to anyone; the workshop's planter has its place out there too.</summary>
         public static bool Open => Lab.packed > 0 || Lab.workshop.Calls;
 
-        public static void GoOut(LabGame game)
+        /// <summary>Every way into the school comes through here. Its errands start with something to bring; before that it is only the way to the lab.</summary>
+        public static void Arrive(LabGame game)
         {
             if (!game.TryGetComponent<LabSchool>(out _)) game.gameObject.AddComponent<LabSchool>().Build(game);
+            if (School.visited || !Open) return;
             School.visited = true; GameSaveManager.Instance.Commit();
-            game.Personal.Move(true);
-            game.Areas.Move("hallway");
         }
+        /// <summary>Straight to the hallway with the errands open, for checks.</summary>
+        public static void GoOut(LabGame game) { School.visited = true; game.Areas.Move("hallway"); }
 
         private void Build(LabGame lab)
         {

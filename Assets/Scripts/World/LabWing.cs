@@ -41,7 +41,7 @@ namespace ChemistryGame
         {
             room = owner; game = lab; root = parent; window = null; refresh = null; swingUntil = 0;
             packerPlace = room.Draw("საამქროს ადგილი", PackerAt, Vector2.zero, 0); packerPlace.sprite = LabFixtures.Bench(LabWorktop.Models, compact: true); packerPlace.color = new Color(1, 1, 1, 0.35f);
-            WorldInteractable.Create(root, PackerAt + new Vector2(0, -0.5f), new Vector2(3, 2), 2.6f, () => "[E] აქ საამქრო დაიდგმება", LabHome.Open, () => LabHome.Offered && !Wing.packer, Glow.Optional);
+            WorldInteractable.Create(root, PackerAt + new Vector2(0, -0.5f), new Vector2(3, 2), 2.6f, () => "[E] აქ საამქრო დაიდგმება", () => LabHome.Open("rooms"), () => LabHome.Offered && !Wing.packer, Glow.Optional);
             Show();
         }
 

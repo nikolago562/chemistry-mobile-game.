@@ -63,9 +63,9 @@ namespace ChemistryGame
         private void Open()
         {
             int good = (found & CleanSalt) / CleanSalt + (found & PureWater) / PureWater + (found & BigCrystal) / BigCrystal;
-            if (rooms == 1 && taken >= 2 && good >= 2) { rooms = 2; Furnish(Kind.Mold); }
-            else if (rooms == 2 && (found & Fitted) != 0) { rooms = 3; Furnish(Kind.Reactor); }
-            else if (rooms == 3 && planter == Works) { rooms = 4; Version++; } // room for the materials; nothing in it is needed
+            if (rooms == 1 && taken >= 2 && good >= 2) { rooms = 2; Compact(1); Furnish(Kind.Mold); }
+            else if (rooms == 2 && (found & Fitted) != 0) { rooms = 3; Compact(2); Furnish(Kind.Reactor); }
+            else if (rooms == 3 && planter == Works) { rooms = 4; Compact(3); Version++; } // room for the materials; nothing in it is needed
         }
         private void Furnish(Kind kind) { if (Count(kind) == 0 && Add(kind) is Table table) Move(table, 7, 4); Version++; }
 
@@ -82,6 +82,26 @@ namespace ChemistryGame
                 if (Count(table.kind) > 1) spares |= 1 << (int)table.kind;
             }
         }
+
+        // ------------------------------------------------------------ space
+
+        /// <summary>
+        /// Rooms at their full size, as bits. Everything counts as full until a room opens, and it opens compact; so a save from before
+        /// this keeps the rooms it already had as they were, with all that stands in them.
+        /// </summary>
+        public int full = -1;
+        /// <summary>The part of each room that is shut off while it is compact: a corner by the hot room's back wall, a strip along the gas room's front, the end of the materials room.</summary>
+        private static readonly RectInt[] Shut = { default, new RectInt(13, 5, 5, 4), new RectInt(9, 0, 9, 3), new RectInt(13, 0, 5, 9) };
+        /// <summary>The cells that are shut off now, or none.</summary>
+        public RectInt Closed(int room) => (full & 1 << room) != 0 ? default : Shut[room];
+        public static int SpacePrice(int room) => room == 1 ? 60 : 80;
+        public bool Widen(int room, ref int coins)
+        {
+            if (room >= rooms || Closed(room).width == 0 || coins < SpacePrice(room)) return false;
+            coins -= SpacePrice(room); full |= 1 << room; Lay(); // a pipe may have a shorter way now
+            return true;
+        }
+        private void Compact(int room) => full &= ~(1 << room);
 
         // ------------------------------------------------------------ coins
 
