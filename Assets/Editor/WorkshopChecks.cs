@@ -17,7 +17,7 @@ public static partial class ConnectedLabChecks
     public static void RunWorkshopOpening() => Run(folder => Record("workshop-opening", NewGame(folder), folder));
     /// <summary>The rules alone, without Play mode.</summary>
     [MenuItem("Chemistry Lab/Check workshop rules")]
-    public static void RunWorkshopRules() { WorkshopRules(); StarterRules(); HallRules(); SpaceRules(); StandRules(); PlanterRules(); CropRules(); Debug.Log("WORKSHOP_RULES_PASSED"); }
+    public static void RunWorkshopRules() { WorkshopRules(); StarterRules(); HallRules(); SpaceRules(); FairRules(); StandRules(); PlanterRules(); CropRules(); Debug.Log("WORKSHOP_RULES_PASSED"); }
 
     private static float SaltIn(Workshop shop) => shop.flask.salt + shop.kept.Sum(c => c.grams) + shop.tables.Sum(t => t.top.salt + t.mix.salt + t.crystal);
     private static float SandIn(Workshop shop) => shop.flask.sand + shop.tables.Sum(t => t.top.sand + t.mix.sand + t.sand);

@@ -73,7 +73,7 @@ namespace ChemistryGame
         private void SettleRooms()
         {
             rooms = Mathf.Clamp(rooms, 1, Rooms); flaskRoom = Mathf.Clamp(flaskRoom, 0, rooms - 1); holders = Mathf.Max(0, holders); jars = Mathf.Clamp(jars, 0, MostJars);
-            SettlePlanter(); SettleCrops(); plates = Mathf.Max(0, plates); doses = Mathf.Max(0, doses);
+            SettlePlanter(); SettleCrops(); SettleShow(); plates = Mathf.Max(0, plates); doses = Mathf.Max(0, doses);
             foreach (var table in tables)
             {
                 table.left ??= new Tube(); table.right ??= new Tube(); if (table.kind == Kind.Stand) built = true;
@@ -142,15 +142,16 @@ namespace ChemistryGame
         private static void Harden(Table table, float dt) { if (table.cast) table.hard = Mathf.Min(1, table.hard + dt / HardenSeconds * table.pace); }
 
         public enum Cast { None, Early, Thin, Thick, Lumpy, Good }
+        public int PerCast => HasPerk(DoubleForm) ? 2 : 1;
         /// <summary>Opens the form. A bad cast says why; plaster costs nothing, so the next try is free.</summary>
         public Cast Release(Table table)
         {
             if (!table.cast) return Cast.None;
             var result = table.hard < 1 ? Cast.Early : table.wet > Thin ? Cast.Thin : table.wet < Thick ? Cast.Thick : table.lumpy ? Cast.Lumpy : Cast.Good;
             table.cast = false; table.hard = 0;
-            if (result == Cast.Good && table.shape == 0) holders++;
-            if (result == Cast.Good && table.shape == 2) plates += PlatesInForm;
-            if (result == Cast.Good && table.shape == 3) fittings++;
+            if (result == Cast.Good && table.shape == 0) holders += PerCast;
+            if (result == Cast.Good && table.shape == 2) plates += PlatesInForm * PerCast;
+            if (result == Cast.Good && table.shape == 3) fittings += PerCast;
             return result;
         }
         /// <summary>Forms to choose from: a star to sell once the holder is in use, plates for notes once the stand is built, a pipe part once the planter works.</summary>

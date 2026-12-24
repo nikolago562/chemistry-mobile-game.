@@ -122,6 +122,7 @@ namespace ChemistryGame
                 Spot.Inks => (origin + LabInks.TableAt + new Vector2(0, -0.5f), 2.8f),
                 Spot.Crates => (origin + LabSchool.CratesAt, 2.4f),
                 Spot.Flowers => (origin + LabSchool.BedsAt, 2.2f),
+                Spot.Stage => (origin + WorkshopFair.StageUse, 3.6f),
                 Spot.Planter => (origin + GreenhousePlanter.At + new Vector2(0, -0.6f), 3.9f),
                 Spot.Barrel => (origin + LabGarden.BarrelAt + new Vector2(0, -0.4f), 2.8f),
                 Spot.Gate => (origin + LabGarden.GateAt, 1.4f),

@@ -34,10 +34,11 @@ namespace ChemistryGame
         }
         /// <summary>Real time, also while the game is closed.</summary>
         public void Ripen(float seconds) { if (crop != 0) grown = Mathf.Min(1, grown + seconds / GrowSeconds); }
+        public int PerHarvest => Pieces + (HasPerk(Drip) ? 1 : 0);
         public bool Harvest()
         {
             if (!Ripe) return false;
-            if (crop == Loofah) loofah += Pieces; else rubber += Pieces;
+            int pieces = PerHarvest; if (crop == Loofah) loofah += pieces; else rubber += pieces;
             crop = 0; grown = 0; harvests++;
             return true;
         }

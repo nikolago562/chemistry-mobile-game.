@@ -18,8 +18,9 @@ namespace ChemistryGame
         private bool Bare => Sided || leak || table.kind == Kind.Switch;
         private Vector2 DialAt => table.kind == Kind.Mold ? new Vector2(150, -112) : new Vector2(-190, 48);
         private Image form, piece, rod, chalk, funnel, jarWater, jarGas, wick, lime;
-        private Image[] fizz, rising, foam;
-        private float spoon, pieceUntil, snuffed = -99, clouded = -99;
+        private Image[] fizz, rising, foam, afloat;
+        private Image tank;
+        private float spoon, pieceUntil, snuffed = -99, clouded = -99, floated = -99;
 
         private void BuildCraft()
         {
@@ -49,6 +50,8 @@ namespace ChemistryGame
             Box("თარო", CellAt + new Vector2(0, -58), new Vector2(210, 14), new Color32(134, 88, 54, 255));
             Box("სანთელი", CellAt + new Vector2(-50, -30), new Vector2(26, 44), RoomArt.Cream); wick = Box("ალი", CellAt + new Vector2(-50, -8), new Vector2(30, 42), Color.white, FlameSprite); wick.rectTransform.pivot = new Vector2(0.5f, 0);
             Box("კირიანი წყალი", CellAt + new Vector2(48, -18), new Vector2(66, 70), Ink); Box("კირიანი წყალი", CellAt + new Vector2(48, -18), new Vector2(56, 62), new Color32(196, 228, 224, 255)); lime = Box("კირიანი წყალი", CellAt + new Vector2(48, -26), new Vector2(56, 44), Water);
+            // The glass tank from the exhibition: it stands before the test cell while bubbles float in it.
+            tank = Box("მინის აუზი", CellAt + new Vector2(0, 6), new Vector2(220, 136), Color.white, TankSprite); afloat = Boxes(4, "საპნის ბუშტი", Vector2.one * 40, Color.white, BubbleBench.BubbleSprite);
         }
 
         private void DrawCraft(float t)
@@ -81,6 +84,12 @@ namespace ChemistryGame
             jarWater.enabled = bath && !full; jarWater.rectTransform.sizeDelta = new Vector2(84, 174 * (1 - table.gas / Workshop.JarSize));
             wick.enabled = Time.unscaledTime > snuffed + TestSeconds; wick.rectTransform.sizeDelta = new Vector2(30, 42 + (Juice.Calm ? 0 : 3 * Mathf.Sin(t * 13)));
             lime.color = Color.Lerp(Water, new Color32(246, 248, 244, 255), Time.unscaledTime < clouded + TestSeconds ? Mathf.Clamp01(Time.unscaledTime - clouded) : 0);
+            float since = Time.unscaledTime - floated; tank.enabled = since < TestSeconds;
+            for (int i = 0; i < afloat.Length; i++)
+            {   // they fall in from above and stop on the gas, short of the bottom
+                afloat[i].enabled = tank.enabled && since > i * 0.3f; float fall = Mathf.Clamp01((since - i * 0.3f) / 0.9f), rock = Juice.Calm ? 0 : 5 * Mathf.Sin(t * 2.2f + i * 1.7f);
+                afloat[i].rectTransform.anchoredPosition = CellAt + new Vector2(-72 + i * 48, Mathf.Lerp(130, 8, fall * (2 - fall)) + rock * fall);
+            }
         }
 
         /// <summary>The finger goes round, and so does the spoon.</summary>
@@ -112,15 +121,16 @@ namespace ChemistryGame
                     if (cast != Cast.Good) { if (Audible) AmbientAudio.Instance?.Clink(0.4f); hold = Time.unscaledTime + 4.5f; Show(cast switch { Cast.Early => "ჯერ რბილი იყო", Cast.Thin => "დაიფშვნა: წყალი ბევრი იყო", Cast.Thick => "კუთხეები აკლია: ძალიან სქელი იყო", _ => "შიგნით კოშტები დარჩა" }, cast switch { Cast.Early => "შემდეგ ჯერზე გამაგრებას დაელოდე.", Cast.Lumpy => "შემდეგ ჯერზე ბოლომდე მოურიე.", _ => "თავიდან აურიე: თაბაშირი ბევრია." }, true); break; }
                     if (table.shape == 0) Say("სადგამი გამოვიდა!", (Shop.found & Workshop.Fitted) == 0 ? "ნიმუშის ავზზე დადგი." : Shop.planter == Workshop.Asked ? "მასალების მაგიდაზე ზოლი ჩასვი." : "მეორე ავზზე, ან საცდელ სადგამად გამოგადგება.");
                     else if (table.shape == 3) Say("მილის ნაწილი მზადაა!", "გაზის მაგიდაზე ნახე, ჟონავს თუ არა.");
-                    else if (table.shape == 2) Say("ორი სუფთა ფირფიტა!", "საცდელ სადგამზე ნანახს ზედ აღბეჭდავ.");
-                    else { GameSaveManager.Instance.Data.chemCoins += Workshop.StarPay; Say("ვარსკვლავი გაიყიდა: +" + Workshop.StarPay + " ქიმქოინი", "მაღაზიას კიდევ უნდა."); }
+                    else if (table.shape == 2) Say(Shop.PerCast > 1 ? "ოთხი სუფთა ფირფიტა!" : "ორი სუფთა ფირფიტა!", "საცდელ სადგამზე ნანახს ზედ აღბეჭდავ.");
+                    else { GameSaveManager.Instance.Data.chemCoins += Workshop.StarPay * Shop.PerCast; Say("ვარსკვლავი გაიყიდა: +" + Workshop.StarPay * Shop.PerCast + " ქიმქოინი", "მაღაზიას კიდევ უნდა."); }
                     Juice.Sparkle((RectTransform)piece.transform, 12); if (Audible) AmbientAudio.Instance?.Sparkle(); break;
                 case "vinegar": done = Shop.AddAcid(table); if (done) Splash(); break;
                 case "jar": done = Shop.TakeJar(table); if (done) { Say("ერთი ქილა გაზი", "თაროზე დევს. ნახე, რას შვება!"); Win(); } break;
                 case "candle": done = Shop.Try(Workshop.Candle); if (done) { snuffed = Time.unscaledTime; Say("სანთელი ჩაქრა!", "ეს გაზი ჰაერზე მძიმეა: ალს დაეფარა და ჟანგბადი მოაშორა."); if (Audible) AmbientAudio.Instance?.Drop(0.6f); } break;
+                case "float": done = Shop.HasPerk(Workshop.Tank) && Shop.Try(Workshop.Afloat); if (done) { floated = Time.unscaledTime; Say("ბუშტები ჰაერში გაჩერდა!", "აუზის ფსკერზე მძიმე გაზი წევს. ჰაერით სავსე ბუშტი მასზე ცურავს."); if (Audible) AmbientAudio.Instance?.Sparkle(); } break;
                 case "lime": done = Shop.Try(Workshop.Lime); if (done) { clouded = Time.unscaledTime; Say("კირიანი წყალი გათეთრდა!", "გაზი კირს შეუერთდა და ისევ ცარცი გაჩნდა."); if (Audible) AmbientAudio.Instance?.Sparkle(); } break;
             }
-            if (done && (what == "candle" || what == "lime")) hold = Time.unscaledTime + TestSeconds;
+            if (done && (what is "candle" or "lime" or "float")) hold = Time.unscaledTime + TestSeconds;
             return done;
         }
 
@@ -142,7 +152,7 @@ namespace ChemistryGame
                 if (table.gas >= Workshop.JarSize - 0.5f && Shop.jars < Workshop.MostJars) now.Insert(0, "jar");
                 if (table.powder + Workshop.ChalkScoop <= Workshop.MostChalk + 0.01f) now.Add("chalk");
                 if (table.acid + Workshop.AcidPour <= Workshop.MostAcid + 0.01f) now.Add("vinegar");
-                if (Shop.jars > 0) { now.Add("candle"); now.Add("lime"); }
+                if (Shop.jars > 0) { if (Shop.HasPerk(Workshop.Tank)) now.Add("float"); now.Add("candle"); now.Add("lime"); }
             }
         }
 
@@ -157,7 +167,7 @@ namespace ChemistryGame
             {
                 "holder" => ("სადგამი", HolderSprite), "powder" => ("თაბაშირი", BagSprite), "pour" => ("ჩამოსხმა", FormSprite(table.shape, 1)), "release" => ("ფორმის გახსნა", FormSprite(table.shape, 2)),
                 "form0" => ("სადგამი", ShapeSprite(0)), "form1" => ("ვარსკვლავი", ShapeSprite(1)), "form2" => ("ფირფიტები", ShapeSprite(2)), "form3" => ("მილის ნაწილი", ShapeSprite(3)), "flip" => ("გადართვა", SwitchSprite(1 - table.shape)), "chalk" => ("ცარცი", ChalkSprite), "vinegar" => ("ძმარი", VinegarSprite),
-                "jar" => ("ქილის გადადგმა", JarSprite), "candle" => ("ქილა სანთელს", FlameSprite), _ => ("ქილა კირიან წყალს", JarSprite),
+                "jar" => ("ქილის გადადგმა", JarSprite), "candle" => ("ქილა სანთელს", FlameSprite), "float" => ("ქილა აუზში", BubbleBench.BubbleSprite), _ => ("ქილა კირიან წყალს", JarSprite),
             };
             Put(id, name, sprite, Color.white);
             if (id == "form" + table.shape) tiles[id].GetComponent<Image>().color = UiTokens.Sage; // the one in place
@@ -252,6 +262,7 @@ namespace ChemistryGame
         private static Sprite VinegarSprite => DecorArt.Paint("shop_vinegar", 22, 36, p => { p.Box(2, 0, 19, 22, Vinegar, Ink); p.Fill(4, 3, 4, 18, Color.white); p.Box(7, 22, 14, 31, new Color32(196, 228, 224, 255), Ink); p.Box(6, 31, 15, 35, new Color32(160, 110, 66, 255), Ink); p.Box(6, 6, 16, 14, RoomArt.Cream, Ink); });
         /// <summary>A stoppered jar: the gas cannot be seen, so its label shows bubbles.</summary>
         internal static Sprite JarSprite => DecorArt.Paint("shop_jar", 18, 26, p => { p.Box(1, 0, 16, 20, new Color32(206, 226, 222, 255), Ink); p.Fill(3, 3, 3, 17, Color.white); p.Box(3, 20, 14, 24, new Color32(160, 110, 66, 255), Ink); p.Box(5, 5, 14, 14, RoomArt.Cream, Ink); p.Disc(8, 8, 1.4f, new Color32(84, 146, 158, 255)); p.Disc(11.5f, 11, 1.4f, new Color32(84, 146, 158, 255)); }, LabFixtures.PixelsPerUnit, new Vector2(0.5f, 0.5f));
+        private static Sprite TankSprite => DecorArt.Paint("shop_tank", 44, 27, p => { p.Box(0, 0, 43, 26, new Color32(38, 72, 78, 255), Ink); p.Fill(1, 1, 42, 9, new Color32(150, 186, 180, 255)); p.Fill(1, 26, 42, 26, new Color32(196, 228, 224, 255)); p.Fill(3, 11, 3, 22, new Color32(196, 228, 224, 255)); });
         private static Sprite FlaskSprite => DecorArt.Paint("shop_flask", 46, 46, p =>
         {
             for (int y = 0; y < 30; y++) { int half = Mathf.RoundToInt(Mathf.Lerp(21, 7, y / 29f)); p.Fill(23 - half, y, 22 + half, y, Ink); if (y > 0) p.Fill(24 - half, y, 21 + half, y, new Color32(150, 186, 188, 255)); }

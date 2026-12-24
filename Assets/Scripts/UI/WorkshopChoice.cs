@@ -45,6 +45,10 @@ namespace ChemistryGame
                 var card = Card(row.transform, one, () => { if (sold && !shop.Buy(one, ref data.chemCoins)) return; window.Close(); picked(one); GameSaveManager.Instance.Commit(); }, false, sold ? "მეორე: " + Workshop.Price(one) + " ქიმქოინი" : more ? null : Workshop.Made(one) ? "უკვე დგას" : "ორივე უკვე დგას");
                 card.interactable = more || sold && data.chemCoins >= Workshop.Price(one);
             }
+            if (shop.planter == Workshop.Works)
+            {   // the exhibition's prizes, for coins
+                Next(); Card(row.transform, Kind.Source, () => { window.Close(); ShowBench.Prize(shop, false, null); }, false, shop.perks == Workshop.AllPerks ? "სამივე უკვე გაქვს" : "სამი გაუმჯობესება", "ხელსაწყოები", ShowBench.PerkSprite(Workshop.DoubleForm));
+            }
             if (shop.rooms == 1 || shop.bigFlask) return;
             Next(); // the one thing here that is not a table
             var flask = Card(row.transform, Kind.Source, () => { if (!shop.BuyFlask(ref data.chemCoins)) return; window.Close(); GameSaveManager.Instance.Commit(); if (!data.effectsOff) AmbientAudio.Instance?.Sparkle(); }, false, "ორჯერ მეტს იტევს: " + Workshop.FlaskPrice + " ქიმქოინი", "დიდი კოლბა", SaltLineArt.Carried(8, false));

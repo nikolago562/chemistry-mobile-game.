@@ -48,8 +48,8 @@ namespace ChemistryGame
         {
             if (Shop.Ripe)
             {
-                int what = Shop.crop; Shop.Harvest(); GameSaveManager.Instance.Commit(); Juice.Sparkle(transform, 12);
-                game.HUD.Notify("+" + Workshop.Pieces + " " + WorkshopTable.ClothName(what) + ". " + (what == Workshop.Loofah ? "მასალების მაგიდაზე ნახე, რამდენად მაღლა აიტანს წყალს!" : "დრეკადია და წყალს არ უშვებს. კარგი შუასადები იქნება!"));
+                int what = Shop.crop, pieces = Shop.PerHarvest; Shop.Harvest(); GameSaveManager.Instance.Commit(); Juice.Sparkle(transform, 12);
+                game.HUD.Notify("+" + pieces + " " + WorkshopTable.ClothName(what) + ". " + (what == Workshop.Loofah ? "მასალების მაგიდაზე ნახე, რამდენად მაღლა აიტანს წყალს!" : "დრეკადია და წყალს არ უშვებს. კარგი შუასადები იქნება!"));
                 if (!GameSaveManager.Instance.Data.effectsOff) AmbientAudio.Instance?.Sparkle();
                 return;
             }
@@ -77,10 +77,11 @@ namespace ChemistryGame
         internal static Sprite Now(Workshop shop) => shop.planter == Workshop.Works ? Picture(shop.wick, Steps, shop.crop, shop.crop == 0 ? shop.sown > 0 ? 0 : -1 : shop.Ripe ? 4 : 1 + Mathf.Min(2, (int)(shop.grown * 3))) : Picture(shop.planter == Workshop.WickReady ? shop.wick : null, 0);
 
         /// <param name="stage">-1 the first seedlings, 0 bare soil, then sprouts to 4, ripe.</param>
-        internal static Sprite Picture(Workshop.Strip wick, int step, int crop = 0, int stage = -1) => DecorArt.Paint($"greenhouse_planter_{wick?.what ?? 0}_{wick?.folded}_{step}_{crop}_{stage}", 62, 48, p =>
+        /// <param name="water">How high it stands in the tank, up to 17.</param>
+        internal static Sprite Picture(Workshop.Strip wick, int step, int crop = 0, int stage = -1, int water = 8) => DecorArt.Paint($"greenhouse_planter_{wick?.what ?? 0}_{wick?.folded}_{step}_{crop}_{stage}_{water}", 62, 48, p =>
         {
-            Color32 ink = RoomArt.Ink, water = new Color32(120, 196, 226, 255), plaster = new Color32(236, 232, 218, 255), soil = step >= 4 ? new Color32(84, 58, 44, 255) : new Color32(170, 130, 94, 255);
-            p.Box(3, 0, 58, 19, new Color32(206, 230, 228, 255), ink); p.Fill(4, 1, 57, 8, water); p.Fill(6, 11, 6, 17, Color.white);
+            Color32 ink = RoomArt.Ink, wet = new Color32(120, 196, 226, 255), plaster = new Color32(236, 232, 218, 255), soil = step >= 4 ? new Color32(84, 58, 44, 255) : new Color32(170, 130, 94, 255);
+            p.Box(3, 0, 58, 19, new Color32(206, 230, 228, 255), ink); if (water > 0) p.Fill(4, 1, 57, water, wet); p.Fill(6, 11, 6, 17, Color.white);
             if (wick != null)
             {
                 Color32 cloth = WorkshopTable.Cloth(wick.what);

@@ -23,7 +23,7 @@ public static partial class ConnectedLabChecks
     {
         trace = new System.Text.StringBuilder(); string outcome = "PASS";
         try { Start("never lost, rules"); FollowRules(Idea.Tube); FollowRules(Idea.Fan); } catch (System.Exception e) { outcome = "FAIL: " + e.Message; }
-        File.WriteAllText("Logs/rework-trace-lead-rules.txt", trace + outcome);
+        File.WriteAllText("Logs/rework-trace-lead-rules.txt", trace + outcome); if (outcome != "PASS") Debug.LogError("LEAD RULES " + outcome);
     }
 
     /// <summary>What glows now, for the other checks.</summary>
@@ -120,7 +120,8 @@ public static partial class ConnectedLabChecks
                 lab.battery.closed = true; break;
             case Way.Ink: if (!ink.Mount()) Match(ink); break;
             case Way.Packer: if (!school.iceGone && lab.jars < SaltSchool.IceJars && lab.jars + wing.boxed >= SaltSchool.IceJars) { wing.Stock(lab); break; } lab.Learn(SaltLab.Lesson.Packer); coins += wing.Ship(); break;
-            case Way.Rooms: if (wing.packer && rooms == SaltWing.MaxRooms) lab.homeSeen = true; else if (!wing.BuyPacker(ref coins) && rooms < SaltWing.MaxRooms && coins >= SaltWing.RoomPrice(rooms)) coins -= SaltWing.RoomPrice(rooms++); break;
+            case Way.Home: lab.homeSeen = true; break;
+            case Way.Rooms: if (!wing.BuyPacker(ref coins) && rooms < SaltWing.MaxRooms && coins >= SaltWing.RoomPrice(rooms)) coins -= SaltWing.RoomPrice(rooms++); break;
             case Way.Room0: case Way.Room1:
                 int room = at - Way.Room0;
                 if (wing.crafts[room] == Craft.None) { if (!wing.Choose(room, Craft.Crystal)) wing.Choose(room, Craft.Lantern); }

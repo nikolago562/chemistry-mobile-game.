@@ -80,6 +80,7 @@ namespace ChemistryGame
             });
             GreenhousePlanter.Build(game, greenhouse);
             for (int i = 0; i < Stands.Length; i++) Stand(fair, (Piece)i);
+            gameObject.AddComponent<WorkshopFair>().Build(fair);
             Lights(hall);
             Board(hall);
             ModelTable(reading, AtomsAt, Kits.Atoms, IonSprite, "[E] ატომების მოდელი");
@@ -173,7 +174,8 @@ namespace ChemistryGame
                     case "elene": case "lasha": GetComponent<LabUpstairs>().Talk(npc); break;
                     case "ketevan": Shop(npc, "იქით ყუთებში ქვამარილია, ყოველდღე შეგიძლია აიღო. ხელსაწყოებიც მაქვს."); break;
                     default:
-                        dialogue.Line(dialogue.End, School.Shown == Stands.Length ? "დარბაზი შენი ნამუშევრებით არის სავსე!"
+                        if (Lab.workshop.medal == 1 || Lab.workshop.NewShow) dialogue.Line(dialogue.End, Lab.workshop.medal == 1 ? "შენი პრიზი სცენასთან გელოდება. აირჩიე!" : "სახელოსნოში გაკეთებული რამე სცენაზე აჩვენე! რომელი, შენ აირჩიე.", "თუ რამე დაიღვარა ან შეგეშალა, თავიდან აჩვენებ. ეს სულ არ ითვლება.");
+                        else dialogue.Line(dialogue.End, School.Shown == Stands.Length ? "დარბაზი შენი ნამუშევრებით არის სავსე!"
                             : "აქ სამი მაგიდაა. რაც გააკეთე, გამოფინე და პრიზს მიიღებ.", "თუ არ გინდა, ნუ გამოფენ. ლაბორატორია უამისოდაც გაიზრდება.");
                         break;
                 }

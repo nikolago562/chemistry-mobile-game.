@@ -216,7 +216,7 @@ namespace ChemistryGame
         private static void Seat(float pitch) { if (Audible) AmbientAudio.Instance?.Clink(pitch); }
         private void Win() { Juice.Sparkle(vessel, 12); if (Audible) AmbientAudio.Instance?.Sparkle(); }
 
-        private Vector2 PlaceOf(string id) => id switch { "valve" => valve.anchoredPosition, "coil" => new Vector2(Middle, 78), "paper" => new Vector2(Middle, 88), "drop" => SlideAt, "pour" or "release" or "form0" or "form1" or "form2" => FormAt, "chalk" => ChalkAt, "vinegar" => FunnelAt, "candle" or "lime" => CellAt, "load" => JarAt, "form3" => FormAt, "flip" => new Vector2(Middle, 0), "seal2" or "seal4" or "seal5" or "tight" or "loose" or "press" or "join" => JointAt, "note" => new Vector2(TubeX(0) / 2 + TubeX(1) / 2, -40), _ => new Vector2(Middle, Bottom + Size.y / 2) };
+        private Vector2 PlaceOf(string id) => id switch { "valve" => valve.anchoredPosition, "coil" => new Vector2(Middle, 78), "paper" => new Vector2(Middle, 88), "drop" => SlideAt, "pour" or "release" or "form0" or "form1" or "form2" => FormAt, "chalk" => ChalkAt, "vinegar" => FunnelAt, "candle" or "lime" or "float" => CellAt, "load" => JarAt, "form3" => FormAt, "flip" => new Vector2(Middle, 0), "seal2" or "seal4" or "seal5" or "tight" or "loose" or "press" or "join" => JointAt, "note" => new Vector2(TubeX(0) / 2 + TubeX(1) / 2, -40), _ => new Vector2(Middle, Bottom + Size.y / 2) };
         private void Put(string id, string name, Sprite sprite, Color color) => tiles[id] = SaltBench.Tile(scene, name, sprite, color, () => Do(id), e =>
         {
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(board, e.position, e.pressEventCamera, out var at) && (Sided && id != "load" && id != "note" && id != "dip" ? OverTubes(at) : Vector2.Distance(at, PlaceOf(id)) < Reach)) Do(id);
@@ -465,7 +465,7 @@ namespace ChemistryGame
         // ------------------------------------------------------------ pictures
 
         public static int CrystalSize(float grams) => grams < 1 ? 0 : grams < 6 ? 1 : grams < 15 ? 2 : grams < 35 ? 3 : 4;
-        private static Sprite Round => DecorArt.Paint("shop_dot", 12, 12, p => p.Disc(5.5f, 5.5f, 5.8f, Color.white), LabFixtures.PixelsPerUnit, new Vector2(0.5f, 0.5f));
+        internal static Sprite Round => DecorArt.Paint("shop_dot", 12, 12, p => p.Disc(5.5f, 5.5f, 5.8f, Color.white), LabFixtures.PixelsPerUnit, new Vector2(0.5f, 0.5f));
         private static Sprite LensSprite => DecorArt.Paint("shop_lens", 72, 72, p => { p.Disc(35.5f, 35.5f, 36, Ink); p.Disc(35.5f, 35.5f, 34.5f, Copper); p.Disc(35.5f, 35.5f, 32, Ink); p.Disc(35.5f, 35.5f, 31, new Color32(26, 54, 62, 255)); });
         /// <summary>Salt grows as cubes, small ones on a big one.</summary>
         public static Sprite CrystalSprite(int size, bool cloudy) => DecorArt.Paint($"shop_crystal_{size}_{cloudy}", 26, 26, p =>
@@ -479,7 +479,7 @@ namespace ChemistryGame
             if (size == 0) { Block(9, 9, 6); return; }
             Block(6, 7, 6 + size * 2); if (size > 1) Block(2, 3, 4 + size); if (size > 2) Block(14, 2, 3 + size); if (size > 3) Block(3, 15, 5);
         }, LabFixtures.PixelsPerUnit);
-        private static Sprite FlameSprite => DecorArt.Paint("shop_flame", 20, 26, p =>
+        internal static Sprite FlameSprite => DecorArt.Paint("shop_flame", 20, 26, p =>
         {
             for (int y = 0; y < 26; y++) { float k = y / 25f, half = 9 * Mathf.Sin(Mathf.PI * Mathf.Pow(1 - k, 0.7f) * 0.62f) * (k < 0.15f ? 0.7f + k * 2 : 1); for (int x = 0; x < 20; x++) { float d = Mathf.Abs(x - 9.5f); if (d < half) p.Dot(x, y, d < half * 0.45f && k < 0.6f ? new Color32(150, 214, 246, 255) : d < half * 0.75f ? new Color32(255, 214, 110, 255) : new Color32(240, 134, 62, 255)); } }
         });

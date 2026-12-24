@@ -12,7 +12,7 @@ namespace ChemistryGame
     /// </summary>
     public static class SaltLead
     {
-        public enum Spot { None, Product, Filter, Crystals, Board, Shelf, Lamp, Ink, Packer, Room0, Room1, Rooms, Sofa, Grow, Workshop, Home, Nika, Lights, Giorgi, Ana, Inks, Flowers, Planter, Mariam, Barrel, Gate, Beds, Ketevan, Crates, Luka, Notices, Paint, Bubbles, Slate, Elene, Lasha, Banners, Flags, Wall }
+        public enum Spot { None, Product, Filter, Crystals, Board, Shelf, Lamp, Ink, Packer, Room0, Room1, Rooms, Sofa, Grow, Workshop, Home, Nika, Lights, Giorgi, Ana, Inks, Flowers, Planter, Mariam, Barrel, Gate, Beds, Ketevan, Crates, Luka, Notices, Paint, Bubbles, Slate, Elene, Lasha, Banners, Flags, Wall, Stage }
         /// <summary>From Nika on, the places are around the school; the ones before are the lab's benches and the bedroom.</summary>
         public static bool AtSchool(Spot spot) => spot >= Spot.Nika;
 
@@ -20,7 +20,7 @@ namespace ChemistryGame
         public static string Area(Spot at) => at switch
         {
             Spot.Sofa or Spot.Home => Bedroom.Area, Spot.Workshop => Workshop.Area, > Spot.None and < Spot.Nika => "classroom",
-            Spot.Giorgi or Spot.Ketevan or Spot.Crates => "storage", Spot.Ana or Spot.Inks => "reading", Spot.Flowers or Spot.Planter => "greenhouse", Spot.Luka => "exhibition",
+            Spot.Giorgi or Spot.Ketevan or Spot.Crates => "storage", Spot.Ana or Spot.Inks => "reading", Spot.Flowers or Spot.Planter => "greenhouse", Spot.Luka or Spot.Stage => "exhibition",
             Spot.Paint or Spot.Bubbles or Spot.Slate => SaltRooms.Id((SaltRooms.Room)(at - Spot.Paint)),
             Spot.Elene => SaltRooms.Art, Spot.Lasha => SaltRooms.Wash, Spot.Banners => SaltRooms.Upstairs,
             Spot.Flags or Spot.Wall or Spot.Mariam or Spot.Barrel or Spot.Gate or Spot.Beds => SchoolAreas.Courtyard, _ => "hallway",
@@ -49,6 +49,7 @@ namespace ChemistryGame
             // The workshop's own project, also for a player who has done nothing up here yet.
             var shop = lab.workshop;
             if (shop.PlanterLeads) yield return shop.planter == 0 ? (Spot.Planter, "სათბურში ნერგები ჭკნება. ნახე, რა სჭირდებათ!") : shop.planter == Workshop.Asked ? (Spot.Workshop, "ქვემოთ, სახელოსნოში, ზოლები შეადარე.") : (Spot.Planter, shop.planter == Workshop.WickReady ? "ქოთანი მზადაა. სათბურში დადგი!" : shop.sown == 0 ? "ქოთანი მუშაობს! აირჩიე, რა დათესო." : "სათბურში მოსავალი მწიფეა. აიღე!");
+            if (shop.Invites) yield return (Spot.Stage, "სანამ მოსავალი იზრდება, ქოთანი გამოფენაზე აჩვენე, თუ გინდა!");
             if (lab.Making) { yield return (Spot.Product, "შუშხუნების მაგიდასთან მოდი."); yield break; }
             if (!lab.sawCrystals)
             {
