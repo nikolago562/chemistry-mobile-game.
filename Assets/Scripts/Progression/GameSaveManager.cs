@@ -252,7 +252,14 @@ namespace ChemistryGame
             Data.stamps ??= new List<string>();
             Data.nothingTried ??= new List<string>();
             Data.playSeconds = Mathf.Max(0, Data.playSeconds);
-            if (Data.saltLab == null || Data.saltLab.version != SaltLab.Current) Data.saltLab = new SaltLab();
+            Data.saltLab ??= new SaltLab();
+            if (Data.saltLab.version != SaltLab.Current)
+            {
+                // Another version's lab is kept: missing fields get their defaults and Settle puts the rest right. The file as it was stays beside it.
+                try { string aside = Path.Combine(directory, "save_lab" + Data.saltLab.version + "_backup.json"); if (File.Exists(SavePath) && !File.Exists(aside)) File.Copy(SavePath, aside); }
+                catch (Exception error) { Debug.LogWarning("Old lab backup failed: " + error.Message); }
+                Data.saltLab.version = SaltLab.Current;
+            }
             Data.saltLab.wing.Settle(); Data.saltLab.makes.Settle(); Data.saltLab.grow.Settle(); Data.saltLab.workshop.Settle();
             if (ConnectedLab.Active) ConnectedLab.Prepare(Data, ReadDemo());
             else Opening.Prepare(Data);

@@ -39,6 +39,8 @@ namespace ChemistryGame
             SaltRooms.Wash => FloorTiles(room, C(206, 224, 224), C(160, 190, 194), 12),
             SaltRooms.Lessons => WoodFloor(room, C(182, 132, 92), C(138, 92, 66)),
             Workshop.Area => FloorTiles(room, C(88, 112, 112), C(70, 92, 94), 24),
+            Workshop.HotFloor => FloorTiles(room, C(136, 100, 82), C(108, 76, 64), 24),
+            Workshop.GasFloor => FloorTiles(room, C(104, 108, 128), C(82, 86, 108), 24),
             _ => FloorTiles(room, C(210, 174, 129), C(184, 142, 108), 24),
         };
 
@@ -101,6 +103,8 @@ namespace ChemistryGame
             SaltRooms.Wash => TiledWall,
             SaltRooms.Lessons => PaintedWall(room, C(216, 224, 206), C(110, 138, 160)),
             Workshop.Area => PaintedWall(room, C(74, 112, 116), C(42, 74, 80)),
+            Workshop.HotFloor => PaintedWall(room, C(142, 88, 68), C(92, 54, 46)),
+            Workshop.GasFloor => PaintedWall(room, C(92, 98, 126), C(58, 62, 90)),
             _ => PaintedWall(room, C(226, 223, 202), C(132, 156, 149)),
         };
 

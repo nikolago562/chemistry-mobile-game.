@@ -30,6 +30,8 @@ namespace ChemistryGame
         private readonly Stack<Workshop.Plan> past = new Stack<Workshop.Plan>();
         private Table picked, port;
         private bool outlet;
+        /// <summary>The room on the plan now.</summary>
+        private int floor;
         // The table under the finger: where it stood, and what the plan was before it moved.
         private Table held;
         private Vector2Int was;
@@ -37,7 +39,7 @@ namespace ChemistryGame
         private Workshop.Plan before;
         private readonly List<SpriteRenderer> marks = new List<SpriteRenderer>();
 
-        public static void Open()
+        public static void Open(int room)
         {
             if (!WorkshopRoom.Inside) return;
             var window = BenchScene.Screen("მოწყობა", out var bar);
@@ -47,7 +49,7 @@ namespace ChemistryGame
             floor.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             LabUI.Fill(floor.rectTransform); floor.transform.SetAsFirstSibling();
             var layout = floor.gameObject.AddComponent<WorkshopLayout>();
-            layout.Build(window, bar);
+            layout.floor = room; layout.Build(window, bar);
         }
 
         private void Build(LabWindow owner, RectTransform bar)
@@ -63,8 +65,8 @@ namespace ChemistryGame
 
             centre = new GameObject("მოწყობის ცენტრი").transform;
             var view = Camera.main; var camera = view.GetComponent<ClassroomCamera>();
-            var middle = Room.World(Vector2.zero); centre.position = middle;
-            camera.SetRoom(middle - Vector2.one * 40, middle + Vector2.one * 40, true); // the bars cover the edges, so the room may leave them
+            var middle = Room.World(new Vector2(floor * WorkshopRoom.Step, 0)); centre.position = middle;
+            camera.SetRoom(middle - Vector2.one * 80, middle + Vector2.one * 80, true); // the bars cover the edges, so the room may leave them
             const float floorHeight = 11.4f;
             float half = Mathf.Max(floorHeight / 2 * 720 / (720 - BarHeight - TrayHeight), (Workshop.Columns / 2f + 0.8f) / view.aspect);
             camera.Focus(centre, new Vector2(0, half * (BarHeight - TrayHeight) / 720 - 0.1f), Mathf.Max(648f, 1152f / view.aspect) / (32f * half));
@@ -108,8 +110,8 @@ namespace ChemistryGame
                 foreach (var other in Shop.tables) if ((outlet ? Shop.Preview(port, other) : Shop.Preview(other, port)) is List<Vector2Int> way) ways.Add(way);
                 var pipe = outlet ? Shop.From(port) : Shop.To(port);
                 if (pipe != null) Key(tray, "მილის მოხსნა", () => { Change(() => { Shop.Disconnect(pipe); return true; }); }, 220);
-                Key(tray, "გაუქმება", Clear, 180);
-                say ??= ways.Count == 0 ? "აქედან გზა არ არის. მაგიდები გადააადგილე." : outlet ? "საით წავიდეს? აირჩიე ლურჯი შესასვლელი." : "საიდან მოვიდეს? აირჩიე სპილენძის გასასვლელი.";
+                Key(tray, "გაუქმება", Clear, 180); Rooms();
+                say ??= Beyond() ? "სხვა ოთახამდე მილისთვის ჯერ ერთხელ კოლბით გაიარე." : ways.Count == 0 ? "აქედან გზა არ არის. მაგიდები გადააადგილე." : outlet ? "საით წავიდეს? აირჩიე ლურჯი შესასვლელი." : "საიდან მოვიდეს? აირჩიე სპილენძის გასასვლელი.";
             }
             else if (picked != null)
             {
@@ -120,16 +122,23 @@ namespace ChemistryGame
                     else Change(() => Shop.Store(table));
                 }, 180);
                 Key(tray, "გაუქმება", Clear, 180);
+                for (int i = 0; i < Shop.rooms; i++) if (i != floor && Shop.Stands(table.kind, i)) { int to = i; Key(tray, "→ " + WorkshopRoom.RoomName(to), () => { if (Change(() => Shop.Send(table, to))) Show(to); else Render("იქ ადგილი აღარ არის."); }, 250); }
                 say ??= WorkshopRoom.Name(table.kind) + ": გადასატანად გაასრიალე.";
             }
             else
             {
-                Key(tray, "+ მაგიდა", () => WorkshopChoice.Store(Shop, kind => { if (!Change(() => Shop.Add(kind) != null)) Render("ადგილი აღარ არის. ჯერ სხვა მაგიდა გადასწიე."); }), 270);
+                Key(tray, "+ მაგიდა", () => WorkshopChoice.Store(Shop, floor, kind => { if (!Change(() => Shop.Add(kind, floor) != null)) Render("ადგილი აღარ არის. ჯერ სხვა მაგიდა გადასწიე."); }), 270); Rooms();
                 say ??= Shop.pipes.Exists(p => p.path == null) ? "ერთ მილს გზა აღარ აქვს. გაათავისუფლე გასასვლელი ან თავიდან შეაერთე." : "მაგიდა გაასრიალე. მილისთვის შეეხე სპილენძის გასასვლელს.";
             }
             words.text = say;
             Room.Preview(ways); Marks(true);
         }
+
+        /// <summary>A key for every other open room; a picked port stays picked on the way.</summary>
+        private void Rooms() { for (int i = 0; i < Shop.rooms; i++) if (i != floor) { int to = i; Key(tray, WorkshopRoom.RoomName(to), () => Show(to), 230); } }
+        private void Show(int room) { floor = room; centre.position = Room.World(new Vector2(floor * WorkshopRoom.Step, 0)); Render(); }
+        /// <summary>The picked port is in another room, and nothing was carried between the two yet.</summary>
+        private bool Beyond() => port.room != floor && !Shop.Reaches(port.room, floor);
 
         private void Clear() { picked = port = null; Render(); }
 
@@ -214,7 +223,7 @@ namespace ChemistryGame
         public void Drag(Vector2 at)
         {
             if (held == null) return;
-            var cell = Room.Corner(at + grip);
+            var cell = Room.Corner(at + grip, held.room);
             if (cell.x == held.x && cell.y == held.y) return;
             // The table itself moves, so the pipes show their new ways under the finger. Letting go on a red place takes it back.
             held.x = cell.x; held.y = cell.y; Shop.Lay();

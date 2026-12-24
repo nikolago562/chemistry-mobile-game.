@@ -17,7 +17,7 @@ public static partial class ConnectedLabChecks
     public static void RunWorkshopOpening() => Run(folder => Record("workshop-opening", NewGame(folder), folder));
     /// <summary>The rules alone, without Play mode.</summary>
     [MenuItem("Chemistry Lab/Check workshop rules")]
-    public static void RunWorkshopRules() { WorkshopRules(); StarterRules(); Debug.Log("WORKSHOP_RULES_PASSED"); }
+    public static void RunWorkshopRules() { WorkshopRules(); StarterRules(); HallRules(); Debug.Log("WORKSHOP_RULES_PASSED"); }
 
     private static float SaltIn(Workshop shop) => shop.flask.salt + shop.kept.Sum(c => c.grams) + shop.tables.Sum(t => t.top.salt + t.mix.salt + t.crystal);
     private static float SandIn(Workshop shop) => shop.flask.sand + shop.tables.Sum(t => t.top.sand + t.mix.sand + t.sand);
@@ -70,7 +70,7 @@ public static partial class ConnectedLabChecks
 
         // A second set, a crossing, a blocked way and undo.
         shop.Move(source, 1, 7); shop.Move(filter, 13, 1); shop.Connect(source, filter); shop.Move(dish, 13, 7);
-        var second = shop.Add(Kind.Source); Ensure(second != null && shop.Add(Kind.Source) == null, "Two of a kind"); Ensure(shop.Move(second, 1, 1) && shop.Connect(second, dish), "Pipes may cross"); Sound(shop, "at a crossing");
+        int purse = 100; Ensure(shop.Add(Kind.Source) == null && shop.Buy(Kind.Source, ref purse) && purse == 70 && !shop.Buy(Kind.Source, ref purse) && shop.Buy(Kind.Filter, ref purse), "A second table is bought once"); var second = shop.Add(Kind.Source); Ensure(second != null && shop.Add(Kind.Source) == null, "Two of a kind"); Ensure(shop.Move(second, 1, 1) && shop.Connect(second, dish), "Pipes may cross"); Sound(shop, "at a crossing");
         Ensure(shop.pipes[0].path.Intersect(shop.pipes[1].path).Count() == 1, "They cross once");
         var plan = shop.Remember(); string there = Places(shop); shop.Pour(second); Run(shop, 3);
         Ensure(shop.Move(second, 7, 4), "Moved"); shop.Disconnect(shop.pipes[0]); Ensure(shop.Restore(plan) && Places(shop) == there && Near(SaltIn(shop), 30), "Undo puts the tables back and leaves what they hold");
@@ -87,13 +87,14 @@ public static partial class ConnectedLabChecks
         var dice = new System.Random(5); int laid = 0, stuck = 0;
         for (int game = 0; game < 40; game++)
         {
-            var any = new Workshop(); any.Settle(); foreach (Kind kind in System.Enum.GetValues(typeof(Kind))) any.Add(kind); float poured = 0;
+            var any = new Workshop(); if (game % 2 == 1) { any.rooms = 3; any.walked = 3; } any.Settle(); foreach (Kind kind in System.Enum.GetValues(typeof(Kind))) any.Add(kind); float poured = 0;
             for (int turn = 0; turn < 40; turn++)
             {
                 var table = any.tables[dice.Next(any.tables.Count)]; var other = any.tables[dice.Next(any.tables.Count)];
                 switch (dice.Next(6))
                 {
-                    case 0: case 1: any.Move(table, dice.Next(Workshop.Columns), dice.Next(Workshop.Rows)); break;
+                    case 0: if (!any.Send(table, dice.Next(3))) any.Move(table, dice.Next(Workshop.Columns), dice.Next(Workshop.Rows)); break;
+                    case 1: any.Move(table, dice.Next(Workshop.Columns), dice.Next(Workshop.Rows)); break;
                     case 2: case 3: any.Connect(table, other); break;
                     case 4: if (any.Pour(table)) poured += 30; any.Dilute(table); any.FitValve(table); any.FitCoil(table); table.open = 0.25f * dice.Next(5); table.heat = 0.25f * dice.Next(5); any.Keep(table); break;
                     default: if (dice.Next(4) == 0 && any.pipes.Count > 0) any.Disconnect(any.pipes[0]); else if (any.Fill(table)) any.PourIn(other); break;
@@ -112,7 +113,7 @@ public static partial class ConnectedLabChecks
         bad.pipes.Add(new Workshop.Pipe { from = 1, to = 77 }); bad.pipes.Add(new Workshop.Pipe { from = 1, to = 2 }); bad.pipes.Add(new Workshop.Pipe { from = 1, to = 2 }); bad.Settle();
         Ensure(bad.tables.Count == 3 && bad.tables.All(t => bad.Fits(t, t.x, t.y)) && bad.tables.Select(t => t.id).Distinct().Count() == 3 && bad.pipes.Count == 1 && Near(SaltIn(bad), 9), "It is put right and keeps what it held");
     }
-    private static string Places(Workshop shop) => string.Join(";", shop.tables.OrderBy(t => t.id).Select(t => t.id + ":" + t.x + "," + t.y)) + "|" + string.Join(";", shop.pipes.Select(p => p.from + ">" + p.to + "=" + (p.path == null ? "-" : string.Join("", p.path))));
+    private static string Places(Workshop shop) => string.Join(";", shop.tables.OrderBy(t => t.id).Select(t => t.id + ":" + t.room + "/" + t.x + "," + t.y)) + "|" + string.Join(";", shop.pipes.Select(p => p.from + ">" + p.to + "=" + (p.path == null ? "-" : string.Join("", p.path))));
 
     private static IEnumerable<float> WorkshopRoute(string folder)
     {
@@ -135,14 +136,14 @@ public static partial class ConnectedLabChecks
         Slide(filter, 5, 3); Ensure(!shop.Fits(filter, filter.x, filter.y), "Too close"); yield return 0.3f; foreach (var _ in Phone("shop-red")) yield return 0.1f; plan.Drop(true); Ensure(filter.x == 7 && filter.y == 4, "A red place gives it back");
         Slide(filter, 7, 1); plan.Drop(true); Slide(dish, 13, 7); plan.Drop(true); yield return 1; Ensure(filter.y == 1 && dish.y == 7 && shop.pipes.All(p => p.path != null), "Both moved, pipes and all"); foreach (var _ in Phone("shop-moved")) yield return 0.1f;
         CardButton("უკან დაბრუნება").onClick.Invoke(); Ensure(dish.y == 4 && filter.y == 1, "One step back");
-        CardButton("+ მაგიდა").onClick.Invoke(); yield return 0.4f; foreach (var _ in Phone("shop-store")) yield return 0.1f; Named(WorkshopRoom.Name(Kind.Source)).onClick.Invoke(); yield return 0.3f; Ensure(shop.Count(Kind.Source) == 2, "A second tank");
+        Save.Data.chemCoins = 35; CardButton("+ მაგიდა").onClick.Invoke(); yield return 0.4f; foreach (var _ in Phone("shop-store")) yield return 0.1f; Named(WorkshopRoom.Name(Kind.Source)).onClick.Invoke(); yield return 0.3f; Ensure(shop.Count(Kind.Source) == 2 && Save.Data.chemCoins == 5, "A second tank, paid for");
         plan.GetComponentInParent<LabWindow>().Close(); yield return 0.8f; Ensure(!LabUI.AnyOpen, "Back in the room"); foreach (var _ in Phone("shop-running")) yield return 0.1f;
 
         // Closed in the middle of a batch: the layout and the grams are where they were, and the line goes on.
         float salt = SaltIn(shop); string places = Places(shop); Save.Commit(); Relaunch(); yield return 1.5f; shop = Lab.workshop;
         Ensure(Places(shop) == places && Near(SaltIn(shop), salt), "Everything is where it was after a relaunch");
         foreach (var wait in Press(SaltLabRoom.HatchAt + new Vector2(0, 0.2f))) yield return wait; yield return 1.1f; room = WorkshopRoom.Instance; dish = shop.tables[2];
-        Time.timeScale = 6; foreach (var wait in Until("dry salt", () => dish.Dry, 40)) yield return wait; Time.timeScale = 1; foreach (var _ in Phone("shop-dry")) yield return 0.1f;
+        Time.timeScale = 15; foreach (var wait in Until("dry salt", () => dish.Dry, 40)) yield return wait; Time.timeScale = 1; foreach (var _ in Phone("shop-dry")) yield return 0.1f;
         foreach (var wait in Use(Workshop.Area, WorkshopRoom.Foot(dish) + new Vector2(0, -0.6f))) yield return wait;
         yield return 0.5f; foreach (var _ in Phone("shop-table")) yield return 0.1f; float jar = Lab.jar; Ensure(WorkshopTable.Current.Do("scrape"), "The scraper takes it"); Ensure(Near(Lab.jar - jar, 30, 0.2f) && Lab.Imbalance() < 0.05f, "The salt is the lab's own: " + (Lab.jar - jar)); LabUI.CloseTop(); yield return 0.4f;
         foreach (var wait in Walk("the stairs", Game.Areas.World(Workshop.Area, new Vector2(0, SchoolAreas.BackWall - 0.6f)))) yield return wait;
@@ -193,6 +194,80 @@ public static partial class ConnectedLabChecks
         source.valve = Workshop.ValveParts; source.open = 0.3f; var plan = shop.Remember(); Ensure(shop.Store(source) && shop.Restore(plan) && shop.At(source.id).Valved && Near(shop.At(source.id).open, 0.3f), "Undo brings the valve back");
         var before52 = JsonUtility.FromJson<Workshop>("{\"lastId\":3,\"seen\":true,\"tables\":[{\"id\":1,\"x\":2,\"y\":4,\"kind\":0},{\"id\":2,\"x\":7,\"y\":4,\"kind\":1},{\"id\":3,\"x\":12,\"y\":4,\"kind\":2,\"mix\":{\"water\":10,\"salt\":5,\"sand\":0}}],\"pipes\":[{\"from\":1,\"to\":2}]}"); before52.Settle();
         Ensure(before52.tables.Count == 3 && !before52.Undecided && Near(SaltIn(before52), 5) && before52.pipes.Count == 1 && before52.kept.Count == 0 && !before52.tables[0].Valved, "A 5.1 save goes on as it was");
+    }
+
+    /// <summary>Phase 5.3: what opens the rooms, what goes through a wall, and both new benches with their mistakes.</summary>
+    private static void HallRules()
+    {
+        // An older save with two tanks keeps both and has one room.
+        var old = JsonUtility.FromJson<Workshop>("{\"lastId\":3,\"seen\":true,\"tables\":[{\"id\":1,\"x\":2,\"y\":4,\"kind\":0},{\"id\":2,\"x\":7,\"y\":4,\"kind\":0},{\"id\":3,\"x\":12,\"y\":4,\"kind\":2}]}"); old.Settle();
+        Ensure(old.rooms == 1 && old.Owned(Kind.Source) == 2 && old.Owned(Kind.Dish) == 1 && old.tables.Count == 3, "A 5.2 save keeps its second tank");
+
+        var lab = new SaltLab(); var (shop, source, filter, dish) = Starter(Kind.Dish); Ensure(shop.Add(Kind.Mold) == null, "No molding bench yet");
+        Run(shop, 90); shop.Collect(dish, lab); shop.Pour(source); Run(shop, 90); shop.Collect(dish, lab); Ensure(shop.rooms == 1 && shop.taken == 2, "The same result twice opens nothing");
+        shop.Move(dish, 1, 7); var seed = shop.Add(Kind.Seed); shop.Connect(filter, seed); shop.Pour(source); Run(shop, 60); Ensure(shop.Keep(seed), "A crystal"); Run(shop, 1);
+        var mold = shop.tables.Find(t => t.kind == Kind.Mold); Ensure(shop.rooms == 2 && mold != null && mold.room == 1 && shop.Next == Workshop.Hint.Door, "Two different results open the hot room"); shop.been = 3; Ensure(shop.Next == Workshop.Hint.Cast, "Then plaster");
+
+        // Carried first, then piped through the wall.
+        foreach (var t in shop.tables) shop.Drain(t); shop.Disconnect(shop.From(filter)); shop.Pour(source); Run(shop, 40); Ensure(!shop.Connect(filter, mold) && !shop.Send(mold, 0), "No pipe before the walk, and the bench stays in its room");
+        Ensure(shop.Fill(filter) && shop.PourIn(mold) && shop.walked == 1, "Carried over"); mold.mix.Take(1);
+        shop.Disconnect(shop.From(source)); var heater = shop.Add(Kind.Heater); heater.mix.Add(new SaltMix(50, 10, 0)); Ensure(shop.Send(heater, 1) && heater.room == 1 && Near(heater.mix.salt, 10), "A table goes to the other room with what it holds");
+        Ensure(shop.Connect(source, filter) && shop.Connect(filter, heater) && shop.piped, "Through the wall"); Sound(shop, "through the wall"); Ensure(shop.From(filter).path.Any(c => c.x < Workshop.Columns) && shop.From(filter).path.Any(c => c.x >= Workshop.Columns), "It really crosses");
+        shop.Pour(source); Run(shop, 60); Ensure(Near(heater.mix.salt, 40, 0.3f), "And carries: " + heater.mix.salt); Ensure(shop.Send(heater, 0) && shop.From(filter)?.path != null, "The pipe follows it home"); shop.Drain(heater);
+
+        // Plaster: too soon, too thin, too thick, lumpy, and right.
+        Workshop.Cast Try(float water, int scoops, float turns, float seconds, float salt = 0) { mold.mix.Add(new SaltMix(water, salt, 0)); for (int i = 0; i < scoops; i++) shop.AddPowder(mold); shop.Stir(mold, turns); Ensure(shop.PourForm(mold) && mold.mix.Empty, "Into the form"); Run(shop, seconds); return shop.Release(mold); }
+        Ensure(!shop.PourForm(mold) && shop.Release(mold) == Workshop.Cast.None, "Nothing to pour"); Ensure(Try(100, 4, 4, 5) == Workshop.Cast.Early && Try(100, 2, 4, 30) == Workshop.Cast.Thin && Try(80, 5, 4, 30) == Workshop.Cast.Thick && Try(100, 4, 1, 30) == Workshop.Cast.Lumpy && shop.holders == 0, "Every mistake has its own result");
+        Ensure(Try(100, 5, 4, 12, 10) == Workshop.Cast.Good && shop.holders == 1 && shop.Next == Workshop.Hint.Fit, "Salt water sets it in half the time"); Ensure(!shop.ChangeForm(mold) && !shop.FitHolder(dish) && shop.FitHolder(source) && source.Capacity == 500, "On the tank it carries two more");
+        Run(shop, 0.1f); var reactor = shop.tables.Find(t => t.kind == Kind.Reactor); Ensure(shop.rooms == 3 && reactor != null && reactor.room == 2 && reactor.open == 0 && shop.ChangeForm(mold), "The holder opens the gas room and the second form");
+        shop.Drain(source); shop.Drain(filter); foreach (var p in shop.pipes.ToArray()) shop.Disconnect(p); Ensure(shop.Store(source) && shop.holders == 1, "Put away, the holder is back in hand");
+
+        // Gas: none without a bath, foam when it is too quick, more over salt water.
+        shop.been = 7; Ensure(shop.Next == Workshop.Hint.React, "Then the reaction"); shop.AddPowder(reactor); shop.AddAcid(reactor); reactor.open = 0.5f; Run(shop, 5); Ensure(reactor.gas == 0 && reactor.acid < 50, "Without water it gets away");
+        reactor.mix.Add(new SaltMix(100, 0, 0)); Run(shop, 5); float plain = reactor.gas; reactor.gas = 0; reactor.mix.Add(new SaltMix(0, 36, 0)); Run(shop, 5); Ensure(plain > 20 && reactor.gas > plain * 1.2f, "Salt water keeps more of it: " + plain + ", " + reactor.gas);
+        shop.AddAcid(reactor); reactor.open = 1; Run(shop, 4); Ensure(reactor.foam >= 1, "Too quick, it foams"); float before = reactor.gas; Run(shop, 1); Ensure(Near(reactor.gas, before) && !shop.TakeJar(reactor), "And the gas is lost"); reactor.open = 0.5f;
+        for (int i = 0; i < 20 && reactor.gas < Workshop.JarSize; i++) { shop.AddPowder(reactor); shop.AddAcid(reactor); Run(shop, 5); } Ensure(reactor.gas == Workshop.JarSize && shop.TakeJar(reactor) && shop.jars == 1 && shop.Next == Workshop.Hint.Test, "Turned down, the jar fills"); Ensure(shop.Try(Workshop.Candle) && !shop.Try(Workshop.Lime), "One jar, one test");
+        string saved = JsonUtility.ToJson(shop); var copy = JsonUtility.FromJson<Workshop>(saved); copy.Settle(); Ensure(JsonUtility.ToJson(copy) == saved, "The rooms survive a save");
+        int coins = 50; Ensure(!shop.BuyFlask(ref coins) && coins == 50, "Too dear"); coins = 60; Ensure(shop.BuyFlask(ref coins) && coins == 0 && !shop.BuyFlask(ref coins) && shop.FlaskCapacity == 200, "The big flask");
+    }
+
+    /// <summary>Both rooms as they are played: opened, walked into, their benches worked by hand, a pipe through the wall, a purchase and a relaunch.</summary>
+    [MenuItem("Chemistry Lab/Check workshop rooms")]
+    public static void RunWorkshopRooms() => Run(folder => Record("workshop-rooms", RoomsRoute(folder), folder));
+    private static IEnumerable<float> RoomsRoute(string folder)
+    {
+        Start("workshop-rooms"); GameSaveManager.TestDirectory = Path.Combine(folder, "workshop-rooms"); Relaunch(); yield return 1.5f;
+        foreach (var wait in Until("the character card", () => Object.FindAnyObjectByType<CharacterCreationUI>()?.IsOpen == true, 10)) yield return wait; Card().Confirm();
+        foreach (var wait in Until("the first choice", () => WorkshopRoom.Inside && LabUI.AnyOpen, 8)) yield return wait; Named(WorkshopRoom.Name(Kind.Dish)).onClick.Invoke(); yield return 0.6f;
+        var shop = Lab.workshop; Table source = shop.tables[0], filter = shop.tables[1]; var room = WorkshopRoom.Instance; foreach (var _ in Phone("rooms-shut")) yield return 0.1f;
+        Game.player.GetComponent<Rigidbody2D>().position = room.World(new Vector2(8, -1)); yield return 0.4f; Game.player.SetMovement(Vector2.right); yield return 0.8f; Game.player.StopWalk(); Ensure(room.World(Vector2.zero).x + 9.3f > Feet.x + Game.Personal.RoomOrigin.x || Game.player.transform.position.x < room.World(new Vector2(9.3f, 0)).x, "The shut door holds");
+        shop.found = Workshop.CleanSalt | Workshop.PureWater; shop.taken = 2; yield return 0.6f; Ensure(shop.rooms == 2, "The hot room is open"); foreach (var _ in Phone("rooms-opened")) yield return 0.1f;
+        foreach (var wait in Walk("the hot room", room.World(new Vector2(WorkshopRoom.Step - 6, -1)))) yield return wait; Ensure((shop.been & 2) != 0, "Walked in through the doorway"); yield return 0.6f; foreach (var _ in Phone("rooms-hot")) yield return 0.1f;
+
+        var mold = shop.tables.Find(t => t.kind == Kind.Mold); filter.mix.Add(new SaltMix(100, 5, 0)); Ensure(shop.Fill(filter), "A flask"); foreach (var wait in Use(Workshop.Area, WorkshopRoom.Foot(mold) + new Vector2(0, -0.6f))) yield return wait; yield return 0.6f; var bench = WorkshopTable.Current; Ensure(bench != null, "The bench opens");
+        Drag(bench.BoardRect, bench.Tile("give"), bench.PlaceFor("give")); Ensure(mold.mix.water > 99 && shop.walked == 1, "Water carried over"); yield return 0.3f;
+        for (int i = 0; i < 4; i++) { Drag(bench.BoardRect, bench.Tile("powder"), bench.PlaceFor("powder")); yield return 0.2f; } Ensure(Near(mold.powder, 160), "Four scoops"); foreach (var _ in Phone("bench-plaster")) yield return 0.1f;
+        for (int i = 0; i < 150 && mold.stirred < 1; i++) { bench.StirTo(Mathf.DeltaAngle(0, i * 40)); yield return 0.01f; } Ensure(mold.stirred >= 1, "Stirred"); foreach (var _ in Phone("bench-stirred-16x9", 1280)) yield return 0.1f;
+        Drag(bench.BoardRect, bench.Tile("pour"), bench.PlaceFor("pour")); Ensure(mold.cast, "Poured"); yield return 4; foreach (var _ in Phone("bench-setting")) yield return 0.1f; Time.timeScale = 6; foreach (var wait in Until("hard plaster", () => mold.hard >= 1, 10)) yield return wait; Time.timeScale = 1; yield return 0.2f;
+        Drag(bench.BoardRect, bench.Tile("release"), bench.PlaceFor("release")); Ensure(shop.holders == 1, "The holder is out"); yield return 0.5f; foreach (var _ in Phone("bench-holder")) yield return 0.1f; LabUI.CloseTop(); yield return 0.4f;
+        WorkshopTable.Open(source); yield return 0.4f; bench = WorkshopTable.Current; Drag(bench.BoardRect, bench.Tile("holder"), bench.PlaceFor("holder")); Ensure(source.holder, "On the tank"); LabUI.CloseTop(); yield return 0.6f; Ensure(shop.rooms == 3, "The gas room is open");
+
+        foreach (var wait in Walk("the gas room", room.World(new Vector2(2 * WorkshopRoom.Step - 6, -1)))) yield return wait; Ensure((shop.been & 4) != 0, "Two rooms on"); yield return 0.6f;
+        var reactor = shop.tables.Find(t => t.kind == Kind.Reactor); reactor.mix.Add(new SaltMix(100, 0, 0)); WorkshopTable.Open(reactor); yield return 0.5f; bench = WorkshopTable.Current; foreach (var _ in Phone("bench-gas-ready")) yield return 0.1f;
+        Drag(bench.BoardRect, bench.Tile("chalk"), bench.PlaceFor("chalk")); yield return 0.2f; Drag(bench.BoardRect, bench.Tile("vinegar"), bench.PlaceFor("vinegar")); yield return 0.2f; bench.Turn(0.5f); yield return 4; Ensure(reactor.gas > 20, "It fizzes: " + reactor.gas); foreach (var _ in Phone("bench-gas")) yield return 0.1f;
+        bench.Turn(1); yield return 3; Ensure(reactor.foam >= 1, "Too quick"); foreach (var _ in Phone("bench-foam")) yield return 0.1f; bench.Turn(0.5f); bench.Do("vinegar"); bench.Do("chalk"); Time.timeScale = 8; foreach (var wait in Until("a full jar", () => reactor.gas >= Workshop.JarSize, 20)) { if (reactor.acid < 5) bench.Do("vinegar"); yield return wait; } Time.timeScale = 1; yield return 0.3f;
+        Ensure(bench.Do("jar") && shop.jars == 1, "A jar"); yield return 0.3f; Drag(bench.BoardRect, bench.Tile("candle"), bench.PlaceFor("candle")); Ensure((shop.found & Workshop.Candle) != 0, "Over the candle"); yield return 0.8f; foreach (var _ in Phone("bench-candle")) yield return 0.1f; shop.jars = 1; yield return 0.2f; bench.Do("lime"); yield return 1.2f; foreach (var _ in Phone("bench-lime-16x9", 1280)) yield return 0.1f; LabUI.CloseTop(); shop.jars = 2; yield return 0.5f; foreach (var _ in Phone("rooms-gas")) yield return 0.1f;
+
+        // The plan: a second heater's price, a table sent next door, and a pipe through the wall by two taps.
+        var heater = shop.Add(Kind.Heater); shop.Drain(filter); Save.Data.chemCoins = 65; WorkshopLayout.Open(0); yield return 0.8f; var plan = WorkshopLayout.Current;
+        plan.Down(room.World(WorkshopRoom.Foot(heater)) + new Vector2(0, 1.2f)); plan.Drop(true); yield return 0.3f; CardButton("→ " + WorkshopRoom.RoomName(1)).onClick.Invoke(); yield return 1; Ensure(heater.room == 1, "Sent next door"); foreach (var _ in Phone("plan-hot")) yield return 0.1f;
+        CardButton(WorkshopRoom.RoomName(0)).onClick.Invoke(); yield return 0.8f; plan.Down(room.World(WorkshopRoom.Port(filter, true))); yield return 0.2f; CardButton(WorkshopRoom.RoomName(1)).onClick.Invoke(); yield return 1; foreach (var _ in Phone("plan-through")) yield return 0.1f; plan.Down(room.World(WorkshopRoom.Port(heater, false))); Ensure(shop.piped && shop.From(filter)?.path != null, "Through the wall by hand"); Sound(shop, "through the wall");
+        CardButton("+ მაგიდა").onClick.Invoke(); yield return 0.5f; foreach (var _ in Phone("rooms-store")) yield return 0.1f; Named(WorkshopRoom.Name(Kind.Heater)).onClick.Invoke(); yield return 0.4f; Ensure(shop.Count(Kind.Heater) == 2 && Save.Data.chemCoins == 5, "A second heater is paid for"); plan.GetComponentInParent<LabWindow>().Close(); yield return 0.6f;
+        shop.Connect(source, filter); shop.Pour(source); Game.player.GetComponent<Rigidbody2D>().position = room.World(new Vector2(8.6f, -1)); yield return 6; Ensure(shop.From(filter).flowing, "It runs through the wall"); foreach (var _ in Phone("rooms-pipe")) yield return 0.1f; foreach (var _ in Phone("rooms-pipe-16x9", 1280)) yield return 0.1f;
+
+        // After a relaunch everything is there, and so it is when the lab was written by another version.
+        string places = Places(shop); int held = shop.spares; Lab.version = 0; Save.Commit(); Relaunch(); yield return 1.5f; shop = Lab.workshop;
+        Ensure(Places(shop) == places && shop.rooms == 3 && shop.spares == held && shop.tables[0].holder && Lab.version == SaltLab.Current, "Rooms, purchases and pipes are still there"); Ensure(File.Exists(Path.Combine(Path.GetDirectoryName(Save.SavePath), "save_lab0_backup.json")), "And the older file is kept beside it"); Note("done");
     }
 
     private static UnityEngine.UI.Button Named(string name) { var all = LabUI.Root.GetComponentsInChildren<UnityEngine.UI.Button>(); var button = all.LastOrDefault(b => b.name == name); Ensure(button != null, "A button called " + name); return button; }

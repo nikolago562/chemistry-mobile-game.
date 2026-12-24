@@ -277,7 +277,7 @@ namespace ChemistryGame
         {
             var def = Def(to);
             // The hallway's door signs hang high: headroom for the goal banner's band keeps them readable below it.
-            Camera.main.GetComponent<ClassroomCamera>().SetRoom(def.Origin + new Vector2(-def.HalfWidth - 1, def.Front - 0.3f), def.Origin + new Vector2(def.HalfWidth + 1, BackWall + 4.6f + (to != "hallway" && to != SaltRooms.Upstairs ? 0 : ConnectedLab.Active ? 0.6f : 2.4f)), true);
+            Camera.main.GetComponent<ClassroomCamera>().SetRoom(def.Origin + new Vector2(-def.HalfWidth - 1, def.Front - 0.3f), def.Origin + new Vector2(def.HalfWidth + 1 + (to == Workshop.Area ? WorkshopRoom.Extra : 0), BackWall + 4.6f + (to != "hallway" && to != SaltRooms.Upstairs ? 0 : ConnectedLab.Active ? 0.6f : 2.4f)), true);
         }
 
         // ---------------- room kit ----------------
@@ -291,16 +291,17 @@ namespace ChemistryGame
             Solid(room, new Vector2(0, BackWall + 0.15f), new Vector2(w * 2 + 2, 0.3f));
             Solid(room, new Vector2(0, def.Front), new Vector2(w * 2 + 2, 0.5f));
             Solid(room, new Vector2(-w - 0.25f, 0), new Vector2(0.5f, 14));
-            Solid(room, new Vector2(w + 0.25f, 0), new Vector2(0.5f, 14));
+            bool grows = def.ID == Workshop.Area; // its right wall has a doorway once the next room is open: WorkshopRoom builds it
+            if (!grows) Solid(room, new Vector2(w + 0.25f, 0), new Vector2(0.5f, 14));
             RoomArt.Edge(room, new Vector2(w * 2 + 1, 0.5f), new Vector2(0, def.Front));
-            foreach (float x in new[] { -w - 0.25f, w + 0.25f })
+            foreach (float x in grows ? new[] { -w - 0.25f } : new[] { -w - 0.25f, w + 0.25f })
                 RoomArt.Edge(room, new Vector2(0.5f, BackWall + 4 - def.Front),
                     new Vector2(x, (BackWall + 4 + def.Front) / 2f)); // up to the top of the back wall
             if (def.ID != "hallway" && def.ID != SaltRooms.Upstairs) Door(room, 0, SchoolLayout.Corridor(def.ID), def.ID == Workshop.Area ? "ლაბორატორია" : "დერეფანი");
             return room;
         }
 
-        private static void Solid(Transform room, Vector2 point, Vector2 size)
+        internal static void Solid(Transform room, Vector2 point, Vector2 size)
         {
             var go = new GameObject("კედლის საზღვარი", typeof(BoxCollider2D));
             go.transform.SetParent(room, false); go.transform.localPosition = point;
