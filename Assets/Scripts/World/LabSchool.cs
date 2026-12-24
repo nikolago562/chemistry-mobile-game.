@@ -47,7 +47,7 @@ namespace ChemistryGame
             Destroy(game.ActTwo);
             foreach (var def in SchoolAreas.Defs)
             {
-                if (def.ID == Workshop.Area) continue;
+                if (def.ID == Workshop.Area || def.ID == Bedroom.Area) continue; // the player's own rooms have nothing of the campaign's
                 var room = game.Areas.Room(def.ID);
                 foreach (var item in room.GetComponentsInChildren<WorldInteractable>(true)) Destroy(item.gameObject);
                 for (int i = room.childCount - 1; i >= 0; i--)
@@ -88,6 +88,7 @@ namespace ChemistryGame
             waterCard = LaboratoryArt.Draw(reading, "წყლის მოლეკულის ბარათი", new Vector2(3.75f, SchoolAreas.BackWall + 1.5f), WaterSprite, -286);
             foreach (var id in People) game.Classmates.Add(SchoolNPC.Spawn(game, Person(id)));
             gameObject.AddComponent<LabGarden>().Build(game, game.Areas.Room(SchoolAreas.Courtyard), game.Classmates.Find(n => n.Def.ID == "mariam"));
+            gameObject.AddComponent<LabCorner>().Build(game, game.Areas.Room(SchoolAreas.Courtyard));
             gameObject.AddComponent<LabInks>().Build(game, reading, game.Classmates.Find(n => n.Def.ID == "ana"));
             gameObject.AddComponent<LabUpstairs>().Build(game, this);
             gameObject.AddComponent<LabRewards>().Build(game, this);
@@ -158,6 +159,7 @@ namespace ChemistryGame
 
             void Usual()
             {
+                if (!Ready(id) && GetComponent<LabCorner>().Line(id) is string line) { dialogue.Line(dialogue.End, line); return; }
                 switch (id)
                 {
                     case "nika":

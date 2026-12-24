@@ -4,7 +4,7 @@ namespace ChemistryGame
 {
     /// <summary>
     /// The player's own room, where every launch starts: over the workshop and one door from the school. The bed, the mirror and
-    /// everything collected or bought stand here; the middle of the floor is kept free for a companion.
+    /// everything collected or bought stand here; the middle of the floor is kept free for a <see cref="Companion"/>.
     /// </summary>
     public sealed class Bedroom : MonoBehaviour
     {
@@ -42,6 +42,7 @@ namespace ChemistryGame
             photos = LaboratoryArt.Draw(room, "მეგობრების ფოტოები", new Vector2(1, Wall + 2.4f), null, -286);
             for (int i = 0; i < charms.Length; i++) charms[i] = LaboratoryArt.Draw(room, "სამკაული", new Vector2(BedAt.x - 0.5f + 0.5f * i, Wall + 2.75f + i % 2 * 0.2f), null, -284); // in the window
             game.Personal.BuildEquipment();
+            gameObject.AddComponent<Companion>().Initialize(game, room);
             Update();
         }
         private void OnDestroy() { if (Root != null && game != null && Root == game.Areas?.Room(Area)) Root = null; }

@@ -586,6 +586,9 @@ namespace ChemistryGame
             return Def.Schedule[(int)SchoolCalendar.Part];
         }
 
+        /// <summary>Straight to where the schedule says, before anyone sees the empty place.</summary>
+        public void Settle() => Reposition(true);
+
         private void Reposition(bool force)
         {
             var slot = Slot();

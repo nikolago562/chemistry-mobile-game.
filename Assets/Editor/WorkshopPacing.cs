@@ -117,6 +117,31 @@ public static partial class ConnectedLabChecks
         for (int i = 0; i < gasA; i++) p.Do(shop.Bubble(tubes, 0), "gas on the left"); for (int i = 0; i < gasB; i++) p.Do(shop.Bubble(tubes, 1), "gas on the right"); Ensure(Workshop.Finding(tubes) == find, "Finding " + find + ": " + Workshop.Finding(tubes));
     }
 
+    /// <summary>
+    /// Chapter 6 from the planter to the finished corner: active seconds in the workshop and outside, the walks between and what is left to wait for.
+    /// Doors and walks are the Play routes' own (about 2.5 s a room); time spent watching the kittens or on the school's errands is not in it.
+    /// </summary>
+    private static string LoopPacing()
+    {
+        var p = Sessions(Kind.Dish, 0); var shop = p.Shop; shop.planter = Workshop.Asked; shop.sown = shop.harvests = 0; shop.split = false; shop.rooms = 4; shop.full = -1; float hands = p.Hands, feet = p.Feet, start = p.Time, waited = p.Wait, outside = 0, transit = 0; int trips = 0;
+        void Pass(float seconds) { shop.Ripen(seconds); p.Do(true, "pass", seconds); p.Hands -= seconds; }
+        void Trip(params float[] stops) { trips++; Pass(20); transit += 20; foreach (float stop in stops) { Pass(stop); outside += stop; } } // four rooms there, four back
+        void Water() { if (shop.From(p.One(Kind.Filter)) == null) p.Plan(() => shop.Connect(p.One(Kind.Source), p.One(Kind.Filter)), "lay the pipe again"); Brine(p); }
+        void Grown() { float from = p.Time; while (!shop.Ripe) { shop.Ripen(0.1f); p.Do(true, "wait", 0.1f); p.Hands -= 0.1f; } p.Wait += p.Time - from; }
+        // The wick, its holder, and the planter in place with something in it.
+        var strips = shop.Add(Kind.Strips, 3); Ensure(strips != null, "Room for the materials table"); p.Go(strips); p.Do(shop.Hang(strips, 0, Workshop.Wool), "hang"); p.Do(shop.Hang(strips, 1, Workshop.Microfibre), "hang"); p.Do(shop.Dip(strips), "dip", 9); Water(); CastOne(p, 0); p.Go(strips); p.Do(shop.FitWick(strips, 1), "fit the wick");
+        Trip(6); Ensure(shop.Install() && shop.Sow(Workshop.Loofah), "Planted"); shop.Ripen(3); float before = p.Time;
+        // While it grows: the pipe part, a jar, the stage.
+        Water(); CastOne(p, 3); Jar(p); shop.Ripen(p.Time - before); Trip(35); before = p.Time; Water(); CastOne(p, 0); shop.Ripen(p.Time - before); Grown();
+        Trip(4, 12); Ensure(shop.Harvest() && shop.Sow(Workshop.Rubber) && shop.Mend(Workshop.Cushion), "The cushion"); before = p.Time;
+        p.Go(p.One(Kind.Reactor)); p.Do(shop.SetSeal(Workshop.Wool), "a wool seal"); p.Do(shop.Press(), "press", 5); Water(); CastOne(p, 0); shop.Ripen(p.Time - before); Ensure(shop.holders >= 2, "Two holders");
+        Trip(12); Ensure(shop.Mend(Workshop.Canopy), "The canopy"); Grown(); Trip(4); Ensure(shop.Harvest(), "Rubber");
+        p.Go(p.One(Kind.Reactor)); p.Do(shop.SetSeal(Workshop.Rubber) && shop.Tighten(1) && shop.Tighten(1), "a rubber seal"); p.Do(shop.Press(), "press", 5); p.Do(shop.Assemble(), "the switch"); p.Plan(() => shop.Add(Kind.Switch) != null, "place it");
+        Trip(12, 10); Ensure(shop.Mend(Workshop.Bowl) && shop.Adopt(1), "The bowl and a kitten");
+        float inside = p.Hands - hands + p.Feet - feet, share = outside / (outside + inside); Ensure(share > 0.1f && share < 0.45f, "Outside share " + share);
+        return $"Chapter 6 loop: {p.Time - start:0} s; workshop {inside:0}, outside {outside:0} ({share:P0} of active time), between them {transit:0} in {trips} trips, waiting {p.Wait - waited:0}";
+    }
+
     /// <summary>Three first choices in three layouts, without Play mode. The table goes to Logs/workshop-pacing.txt.</summary>
     [MenuItem("Chemistry Lab/Check workshop pacing")]
     public static void RunWorkshopPacing()
@@ -127,6 +152,7 @@ public static partial class ConnectedLabChecks
             var p = Sessions(first, layout); worst = Mathf.Max(worst, p.Longest); slowest = Mathf.Max(slowest, p.First); feet = Mathf.Max(feet, p.Feet / p.Time); wait = Mathf.Max(wait, p.Wait / p.Time);
             text.AppendLine($"{first}, {layout}: {p.First:0} | {string.Join(" ", p.Marks.Select(m => m.ToString("0")))} | {p.Hands / p.Time:P0} {p.Feet / p.Time:P0} {p.Wait / p.Time:P0} | {p.Longest:0} s, {p.LongestAt}");
         }
+        text.AppendLine(LoopPacing());
         File.WriteAllText("Logs/workshop-pacing.txt", text.ToString());
         Ensure(slowest < 90 && worst <= 40 && feet < 0.25f && wait < 0.35f, "Pacing: first result " + slowest + ", longest wait " + worst + ", feet " + feet + ", waiting " + wait);
         Debug.Log("WORKSHOP_PACING_PASSED\n" + text);

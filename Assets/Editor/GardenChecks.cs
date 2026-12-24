@@ -88,7 +88,7 @@ public static partial class ConnectedLabChecks
         foreach (var wait in Walk("back to the hall", Yard(new Vector2(0, SchoolAreas.BackWall - 0.6f)))) yield return wait;
         yield return 1.2f; Ensure(Game.Areas.Current == "hallway", "The door leads to the hall");
         foreach (var wait in Walk("home", Game.Areas.World("hallway", new Vector2(0, SchoolAreas.BackWall - 0.6f)))) yield return wait;
-        yield return 0.5f; Ensure(Game.Personal.Inside, "And home to the lab");
+        yield return 0.5f; Ensure(Bedroom.Inside, "And home to the bedroom");
     }
 
     private static Vector2 Yard(Vector2 at) => Game.Areas.World(SchoolAreas.Courtyard, at);

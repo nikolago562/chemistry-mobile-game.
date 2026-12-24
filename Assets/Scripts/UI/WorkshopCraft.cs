@@ -254,7 +254,7 @@ namespace ChemistryGame
             else if (shape == 2) foreach (int x in new[] { 8, 38 }) p.Box(x, 7, x + 25, 35, inside, Ink);
             else { Star(p, 35.5f, 20, 21, Ink); Star(p, 35.5f, 20, 18, inside); }
         });
-        private static Sprite HolderSprite => DecorArt.Paint("shop_holder", 40, 32, p => { p.Box(1, 2, 38, 20, Plaster, Ink); p.Fill(2, 17, 37, 19, Color.white); p.Fill(2, 3, 37, 5, WetPlaster); foreach (int x in new[] { 11, 28 }) { p.Box(x - 6, 16, x + 6, 26, Plaster, Ink); p.Fill(x - 4, 22, x + 4, 24, new Color32(92, 88, 82, 255)); } });
+        internal static Sprite HolderSprite => DecorArt.Paint("shop_holder", 40, 32, p => { p.Box(1, 2, 38, 20, Plaster, Ink); p.Fill(2, 17, 37, 19, Color.white); p.Fill(2, 3, 37, 5, WetPlaster); foreach (int x in new[] { 11, 28 }) { p.Box(x - 6, 16, x + 6, 26, Plaster, Ink); p.Fill(x - 4, 22, x + 4, 24, new Color32(92, 88, 82, 255)); } });
         private static Sprite StarSprite => DecorArt.Paint("shop_star", 40, 32, p => { Star(p, 19.5f, 14, 17, Ink); Star(p, 19.5f, 14, 14.5f, Plaster); Star(p, 18.5f, 15, 8, Color.white); });
         private static Sprite BrokenSprite => DecorArt.Paint("shop_broken", 40, 32, p => { p.Box(2, 2, 15, 13, WetPlaster, Ink); p.Box(19, 2, 28, 9, WetPlaster, Ink); p.Box(31, 2, 37, 6, WetPlaster, Ink); p.Box(11, 15, 18, 20, WetPlaster, Ink); });
         private static Sprite BagSprite => DecorArt.Paint("shop_bag", 30, 32, p => { p.Box(3, 0, 26, 23, new Color32(214, 190, 146, 255), Ink); p.Fill(4, 1, 25, 4, new Color32(182, 154, 110, 255)); p.Box(7, 23, 22, 27, Plaster, Ink); p.Disc(14.5f, 26, 5, Plaster); p.Box(9, 8, 20, 16, Plaster, Ink); });
