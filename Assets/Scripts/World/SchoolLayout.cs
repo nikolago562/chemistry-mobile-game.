@@ -82,7 +82,7 @@ namespace ChemistryGame
             { (SaltRooms.Lessons, -6.4f), (SaltRooms.Art, -3.2f), ("exhibition", 0), (SaltRooms.Wash, 3.2f), ("hallway", StairsX) };
 
         /// <summary>The corridor a room's own door leads to.</summary>
-        public static string Corridor(string room) => ConnectedLab.Active && (room == "exhibition" || SaltRooms.Of(room) != null) ? SaltRooms.Upstairs : "hallway";
+        public static string Corridor(string room) => room == Workshop.Area ? "classroom" : ConnectedLab.Active && (room == "exhibition" || SaltRooms.Of(room) != null) ? SaltRooms.Upstairs : "hallway";
         /// <summary>A room's doors, left to right. The hall's way out to the courtyard is in its front wall and is not here.</summary>
         public static (string to, float x)[] Doors(string room) => room switch
         {

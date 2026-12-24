@@ -38,6 +38,7 @@ namespace ChemistryGame
             SaltRooms.Art => WoodFloor(room, C(204, 160, 112), C(160, 114, 78)),
             SaltRooms.Wash => FloorTiles(room, C(206, 224, 224), C(160, 190, 194), 12),
             SaltRooms.Lessons => WoodFloor(room, C(182, 132, 92), C(138, 92, 66)),
+            Workshop.Area => FloorTiles(room, C(88, 112, 112), C(70, 92, 94), 24),
             _ => FloorTiles(room, C(210, 174, 129), C(184, 142, 108), 24),
         };
 
@@ -99,6 +100,7 @@ namespace ChemistryGame
             SaltRooms.Art => PaintedWall(room, C(236, 222, 196), C(158, 126, 160)),
             SaltRooms.Wash => TiledWall,
             SaltRooms.Lessons => PaintedWall(room, C(216, 224, 206), C(110, 138, 160)),
+            Workshop.Area => PaintedWall(room, C(74, 112, 116), C(42, 74, 80)),
             _ => PaintedWall(room, C(226, 223, 202), C(132, 156, 149)),
         };
 

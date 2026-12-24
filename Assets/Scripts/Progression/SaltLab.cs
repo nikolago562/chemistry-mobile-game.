@@ -105,6 +105,7 @@ namespace ChemistryGame
         public SaltRooms rooms = new SaltRooms();
         public SaltFriends friends = new SaltFriends();
         public SaltPace pace = new SaltPace();
+        public Workshop workshop = new Workshop();
         /// <summary>A new game starts at the product bench, and its first sale leads on to the salt. A player who has begun the salt already is not held back.</summary>
         public bool Making => products.sold == 0 && !sawCrystals && portions == 0 && !paper;
         // What the player has already done; guidance fades with it.
@@ -201,6 +202,7 @@ namespace ChemistryGame
             }
             Evaporate(narrow, dt); Evaporate(wide, dt);
             wing.Step(this, dt);
+            workshop.Step(dt);
         }
 
         /// <summary>All dry salt so far: in the dishes, loose, and packed.</summary>

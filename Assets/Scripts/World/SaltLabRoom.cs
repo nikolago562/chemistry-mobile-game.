@@ -21,6 +21,8 @@ namespace ChemistryGame
         /// <summary>The player is choosing a new place; the shelf stays where it is until then.</summary>
         public static bool MovingShelf;
         public static readonly Vector2 SofaAt = new Vector2(-6.85f, -2.2f);
+        /// <summary>The hatch down to the alchemist's workshop.</summary>
+        public static readonly Vector2 HatchAt = new Vector2(-5, 0.55f);
         private const float Top = 1.12f, SaveSeconds = 5, StemX = 0.1f;
         /// <summary>From the funnel's stem to over the left dish.</summary>
         private static readonly int TubePixels = Mathf.RoundToInt((DishBench.x - 0.95f - FilterBench.x - StemX) * 24);
@@ -30,7 +32,7 @@ namespace ChemistryGame
         private readonly SpriteRenderer[] dishes = new SpriteRenderer[2];
         private readonly SpriteRenderer[] ready = new SpriteRenderer[2];
         private SpriteRenderer drop, clear, warning, sheet, fan, tank, clock, plate;
-        private SpriteRenderer cups, lamp, lampGlow, lampWarning, loan;
+        private SpriteRenderer hatch, cups, lamp, lampGlow, lampWarning, loan;
         private bool wasLit;
         private bool sleeping;
         private readonly SpriteRenderer[] shelves = new SpriteRenderer[ShelfSpots.Length];
@@ -61,6 +63,8 @@ namespace ChemistryGame
             plate = Draw("თბილი ფირფიტა", DishBench, new Vector2(-0.45f, Top - 0.08f), 0); plate.sprite = PlateSprite;
             tank = Draw("ავზი", FilterBench, new Vector2(-0.38f, Top + 1.42f), 2);
             for (int i = 0; i < ShelfSpots.Length; i++) Shelf(i);
+            hatch = LaboratoryArt.Draw(root, "ლუკი", HatchAt, HatchSprite, -298);
+            WorldInteractable.Create(root, HatchAt + new Vector2(0, 0.45f), new Vector2(1.9f, 1.2f), 2.2f, () => "[E] ქვემოთ, სახელოსნოში", () => { game.Personal.Move(true); game.Areas.Move(Workshop.Area); }, () => Lab.sawCrystals, Glow.Door, () => !Lab.workshop.seen);
             Draw("სავარძელი", SofaAt, Vector2.zero, 0).sprite = RoomArt.Sofa;
             Draw("საბანი", SofaAt, new Vector2(0.45f, 0.62f), 1).sprite = BlanketSprite;
             AcademyArt.ContactShadow(root, SofaAt, 2.6f, -298);
@@ -202,7 +206,7 @@ namespace ChemistryGame
             Show();
             Move();
             Newcomer();
-            bool busy = !Lab.funnel.Empty || Lab.narrow.mix.water > 0 || Lab.wide.mix.water > 0 || Lab.battery.Lit || Lab.wing.vat.water > 0 || Lab.school.ink.strip.wet;
+            bool busy = !Lab.funnel.Empty || Lab.narrow.mix.water > 0 || Lab.wide.mix.water > 0 || Lab.battery.Lit || Lab.wing.vat.water > 0 || Lab.school.ink.strip.wet || Lab.workshop.Busy;
             if (!busy || Time.unscaledTime < nextSave) return;
             nextSave = Time.unscaledTime + SaveSeconds;
             GameSaveManager.Instance.Commit();
@@ -295,6 +299,7 @@ namespace ChemistryGame
                 dishes[i].enabled = dish != null;
                 if (dish != null) Swap(dishes[i], SaltLineArt.Dish(dish.wide, Steps(dish.mix.water / dish.Capacity, 9), Steps(dish.mix.Crystals / 40, 6), dish.mix.sand > 0.5f));
             }
+            hatch.enabled = lab.sawCrystals;
             clock.transform.localPosition = new Vector2(2.2f, game.Personal.BackWallY + 3);
             Swap(clock, ClockSprite(Mathf.FloorToInt(lab.Hour * 4)));
             if (lab.lampPinned || lab.Lent)
@@ -444,6 +449,12 @@ namespace ChemistryGame
         {
             p.Box(0, 0, 21, 9, new Color32(224, 133, 102, 255), Ink);
             p.Fill(1, 2, 20, 2, Gold); p.Fill(1, 6, 20, 6, Gold);
+        }, LabFixtures.PixelsPerUnit);
+        private static Sprite HatchSprite => DecorArt.Paint("salt_hatch", 44, 26, p =>
+        {
+            p.Box(0, 0, 43, 25, new Color32(112, 72, 53, 255), Ink); p.Fill(3, 3, 40, 22, Ink);
+            for (int i = 0; i < 4; i++) { var step = new Color32((byte)(150 - i * 28), (byte)(104 - i * 20), (byte)(70 - i * 12), 255); p.Fill(6 + i * 2, 4 + i * 5, 37 - i * 2, 6 + i * 5, step); }
+            p.Fill(4, 23, 39, 23, Gold); p.Fill(1, 6, 2, 9, Gold); p.Fill(1, 17, 2, 20, Gold);
         }, LabFixtures.PixelsPerUnit);
         private static Sprite SheetSprite => DecorArt.Paint("salt_sheet", 18, 12, p =>
         {

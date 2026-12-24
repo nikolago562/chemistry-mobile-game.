@@ -119,6 +119,7 @@ namespace ChemistryGame
             new AreaDef { ID = SaltRooms.Upstairs, Name = "მეორე სართული", Origin = new Vector2(490, 0), HalfWidth = SchoolLayout.HallHalfWidth, Front = SchoolLayout.HallFront, Connected = true },
             new AreaDef { ID = SaltRooms.Lessons, Name = "ქიმიის კლასი", Origin = new Vector2(540, 0), HalfWidth = 8, Connected = true },
             new AreaDef { ID = SaltRooms.Art, Name = "სამხატვრო", Origin = new Vector2(590, 0), HalfWidth = 8, Connected = true },
+            new AreaDef { ID = Workshop.Area, Name = "ალქიმიკოსის სახელოსნო", Origin = new Vector2(690, 0), HalfWidth = Workshop.Columns / 2, Connected = true },
             new AreaDef { ID = SaltRooms.Wash, Name = "აბაზანა", Origin = new Vector2(640, 0), HalfWidth = 8, Connected = true },
         };
 
@@ -205,7 +206,7 @@ namespace ChemistryGame
             BuildExhibition(roots["exhibition"]);
             BuildClassroomExtras();
             BuildOutcomes();
-            if (ConnectedLab.Active) { BuildCourtyard(roots[Courtyard]); BuildUpstairs(roots[SaltRooms.Upstairs]); }
+            if (ConnectedLab.Active) { BuildCourtyard(roots[Courtyard]); BuildUpstairs(roots[SaltRooms.Upstairs]); gameObject.AddComponent<WorkshopRoom>().Initialize(game, roots[Workshop.Area]); }
             foreach (var def in defs) RoomArt.Dress(def.ID, roots[def.ID], BackWall, Prop);
             ShowCurrentRoom();
         }
@@ -243,7 +244,9 @@ namespace ChemistryGame
             if (to == "classroom" && ConnectedLab.Active)
             {
                 // In the connected lab the hallway's first door is the player's own.
+                bool below = Current == Workshop.Area;
                 Current = to; ShowCurrentRoom(); game.Personal.Move(false); AmbientAudio.Instance?.Door();
+                if (below) game.player.GetComponent<Rigidbody2D>().position = game.Personal.RoomOrigin + SaltLabRoom.HatchAt + new Vector2(1.3f, -0.6f);
                 return;
             }
             string from = Current;
@@ -263,16 +266,18 @@ namespace ChemistryGame
             ShowCurrentRoom();
             Physics2D.SyncTransforms();
             travelAfter = Time.unscaledTime + 1f;
-            var camera = Camera.main.GetComponent<ClassroomCamera>();
-            if (to == "classroom") camera.SetRoom(Vector2.zero, Vector2.zero, false);
-            else
-            {
-                var def = Def(to);
-                // The hallway's door signs hang high: headroom for the goal banner's band keeps them readable below it.
-                camera.SetRoom(def.Origin + new Vector2(-def.HalfWidth - 1, def.Front - 0.3f), def.Origin + new Vector2(def.HalfWidth + 1, BackWall + 4.6f + (to != "hallway" && to != SaltRooms.Upstairs ? 0 : ConnectedLab.Active ? 0.6f : 2.4f)), true);
-            }
+            if (to == "classroom") Camera.main.GetComponent<ClassroomCamera>().SetRoom(Vector2.zero, Vector2.zero, false);
+            else Limit(to);
             AmbientAudio.Instance?.Door();
             game.HUD.Refresh();
+        }
+
+        /// <summary>Keeps the camera inside a room.</summary>
+        public void Limit(string to)
+        {
+            var def = Def(to);
+            // The hallway's door signs hang high: headroom for the goal banner's band keeps them readable below it.
+            Camera.main.GetComponent<ClassroomCamera>().SetRoom(def.Origin + new Vector2(-def.HalfWidth - 1, def.Front - 0.3f), def.Origin + new Vector2(def.HalfWidth + 1, BackWall + 4.6f + (to != "hallway" && to != SaltRooms.Upstairs ? 0 : ConnectedLab.Active ? 0.6f : 2.4f)), true);
         }
 
         // ---------------- room kit ----------------
@@ -291,7 +296,7 @@ namespace ChemistryGame
             foreach (float x in new[] { -w - 0.25f, w + 0.25f })
                 RoomArt.Edge(room, new Vector2(0.5f, BackWall + 4 - def.Front),
                     new Vector2(x, (BackWall + 4 + def.Front) / 2f)); // up to the top of the back wall
-            if (def.ID != "hallway" && def.ID != SaltRooms.Upstairs) Door(room, 0, SchoolLayout.Corridor(def.ID), "დერეფანი");
+            if (def.ID != "hallway" && def.ID != SaltRooms.Upstairs) Door(room, 0, SchoolLayout.Corridor(def.ID), def.ID == Workshop.Area ? "ლაბორატორია" : "დერეფანი");
             return room;
         }
 
@@ -304,9 +309,9 @@ namespace ChemistryGame
 
         private void Door(Transform room, float x, string to, string sign)
         {
-            bool hasLook = DoorLooks.TryGetValue(to, out var look), stairs = ConnectedLab.Active && Mathf.Approximately(x, SchoolLayout.StairsX);
+            bool hasLook = DoorLooks.TryGetValue(to, out var look), up = to == SaltRooms.Upstairs || room.name == Def(Workshop.Area).Name, stairs = up || ConnectedLab.Active && Mathf.Approximately(x, SchoolLayout.StairsX);
             var leaf = LaboratoryArt.Draw(room, "კარი", new Vector2(x, BackWall),
-                stairs ? RoomArt.Stairs(to == SaltRooms.Upstairs) : RoomArt.Door(hasLook ? look.colour : RoomArt.Steel, to == "exhibition"), -288);
+                stairs ? RoomArt.Stairs(up) : RoomArt.Door(hasLook ? look.colour : RoomArt.Steel, to == "exhibition"), -288);
             if (hasLook)
                 LaboratoryArt.Draw(room, "კარის ნიშანი", new Vector2(x, BackWall + (ConnectedLab.Active ? 0.72f : 0.34f)), DoorIcon(look.icon), -286);
             PersonalLab.DoorSign(room, sign, new Vector2(x, BackWall + 3.3f), -287, room == roots.GetValueOrDefault("hallway") && to == "classroom" ? 2.75f : 2.1f);

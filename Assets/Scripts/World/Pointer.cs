@@ -39,7 +39,7 @@ namespace ChemistryGame
         private void Look()
         {
             next = Time.unscaledTime + 0.25f;
-            var (at, text) = SaltLead.Next(Lab, GameSaveManager.Instance.Data.chemCoins, game.Personal.Level, game.Personal.Inside, game.Areas.Current);
+            var (at, text) = SaltLead.Next(Lab, GameSaveManager.Instance.Data.chemCoins, game.Personal.Level, game.Personal.Inside || WorkshopRoom.Inside, game.Areas.Current);
             if (at != At || text != Text) quiet = 0;
             At = at; Text = text;
             (Target, height) = Find(at);
@@ -48,7 +48,7 @@ namespace ChemistryGame
         private void Update()
         {
             if (Time.unscaledTime >= next) Look();
-            bool busy = LabUI.AnyOpen || game.Dialogue.IsOpen || ScreenFade.Busy || Lab.Making || FirstProject.Leading || !GameSaveManager.Instance.Data.profileCompleted;
+            bool busy = LabUI.AnyOpen || game.Dialogue.IsOpen || ScreenFade.Busy || Lab.Making || FirstProject.Leading || WorkshopRoom.Inside || !GameSaveManager.Instance.Data.profileCompleted;
             quiet = busy ? 0 : quiet + Time.unscaledDeltaTime;
             bool show = quiet > Patience;
             // The words come once for each new thing; the arrow comes back whenever the player pauses.
