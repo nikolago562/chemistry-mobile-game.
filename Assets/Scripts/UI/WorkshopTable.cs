@@ -26,6 +26,8 @@ namespace ChemistryGame
             Water = new Color32(120, 196, 226, 255), Salt = new Color32(250, 250, 255, 255), Sand = new Color32(196, 146, 82, 255);
 
         private float Middle => table.kind == Kind.Reactor ? 70 : -60;
+        /// <summary>The tube a part was let go over; -1 for a tap, which takes the one that needs it.</summary>
+        private int aim = -1;
 
         private Table table;
         private BenchScene scene;
@@ -117,7 +119,7 @@ namespace ChemistryGame
                 var thread = Box("ძაფი", new Vector2(0, Size.y / 2), new Vector2(3, 150), RoomArt.Cream, null, vessel); thread.rectTransform.pivot = new Vector2(0.5f, 1);
                 crystal = Box("კრისტალი", new Vector2(0, -36), Vector2.one * 20, Color.white, null, vessel).rectTransform;
             }
-            SaltBench.Glass(vessel, Size.x, Size.y, table.kind != Kind.Dish);
+            if (table.kind != Kind.Stand) SaltBench.Glass(vessel, Size.x, Size.y, table.kind != Kind.Dish);
             if (table.kind == Kind.Filter)
             {
                 var stem = Box("ღერო", new Vector2(Middle, 24), new Vector2(12, 60), new Color32(196, 228, 224, 120)); stem.transform.SetSiblingIndex(vessel.GetSiblingIndex());
@@ -132,7 +134,7 @@ namespace ChemistryGame
             arrows = Boxes(5, "საით", new Vector2(24, 19), Color.white, WorkshopRoom.DropSprite);
 
             if (Craft) BuildCraft();
-            if (table.TakesValve || table.kind == Kind.Heater || Craft)
+            if (table.TakesValve || table.kind == Kind.Heater || Craft && table.kind != Kind.Stand)
             {
                 var at = Craft ? DialAt : table.kind == Kind.Heater ? new Vector2(190, -118) : new Vector2(230, OutY + 26);
                 valve = Box("ონკანის ტანი", at, new Vector2(92, 92), Color.white, ValveBody).rectTransform;
@@ -212,10 +214,11 @@ namespace ChemistryGame
         private static void Seat(float pitch) { if (Audible) AmbientAudio.Instance?.Clink(pitch); }
         private void Win() { Juice.Sparkle(vessel, 12); if (Audible) AmbientAudio.Instance?.Sparkle(); }
 
-        private Vector2 PlaceOf(string id) => id switch { "valve" => valve.anchoredPosition, "coil" => new Vector2(Middle, 78), "paper" => new Vector2(Middle, 88), "drop" => SlideAt, "pour" or "release" => FormAt, "chalk" => ChalkAt, "vinegar" => FunnelAt, "candle" or "lime" => CellAt, _ => new Vector2(Middle, Bottom + Size.y / 2) };
+        private Vector2 PlaceOf(string id) => id switch { "valve" => valve.anchoredPosition, "coil" => new Vector2(Middle, 78), "paper" => new Vector2(Middle, 88), "drop" => SlideAt, "pour" or "release" => FormAt, "chalk" => ChalkAt, "vinegar" => FunnelAt, "candle" or "lime" => CellAt, "load" => JarAt, "note" => new Vector2(TubeX(0) / 2 + TubeX(1) / 2, -40), _ => new Vector2(Middle, Bottom + Size.y / 2) };
         private void Put(string id, string name, Sprite sprite, Color color) => tiles[id] = SaltBench.Tile(scene, name, sprite, color, () => Do(id), e =>
         {
-            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(board, e.position, e.pressEventCamera, out var at) && Vector2.Distance(at, PlaceOf(id)) < Reach) Do(id);
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(board, e.position, e.pressEventCamera, out var at) && (table.kind == Kind.Stand && id != "load" && id != "note" ? OverTubes(at) : Vector2.Distance(at, PlaceOf(id)) < Reach)) Do(id);
+            aim = -1;
         }, _ => { });
 
         /// <summary>The tray changes only with what is possible, so a finger never loses a part.</summary>
@@ -229,12 +232,12 @@ namespace ChemistryGame
             if (table.kind == Kind.Cooler && !table.coil) now.Add("coil");
             if (table.sand > 0.01f) now.Add("paper");
             if (table.TakesValve && !table.Valved) now.Add("valve");
-            if (Shop.flask.water > 0 && table.Room > 0.5f) now.Add("give");
+            if (Shop.flask.water > 0 && table.Room > 0.5f && table.kind != Kind.Stand) now.Add("give");
             if (mix.water > 0.5f && !full && !Craft) now.Add("take");
             if (mix.water > 0.5f && !Craft) now.Add("drop");
             TrayCraft(now);
             if (table.kind == Kind.Source && !table.mix.Empty && table.Room >= 50) now.Add("water");
-            string key = string.Join(",", now) + table.valve + table.shape; if (key == offered) return;
+            string key = string.Join(",", now) + table.valve + table.shape + Shop.doses; if (key == offered) return;
             offered = key; tiles.Clear(); Ui.Clear(scene.Tray);
             foreach (string id in now)
                 switch (id)
@@ -430,7 +433,8 @@ namespace ChemistryGame
                 {
                     case Hint.Pour when table.kind == Kind.Source: id = "sample"; words = "მღვრიე ნიმუში ავზში ჩაასხი."; break;
                     case Hint.Fit when table.kind == Kind.Source: id = "holder"; words = "შენი სადგამი ავზზე დადგი."; break;
-                    case Hint.Cast or Hint.Release or Hint.React or Hint.Test when Craft: (id, words, source, target) = LeadCraft(); break;
+                    case Hint.Cast or Hint.Release or Hint.React or Hint.Test or Hint.Compare or Hint.Plate when Craft: (id, words, source, target) = LeadCraft(); break;
+                    case Hint.Valve when table.kind == Kind.Source && !table.Valved: id = "valve"; words = table.valve == 0 ? "ონკანის ტანი გასასვლელზე დადე." : "ახლა სახელური დაამატე."; target = valve; break;
                     case Hint.Coil when table.kind == Kind.Cooler: id = "coil"; words = "ცივი კოჭა ადგილზე დადე."; target = coil.rectTransform; break;
                     case Hint.Heat when table.kind == Kind.Heater: source = dial; target = null; words = "სახელური მოატრიალე და ცეცხლი აანთე."; break;
                     case Hint.Take when table.crystal >= 3: id = "crystal"; words = "აიღე ახლავე, ან დატოვე და გაიზარდოს."; break;

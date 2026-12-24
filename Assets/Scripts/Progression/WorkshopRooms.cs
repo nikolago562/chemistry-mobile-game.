@@ -4,8 +4,8 @@ using UnityEngine;
 namespace ChemistryGame
 {
     /// <summary>
-    /// Build order 3: two more rooms in a row with the first, each opened by an experiment and with a bench of its own. The hot
-    /// room shapes plaster; the gas room feeds vinegar to chalk. A pipe goes through a wall once something was carried past it.
+    /// Build order 3 and 4: two more rooms in a row with the first, each opened by an experiment and with a bench of its own. The hot
+    /// room shapes plaster; the gas room feeds vinegar to chalk. A pipe goes through a wall once something was carried past it. The testing stand is made from what both benches give.
     /// </summary>
     public sealed partial class Workshop
     {
@@ -21,13 +21,13 @@ namespace ChemistryGame
         /// <summary>Cast holders not yet on a tank, and jars of gas on the shelf.</summary>
         public int holders, jars;
 
-        public const int FlaskPrice = 60, StarPay = 8, MostJars = 4;
+        public const int FlaskPrice = 60, StarPay = 12, MostJars = 4;
         public const float Scoop = 40, MostPlaster = 240, ChalkScoop = 2, MostChalk = 6, AcidPour = 50, MostAcid = 100, FormGrams = 100;
         /// <summary>Water for each gram of plaster: under Thick it does not reach the corners, over Thin it stays weak.</summary>
         public const float Thick = 0.48f, Thin = 0.78f;
         /// <summary>A jar of gas in millilitres, the water it has to stand in, and the tap from which the foam climbs.</summary>
         public const float JarSize = 250, Bath = 40, Foams = 0.6f;
-        private const float HardenSeconds = 20, AcidRate = 3, GasOfAcid = 10, GasOfChalk = 240;
+        private const float HardenSeconds = 15, AcidRate = 3, GasOfAcid = 10, GasOfChalk = 240;
 
         public float FlaskCapacity => bigFlask ? 200 : 100;
 
@@ -72,8 +72,10 @@ namespace ChemistryGame
         private void SettleRooms()
         {
             rooms = Mathf.Clamp(rooms, 1, Rooms); flaskRoom = Mathf.Clamp(flaskRoom, 0, rooms - 1); holders = Mathf.Max(0, holders); jars = Mathf.Clamp(jars, 0, MostJars);
+            plates = Mathf.Max(0, plates); doses = Mathf.Max(0, doses);
             foreach (var table in tables)
             {
+                table.left ??= new Tube(); table.right ??= new Tube(); if (table.kind == Kind.Stand) built = true;
                 if (Home(table.kind) >= rooms) rooms = Home(table.kind) + 1;
                 table.powder = Mathf.Max(0, table.powder); table.acid = Mathf.Max(0, table.acid); table.gas = Mathf.Clamp(table.gas, 0, JarSize); table.foam = Mathf.Clamp01(table.foam); table.stirred = Mathf.Clamp01(table.stirred);
                 if (Count(table.kind) > 1) spares |= 1 << (int)table.kind;
@@ -83,11 +85,11 @@ namespace ChemistryGame
         // ------------------------------------------------------------ coins
 
         public static int Price(Kind kind) => kind switch { Kind.Source => 30, Kind.Dish => 30, Kind.Filter => 40, Kind.Seed => 50, Kind.Heater => 60, Kind.Cooler => 60, Kind.Mold => 80, _ => 100 };
-        public int Owned(Kind kind) => (spares & 1 << (int)kind) != 0 ? Stock : 1;
+        public int Owned(Kind kind) => kind == Kind.Stand ? built ? 1 : 0 : (spares & 1 << (int)kind) != 0 ? Stock : 1;
         /// <summary>A second table of a kind already standing. It stays the player's when it is put away.</summary>
         public bool Buy(Kind kind, ref int coins)
         {
-            if (Owned(kind) >= Stock || Count(kind) == 0 || coins < Price(kind)) return false;
+            if (kind == Kind.Stand || Owned(kind) >= Stock || Count(kind) == 0 || coins < Price(kind)) return false;
             coins -= Price(kind); spares |= 1 << (int)kind;
             return true;
         }
@@ -124,10 +126,11 @@ namespace ChemistryGame
             var result = table.hard < 1 ? Cast.Early : table.wet > Thin ? Cast.Thin : table.wet < Thick ? Cast.Thick : table.lumpy ? Cast.Lumpy : Cast.Good;
             table.cast = false; table.hard = 0;
             if (result == Cast.Good && table.shape == 0) holders++;
+            if (result == Cast.Good && table.shape == 2) plates += PlatesInForm;
             return result;
         }
-        /// <summary>The other form, a star to sell, comes once the holder is in use.</summary>
-        public bool ChangeForm(Table table) { if (table.kind != Kind.Mold || table.cast || (found & Fitted) == 0) return false; table.shape = 1 - table.shape; return true; }
+        /// <summary>The next form: a star to sell once the holder is in use, plates for notes once the stand is built.</summary>
+        public bool ChangeForm(Table table) { if (table.kind != Kind.Mold || table.cast || (found & Fitted) == 0) return false; table.shape = (table.shape + 1) % (built ? 3 : 2); return true; }
         /// <summary>The holder carries two more bottles over a tank.</summary>
         public bool FitHolder(Table table) { if (table.kind != Kind.Source || table.holder || holders == 0) return false; holders--; found |= Fitted; return table.holder = true; }
 
@@ -169,8 +172,69 @@ namespace ChemistryGame
                 if ((found & Fitted) == 0) return holders > 0 ? Hint.Fit : tables.Exists(t => t.cast) ? Hint.Release : Hint.Cast;
                 if (rooms > 2 && (been & 4) == 0) return Hint.Door;
                 if ((found & (Candle | Lime)) == 0) return jars > 0 ? Hint.Test : Hint.React;
-                return walked != 0 && !piped ? Hint.Through : Hint.None;
+                if (!built) return walked != 0 && !piped && holders == 0 && jars == 0 ? Hint.Through : Hint.Build;
+                return notes != 0 ? Hint.None : noticed == 0 ? Hint.Compare : Hint.Plate;
             }
+        }
+
+        // ------------------------------------------------------------ the testing stand: two tubes, one difference
+
+        public const int Liquid = 1, Limewater = 2, Vinegar = 3, Findings = 5, DosesInJar = 3, PlatesInForm = 2, NotePay = 15;
+        public const float TubeGrams = 30;
+        [Serializable] public sealed class Tube { public int what, gas; public bool dye; }
+
+        /// <summary>The stand has been put together once; from then on it is the player's.</summary>
+        public bool built;
+        /// <summary>Doses left in the jar on the stand, blank plates, and the findings seen and hung on the wall, as bits.</summary>
+        public int doses, plates, noticed, notes;
+
+        /// <summary>It takes a cast holder and a jar of gas, which stands ready beside the tubes.</summary>
+        public bool CanBuild => !built && holders > 0 && jars > 0 && (found & (Candle | Lime)) != 0;
+        public bool Build() { if (!CanBuild) return false; holders--; jars--; doses = DosesInJar; return built = true; }
+        public bool LoadJar() { if (jars == 0 || doses > 0) return false; jars--; doses = DosesInJar; return true; }
+
+        private static (Tube tube, SaltMix mix) Side(Table table, int side) => side == 0 ? (table.left, table.top) : (table.right, table.mix);
+        /// <summary>Plain water from the jug, limewater or vinegar; or, from the flask, whatever the player made, if it is clear.</summary>
+        public bool FillTube(Table table, int side, int what, bool fromFlask = false)
+        {
+            var (tube, mix) = Side(table, side);
+            if (table.kind != Kind.Stand || tube.what != 0 || fromFlask && (flask.water < TubeGrams - 0.01f || flask.sand > 0.01f)) return false;
+            tube.what = what;
+            if (fromFlask) mix.Add(flask.Take(TubeGrams / flask.water)); else if (what == Liquid) mix.water += TubeGrams;
+            return true;
+        }
+        /// <summary>A few drops of red cabbage juice into every full tube.</summary>
+        public bool Dye(Table table)
+        {
+            bool any = false;
+            foreach (var tube in new[] { table.left, table.right }) if (tube.what != 0 && !tube.dye) any = tube.dye = true;
+            return any;
+        }
+        public bool Bubble(Table table, int side) { var tube = Side(table, side).tube; if (doses == 0 || tube.what == 0 || tube.gas > 1) return false; doses--; tube.gas++; return true; }
+
+        /// <summary>Salt water, as against plain; what is in between shows nothing clear.</summary>
+        public static bool Salty(SaltMix mix) => mix.water > 0 && mix.salt / mix.water > 0.1f;
+        private static bool Plain(SaltMix mix) => mix.water > 0 && mix.salt / mix.water < 0.02f;
+        /// <summary>How many things the two tubes differ in: only one makes a fair comparison.</summary>
+        public static int Differences(Table table) => (table.left.what != table.right.what || table.left.what == Liquid && Salty(table.top) != Salty(table.mix) ? 1 : 0) + (table.left.gas != table.right.gas ? 1 : 0) + (table.left.dye != table.right.dye ? 1 : 0);
+
+        /// <summary>What the two tubes show together, or -1: 0 one gas, two answers; 1 sour and alkaline; 2 gas makes water sour; 3 the white goes again; 4 salt water holds less gas.</summary>
+        public static int Finding(Table table)
+        {
+            Tube a = table.left, b = table.right; if (a.what == 0 || b.what == 0 || Differences(table) != 1) return -1;
+            SaltMix one = table.top, two = table.mix; if (a.what > b.what || a.what == b.what && a.gas > b.gas) { (a, b) = (b, a); (one, two) = (two, one); }
+            if (a.what == Liquid && b.what == Limewater) return a.gas == 1 ? 0 : -1;
+            if (a.what == Limewater && b.what == Vinegar) return a.dye && a.gas == 0 ? 1 : -1;
+            if (a.what == Limewater && b.what == Limewater) return a.gas == 1 && b.gas == 2 ? 3 : -1;
+            if (a.what != Liquid || b.what != Liquid || !a.dye) return -1;
+            if (a.gas == 0 && b.gas > 0) return Plain(one) && Plain(two) ? 2 : -1;
+            return a.gas == 1 && b.gas == 1 && (Plain(one) && Salty(two) || Plain(two) && Salty(one)) ? 4 : -1;
+        }
+        /// <summary>A finding pressed into a plaster plate, once each.</summary>
+        public bool Note(Table table)
+        {
+            int finding = Finding(table); if (finding < 0 || plates == 0 || (notes & 1 << finding) != 0) return false;
+            plates--; notes |= 1 << finding; return true;
         }
     }
 }

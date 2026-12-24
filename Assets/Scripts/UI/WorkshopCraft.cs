@@ -13,7 +13,7 @@ namespace ChemistryGame
         private static readonly Color32 Plaster = new Color32(236, 232, 218, 255), WetPlaster = new Color32(196, 194, 186, 255), Vinegar = new Color32(232, 214, 140, 255);
         private const float TestSeconds = 6;
 
-        private bool Craft => table.kind == Kind.Mold || table.kind == Kind.Reactor;
+        private bool Craft => table.kind == Kind.Mold || table.kind == Kind.Reactor || table.kind == Kind.Stand;
         private Vector2 DialAt => table.kind == Kind.Mold ? new Vector2(150, -112) : new Vector2(-190, 48);
         private Image form, piece, rod, chalk, funnel, jarWater, jarGas, wick, lime;
         private Image[] fizz, rising, foam;
@@ -21,6 +21,7 @@ namespace ChemistryGame
 
         private void BuildCraft()
         {
+            if (table.kind == Kind.Stand) { BuildStand(); return; }
             if (table.kind == Kind.Mold)
             {
                 rod = Box("კოვზი", new Vector2(Middle, Bottom + 20), new Vector2(14, 170), new Color32(206, 156, 96, 255)); rod.rectTransform.pivot = new Vector2(0.5f, 0); rod.transform.SetSiblingIndex(vessel.GetSiblingIndex());
@@ -47,6 +48,7 @@ namespace ChemistryGame
 
         private void DrawCraft(float t)
         {
+            if (table.kind == Kind.Stand) { DrawStand(t); return; }
             if (table.kind == Kind.Mold)
             {
                 float water = table.mix.water, powder = table.powder;
@@ -84,6 +86,7 @@ namespace ChemistryGame
 
         private bool DoCraft(string what)
         {
+            if (table.kind == Kind.Stand) return DoStand(what);
             bool done = false;
             switch (what)
             {
@@ -94,9 +97,10 @@ namespace ChemistryGame
                 case "pour": done = Shop.PourForm(table); if (done) { Say("ფორმა სავსეა", "თაბაშირი წყალს იერთებს და ცოტა თბება კიდეც."); Splash(); } break;
                 case "release":
                     var cast = Shop.Release(table); done = cast != Cast.None; if (!done) break;
-                    pieceUntil = Time.unscaledTime + 4; piece.sprite = cast != Cast.Good ? BrokenSprite : table.shape == 0 ? HolderSprite : StarSprite; Juice.Bounce(piece.transform);
+                    pieceUntil = Time.unscaledTime + 4; piece.sprite = cast != Cast.Good ? BrokenSprite : ShapeSprite(table.shape); Juice.Bounce(piece.transform);
                     if (cast != Cast.Good) { if (Audible) AmbientAudio.Instance?.Clink(0.4f); hold = Time.unscaledTime + 4.5f; Show(cast switch { Cast.Early => "ჯერ რბილი იყო", Cast.Thin => "დაიფშვნა: წყალი ბევრი იყო", Cast.Thick => "კუთხეები აკლია: ძალიან სქელი იყო", _ => "შიგნით კოშტები დარჩა" }, cast switch { Cast.Early => "შემდეგ ჯერზე გამაგრებას დაელოდე.", Cast.Lumpy => "შემდეგ ჯერზე ბოლომდე მოურიე.", _ => "თავიდან აურიე: თაბაშირი ბევრია." }, true); break; }
-                    if (table.shape == 0) Say("სადგამი გამოვიდა!", "ნიმუშის ავზზე დადგი.");
+                    if (table.shape == 0) Say("სადგამი გამოვიდა!", (Shop.found & Workshop.Fitted) == 0 ? "ნიმუშის ავზზე დადგი." : "მეორე ავზზე, ან საცდელ სადგამად გამოგადგება.");
+                    else if (table.shape == 2) Say("ორი სუფთა ფირფიტა!", "საცდელ სადგამზე ნანახს ზედ აღბეჭდავ.");
                     else { GameSaveManager.Instance.Data.chemCoins += Workshop.StarPay; Say("ვარსკვლავი გაიყიდა: +" + Workshop.StarPay + " ქიმქოინი", "მაღაზიას კიდევ უნდა."); }
                     Juice.Sparkle((RectTransform)piece.transform, 12); if (Audible) AmbientAudio.Instance?.Sparkle(); break;
                 case "vinegar": done = Shop.AddAcid(table); if (done) Splash(); break;
@@ -111,6 +115,7 @@ namespace ChemistryGame
         private void TrayCraft(List<string> now)
         {
             if (table.kind == Kind.Source && Shop.holders > 0 && !table.holder) now.Insert(0, "holder");
+            else if (table.kind == Kind.Stand) TrayStand(now);
             else if (table.kind == Kind.Mold)
             {
                 if (table.cast) now.Insert(0, "release"); else if (Workshop.Enough(table)) now.Insert(0, "pour");
@@ -126,12 +131,16 @@ namespace ChemistryGame
             }
         }
 
+        private int NextShape => (table.shape + 1) % (Shop.built ? 3 : 2);
+        private static Sprite ShapeSprite(int shape) => shape == 0 ? HolderSprite : shape == 1 ? StarSprite : PlaqueSprite(-1);
+
         private void PutCraft(string id)
         {
+            if (table.kind == Kind.Stand) { PutStand(id); return; }
             var (name, sprite) = id switch
             {
                 "holder" => ("სადგამი", HolderSprite), "powder" => ("თაბაშირი", BagSprite), "pour" => ("ფორმაში ჩასხმა", FormSprite(table.shape, 1)), "release" => ("ფორმის გახსნა", FormSprite(table.shape, 2)),
-                "form" => (table.shape == 0 ? "ფორმა: ვარსკვლავი" : "ფორმა: სადგამი", table.shape == 0 ? StarSprite : HolderSprite), "chalk" => ("ცარცი", ChalkSprite), "vinegar" => ("ძმარი", VinegarSprite),
+                "form" => (NextShape switch { 0 => "ფორმა: სადგამი", 1 => "ფორმა: ვარსკვლავი", _ => "ფორმა: ფირფიტები" }, ShapeSprite(NextShape)), "chalk" => ("ცარცი", ChalkSprite), "vinegar" => ("ძმარი", VinegarSprite),
                 "jar" => ("ქილის გადადგმა", JarSprite), "candle" => ("ქილა სანთელს", FlameSprite), _ => ("ქილა კირიან წყალს", JarSprite),
             };
             Put(id, name, sprite, Color.white);
@@ -139,6 +148,7 @@ namespace ChemistryGame
 
         private void WordsCraft()
         {
+            if (table.kind == Kind.Stand) { WordsStand(); return; }
             float water = table.mix.water, powder = table.powder;
             if (table.kind == Kind.Mold)
             {
@@ -167,6 +177,8 @@ namespace ChemistryGame
         /// <summary>The next move of a first project, one at a time.</summary>
         private (string id, string words, RectTransform source, RectTransform target) LeadCraft()
         {
+            if (table.kind == Kind.Stand) return LeadStand();
+            if (Shop.Next is Workshop.Hint.Compare or Workshop.Hint.Plate) return default;
             bool water = table.kind == Kind.Mold ? table.mix.water > 0 : table.mix.water >= Workshop.Bath;
             if (table.kind == Kind.Mold)
             {
@@ -200,6 +212,7 @@ namespace ChemistryGame
             Color32 inside = state == 0 ? new Color32(84, 54, 38, 255) : state == 1 ? WetPlaster : Plaster;
             p.Box(0, 0, 71, 43, Wood, Ink); p.Fill(1, 40, 70, 42, PaleWood);
             if (shape == 0) { p.Box(8, 7, 63, 35, inside, Ink); foreach (int x in new[] { 24, 47 }) { p.Disc(x, 21, 9, Ink); p.Disc(x, 21, 8, Wood); } }
+            else if (shape == 2) foreach (int x in new[] { 8, 38 }) p.Box(x, 7, x + 25, 35, inside, Ink);
             else { Star(p, 35.5f, 20, 21, Ink); Star(p, 35.5f, 20, 18, inside); }
         });
         private static Sprite HolderSprite => DecorArt.Paint("shop_holder", 40, 32, p => { p.Box(1, 2, 38, 20, Plaster, Ink); p.Fill(2, 17, 37, 19, Color.white); p.Fill(2, 3, 37, 5, WetPlaster); foreach (int x in new[] { 11, 28 }) { p.Box(x - 6, 16, x + 6, 26, Plaster, Ink); p.Fill(x - 4, 22, x + 4, 24, new Color32(92, 88, 82, 255)); } });

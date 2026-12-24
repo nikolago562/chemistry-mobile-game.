@@ -37,6 +37,7 @@ namespace ChemistryGame
         private bool asked;
         private Transform walls;
         private readonly Transform[] halls = new Transform[Workshop.Rooms];
+        private readonly SpriteRenderer[] plaques = new SpriteRenderer[Workshop.Findings];
         private readonly SpriteRenderer[] gasShelf = new SpriteRenderer[Workshop.MostJars];
         private int opened;
         /// <summary>From one room's middle to the next: the floor and the wall between them.</summary>
@@ -74,6 +75,7 @@ namespace ChemistryGame
             LaboratoryArt.Draw(halls[1], "ღუმელი", new Vector2(-1, SchoolAreas.BackWall), StoveSprite, -286); LabAtmosphere.Instance?.AddGlow(halls[1], new Vector2(-1, SchoolAreas.BackWall + 0.8f), new Color(1f, 0.5f, 0.2f), 4, true);
             LaboratoryArt.Draw(halls[2], "ქილების თარო", ShelfAt, ShelfSprite, -287);
             for (int i = 0; i < gasShelf.Length; i++) gasShelf[i] = LaboratoryArt.Draw(halls[2], "გაზის ქილა", ShelfAt + new Vector2(-1.2f + 0.8f * i, 0.34f), WorkshopTable.JarSprite, -286);
+            for (int i = 0; i < plaques.Length; i++) plaques[i] = LaboratoryArt.Draw(halls[2], "დაფიქსირებული ცდა", new Vector2(4.9f + 0.85f * i, SchoolAreas.BackWall + 1.1f), null, -286);
             LaboratoryArt.Draw(room, "კრისტალების თარო", ShelfAt, ShelfSprite, -287);
             for (int i = 0; i < shelf.Length; i++) shelf[i] = LaboratoryArt.Draw(room, "შენახული კრისტალი", ShelfAt + new Vector2(-1.4f + 0.7f * i, 0.2f), null, -286);
             guide = Guide.On((RectTransform)LabUI.Root, new Vector2(0.5f, 1), new Vector2(0, -14)); guide.transform.SetAsFirstSibling(); // windows open over her
@@ -137,6 +139,7 @@ namespace ChemistryGame
             }
             int here = 1 << HallAt(game.player.transform.position); if ((Shop.been & here) == 0) { Shop.been |= here; GameSaveManager.Instance.Commit(); }
             for (int i = 0; i < gasShelf.Length; i++) gasShelf[i].enabled = i < Shop.jars;
+            for (int i = 0; i < plaques.Length; i++) { plaques[i].enabled = Shop.built; if (!Shop.built) continue; bool noted = (Shop.notes & 1 << i) != 0; plaques[i].sprite = WorkshopTable.PlaqueSprite(noted ? i : -1); plaques[i].color = noted ? Color.white : new Color(1, 1, 1, 0.35f); }
             if (shown != Shop.Version) Show();
             for (int i = 0; i < shelf.Length; i++)
             {
@@ -178,6 +181,10 @@ namespace ChemistryGame
             Hint.React => "გაზის ოთახში ცარცი და ძმარია. ერთი ქილა გაზი შეაგროვე!",
             Hint.Test => "გაზის ქილა თაროზეა. სანთელთან სცადე!",
             Hint.Through => "კოლბით ოთახიდან ოთახში იარე. დაფაზე აქ მილსაც გაიყვან!",
+            Hint.Valve => "სანამ მიდის, ავზს ონკანი აუწყვე. ნაკადს შენ მართავ!",
+            Hint.Build => Shop.holders == 0 ? "ახალი გამოგონება: საცდელი სადგამი! კიდევ ერთი სადგამი ჩამოასხი." : Shop.jars == 0 ? "საცდელ სადგამს გაზის ქილაც სჭირდება. ერთიც შეაგროვე!" : "ყველაფერი გაქვს! დაფაზე საცდელი სადგამი დადგი.",
+            Hint.Compare => "საცდელ სადგამზე ორი სინჯარაა. ერთი გაზი ორივეში სცადე!",
+            Hint.Plate => Shop.plates > 0 ? "ცდა ფირფიტაზე აღბეჭდე და კედელზე დაკიდე!" : "ნანახი რომ შეინახო, თაბაშირის ფირფიტები ჩამოასხი.",
             _ => null,
         };
 
@@ -284,7 +291,7 @@ namespace ChemistryGame
 
         // ------------------------------------------------------------ pictures
 
-        public static string Name(Kind kind) => kind switch { Kind.Source => "ნიმუშის ავზი", Kind.Filter => "ფილტრი", Kind.Dish => "კრისტალების ჯამი", Kind.Heater => "გამაცხელებელი", Kind.Cooler => "გამაცივებელი", Kind.Mold => "ჩამოსასხმელი", Kind.Reactor => "გაზის მაგიდა", _ => "კრისტალის სახლი" };
+        public static string Name(Kind kind) => kind switch { Kind.Source => "ნიმუშის ავზი", Kind.Filter => "ფილტრი", Kind.Dish => "კრისტალების ჯამი", Kind.Heater => "გამაცხელებელი", Kind.Cooler => "გამაცივებელი", Kind.Mold => "ჩამოსასხმელი", Kind.Reactor => "გაზის მაგიდა", Kind.Stand => "საცდელი სადგამი", _ => "კრისტალის სახლი" };
         private static int Steps(float k, int steps) => k <= 0.001f ? 0 : Mathf.Clamp(Mathf.CeilToInt(k * steps), 1, steps);
         public static Sprite Picture(Table table) => table.kind switch
         {
@@ -295,6 +302,7 @@ namespace ChemistryGame
             Kind.Seed => SeedSprite(Steps(table.mix.water / table.Capacity, 8), WorkshopTable.CrystalSize(table.crystal), table.mix.sand > 0.01f, table.cloudy),
             Kind.Mold => MoldSprite(table.powder > 0 ? 2 : table.mix.water > 0 ? 1 : 0, !table.cast ? 0 : table.hard < 1 ? 1 : 2, table.shape),
             Kind.Reactor => ReactorSprite(Steps(table.gas / Workshop.JarSize, 6), table.mix.water >= Workshop.Bath, table.powder > 0, table.acid > 0, table.foam > 0.5f),
+            Kind.Stand => StandSprite(WorkshopTable.Look(table, 0), WorkshopTable.Look(table, 1), Shop.doses > 0),
             _ => SaltLineArt.Dish(true, Steps(table.mix.water / table.Capacity, 9), Steps(table.mix.Crystals / 40, 6), table.mix.sand > 0.01f),
         };
 
@@ -333,6 +341,13 @@ namespace ChemistryGame
             p.Box(8, 27, 17, 38, Glass, Ink); if (acid) p.Fill(9, 28, 16, 34, new Color32(232, 214, 140, 255)); p.Fill(11, 21, 14, 27, Copper);
             p.Fill(17, 17, 27, 18, Copper); p.Fill(26, 6, 27, 18, Copper);
             p.Box(24, 0, 53, 12, Glass, Ink); if (bath) p.Fill(25, 1, 52, 9, Water); p.Box(33, 3, 46, 30, Glass, Ink); if (bath) p.Fill(34, 4, 45, 28 - gas * 4, Water); p.Fill(35, 12, 35, 27, Color.white);
+        }, LabFixtures.PixelsPerUnit);
+        /// <summary>Two tubes in the player's own plaster holder, and the jar of gas beside them.</summary>
+        private static Sprite StandSprite(Color32 left, Color32 right, bool gas) => DecorArt.Paint($"shop_stand_{left}_{right}_{gas}", 50, 34, p =>
+        {
+            foreach (var (x, colour) in new[] { (6, left), (20, right) }) { p.Box(x, 4, x + 8, 33, Glass, Ink); if (colour.a > 0) p.Fill(x + 1, 5, x + 7, 24, colour); p.Fill(x + 2, 8, x + 2, 30, Color.white); }
+            p.Box(1, 0, 33, 11, Plaster, Ink); p.Fill(2, 9, 32, 10, Color.white);
+            p.Box(37, 0, 49, 17, gas ? new Color32(206, 226, 222, 255) : DeepGlass, Ink); p.Fill(39, 3, 39, 14, Color.white); p.Box(39, 17, 47, 20, Wood, Ink);
         }, LabFixtures.PixelsPerUnit);
         private static Sprite StoveSprite => DecorArt.Paint("shop_stove", 60, 62, p =>
         {

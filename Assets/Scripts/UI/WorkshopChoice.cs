@@ -26,13 +26,20 @@ namespace ChemistryGame
             LabWindow window = null;
             window = LabUI.Window("რომელი მაგიდა დავდგათ? • " + data.chemCoins + " ქიმქოინი", 1120, 640);
             var column = LabUI.Column(window.Body, "მაგიდები", 14); LabUI.FlexibleHeight(column.gameObject); column.childForceExpandHeight = true;
-            HorizontalLayoutGroup row = null; int n = 0, wide = shop.rooms > 1 ? 4 : 3;
+            HorizontalLayoutGroup row = null; int n = 0, wide = shop.rooms > 2 ? 5 : shop.rooms > 1 ? 4 : 3;
             void Next()
             {
                 if (n++ % wide == 0) { row = LabUI.Row(column.transform, "რიგი", 14); row.childForceExpandWidth = true; row.childForceExpandHeight = true; LabUI.FlexibleHeight(row.gameObject); }
             }
             foreach (Kind kind in Enum.GetValues(typeof(Kind)))
             {
+                if (kind == Kind.Stand)
+                {   // an invention: made of a cast holder and a jar of gas
+                    if (!shop.built && (shop.found & (Workshop.Candle | Workshop.Lime)) == 0) continue;
+                    Next(); bool stands = shop.Count(kind) > 0;
+                    var stand = Card(row.transform, kind, () => { if (!shop.built && !shop.Build()) return; window.Close(); picked(Kind.Stand); GameSaveManager.Instance.Commit(); if (!data.effectsOff) AmbientAudio.Instance?.Sparkle(); }, false, stands ? "უკვე დგას" : shop.built ? null : "სადგამი " + Mathf.Min(1, shop.holders) + "/1, ქილა " + Mathf.Min(1, shop.jars) + "/1");
+                    stand.interactable = !stands && (shop.built || shop.CanBuild); continue;
+                }
                 if (!shop.Stands(kind, room)) continue;
                 var one = kind; bool more = shop.Count(one) < shop.Owned(one), sold = !more && shop.Owned(one) < Workshop.Stock; Next();
                 var card = Card(row.transform, one, () => { if (sold && !shop.Buy(one, ref data.chemCoins)) return; window.Close(); picked(one); GameSaveManager.Instance.Commit(); }, false, sold ? "მეორე: " + Workshop.Price(one) + " ქიმქოინი" : more ? null : "ორივე უკვე დგას");
@@ -62,7 +69,7 @@ namespace ChemistryGame
         private static string What(Kind kind, bool result) => kind switch
         {
             Kind.Source => "აქ ნიმუში ესხმება", Kind.Filter => "ქვიშას იჭერს", Kind.Dish => "წყალი შრება, მარილი რჩება", Kind.Heater => result ? "ცეცხლი და ცივი კოჭა" : "წყალს ორთქლად აქცევს",
-            Kind.Cooler => "ორთქლს წვეთებად აქცევს", Kind.Mold => "თაბაშირს ფორმას აძლევს", Kind.Reactor => "ცარცი და ძმარი გაზს უშვებს", _ => "ერთი მარცვალი იზრდება",
+            Kind.Cooler => "ორთქლს წვეთებად აქცევს", Kind.Mold => "თაბაშირს ფორმას აძლევს", Kind.Reactor => "ცარცი და ძმარი გაზს უშვებს", Kind.Stand => "ორი სინჯარა, ერთი განსხვავება", _ => "ერთი მარცვალი იზრდება",
         };
 
         /// <summary>The table empty, at work and with its result: its own pictures, so the card cannot promise something else.</summary>
@@ -78,6 +85,7 @@ namespace ChemistryGame
                 Kind.Heater => new[] { At(new SaltMix(180, 40, 0)), At(new SaltMix(120, 40, 0), null, 0, 1), At(new SaltMix(20, 40, 0), null, 0, 1) },
                 Kind.Cooler => new[] { At(new SaltMix()), At(new SaltMix(70, 0, 0)), At(new SaltMix(180, 0, 0)) },
                 Kind.Mold => new[] { Bench(new Table { powder = 40 }), Bench(new Table { cast = true }), Bench(new Table { cast = true, hard = 1 }) },
+                Kind.Stand => new[] { Bench(new Table { left = new Workshop.Tube { what = 1 }, right = new Workshop.Tube { what = 2 } }), Bench(new Table { left = new Workshop.Tube { what = 1, dye = true }, right = new Workshop.Tube { what = 2, dye = true } }), Bench(new Table { left = new Workshop.Tube { what = 1, dye = true, gas = 1 }, right = new Workshop.Tube { what = 2, dye = true, gas = 1 } }) },
                 Kind.Reactor => new[] { Bench(new Table { powder = 2, acid = 50, mix = new SaltMix(100, 0, 0) }), Bench(new Table { powder = 2, acid = 30, gas = 120, mix = new SaltMix(100, 0, 0) }), Bench(new Table { powder = 1, gas = 250, mix = new SaltMix(100, 0, 0) }) },
                 _ => new[] { At(new SaltMix(90, 30, 0), null, 0, 0, 0), At(new SaltMix(90, 32, 0), null, 0, 0, 12), At(new SaltMix(90, 32, 0), null, 0, 0, 60) },
             };

@@ -1,0 +1,10 @@
+start, layout: first result | end of session 1, 3, 4, 5, first comparison, all five | hands feet waiting | longest wait
+Dish, 0: 63 | 96 158 217 236 311 611 | 56 % 19 % 25 % | 27 s, dry salt
+Dish, 1: 63 | 97 160 219 238 313 614 | 56 % 20 % 24 % | 26 s, dry salt
+Dish, 2: 63 | 97 160 221 240 315 615 | 55 % 21 % 23 % | 26 s, dry salt
+Heater, 0: 62 | 96 158 216 235 310 610 | 59 % 20 % 22 % | 14 s, a jar of gas
+Heater, 1: 63 | 97 160 219 239 313 614 | 58 % 21 % 21 % | 14 s, a jar of gas
+Heater, 2: 62 | 96 157 218 237 312 612 | 59 % 21 % 20 % | 14 s, a jar of gas
+Seed, 0: 39 | 97 159 217 236 311 611 | 56 % 19 % 25 % | 36 s, dry salt
+Seed, 1: 39 | 98 161 220 239 314 615 | 55 % 20 % 24 % | 35 s, dry salt
+Seed, 2: 39 | 97 160 221 241 315 615 | 55 % 21 % 23 % | 34 s, dry salt

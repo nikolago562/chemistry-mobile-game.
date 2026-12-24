@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ChemistryGame
 {
     /// <summary>
-    /// The alchemist's workshop (HANDOFF Chapter 5, build order 1 to 3): tables the player places on a room grid, each with its own
+    /// The alchemist's workshop (HANDOFF Chapter 5): tables the player places on a room grid, each with its own
     /// contents, and pipes that find their own way between two ports. A pipe holds nothing itself, so moving a table or taking
     /// a pipe off never loses a gram; a pipe whose way is blocked waits and says so.
     /// </summary>
@@ -14,10 +14,10 @@ namespace ChemistryGame
     {
         public const string Area = "workshop";
         /// <summary>Only add at the end: the number is in the save.</summary>
-        public enum Kind { Source, Filter, Dish, Heater, Cooler, Seed, Mold, Reactor }
+        public enum Kind { Source, Filter, Dish, Heater, Cooler, Seed, Mold, Reactor, Stand }
         /// <summary>The floor in cells of one unit; a table covers 3 by 2, its ports are in the cells beside its front row.</summary>
         public const int Columns = 18, Rows = 9, Wide = 3, Deep = 2, Stock = 2;
-        private const float PipeRate = 12, FilterRate = 14, DryRate = 5f / 3, BoilRate = 8;
+        private const float PipeRate = 12, FilterRate = 14, DryRate = 2.5f, SeedDryRate = 5f / 3, BoilRate = 8;
         /// <summary>What a wide open valve lets through a second, and the most a filter or a growing crystal takes calmly.</summary>
         public const float ValveRate = 24, Gentle = 18;
         /// <summary>A growing crystal: the water that has to cover it, how fast it grows and dissolves, its full size, and what is worth keeping.</summary>
@@ -54,15 +54,17 @@ namespace ChemistryGame
             /// <summary>The reactor: vinegar in the funnel, millilitres of gas in the jar, and how high the foam stands.</summary>
             public float acid, gas, foam;
             [NonSerialized] public bool fizzing;
+            /// <summary>What is in the stand's two tubes; their water and salt are in top (left) and mix (right).</summary>
+            public Tube left = new Tube(), right = new Tube();
             /// <summary>What comes in now is too strong a jet; the crystal grows (1), dissolves (-1) or waits.</summary>
             [NonSerialized] public bool rough;
             [NonSerialized] public int growing;
-            public bool HasOutlet => kind != Kind.Dish && kind != Kind.Seed && kind != Kind.Mold && kind != Kind.Reactor;
+            public bool HasOutlet => kind != Kind.Dish && kind != Kind.Seed && kind != Kind.Mold && kind != Kind.Reactor && kind != Kind.Stand;
             /// <summary>Never on the heater: steam must always have a way out.</summary>
             public bool TakesValve => HasOutlet && kind != Kind.Heater;
             public bool Valved => TakesValve && valve >= ValveParts;
-            public bool HasInlet => kind != Kind.Source;
-            public bool Empty => top.Empty && mix.Empty && sand < 0.01f && crystal < 0.01f && powder < 0.01f && !cast && acid < 0.01f && gas < 0.01f;
+            public bool HasInlet => kind != Kind.Source && kind != Kind.Stand;
+            public bool Empty => top.Empty && mix.Empty && sand < 0.01f && crystal < 0.01f && powder < 0.01f && !cast && acid < 0.01f && gas < 0.01f && left.what == 0 && right.what == 0;
             /// <summary>Where a pipe or the flask pours in, and how much water still fits there.</summary>
             public SaltMix Inlet => kind == Kind.Filter ? top : mix;
             public float Room => (kind == Kind.Filter ? 100 : Capacity) - Inlet.water;
@@ -108,7 +110,7 @@ namespace ChemistryGame
         {
             get
             {
-                foreach (var t in tables) if (t.top.water > 0 || (t.kind == Kind.Dish || t.kind == Kind.Seed || t.kind == Kind.Heater && t.heat > 0) && t.mix.water > 0 || t.cast && t.hard < 1 || t.Reacts) return true;
+                foreach (var t in tables) if (t.kind == Kind.Filter && t.top.water > 0 || (t.kind == Kind.Dish || t.kind == Kind.Seed || t.kind == Kind.Heater && t.heat > 0) && t.mix.water > 0 || t.cast && t.hard < 1 || t.Reacts) return true;
                 foreach (var p in pipes) if (p.flowing) return true;
                 return false;
             }
@@ -333,17 +335,18 @@ namespace ChemistryGame
                     float caught = table.rough ? part.sand / 2 : part.sand; // a strong jet throws sand over the paper's edge
                     table.sand += caught; part.sand -= caught; table.mix.Add(part);
                 }
-                else if (table.kind == Kind.Dish) Evaporate(table, dt);
+                else if (table.kind == Kind.Dish) Evaporate(table, DryRate * dt);
                 else if (table.kind == Kind.Heater) Boil(table, dt);
                 else if (table.kind == Kind.Seed) Grow(table, dt);
                 else if (table.kind == Kind.Mold) Harden(table, dt);
                 else if (table.kind == Kind.Reactor) React(table, dt);
+                else if (table.kind == Kind.Stand && Finding(table) is int finding && finding >= 0) noticed |= 1 << finding;
                 if (table.Dry) found |= table.mix.sand > 0.01f ? MixedSalt : CleanSalt;
             }
             Open();
         }
 
-        private static void Evaporate(Table table, float dt) => table.mix.water = Mathf.Max(0, table.mix.water - DryRate * dt);
+        private static void Evaporate(Table table, float grams) => table.mix.water = Mathf.Max(0, table.mix.water - grams);
 
         /// <summary>Only the water leaves. Its steam is caught if a pipe leads to a cooler with its coil on; otherwise it goes into the air.</summary>
         private void Boil(Table table, float dt)
@@ -362,7 +365,7 @@ namespace ChemistryGame
         /// <summary>Salt the water cannot hold settles on the crystal, at its own pace; water that could hold more takes some back. A strong jet or bare air stops it.</summary>
         private void Grow(Table table, float dt)
         {
-            Evaporate(table, dt); table.growing = 0;
+            Evaporate(table, SeedDryRate * dt); table.growing = 0;
             var mix = table.mix;
             if (mix.water < Cover || table.rough) return;
             float spare = mix.salt - SaltMix.Solubility * mix.water;
@@ -387,7 +390,7 @@ namespace ChemistryGame
         }
         public bool PourIn(Table table)
         {
-            if (!Shift(flask, table.Inlet, table.Room)) return false;
+            if (table.kind == Kind.Stand || !Shift(flask, table.Inlet, table.Room)) return false;
             for (int wall = Mathf.Min(flaskRoom, table.room); wall < Mathf.Max(flaskRoom, table.room); wall++) walked |= 1 << wall;
             return true;
         }
@@ -399,7 +402,7 @@ namespace ChemistryGame
         }
         public bool Clean(Table table) { if (table.sand < 0.01f) return false; table.sand = 0; return true; }
         /// <summary>A crystal on its thread stays; it is only ever taken off to be kept.</summary>
-        public bool Drain(Table table) { if (table.top.Empty && table.mix.Empty && table.sand < 0.01f && table.powder < 0.01f && !table.cast && table.acid < 0.01f && table.gas < 0.01f) return false; table.powder = table.acid = table.gas = table.foam = table.stirred = table.hard = 0; table.cast = false; table.top.Take(1); table.mix.Take(1); table.sand = table.heat = 0; return true; }
+        public bool Drain(Table table) { if (table.top.Empty && table.mix.Empty && table.sand < 0.01f && table.powder < 0.01f && !table.cast && table.acid < 0.01f && table.gas < 0.01f && table.left.what == 0 && table.right.what == 0) return false; table.left = new Tube(); table.right = new Tube(); table.powder = table.acid = table.gas = table.foam = table.stirred = table.hard = 0; table.cast = false; table.top.Take(1); table.mix.Take(1); table.sand = table.heat = 0; return true; }
         /// <summary>Clean dry salt joins the lab's own; with sand in it, it stays until it is thrown out. Returns grams.</summary>
         public float Collect(Table table, SaltLab lab)
         {
@@ -419,7 +422,7 @@ namespace ChemistryGame
 
         // ------------------------------------------------------------ the first result, and a second way
 
-        public enum Hint { None, Choose, Join, Pour, Heat, Coil, Wait, Take, Another, Door, Cast, Release, Fit, React, Test, Through }
+        public enum Hint { None, Choose, Join, Pour, Heat, Coil, Wait, Take, Another, Door, Cast, Release, Fit, React, Test, Through, Valve, Build, Compare, Plate }
         /// <summary>The next useful thing until the first result is in hand, then one word about another way. Read off the tables, never stored.</summary>
         public Hint Next
         {
@@ -429,9 +432,9 @@ namespace ChemistryGame
                 if (Undecided) return Hint.Choose;
                 if (tables.Exists(t => t.Dry && t.mix.sand < 0.01f || t.crystal >= 3 || t.kind == Kind.Cooler && t.mix.water > 20)) return Hint.Take;
                 if (tables.Exists(t => t.kind == Kind.Heater && t.mix.water > 0 && t.heat <= 0)) return tables.Exists(t => t.kind == Kind.Cooler && To(t) != null && !t.coil) ? Hint.Coil : Hint.Heat;
-                if (tables.Exists(t => t.kind != Kind.Source && !t.Empty) || !flask.Empty) return Hint.Wait;
+                if (tables.Exists(t => t.kind != Kind.Source && !t.Empty) || !flask.Empty) return tables.Exists(t => t.Valved) ? Hint.Wait : Hint.Valve; // something to build while it runs
                 if (!tables.Exists(t => t.kind == Kind.Source && Ends(t))) return Hint.Join;
-                return tables.Exists(t => t.mix.water > 0) ? Hint.Wait : Hint.Pour;
+                return !tables.Exists(t => t.mix.water > 0) ? Hint.Pour : tables.Exists(t => t.Valved) ? Hint.Wait : Hint.Valve;
             }
         }
         /// <summary>The pipes from here lead somewhere a result is made.</summary>

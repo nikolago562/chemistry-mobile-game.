@@ -17,7 +17,7 @@ public static partial class ConnectedLabChecks
     public static void RunWorkshopOpening() => Run(folder => Record("workshop-opening", NewGame(folder), folder));
     /// <summary>The rules alone, without Play mode.</summary>
     [MenuItem("Chemistry Lab/Check workshop rules")]
-    public static void RunWorkshopRules() { WorkshopRules(); StarterRules(); HallRules(); Debug.Log("WORKSHOP_RULES_PASSED"); }
+    public static void RunWorkshopRules() { WorkshopRules(); StarterRules(); HallRules(); StandRules(); Debug.Log("WORKSHOP_RULES_PASSED"); }
 
     private static float SaltIn(Workshop shop) => shop.flask.salt + shop.kept.Sum(c => c.grams) + shop.tables.Sum(t => t.top.salt + t.mix.salt + t.crystal);
     private static float SandIn(Workshop shop) => shop.flask.sand + shop.tables.Sum(t => t.top.sand + t.mix.sand + t.sand);
@@ -158,7 +158,7 @@ public static partial class ConnectedLabChecks
         var shop = new Workshop(); shop.Settle(); shop.Choose(kind);
         Table source = shop.tables[0], filter = shop.tables[1], end = shop.tables[2];
         Ensure(shop.Next == Workshop.Hint.Join && shop.Connect(source, filter) && shop.Connect(filter, end), "The starter line for " + kind); Sound(shop, "in the starter line for " + kind);
-        Ensure(shop.Next == Workshop.Hint.Pour && shop.Pour(source) && shop.Next == Workshop.Hint.Wait, "The lead follows " + kind);
+        Ensure(shop.Next == Workshop.Hint.Pour && shop.Pour(source) && shop.Next == Workshop.Hint.Valve, "The lead follows " + kind);
         return (shop, source, filter, end);
     }
 
