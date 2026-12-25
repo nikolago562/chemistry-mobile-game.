@@ -82,7 +82,7 @@ namespace ChemistryGame
             int what = Shop.PetFind(Lab.day); if (what == 0) return;
             GameSaveManager.Instance.Commit(); Cat.Feel(EmoteKind.Wow);
             if (!GameSaveManager.Instance.Data.effectsOff) AmbientAudio.Instance?.Sparkle();
-            game.HUD.Notify("კნუტმა რაღაც იპოვა! +1 " + (what == Workshop.Loofah ? "ლუფა" : "რეზინა"));
+            game.HUD.Notify("კნუტმა რაღაც იპოვა! +1 " + (what == Workshop.Loofah ? "ლუფა" : "რეზინი"));
         }
     }
 }

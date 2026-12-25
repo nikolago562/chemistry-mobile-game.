@@ -73,9 +73,9 @@ namespace ChemistryGame
         public static (string to, float x)[] HallDoors => ConnectedLab.Active ? LabHallDoors : DemoHallDoors;
         private static readonly (string to, float x)[] DemoHallDoors =
             { ("classroom", -6.7f), ("storage", -4.3f), ("reading", -0.2f), ("greenhouse", 2.2f), ("exhibition", 6.6f) };
-        /// <summary>In the connected lab the player's own door is in the middle, opposite the way out to the courtyard; the school's lab is the next one to its left.</summary>
+        /// <summary>In the connected lab the player's own door is in the middle, opposite the way out to the courtyard; the school's lab, with Ana's corner in it, is the next one to its left. The demo's reading room has no door here.</summary>
         private static readonly (string to, float x)[] LabHallDoors =
-            { ("storage", -8.9f), ("reading", -6.7f), ("classroom", -4.4f), (Bedroom.Area, 0), ("greenhouse", 4.2f), (SaltRooms.Upstairs, StairsX) };
+            { ("storage", -6.9f), ("classroom", -4.4f), (Bedroom.Area, 0), ("greenhouse", 4.2f), (SaltRooms.Upstairs, StairsX) };
         public const float StairsX = 6.6f;
         /// <summary>The second floor's corridor; its stairs are right above the hall's.</summary>
         private static readonly (string to, float x)[] UpperDoors =

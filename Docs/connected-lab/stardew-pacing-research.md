@@ -1,0 +1,79 @@
+# What Stardew Valley can teach Qimia Lab about pacing
+
+**Stardew keeps giving the player reasons to change their plans.** A crop grows while they learn to fish. Rain takes watering off their list and gives them a reason to go to the river. A trip into the mines yields materials that can change their farm layout. The player can have a plan for the next ten seconds, the rest of today, and the next few days at once.
+
+Qimia has several of the ingredients for this. It has experiments that run over time, a greenhouse, useful equipment, and places to show results. Its guided route still tends to present one project as the way to get to the next. When a step is waiting or unclear, the whole game can feel like it has stalled. This is a comparison of documented Stardew mechanics and the current Qimia implementation. The proposed changes still need a Qimia playtest.
+
+## 1. The first week gives players another plan before they need one
+
+On a typical farm in Stardew, the player begins with 15 parsnip seeds that take four growing days. Planting and watering make the first morning legible. The player can see the rows they chose and can imagine returning to them. There is time left after the seeds are planted, and growing them takes several in-game days. On Spring 2, Willy invites the player to the beach, where they can get a fishing rod. On Spring 5, the mines open. The Community Center introduction also becomes possible from Spring 5, with conditions on the weather, time, and how the player enters town. These openings become available while the player may still be learning the earlier work. [Getting Started](https://stardewvalleywiki.com/Getting_Started) · [Willy's invitation and mine notice](https://stardewvalleywiki.com/Letters) · [Community Center entry](https://stardewvalleywiki.com/Community_Center)
+
+| Point in the opening | What the player can do soon | What is already in motion |
+|---|---|---|
+| **First morning** | Plant and water, then decide where to go with the remaining time and energy. | The first crop is growing. The player can see part of the farm they have changed. |
+| **The beach invitation** | Visit Willy and try an activity that can pay off the same day. They can also keep clearing the farm or go into town. | The crop still has a few days to go. Fishing is a possible use of that time. |
+| **The mines and Community Center** | Try a new activity with different tools, or start noticing how the items they find might contribute to restoration. | Existing skills, crops, relationships, and earnings can keep progressing in whatever order the player chooses. |
+
+The dates establish an order for **access**. They leave the order of **use** to the player. The game can introduce activities gradually without asking for mastery of the previous activity. By the time a player has a reliable farm routine, they can already have a reason to leave the farm.
+
+**Qimia's gap.** The planter introduces a good new action after the gas room. Then the guided route goes through the first crop, the testing stand and a recorded finding before it starts pointing toward the switch. The switch can already be built earlier by a player who knows how. A newcomer reading the game can experience the guidance as a chain of requirements. One concrete change would be to reveal two goals the moment the planter works, each with its payoff and first action. The connector solves a pipe problem. The stand or exhibition gives the player something to compare or show. They can start either and return to the other later. [Current Chapter 6 project order](../../HANDOFF.md#phase-62-record-24-december-2026)
+
+## 2. Stardew's waits contain choices
+
+Stardew runs its core growth cycle on **in-game days**. Players can end a day by going to bed. While a crop is developing, there are still meaningful things to do with today. The normal 6 a.m.–2 a.m. window corresponds to about 14 minutes of unpaused clock time at the usual rate. That is a calculation from the clock rate, not an estimate of real sessions. Menus pause the clock in single player and the player can end the day early. The day has both a natural stopping point and room to pick another goal. [Day cycle](https://stardewvalleywiki.com/Day_Cycle)
+
+Rain is a particularly good example. It waters outdoor crops and changes which fish are available. A rainy morning can remove a duty and create a different opportunity in one move. A player can use that time to fish, mine, or do something they were already considering. A weather effect earns its place because it changes a decision. [Watering and rain](https://stardewvalleywiki.com/Watering_Cans) · [Catfish conditions](https://stardewvalleywiki.com/Catfish)
+
+**Qimia's gap.** In the Chapter 6 scripted route, the model spends 276 seconds active in the workshop and 95 seconds active outside. It also assigns 120 seconds to travel between them and 217 seconds to waiting, mostly for crops. Travel and waiting account for about 48% of that modeled section. These figures are estimates from a route the script already knows, and it leaves out some outside activities. They show where to observe a player rather than how long a real player will stay. [Chapter 6 pacing record](../../HANDOFF.md#phase-65-record-24-december-2026)
+
+**Adapt the overlap.** When planting rubber, the player should already have a meaningful fitting they can try, a comparison they want to finish, or an exhibit they can prepare. The interim task should pay off by itself. Try one version where a small starter seal lets them prove the connector idea today, and the harvested rubber supports later builds or another use. Compare that with a version where their first seal depends on the crop. This tests whether the crop is creating anticipation or blocking the project. Keep offline growth and ready harvests available so players can stop on their own terms.
+
+## 3. The same item can matter to more than one plan
+
+Stardew's default Spring Crops Bundle uses a parsnip, green bean, cauliflower, and potato. The early parsnip can also be sold, eaten, or kept for other uses. The bundle pays a small reward and contributes to a larger, public project. Completing the Pantry restores the farm greenhouse and changes what the farmer can grow throughout the year. The Boiler Room's completion repairs the minecarts and changes travel. In his original design notes, ConcernedApe described using bundles to get players to explore different parts of the game, with permanent changes for finishing an area. [ConcernedApe's Community Center design notes](https://www.stardewvalley.net/dev-update-19/) · [Shipped bundle requirements and rewards](https://stardewvalleywiki.com/Bundles) · [Parsnip uses](https://stardewvalleywiki.com/Parsnip)
+
+This gives an ordinary action several possible payoffs. Selling a crop gives the player money. Saving it may bring a restoration goal closer. A trip for one item can turn up something useful for a different goal. Players can set an objective without needing a fresh instruction for each action. The Joja route also offers a different way to unlock some of the same infrastructure through money. It shows that the reward can be valuable to people following very different playstyles. [Joja development projects](https://stardewvalleywiki.com/Joja_Community_Development_Form)
+
+**Qimia already has the beginning of this.** Loofah can improve a wick or supply the courtyard cushion. Rubber can help repair the courtyard bowl or become the seal for a connector. The courtyard visibly changes when the player brings something back. The missing piece is that one material choice should have two **visible, worthwhile** uses while the player is deciding what to grow or spend. If the current project is the only one they know about, rubber will still feel like a key for a single lock. Preview a use in the lab and a use at school. Let the player decide which they care about now. [Crops and connector](../../HANDOFF.md#phase-62-record-24-december-2026) · [Courtyard projects](../../HANDOFF.md#phase-65-record-24-december-2026)
+
+The exhibition could work the same way. Let players bring evidence gathered during normal work, such as two test strips they actually compared or two fittings they tried. One demonstration can use evidence the player already owns. A player who did the lab work should arrive feeling prepared for a real presentation.
+
+## 4. An upgrade changes tomorrow's options
+
+Watering by hand on the farm takes effort, especially as more tiles are planted. The base sprinkler covers four neighboring tiles. The Quality Sprinkler, unlocked at Farming Level 6, covers eight and uses an iron bar, a gold bar, and refined quartz. Farming creates the reason to want it, mining helps supply it, and its placement changes how the player lays out the next crop. It reduces one task and gives some time and energy back for another. The 1.5 update extends that relationship with an attachment that increases sprinkler range. [Sprinkler tiers](https://stardewvalleywiki.com/Sprinkler) · [Quality Sprinkler requirements](https://stardewvalleywiki.com/Quality_Sprinkler) · [Official 1.5 changelog](https://www.stardewvalley.net/stardew-valley-1-5-update-full-changelog/)
+
+The same principle appears at a longer scale. The mines have elevator checkpoints, so a successful trip changes where the next trip can begin. The 1.6 mastery system gives experienced players another set of tools and benefits to pursue. The common pattern is a payoff that changes what the player can do in future play. [Mine checkpoints](https://stardewvalleywiki.com/The_Mines) · [Official 1.6 changelog](https://www.stardewvalley.net/stardew-valley-1-6-update-full-changelog/)
+
+**Qimia's switch has that potential.** Its value depends on the player having a reason to feed both destinations repeatedly. Give the player a compact setup where switching from feeding a crystal to collecting a sample is useful during the same visit. Let them feel the manual transfer once or twice and preview the switch in that exact setup. Then give the finished switch another job soon after. Make the active branch clear at room scale. The payoff is the new workflow the player can use next time.
+
+Apply the same test to room expansion and medal perks. Extra space matters when the player has a setup in mind that cannot fit. A double mold matters when they have a purpose for two pieces. A glass tank matters when it shows something they actually want to investigate. Each perk needs an occasion to use the benefit.
+
+## 5. A predictable action can sit inside an interesting decision
+
+Stardew does not need to surprise the player every time they water a plant. The outcome is largely known. The interesting choice can be which crops deserve space, whether today's time is better spent earning money or finding a missing item, or when to upgrade a tool. The Preserves Jar and Keg give certain crops different products, processing times, and returns. Fixed processes are useful because they make it possible to plan and compare outcomes. [Keg and Preserves Jar comparison](https://stardewvalleywiki.com/Keg#Preserves_Jar_vs._Keg)
+
+**Qimia's test should keep some later value after the first solution.** In the current seal test, rubber at two turns is the only combination that holds. Discovering why that works can be satisfying once. Another identical fitting asks the player to repeat the answer. Keep the demonstration of what a good seal looks like. For further depth, give the very same tools another meaningful job with a different requirement, such as a part made for moving water versus a part made for keeping water out. Vary the job and use of the result while keeping the bench controls familiar. [Seal behavior in code](../../Assets/Scripts/Progression/WorkshopCrops.cs#L61)
+
+## 6. The world communicates time and progress
+
+In Stardew, a forecast, a watered field, a ready crop, and a repaired building all tell the player what changed or what can happen next. Art and sound help players read the schedule. ConcernedApe described trying to capture different moods for each season and leaving stretches of ambient sound between songs. He also describes pursuing a natural feel grounded in the countryside he knew. This helps explain why the seasons feel like parts of one place. [ConcernedApe's audio devlog](https://www.stardewvalley.net/dev-update-16/) · [Interview on setting and pace](https://www.northcountrypublicradio.org/news/npr/g-s1-44510/the-legacy-and-future-of-the-farming-game-stardew-valley)
+
+**Qimia's equivalent can be a Georgian school workshop that visibly comes to life.** The hot room should read through its furnace, scorched surface, and cooling glass. The materials room can show hanging strips, stained notes, and drying racks. Keep a few recognizable objects when the view moves in close. Let a valve click, changing flow sound, moving liquid, and the receiving vessel tell one continuous story. The player should be able to tell what is active and what needs attention from the room view, including when sound is muted. This is an art and sound direction to test, with the space, apparatus, and cues serving the same play.
+
+## 7. The fair makes earlier work worth remembering
+
+Stardew's Grange Display lets players bring up to nine items. Judging rewards properties including quality, value, and variety. The event gives things gathered through farming, fishing, mining, foraging, or crafting another use. Players can choose which work to represent rather than all presenting the same object. The fair is an extra reason to remember what they found or made in earlier days. [Grange Display rules](https://stardewvalleywiki.com/Stardew_Valley_Fair#Grange_Display)
+
+Qimia's exhibition already offers project choice and prizes with different uses. Its four demonstrations currently share the same timing action. A stronger adaptation would have the entrant use the equipment they know. A planter entry could show water moving through their chosen wick. A connector entry could switch the visible destination. The judging line can follow that evidence. One well-judged exhibit is enough for the first test. [Current exhibition and rewards](../../HANDOFF.md#phase-64-record-24-december-2026)
+
+## First prototype to compare
+
+Run the current post-gas route and one revised version on a phone. Keep the same rooms and bench families. Change which goals become visible and playable together.
+
+1. **Show the greenhouse payoff and the lab payoff near each other.** Finish the planter, then show the two outputs that make a switch useful and the exhibition option the player already qualifies for. Let the player choose.
+2. **Give one plant trip two possible purposes.** Show what either crop can contribute to the lab or courtyard. On a return trip the player can harvest and do something else they chose at the same place or along the route.
+3. **Show the finished upgrade working in an experiment the player already understands.** Make the first switch visibly save a trip or avoid rewiring in the player's own setup. Give them enough time to try it without a new arrow.
+
+At the first natural stop, ask what they chose to work on, what they were looking forward to, and what they would do if their crop was still growing. Record voluntary goal changes, unnecessary trips, time without a worthwhile action, a newly installed upgrade put to use, and where they go first after reopening. Keep the 65–70% basement target as a check across activities. Judge the reasons for the trips before judging the share.
+
+Stardew's harder deadlines and hidden triggers can create stress and confusion. Qimia's short phone sessions benefit from visible options, recoverable mistakes, and work that stays ready. The transferable part is the rhythm of having an unfinished project, an immediate choice, and a future payoff the player picked themselves.

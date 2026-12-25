@@ -1,0 +1,81 @@
+#if UNITY_EDITOR || CHEMLAB_DEV
+using System;
+using System.Collections;
+using UnityEngine;
+using Kind = ChemistryGame.Workshop.Kind;
+
+namespace ChemistryGame
+{
+    /// <summary>
+    /// Developer-only: starts beside any Chapter 6 feature with what it needs in hand. It plays in a save folder of its own
+    /// (<see cref="ConnectedLab.Testing"/>), so the player's own game is never written to; a relaunch is back in that one.
+    /// </summary>
+    public static class DevTests
+    {
+        public sealed class Test { public string Name, Room; public Action<GameSaveData, Workshop> Set; public Func<Vector2> At; }
+
+        public static readonly Test[] All =
+        {
+            new Test { Name = "ჭკნობადი ნერგები", Room = "greenhouse", At = Planter, Set = (data, shop) => { shop.planter = 0; shop.sown = shop.harvests = 0; shop.wick = new Workshop.Strip(); } },
+            new Test { Name = "ზოლების შედარება", Room = Workshop.Area, At = () => Table(Kind.Strips), Set = (data, shop) => { shop.planter = Workshop.Asked; shop.sown = shop.harvests = 0; shop.wick = new Workshop.Strip(); shop.holders = 1; shop.Add(Kind.Strips); } },
+            new Test { Name = "მწიფე მოსავალი", Room = "greenhouse", At = Planter, Set = (data, shop) => { shop.harvests = 0; shop.crop = Workshop.Loofah; shop.grown = 1; } },
+            new Test { Name = "ჟონვის ცდა", Room = Workshop.Area, At = () => Table(Kind.Reactor), Set = (data, shop) => { shop.rubber = shop.fittings = 2; shop.jars = 2; } },
+            new Test { Name = "გადამრთველი", Room = Workshop.Area, At = () => Table(Kind.Switch), Set = (data, shop) => { shop.switches = 1; shop.Add(Kind.Switch); } },
+            new Test { Name = "გამანაწილებელი", Room = Workshop.Area, At = () => Table(Kind.Source), Set = (data, shop) => shop.shared = false },
+            new Test { Name = "მესამე გასასვლელი", Room = Workshop.Area, At = () => Table(Kind.Hub), Set = (data, shop) => { shop.shared = false; shop.outlets = 1; shop.Stow(Workshop.Item.Outlet); shop.Add(Kind.Hub); } },
+            new Test { Name = "მიწის ნაკრები", Room = Workshop.Area, At = () => WorkshopRoom.RackUse, Set = (data, shop) => shop.plan = Workshop.Aim.Soil },
+            new Test { Name = "გამოფენა", Room = "exhibition", At = () => WorkshopFair.StageUse, Set = (data, shop) => shop.switches = 1 },
+            new Test { Name = "პრიზის არჩევა", Room = "exhibition", At = () => WorkshopFair.StageUse, Set = (data, shop) => { shop.showed = 1; shop.medal = 1; } },
+            new Test { Name = "სამივე პრიზი", Room = Workshop.Area, At = () => Table(Kind.Reactor), Set = (data, shop) => { shop.showed = 1; shop.medal = 2; shop.perks = Workshop.AllPerks; shop.jars = 2; } },
+            new Test { Name = "ეზოს კუთხე", Room = SchoolAreas.Courtyard, At = Yard, Set = (data, shop) => { shop.rubber = 2; shop.holders = shop.loofah = 2; } },
+            new Test { Name = "კნუტის აყვანა", Room = SchoolAreas.Courtyard, At = Yard, Set = (data, shop) => shop.corner = 7 },
+            new Test { Name = "ოთახი და კნუტი", Room = Bedroom.Area, At = () => Bedroom.StartAt, Set = (data, shop) => { shop.corner = 7; shop.pet = 1; } },
+        };
+        private static Vector2 Planter() => GreenhousePlanter.At + new Vector2(0, -0.8f);
+        private static Vector2 Yard() => LabCorner.UseAt[Workshop.Bowl] + new Vector2(0, -0.2f);
+        private static Vector2 Table(Kind kind) => WorkshopRoom.Foot(GameSaveManager.Instance.Data.saltLab.workshop.tables.Find(t => t.kind == kind)) + new Vector2(0, -0.6f);
+
+        private static Test next;
+
+        public static void Open()
+        {
+            var window = LabUI.Window(ConnectedLab.Testing ? "ტესტი • სატესტო თამაში" : "ტესტი • შენი თამაში არ შეიცვლება", 960, 640);
+            var list = LabUI.Scroll(window.Body);
+            if (ConnectedLab.Testing) LabUI.Button(list, "← ჩემს თამაშში დაბრუნება", Leave, 72).GetComponent<UnityEngine.UI.Image>().color = LabUI.Coral;
+            for (int i = 0; i < All.Length; i += 2)
+            {
+                var row = LabUI.Row(list, "ტესტები", 12); row.childForceExpandWidth = true; LabUI.Size(row.gameObject, 72);
+                for (int n = i; n < Mathf.Min(i + 2, All.Length); n++) { var test = All[n]; LabUI.Size(LabUI.Button(row.transform, test.Name, () => Go(test), 72).gameObject, 72, -1, 1); }
+            }
+        }
+
+        public static void Go(Test test)
+        {
+            var save = GameSaveManager.Instance;
+            if (!ConnectedLab.Testing) save.Commit(); // the player's own game, for the way back
+            var data = new GameSaveData { chemCoins = 1000 };
+            ConnectedLab.Prepare(data, save.Data); data.profileCompleted = true;
+            var lab = data.saltLab ??= new SaltLab(); lab.sawCrystals = lab.homeSeen = lab.planPinned = lab.tubeBuilt = lab.school.visited = true;
+            // Everything up to Chapter 6 is done; each test takes back or adds what it is about.
+            var shop = lab.workshop; shop.Settle(); shop.Choose(Kind.Dish);
+            shop.seen = shop.built = shop.invited = shop.cornerSeen = true; shop.taken = 3; shop.found = 255; shop.notes = 1; shop.been = 15; shop.walked = 7;
+            shop.rooms = Workshop.Rooms; shop.Add(Kind.Mold); shop.Add(Kind.Reactor); shop.shared = true;
+            shop.planter = Workshop.Works; shop.wick = new Workshop.Strip { what = Workshop.Microfibre }; shop.sown = shop.harvests = 1;
+            test.Set(data, shop); if (shop.planter != Workshop.Works) shop.rooms = 3;
+            next = test; ConnectedLab.Testing = true; save.StartOver(data);
+        }
+
+        public static void Leave() { next = null; ConnectedLab.Testing = false; GameSaveManager.Instance.Reload(); }
+
+        /// <summary>After the scene is built: straight to the feature.</summary>
+        public static IEnumerator Arrive(LabGame game)
+        {
+            var test = next; next = null; if (test == null) yield break;
+            yield return null; // every component has started
+            if (test.Room != Bedroom.Area) { LabSchool.GoOut(game); game.Areas.Move(test.Room); }
+            yield return null;
+            game.player.GetComponent<Rigidbody2D>().position = game.Areas.World(test.Room, test.At());
+        }
+    }
+}
+#endif

@@ -89,7 +89,7 @@ public static partial class ConnectedLabChecks
         foreach (var wait in UseYard("the gate", LabGarden.GateAt)) yield return wait; foreach (var wait in UseYard("tile 2", LabGarden.CellAt(2))) yield return wait;
         for (float t = 0; t < 12 && !Lab.school.garden.Full(0); t += 0.2f) yield return 0.2f; Ensure(Lab.school.garden.Full(0), "A bed is watered on the way"); Note("GARDEN BED");
         Game.Areas.Move("greenhouse"); yield return 1.2f; foreach (var wait in Use("greenhouse", LabSchool.BedsAt)) yield return wait;
-        Game.Areas.Move("reading"); yield return 1.2f; foreach (var wait in Talk("ana", "დავხატოთ")) yield return wait;
+        Game.Areas.Move("classroom"); yield return 1.2f; foreach (var wait in Talk("ana", "დავხატოთ")) yield return wait;
         Ensure(Save.Data.chemCoins == SaltSchool.FirstLightPay + SaltSchool.FirstPicturePay, "One jar and a light: " + Save.Data.chemCoins); Note("COINS " + Save.Data.chemCoins);
         Game.Dialogue.End(); yield return 0.4f; Game.Areas.Move("classroom"); yield return 1f;
         // The board sells the lamp bench once the first improvement works.

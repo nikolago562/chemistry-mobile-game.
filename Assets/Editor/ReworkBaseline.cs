@@ -143,7 +143,7 @@ public static partial class ConnectedLabChecks
         foreach (var wait in Walk("lab door", Game.Personal.ExitPosition)) yield return wait;
         yield return 1.2f;
         // Straight at each door: a walk that only crosses another door's threshold does not go in.
-        foreach (var (room, at) in new[] { ("greenhouse", LabSchool.BedsAt), ("storage", LabSchool.CratesAt), ("reading", new Vector2(-3, 2.9f)) })
+        foreach (var (room, at) in new[] { ("greenhouse", LabSchool.BedsAt), ("storage", LabSchool.CratesAt) })
         {
             foreach (var wait in Walk("the " + room + " door", InHall(room))) yield return wait;
             yield return 0.3f; Ensure(Game.Areas.Current == room, "The door leads to " + room + ", not " + Game.Areas.Current);

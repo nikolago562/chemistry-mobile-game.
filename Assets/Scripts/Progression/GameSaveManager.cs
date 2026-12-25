@@ -201,13 +201,15 @@ namespace ChemistryGame
         /// Developer restart (the HUD button in the Editor and CHEMLAB_DEV builds): erases the save, starts a
         /// brand-new player with PlaytestCoins and reloads the scene, back to the opening.
         /// </summary>
-        public void StartOver()
+        public void StartOver(GameSaveData start = null)
         {
             ChooseDirectory();
-            Data = new GameSaveData { chemCoins = StartCoins };
+            Data = start ?? new GameSaveData { chemCoins = StartCoins };
             Commit();
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            Reload();
         }
+        /// <summary>Loads the scene, and with it the chosen profile's save, without writing the one in memory.</summary>
+        public void Reload() => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
 
         /// <summary>A school-campaign save this version can continue. Anything else on disk is left untouched.</summary>
         public static bool HasDemo => (ReadDemo()?.version ?? 0) >= GameSaveData.Current;

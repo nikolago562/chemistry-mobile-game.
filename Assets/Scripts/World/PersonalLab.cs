@@ -142,7 +142,12 @@ namespace ChemistryGame
         private static bool Compact => ConnectedLab.Active;
         public const float LabRight = 10, BayWidth = 6;
         // The walkable floor's edges, local to the room.
-        private float Left => Compact ? -8 : -9.25f;
+        private float Left => Compact ? -8 - NookWidth : -9.25f;
+        /// <summary>Ana's side of the school's lab, left of the door (Phase 7.2). Its origin is lifted so that the wall is as high in it as in the school's other rooms.</summary>
+        public const float NookWidth = 10;
+        public static readonly Vector2 NookAt = new Vector2(-13, 4 - SchoolAreas.BackWall);
+        /// <summary>Stays when the room is built again; what stands there is <see cref="LabSchool"/>'s.</summary>
+        public Transform Nook { get; private set; }
         private float Right => Compact ? LabRight + BayWidth * Mathf.Min(Level, SaltWing.MaxRooms) : Columns * 4 - 5.75f;
         private float Front => Compact ? -3.4f : -6.25f;
         private float DoorX => Compact ? -6.9f : 0;
@@ -213,7 +218,7 @@ namespace ChemistryGame
             Inside = !exit;
             if (Inside) Missions.Set("lab_visited");
             // The lab room (~480 sprites) is only active while the player is in it.
-            Room.gameObject.SetActive(Inside);
+            Room.gameObject.SetActive(Inside); if (Nook != null) Nook.gameObject.SetActive(Inside);
             travelAfter = Time.unscaledTime + 1.0f;
             var body = game.player.GetComponent<Rigidbody2D>();
             body.linearVelocity = Vector2.zero;
@@ -412,6 +417,9 @@ namespace ChemistryGame
             PlanStand = Room.TransformPoint(stand);
             BuildEquipment();
             Room.gameObject.SetActive(Inside);
+            if (!Compact) return;
+            if (Nook == null) { Nook = new GameObject("ანას კუთხე").transform; Nook.position = RoomOrigin + NookAt; }
+            Nook.gameObject.SetActive(Inside);
         }
         /// <summary>The connected lab's benches stand against the back wall, so only the strip above them is dressed.</summary>
         private void BuildLabWall()

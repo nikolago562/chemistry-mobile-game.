@@ -15,7 +15,7 @@ namespace ChemistryGame
 
         private bool Craft => table.kind == Kind.Mold || table.kind == Kind.Reactor || Bare;
         /// <summary>Nothing of the usual vessel, dial and flask: these close-ups draw their own.</summary>
-        private bool Bare => Sided || leak || table.kind == Kind.Switch;
+        private bool Bare => Sided || leak || table.kind == Kind.Switch || table.kind == Kind.Hub;
         private Vector2 DialAt => table.kind == Kind.Mold ? new Vector2(150, -112) : new Vector2(-190, 48);
         private Image form, piece, rod, chalk, funnel, jarWater, jarGas, wick, lime;
         private Image[] fizz, rising, foam, afloat;
@@ -26,6 +26,7 @@ namespace ChemistryGame
         {
             if (leak) { BuildLeak(); return; }
             if (table.kind == Kind.Switch) { BuildSwitch(); return; }
+            if (table.kind == Kind.Hub) { BuildHub(); return; }
             if (table.kind == Kind.Stand) { BuildStand(); return; }
             if (table.kind == Kind.Strips) { BuildStrips(); return; }
             if (table.kind == Kind.Mold)
@@ -58,6 +59,7 @@ namespace ChemistryGame
         {
             if (leak) { DrawLeak(t); return; }
             if (table.kind == Kind.Switch) { DrawSwitch(t); return; }
+            if (table.kind == Kind.Hub) { DrawHub(t); return; }
             if (table.kind == Kind.Stand) { DrawStand(t); return; }
             if (table.kind == Kind.Strips) { DrawStrips(); return; }
             if (table.kind == Kind.Mold)
@@ -67,7 +69,7 @@ namespace ChemistryGame
                 if (powder > 0) level.color = water > 0 ? Color.Lerp(new Color32(168, 206, 214, 255), Plaster, Mathf.Clamp01(powder / water / 2)) : Plaster;
                 rod.rectTransform.localRotation = Quaternion.Euler(0, 0, -24 * Mathf.Sin(spoon * Mathf.Deg2Rad));
                 form.sprite = FormSprite(table.shape, !table.cast ? 0 : table.hard < 1 ? 1 : 2);
-                piece.enabled = Time.unscaledTime < pieceUntil;
+                bool fresh = Time.unscaledTime < pieceUntil; piece.enabled = fresh || table.made > 0; if (!fresh) piece.sprite = OutletSprite; // it lies there until it is picked up
                 return;
             }
             bool full = table.gas >= Workshop.JarSize - 0.5f, bath = table.mix.water >= Workshop.Bath;
@@ -105,6 +107,7 @@ namespace ChemistryGame
         {
             if (leak) return DoLeak(what);
             if (what == "flip") { if (!Shop.Flip(table)) return false; Seat(1.2f); Juice.Bounce(lever); return true; }
+            if (table.kind == Kind.Hub) return DoHub(what);
             if (table.kind == Kind.Stand) return DoStand(what);
             if (table.kind == Kind.Strips) return DoStrips(what);
             bool done = false;
@@ -113,13 +116,15 @@ namespace ChemistryGame
                 case "holder": done = Shop.FitHolder(table); if (done) { Say("შენი სადგამი დგას!", "ახლა ავზს ორი ბოთლი მეტი ეტევა."); Win(); } break;
                 case "powder": done = Shop.AddPowder(table); if (done) Seat(0.6f); break;
                 case "chalk": done = Shop.AddPowder(table); if (done) Seat(1.1f); break;
-                case "form0" or "form1" or "form2" or "form3": done = Shop.ChangeForm(table, what[4] - '0'); if (done) { Seat(1); Juice.Bounce(form.transform); } break;
+                case "pick": done = Shop.PickUp(table); if (done) { pieceUntil = 0; Seat(0.9f); bool free = System.Array.IndexOf(Shop.slots, Workshop.Item.Outlet) >= 0; Say("გასასვლელი შენთანაა", free ? "სწრაფ უჯრაში დევს. აირჩიე და გამანაწილებელთან მიიტანე." : "უჯრები სავსეა, ამიტომ ჩანთაში დევს."); if (slots != null && free) Juice.Bounce(slots.Slot(System.Array.IndexOf(Shop.slots, Workshop.Item.Outlet))); } break;
+                case "form0" or "form1" or "form2" or "form3" or "form4": done = Shop.ChangeForm(table, what[4] - '0'); if (done) { Seat(1); Juice.Bounce(form.transform); } break;
                 case "pour": done = Shop.PourForm(table); if (done) { Say("ფორმა სავსეა", "თაბაშირი წყალს იერთებს და ცოტა თბება კიდეც."); Splash(); } break;
                 case "release":
                     var cast = Shop.Release(table); done = cast != Cast.None; if (!done) break;
                     pieceUntil = Time.unscaledTime + 4; piece.sprite = cast != Cast.Good ? BrokenSprite : ShapeSprite(table.shape); Juice.Bounce(piece.transform);
                     if (cast != Cast.Good) { if (Audible) AmbientAudio.Instance?.Clink(0.4f); hold = Time.unscaledTime + 4.5f; Show(cast switch { Cast.Early => "ჯერ რბილი იყო", Cast.Thin => "დაიფშვნა: წყალი ბევრი იყო", Cast.Thick => "კუთხეები აკლია: ძალიან სქელი იყო", _ => "შიგნით კოშტები დარჩა" }, cast switch { Cast.Early => "შემდეგ ჯერზე გამაგრებას დაელოდე.", Cast.Lumpy => "შემდეგ ჯერზე ბოლომდე მოურიე.", _ => "თავიდან აურიე: თაბაშირი ბევრია." }, true); break; }
                     if (table.shape == 0) Say("სადგამი გამოვიდა!", (Shop.found & Workshop.Fitted) == 0 ? "ნიმუშის ავზზე დადგი." : Shop.planter == Workshop.Asked ? "მასალების მაგიდაზე ზოლი ჩასვი." : "მეორე ავზზე, ან საცდელ სადგამად გამოგადგება.");
+                    else if (table.shape == Workshop.OutletForm) Say("გასასვლელი გამოვიდა!", "მაგიდაზე დევს. აიღე და გამანაწილებელთან წაიღე.");
                     else if (table.shape == 3) Say("მილის ნაწილი მზადაა!", "გაზის მაგიდაზე ნახე, ჟონავს თუ არა.");
                     else if (table.shape == 2) Say(Shop.PerCast > 1 ? "ოთხი სუფთა ფირფიტა!" : "ორი სუფთა ფირფიტა!", "საცდელ სადგამზე ნანახს ზედ აღბეჭდავ.");
                     else { GameSaveManager.Instance.Data.chemCoins += Workshop.StarPay * Shop.PerCast; Say("ვარსკვლავი გაიყიდა: +" + Workshop.StarPay * Shop.PerCast + " ქიმქოინი", "მაღაზიას კიდევ უნდა."); }
@@ -138,11 +143,13 @@ namespace ChemistryGame
         {
             if (leak) TrayLeak(now);
             else if (table.kind == Kind.Switch) now.Add("flip");
+            else if (table.kind == Kind.Hub) { if (!table.third && Shop.Holding == Workshop.Item.Outlet) now.Add("outlet"); }
             else if (table.kind == Kind.Source && Shop.holders > 0 && !table.holder) now.Insert(0, "holder");
             else if (table.kind == Kind.Stand) TrayStand(now);
             else if (table.kind == Kind.Strips) TrayStrips(now);
             else if (table.kind == Kind.Mold)
             {
+                if (table.made > 0) now.Insert(0, "pick");
                 if (table.cast) now.Insert(0, "release"); else if (Workshop.Enough(table)) now.Insert(0, "pour");
                 if (table.powder + Workshop.Scoop <= Workshop.MostPlaster) now.Add("powder");
                 if (!table.cast && Shop.HasForm(1)) for (int i = 0; i < Workshop.Forms; i++) if (Shop.HasForm(i)) now.Add("form" + i);
@@ -156,7 +163,7 @@ namespace ChemistryGame
             }
         }
 
-        private static Sprite ShapeSprite(int shape) => shape == 0 ? HolderSprite : shape == 1 ? StarSprite : shape == 3 ? PartSprite : PlaqueSprite(-1);
+        private static Sprite ShapeSprite(int shape) => shape == 0 ? HolderSprite : shape == 1 ? StarSprite : shape == 3 ? PartSprite : shape == Workshop.OutletForm ? OutletSprite : PlaqueSprite(-1);
 
         private void PutCraft(string id)
         {
@@ -166,7 +173,7 @@ namespace ChemistryGame
             var (name, sprite) = id switch
             {
                 "holder" => ("სადგამი", HolderSprite), "powder" => ("თაბაშირი", BagSprite), "pour" => ("ჩამოსხმა", FormSprite(table.shape, 1)), "release" => ("ფორმის გახსნა", FormSprite(table.shape, 2)),
-                "form0" => ("სადგამი", ShapeSprite(0)), "form1" => ("ვარსკვლავი", ShapeSprite(1)), "form2" => ("ფირფიტები", ShapeSprite(2)), "form3" => ("მილის ნაწილი", ShapeSprite(3)), "flip" => ("გადართვა", SwitchSprite(1 - table.shape)), "chalk" => ("ცარცი", ChalkSprite), "vinegar" => ("ძმარი", VinegarSprite),
+                "form0" => ("სადგამი", ShapeSprite(0)), "form1" => ("ვარსკვლავი", ShapeSprite(1)), "form2" => ("ფირფიტები", ShapeSprite(2)), "form3" => ("მილის ნაწილი", ShapeSprite(3)), "form4" or "outlet" => ("გასასვლელი", OutletSprite), "pick" => ("აღება", OutletSprite), "flip" => ("გადართვა", SwitchSprite(1 - table.shape)), "chalk" => ("ცარცი", ChalkSprite), "vinegar" => ("ძმარი", VinegarSprite),
                 "jar" => ("ქილის გადადგმა", JarSprite), "candle" => ("ქილა სანთელს", FlameSprite), "float" => ("ქილა აუზში", BubbleBench.BubbleSprite), _ => ("ქილა კირიან წყალს", JarSprite),
             };
             Put(id, name, sprite, Color.white);
@@ -177,6 +184,7 @@ namespace ChemistryGame
         {
             if (leak) { WordsLeak(); return; }
             if (table.kind == Kind.Switch) { WordsSwitch(); return; }
+            if (table.kind == Kind.Hub) { WordsHub(); return; }
             if (table.kind == Kind.Stand) { WordsStand(); return; }
             if (table.kind == Kind.Strips) { WordsStrips(); return; }
             float water = table.mix.water, powder = table.powder;
@@ -184,7 +192,7 @@ namespace ChemistryGame
             {
                 float ratio = powder > 0 ? water / powder : 99;
                 if (table.cast) { if (table.hard < 1) Show("მყარდება: " + Mathf.FloorToInt(table.hard * 100) + "%", table.pace > 1.2f ? "მარილიანი წყლით უფრო ჩქარა მყარდება." : "ფორმა ჯერ არ გახსნა.", false); else Show("გამაგრდა!", "ფორმა გახსენი.", false); }
-                else if (water <= 0 && powder <= 0) Show("ჯამი ცარიელია", Shop.flask.water > 0 ? "კოლბიდან წყალი ჩაასხი, მერე თაბაშირი დაამატე." : "წყალი სხვა მაგიდიდან კოლბით მოიტანე.", false);
+                else if (water <= 0 && powder <= 0) Show("ჯამი ცარიელია", Shop.Hand.water > 0 ? "კოლბიდან წყალი ჩაასხი, მერე თაბაშირი დაამატე." : "წყალი სხვა მაგიდიდან კოლბით მოიტანე.", false);
                 else if (water <= 0) Show("მშრალი თაბაშირი", "წყალი სჭირდება. კოლბით მოიტანე.", false);
                 else if (powder <= 0) Show("ჯამში მხოლოდ წყალია", "თაბაშირი დაამატე.", false);
                 else if (ratio > Workshop.Thin) Show("თხელია, რძესავით", "კიდევ თაბაშირი დაამატე.", true);
@@ -209,7 +217,11 @@ namespace ChemistryGame
         {
             if (leak) return LeadLeak();
             if (Shop.Next == Workshop.Hint.Seal) return leakTool != null ? (null, "აქ ნახავ, ჟონავს თუ არა.", leakTool, null) : default;
-            if (table.kind == Kind.Switch || Shop.Next == Workshop.Hint.Part && table.kind != Kind.Mold) return default;
+            if (table.kind == Kind.Hub) return LeadHub();
+            if (table.kind == Kind.Switch || Shop.Next is Workshop.Hint.Part or Workshop.Hint.Outlet or Workshop.Hint.Collect or Workshop.Hint.Mount && table.kind != Kind.Mold) return default;
+            if (Shop.Next == Workshop.Hint.Mount) return default;
+            if (table.made > 0) return ("pick", "გასასვლელი მზადაა. აიღე!", null, null);
+            if (Shop.Next == Workshop.Hint.Outlet && !table.cast && table.shape != Workshop.OutletForm) return ("form4", "გასასვლელის ფორმა აირჩიე.", null, form.rectTransform);
             if (Shop.Next == Workshop.Hint.Part && table.shape != 3) return ("form3", "მილის ნაწილის ფორმა აირჩიე.", null, form.rectTransform);
             if (Shop.Next == Workshop.Hint.Wick) return table.kind == Kind.Strips ? LeadStrips() : default;
             if (Shop.Next is Workshop.Hint.Cast or Workshop.Hint.Release && table.kind != Kind.Mold) return default;
@@ -221,14 +233,14 @@ namespace ChemistryGame
             if (table.kind == Kind.Mold)
             {
                 if (table.cast) return table.hard >= 1 ? ("release", "გამაგრდა. ფორმა გახსენი!", null, form.rectTransform) : default;
-                if (!water) return Shop.flask.water > 0 ? ("give", "წყალი ჯამში ჩაასხი.", null, vessel) : default;
+                if (!water) return Shop.Hand.water > 0 ? (Shop.tilted ? "give" : "tilt", "წყალი ჯამში ჩაასხი.", null, vessel) : default;
                 if (table.powder <= 0 || table.mix.water / table.powder > Workshop.Thin) return ("powder", "თაბაშირი დაამატე, სანამ არაჟანივით არ გახდება.", null, vessel);
                 if (!Workshop.Enough(table) || table.mix.water / table.powder < Workshop.Thick) return default;
                 return table.stirred < 1 ? (null, "სახელური წრეზე ატრიალე.", dial, null) : ("pour", "ახლა ფორმაში ჩაასხი.", null, form.rectTransform);
             }
             if (Shop.jars > 0) return ("candle", "ქილა სანთელს დააფარე. რა მოხდება?", null, wick.rectTransform);
             if (table.gas >= Workshop.JarSize - 0.5f) return ("jar", "ქილა სავსეა. გადადგი!", null, vessel);
-            if (!water) return Shop.flask.water > 0 ? ("give", "წყალი აბაზანაში ჩაასხი.", null, vessel) : default;
+            if (!water) return Shop.Hand.water > 0 ? (Shop.tilted ? "give" : "tilt", "წყალი აბაზანაში ჩაასხი.", null, vessel) : default;
             if (table.powder <= 0) return ("chalk", "ცარცი კოლბაში ჩაყარე.", null, chalk.rectTransform);
             if (table.acid <= 0) return ("vinegar", "ძმარი ძაბრში ჩაასხი.", null, funnel.rectTransform);
             return table.open <= 0 ? (null, "ონკანი ნელა გახსენი.", dial, null) : default;
@@ -251,6 +263,7 @@ namespace ChemistryGame
             p.Box(0, 0, 71, 43, Wood, Ink); p.Fill(1, 40, 70, 42, PaleWood);
             if (shape == 0) { p.Box(8, 7, 63, 35, inside, Ink); foreach (int x in new[] { 24, 47 }) { p.Disc(x, 21, 9, Ink); p.Disc(x, 21, 8, Wood); } }
             else if (shape == 3) { p.Box(8, 17, 34, 27, inside, Ink); p.Box(30, 5, 40, 38, inside, Ink); p.Box(38, 5, 63, 14, inside, Ink); p.Box(38, 29, 63, 38, inside, Ink); p.Fill(31, 18, 36, 26, inside); p.Fill(37, 6, 39, 13, inside); p.Fill(37, 30, 39, 37, inside); }
+            else if (shape == Workshop.OutletForm) { p.Box(16, 14, 56, 28, inside, Ink); p.Box(10, 9, 20, 33, inside, Ink); p.Box(48, 10, 58, 32, inside, Ink); p.Fill(17, 15, 21, 27, inside); p.Fill(47, 15, 50, 27, inside); }
             else if (shape == 2) foreach (int x in new[] { 8, 38 }) p.Box(x, 7, x + 25, 35, inside, Ink);
             else { Star(p, 35.5f, 20, 21, Ink); Star(p, 35.5f, 20, 18, inside); }
         });

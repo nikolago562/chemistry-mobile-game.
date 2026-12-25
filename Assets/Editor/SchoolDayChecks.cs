@@ -53,14 +53,14 @@ public static partial class ConnectedLabChecks
         bench.Close(); yield return 0.6f; foreach (var _ in Phone("day-hall-glass")) yield return 0.3f;
 
         // The side room: Nika's question and Ana's.
-        Game.Areas.Move("reading"); yield return 1.1f; foreach (var _ in Phone("day-reading")) yield return 0.3f;
-        foreach (var wait in Use("reading", LabSchool.AtomsAt + new Vector2(0, -0.6f))) yield return wait;
+        Game.Areas.Move("classroom"); yield return 1.1f; foreach (var _ in Phone("day-reading")) yield return 0.3f;
+        foreach (var wait in Use(PersonalLab.Area, PersonalLab.NookAt + LabSchool.AtomsAt + new Vector2(0, -0.6f))) yield return wait;
         Ensure(Game.Tables.Current == Kits.Atoms && Game.Tables.Count(2) == 11, "The atom table starts from sodium"); yield return 0.4f;
         foreach (var _ in Phone("day-atom")) yield return 0.3f;
         Game.Tables.Add(2, -1); Game.Tables.Build(); yield return 0.4f;
         Ensure(Lab.school.ionModel && Save.Data.chemCoins == SaltSchool.FirstLightPay, "The ion answers Nika and is not income: " + Game.Tables.Feedback); foreach (var _ in Phone("day-ion")) yield return 0.3f;
         LabUI.CloseTop(); yield return 0.4f;
-        foreach (var wait in Use("reading", LabSchool.MoleculesAt + new Vector2(0, -0.6f))) yield return wait;
+        foreach (var wait in Use(PersonalLab.Area, PersonalLab.NookAt + LabSchool.MoleculesAt + new Vector2(0, -0.6f))) yield return wait;
         Game.Tables.Add(3, 1); Game.Tables.Add(0, 1); Game.Tables.Add(0, 1); yield return 0.4f; Game.Tables.JoinAt(0, 1); yield return 0.2f; foreach (var _ in Phone("day-molecule")) yield return 0.3f; Game.Tables.JoinAt(0, 2); yield return 0.5f;
         Ensure(Lab.school.waterModel && Save.Data.chemCoins == SaltSchool.FirstLightPay, "Water answers Ana: " + Game.Tables.Feedback);
         for (int i = 0; i < 40 && !CompletionCard.IsOpen; i++) yield return 0.2f;

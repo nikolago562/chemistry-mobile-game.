@@ -199,11 +199,11 @@ public static partial class ConnectedLabChecks
 
         // Out at school, the people show what they want and every room leads on to the next.
         Lab.battery.worked = Lab.lampPinned = Lab.fanPinned = true; Lab.PlaceFan(); Lab.Learn(SaltLab.Lesson.Fan); Lab.jars = 3; Lab.sold = 1; Lab.shelf = 1; Lab.portions = 3; Lab.school.visited = true; Lab.school.flowers = 2; Lab.products.saltedMade = 3; Lab.packed = 0;
-        foreach (string room in new[] { "hallway", "storage", "reading", "greenhouse", SchoolAreas.Courtyard, "exhibition", SaltRooms.Upstairs, SaltRooms.Art, SaltRooms.Wash, SaltRooms.Lessons })
+        foreach (string room in new[] { "hallway", "storage", "greenhouse", SchoolAreas.Courtyard, "exhibition", SaltRooms.Upstairs, SaltRooms.Art, SaltRooms.Wash, SaltRooms.Lessons })
         {
             if (Game.Personal.Inside) { LabSchool.GoOut(Game); yield return 1f; }
             Game.Areas.Move(room); yield return 1.6f; Ensure(Glows() > 0, room + ": something glows for " + Lead + " at " + Pointer.Instance.Target);
-            if (room is "hallway" or "storage" or "reading" or SchoolAreas.Courtyard) { string who = room == "hallway" ? "nika" : room == "storage" ? "giorgi" : room == "reading" ? "ana" : "mariam"; Ensure(Game.Classmates.Find(n => n.Def.ID == who).Wish != null, who + " shows a wish"); Ensure(SaltLead.Area(Lead) == room && LeadsOut, "What waits in this room comes first: " + Lead); }
+            if (room is "hallway" or "storage" or SchoolAreas.Courtyard) { string who = room == "hallway" ? "nika" : room == "storage" ? "giorgi" : "mariam"; Ensure(Game.Classmates.Find(n => n.Def.ID == who).Wish != null, who + " shows a wish"); Ensure(SaltLead.Area(Lead) == room && LeadsOut, "What waits in this room comes first: " + Lead); }
             foreach (var _ in Phone("lead-" + room)) yield return 0.3f;
         }
         Note("done");

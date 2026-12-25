@@ -48,18 +48,35 @@ namespace ChemistryGame
         {
             if (Shop.Ripe)
             {
-                int what = Shop.crop, pieces = Shop.PerHarvest; Shop.Harvest(); GameSaveManager.Instance.Commit(); Juice.Sparkle(transform, 12);
-                game.HUD.Notify("+" + pieces + " " + WorkshopTable.ClothName(what) + ". " + (what == Workshop.Loofah ? "მასალების მაგიდაზე ნახე, რამდენად მაღლა აიტანს წყალს!" : "დრეკადია და წყალს არ უშვებს. კარგი შუასადები იქნება!"));
+                int what = Shop.crop, pieces = Shop.PerHarvest; bool suited = Workshop.Suits(what, Shop.bed), other = !suited && Shop.known != 0; Shop.Harvest(); GameSaveManager.Instance.Commit(); Juice.Sparkle(transform, 12);
+                game.HUD.Notify("+" + pieces + " " + WorkshopTable.ClothName(what) + ". " + (what == Workshop.Loofah ? "მასალების მაგიდაზე ნახე, რამდენად მაღლა აიტანს წყალს!" : "დრეკადია და წყალს არ უშვებს. კარგი შუასადები იქნება!") + (suited ? " მიწაც მოუხდა: ერთით მეტია!" : other ? " სხვა მიწაშიც სცადე!" : ""));
                 if (!GameSaveManager.Instance.Data.effectsOff) AmbientAudio.Instance?.Sparkle();
                 return;
             }
             if (Shop.crop != 0) { game.HUD.Notify(WorkshopTable.ClothName(Shop.crop) + " იზრდება: კიდევ " + Left() + ". ამასობაში სახელოსნოში იმუშავე."); return; }
-            LabWindow window = null; window = LabUI.Window("რა დავთესოთ?", 860, 560);
+            LabWindow window = null; window = LabUI.Window("რა დავთესოთ?", 1040, 640);
             var row = LabUI.Row(window.Body, "არჩევანი", 18); row.childForceExpandWidth = true; row.childForceExpandHeight = true; LabUI.FlexibleHeight(row.gameObject);
             foreach (int what in new[] { Workshop.Loofah, Workshop.Rubber })
             {
                 int one = what; bool sponge = one == Workshop.Loofah;
-                WorkshopChoice.Card(row.transform, Workshop.Kind.Strips, () => { if (Shop.Sow(one)) GameSaveManager.Instance.Commit(); window.Close(); }, true, (sponge ? "შიგნით ღრუბელია: წყალს კარგად იწოვს" : "ფესვებში რეზინია: დრეკადი, წყალს არ უშვებს") + "\nგაქვს: " + Shop.Has(one), sponge ? "ლუფა" : "რეზინის ბაბუაწვერა", WorkshopTable.CropSprite(one));
+                WorkshopChoice.Card(row.transform, Workshop.Kind.Strips, () => { window.Close(); if (Shop.known != 0) Bed(one); else Sow(one, 0); }, true, (sponge ? "წყურვილიანი მცენარეა\nსახელოსნოში: ქოთნის ზოლი\nეზოში: კნუტების ბალიში" : "ფესვს ფხვიერი მიწა უყვარს\nსახელოსნოში: შუასადები\nეზოში: ჯამის შეკეთება") + "\nგაქვს: " + Shop.Has(one), sponge ? "ლუფა" : "რეზინის ბაბუაწვერა", WorkshopTable.CropSprite(one));
+            }
+        }
+
+        private static void Sow(int what, int soil)
+        {
+            if (!Shop.Sow(what, soil)) return;
+            GameSaveManager.Instance.Commit(); if (!GameSaveManager.Instance.Data.effectsOff) AmbientAudio.Instance?.SetDown(0.8f);
+        }
+        /// <summary>What the workshop's test found, put to use: the soil is chosen by how much water it keeps.</summary>
+        private static void Bed(int what)
+        {
+            LabWindow window = null; window = LabUI.Window(WorkshopTable.ClothName(what) + ": რომელ მიწაში?", 1040, 560);
+            var row = LabUI.Row(window.Body, "არჩევანი", 18); row.childForceExpandWidth = true; row.childForceExpandHeight = true; LabUI.FlexibleHeight(row.gameObject);
+            foreach (int soil in new[] { Workshop.Light, Workshop.Dark, 0 })
+            {
+                int one = soil; if (one != 0 && (Shop.known & one) == 0) continue;
+                WorkshopChoice.Card(row.transform, Workshop.Kind.Strips, () => { Sow(what, one); window.Close(); }, true, one == 0 ? "ჩვეულებრივი" : Workshop.SoilWater + " გრამი წყლიდან\n" + Workshop.Keeps(one) + " გ შეინახა", one == 0 ? "ქოთნის მიწა" : GreenhouseSoil.Name(one), one == 0 ? Picture(null, 0, water: 0) : GreenhouseSoil.TubeSprite(one));
             }
         }
 
@@ -74,13 +91,13 @@ namespace ChemistryGame
         }
 
         /// <summary>A glass tank, the player's plaster holder with its wick, and a box of seedlings on top.</summary>
-        internal static Sprite Now(Workshop shop) => shop.planter == Workshop.Works ? Picture(shop.wick, Steps, shop.crop, shop.crop == 0 ? shop.sown > 0 ? 0 : -1 : shop.Ripe ? 4 : 1 + Mathf.Min(2, (int)(shop.grown * 3))) : Picture(shop.planter == Workshop.WickReady ? shop.wick : null, 0);
+        internal static Sprite Now(Workshop shop) => shop.planter == Workshop.Works ? Picture(shop.wick, Steps, shop.crop, shop.crop == 0 ? shop.sown > 0 ? 0 : -1 : shop.Ripe ? 4 : 1 + Mathf.Min(2, (int)(shop.grown * 3)), bed: shop.bed) : Picture(shop.planter == Workshop.WickReady ? shop.wick : null, 0);
 
         /// <param name="stage">-1 the first seedlings, 0 bare soil, then sprouts to 4, ripe.</param>
         /// <param name="water">How high it stands in the tank, up to 17.</param>
-        internal static Sprite Picture(Workshop.Strip wick, int step, int crop = 0, int stage = -1, int water = 8) => DecorArt.Paint($"greenhouse_planter_{wick?.what ?? 0}_{wick?.folded}_{step}_{crop}_{stage}_{water}", 62, 48, p =>
+        internal static Sprite Picture(Workshop.Strip wick, int step, int crop = 0, int stage = -1, int water = 8, int bed = 0) => DecorArt.Paint($"greenhouse_planter_{wick?.what ?? 0}_{wick?.folded}_{step}_{crop}_{stage}_{water}_{bed}", 62, 48, p =>
         {
-            Color32 ink = RoomArt.Ink, wet = new Color32(120, 196, 226, 255), plaster = new Color32(236, 232, 218, 255), soil = step >= 4 ? new Color32(84, 58, 44, 255) : new Color32(170, 130, 94, 255);
+            Color32 ink = RoomArt.Ink, wet = new Color32(120, 196, 226, 255), plaster = new Color32(236, 232, 218, 255), soil = step >= 4 && bed != 0 ? GreenhouseSoil.Tone(bed) : step >= 4 ? new Color32(84, 58, 44, 255) : new Color32(170, 130, 94, 255);
             p.Box(3, 0, 58, 19, new Color32(206, 230, 228, 255), ink); if (water > 0) p.Fill(4, 1, 57, water, wet); p.Fill(6, 11, 6, 17, Color.white);
             if (wick != null)
             {

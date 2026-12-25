@@ -49,7 +49,7 @@ public static partial class ConnectedLabChecks
         for (int i = 1; i < 5; i++) Lab.makes.used[i] = Lab.makes.sold[i] = 1; Lab.makes.jars = true; Lab.makes.pieces[1] = Lab.makes.pieces[4] = 2; Lab.makes.look[4] = 2; for (int i = 0; i < 3; i++) { Lab.rooms.used[i] = 1; Lab.rooms.day[i] = Lab.day; Lab.grow.taken[i] = 1; }
         Lab.asks = new SaltAsks { day = "-", seen = true, since = Lab.grow.total }; Lab.jars = 0; LabSchool.GoOut(Game); yield return 1.2f;
         // A gift, the moment it opens, and the recipe.
-        Game.Areas.Move("reading"); yield return 1.2f; Ensure(Lead == SaltLead.Spot.Ana, "Ana would like something: " + Lead + " " + Pointer.Instance.Text); foreach (var wait in Talk("ana", "საჩუქარი", "gift-ask")) yield return wait;
+        Game.Areas.Move("classroom"); yield return 1.2f; Ensure(Lead == SaltLead.Spot.Ana, "Ana would like something: " + Lead + " " + Pointer.Instance.Text); foreach (var wait in Talk("ana", "საჩუქარი", "gift-ask")) yield return wait;
         yield return 0.3f; foreach (var _ in Phone("gift-choose")) yield return 0.1f; foreach (var wait in Choose("ფერმცვლელი")) yield return wait; foreach (var _ in Phone("gift-thanks")) yield return 0.1f; foreach (var wait in Told("ana", "gift-recipe")) yield return wait; Ensure(Lab.makes.sets[5] == 1 && Lab.makes.pieces[1] == 1, "The first set");
         Lab.friends.Add("giorgi", 2); Game.Areas.Move("storage"); yield return 1.2f; Lab.school.iceGone = true; Game.GetComponent<LabSchool>().Talk(Game.Classmates.Find(n => n.Def.ID == "giorgi")); yield return 0.5f; foreach (var wait in Told("giorgi", "gift-charm")) yield return wait;
         // Both recipes by the teacher's hand, then on the player and in the window.

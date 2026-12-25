@@ -94,7 +94,7 @@ namespace ChemistryGame
                 case "note":
                     int finding = Workshop.Finding(table); done = Shop.Note(table); if (!done) break;
                     GameSaveManager.Instance.Data.chemCoins += Workshop.NotePay; plate.sprite = PlaqueSprite(finding); plateUntil = Time.unscaledTime + 3; Juice.Bounce(plate.transform); Juice.Sparkle((RectTransform)plate.transform, 12); if (Audible) AmbientAudio.Instance?.Sparkle();
-                    Say("ცდა აღბეჭდილია: +" + Workshop.NotePay + " ქიმქოინი", "გაზის ოთახის კედელზე კიდია."); break;
+                    Say("ცდა აღბეჭდილია: +" + Workshop.NotePay + " ქიმქოინი", "გაზის კუთხის კედელზე კიდია."); break;
                 default: done = false; break;
             }
             return done;
@@ -104,7 +104,7 @@ namespace ChemistryGame
         {
             int finding = Workshop.Finding(table); bool space = table.left.what == 0 || table.right.what == 0, any = table.left.what != 0 || table.right.what != 0;
             if (finding >= 0 && Shop.plates > 0 && (Shop.notes & 1 << finding) == 0) now.Add("note");
-            if (space) { now.Add("limewater"); now.Add("plain"); now.Add("sour"); if (Shop.flask.water >= Workshop.TubeGrams - 0.01f && Shop.flask.sand < 0.01f) now.Add("own"); }
+            if (space) { now.Add("limewater"); now.Add("plain"); now.Add("sour"); if (Shop.Hand.water >= Workshop.TubeGrams - 0.01f && Shop.Hand.sand < 0.01f) now.Add("own"); }
             if (any && (table.left.what != 0 && !table.left.dye || table.right.what != 0 && !table.right.dye)) now.Add("dye");
             if (any && Shop.doses > 0 && (table.left.what != 0 && table.left.gas < 2 || table.right.what != 0 && table.right.gas < 2)) now.Add("bubble");
             if (Shop.doses == 0 && Shop.jars > 0) now.Add("load");

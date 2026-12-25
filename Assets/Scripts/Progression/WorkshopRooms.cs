@@ -1,19 +1,29 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace ChemistryGame
 {
     /// <summary>
-    /// Build order 3 and 4: two more rooms in a row with the first, each opened by an experiment and with a bench of its own. The hot
-    /// room shapes plaster; the gas room feeds vinegar to chalk. A pipe goes through a wall once something was carried past it. The testing stand is made from what both benches give.
+    /// The work areas of the main floor, side by side with no walls between them (Phase 7.2): water, hot work, gas, materials. Each after the
+    /// first is opened by an experiment and has a bench of its own: the hot one shapes plaster, the gas one feeds vinegar to chalk. The testing stand is made from what both give.
     /// </summary>
     public sealed partial class Workshop
     {
         public const int Rooms = 4;
         public const string HotFloor = "workshop_hot", GasFloor = "workshop_gas";
-        /// <summary>Rooms open so far, those the player has been in, and the walls something was carried past, as bits.</summary>
+        /// <summary>The first column of each work area, and the end of the floor.</summary>
+        public static readonly int[] Starts = { 0, Columns, 30, 42, Floor };
+        public const int Floor = 50;
+        /// <summary>Areas open so far, those the player has been in, and the borders water was brought over, as bits.</summary>
         public int rooms = 1, been, walked, flaskRoom;
-        /// <summary>A pipe has gone through a wall.</summary>
+        /// <summary>The columns open now.</summary>
+        public int Width => Starts[rooms];
+        public static int AreaOf(int column) { int at = 0; while (at < Rooms - 1 && column >= Starts[at + 1]) at++; return at; }
+        /// <summary>Saves from before the open floor count x inside a room each. The player is told once that things have moved.</summary>
+        public bool joined, moved;
+        /// <summary>A pipe has gone from one area to another.</summary>
         public bool piped;
         /// <summary>Kinds with a second table bought, as bits. The first of each is free.</summary>
         public int spares;
@@ -39,41 +49,58 @@ namespace ChemistryGame
         // ------------------------------------------------------------ rooms
 
         private static int Home(Kind kind) => kind == Kind.Mold ? 1 : kind == Kind.Reactor ? 2 : 0;
-        /// <summary>The two new benches belong to their rooms; everything else goes anywhere.</summary>
+        /// <summary>The furnace is what the mold needs and the hood what the gas needs, so these two stay with them; everything else goes anywhere.</summary>
         public bool Stands(Kind kind, int room) => room >= 0 && room < rooms && (Home(kind) == 0 || Home(kind) == room);
-        /// <summary>Whether a pipe may go from one room to the other: every wall between them was walked past with a full flask.</summary>
-        public bool Reaches(int from, int to)
+        public static bool Belongs(Kind kind, int x) => Home(kind) == 0 || AreaOf(x + 1) == Home(kind);
+        private void Reach(int from, int to) { for (int border = Mathf.Min(from, to); border < Mathf.Max(from, to); border++) walked |= 1 << border; }
+
+        /// <summary>To another area with all it holds; its pipes find their way after it.</summary>
+        public bool Send(Table table, int room)
         {
-            for (int wall = Mathf.Min(from, to); wall < Mathf.Max(from, to); wall++) if ((walked & 1 << wall) == 0) return false;
+            if (room == table.room || !Stands(table.kind, room) || Free(table, room) is not Vector2Int spot) return false;
+            table.x = spot.x; table.y = spot.y; Lay();
             return true;
         }
 
-        /// <summary>To another room with all it holds; its pipes go along when they can, the others come off.</summary>
-        public bool Send(Table table, int room)
+        /// <summary>The separate rooms become one floor: a table goes to the same place in its area, drawn in to the area's width.</summary>
+        private void Join()
         {
-            if (room == table.room || !Stands(table.kind, room)) return false;
-            int was = table.room; table.room = room;
-            if (Free(table) is not Vector2Int spot) { table.room = was; return false; }
-            table.x = spot.x; table.y = spot.y;
-            pipes.RemoveAll(p => !Joins(At(p.from), At(p.to))); Lay();
-            return true;
+            moved = true;
+            foreach (var table in tables)
+            {
+                if (table.room <= 0) continue;
+                int area = Mathf.Min(table.room, Rooms - 1), wide = Starts[area + 1] - Starts[area];
+                table.x = Starts[area] + Mathf.RoundToInt((Mathf.Clamp(table.x, 1, 14) - 1) / 13f * (wide - Wide));
+            }
+        }
+        /// <summary>Too much for where it stood: everything in close rows, which hold two of every kind.</summary>
+        private void Repack()
+        {
+            var all = tables; tables = new List<Table>();
+            foreach (var table in all.OrderBy(t => Home(t.kind) > 0 ? 0 : 1).ThenBy(t => t.x))
+            {
+                bool placed = false;
+                foreach (int y in new[] { 4, 7, 1 }) for (int x = 1; x < Width && !placed; x += Wide + 2) if (Fits(table, x, y)) { table.x = x; table.y = y; placed = true; }
+                tables.Add(table);
+            }
+            tables = all;
         }
 
         /// <summary>Two different good results in hand open the hot room; the first holder on a tank opens the gas room.</summary>
         private void Open()
         {
             int good = (found & CleanSalt) / CleanSalt + (found & PureWater) / PureWater + (found & BigCrystal) / BigCrystal;
-            if (rooms == 1 && taken >= 2 && good >= 2) { rooms = 2; Compact(1); Furnish(Kind.Mold); }
-            else if (rooms == 2 && (found & Fitted) != 0) { rooms = 3; Compact(2); Furnish(Kind.Reactor); }
-            else if (rooms == 3 && planter == Works) { rooms = 4; Compact(3); Version++; } // room for the materials; nothing in it is needed
+            if (rooms == 1 && taken >= 2 && good >= 2) { rooms = 2; Furnish(Kind.Mold); }
+            else if (rooms == 2 && (found & Fitted) != 0) { rooms = 3; Furnish(Kind.Reactor); }
+            else if (rooms == 3 && planter == Works) { rooms = 4; Version++; } // room for the materials; nothing in it is needed
         }
-        private void Furnish(Kind kind) { if (Count(kind) == 0 && Add(kind) is Table table) Move(table, 7, 4); Version++; }
+        private void Furnish(Kind kind) { if (Count(kind) == 0 && Add(kind) is Table table) Move(table, Starts[Home(kind)] + 4, 4); Version++; }
 
         /// <summary>Saves from before the rooms have one; a second table from then stays the player's.</summary>
         private void SettleRooms()
         {
-            rooms = Mathf.Clamp(rooms, 1, Rooms); flaskRoom = Mathf.Clamp(flaskRoom, 0, rooms - 1); holders = Mathf.Max(0, holders); jars = Mathf.Clamp(jars, 0, MostJars);
-            SettlePlanter(); SettleCrops(); SettleShow(); SettleCorner(); plates = Mathf.Max(0, plates); doses = Mathf.Max(0, doses);
+            rooms = Mathf.Clamp(rooms, 1, Rooms); SettleHub(); holders = Mathf.Max(0, holders); jars = Mathf.Clamp(jars, 0, MostJars);
+            SettlePlanter(); SettleCrops(); SettleShow(); SettleCorner(); SettleCase(); SettleSoil(); plates = Mathf.Max(0, plates); doses = Mathf.Max(0, doses);
             foreach (var table in tables)
             {
                 table.left ??= new Tube(); table.right ??= new Tube(); if (table.kind == Kind.Stand) built = true;
@@ -83,32 +110,37 @@ namespace ChemistryGame
             }
         }
 
-        // ------------------------------------------------------------ space
+        // ------------------------------------------------------------ the player's case on the wall
 
-        /// <summary>
-        /// Rooms at their full size, as bits. Everything counts as full until a room opens, and it opens compact; so a save from before
-        /// this keeps the rooms it already had as they were, with all that stands in them.
-        /// </summary>
-        public int full = -1;
-        /// <summary>The part of each room that is shut off while it is compact: a corner by the hot room's back wall, a strip along the gas room's front, the end of the materials room.</summary>
-        private static readonly RectInt[] Shut = { default, new RectInt(13, 5, 5, 4), new RectInt(9, 0, 9, 3), new RectInt(13, 0, 5, 9) };
-        /// <summary>The cells that are shut off now, or none.</summary>
-        public RectInt Closed(int room) => (full & 1 << room) != 0 ? default : Shut[room];
-        public static int SpacePrice(int room) => room == 1 ? 60 : 80;
-        public bool Widen(int room, ref int coins)
+        public const int ShownPlaces = 3, ShownKinds = 8;
+        /// <summary>What stands in the case, by number; 0 is an empty place.</summary>
+        public int[] shownThings = new int[ShownPlaces];
+        /// <summary>Only what the player has made or grown: salt, water, crystal, holder, gas, loofah, outlet, plate.</summary>
+        public bool CanExhibit(int thing) => thing switch
         {
-            if (room >= rooms || Closed(room).width == 0 || coins < SpacePrice(room)) return false;
-            coins -= SpacePrice(room); full |= 1 << room; Lay(); // a pipe may have a shorter way now
+            1 => (found & CleanSalt) != 0, 2 => (found & PureWater) != 0, 3 => (found & BigCrystal) != 0, 4 => (found & Fitted) != 0, 5 => (found & Gas) != 0,
+            6 => harvests > 0, 7 => mounted || outlets > 0, 8 => notes != 0, _ => thing == 0,
+        };
+        /// <summary>Each thing stands in one place at a time.</summary>
+        public bool Exhibit(int place, int thing)
+        {
+            if (place < 0 || place >= ShownPlaces || !CanExhibit(thing)) return false;
+            for (int i = 0; i < ShownPlaces; i++) if (shownThings[i] == thing) shownThings[i] = 0;
+            shownThings[place] = thing;
             return true;
         }
-        private void Compact(int room) => full &= ~(1 << room);
+        private void SettleCase()
+        {
+            shownThings ??= new int[ShownPlaces]; if (shownThings.Length != ShownPlaces) Array.Resize(ref shownThings, ShownPlaces);
+            for (int i = 0; i < ShownPlaces; i++) if (!CanExhibit(shownThings[i])) shownThings[i] = 0;
+        }
 
         // ------------------------------------------------------------ coins
 
         public static int Price(Kind kind) => kind switch { Kind.Source => 30, Kind.Dish => 30, Kind.Filter => 40, Kind.Seed => 50, Kind.Heater => 60, Kind.Cooler => 60, Kind.Mold => 80, _ => 100 };
-        public int Owned(Kind kind) => kind == Kind.Switch ? switches : kind == Kind.Strips ? planter > 0 ? 1 : 0 : kind == Kind.Stand ? built ? 1 : 0 : (spares & 1 << (int)kind) != 0 ? Stock : 1;
+        public int Owned(Kind kind) => kind == Kind.Hub ? HubCalls ? 1 : 0 : kind == Kind.Switch ? switches : kind == Kind.Strips ? planter > 0 ? 1 : 0 : kind == Kind.Stand ? built ? 1 : 0 : (spares & 1 << (int)kind) != 0 ? Stock : 1;
         /// <summary>Tables that are made or given, never bought.</summary>
-        public static bool Made(Kind kind) => kind is Kind.Stand or Kind.Strips or Kind.Switch;
+        public static bool Made(Kind kind) => kind is Kind.Stand or Kind.Strips or Kind.Switch or Kind.Hub;
         /// <summary>A second table of a kind already standing. It stays the player's when it is put away.</summary>
         public bool Buy(Kind kind, ref int coins)
         {
@@ -152,11 +184,12 @@ namespace ChemistryGame
             if (result == Cast.Good && table.shape == 0) holders += PerCast;
             if (result == Cast.Good && table.shape == 2) plates += PlatesInForm * PerCast;
             if (result == Cast.Good && table.shape == 3) fittings += PerCast;
+            if (result == Cast.Good && table.shape == OutletForm) table.made++;
             return result;
         }
-        /// <summary>Forms to choose from: a star to sell once the holder is in use, plates for notes once the stand is built, a pipe part once the planter works.</summary>
-        public const int Forms = 4;
-        public bool HasForm(int shape) => shape switch { 0 => true, 1 => (found & Fitted) != 0, 2 => built, 3 => planter == Works, _ => false };
+        /// <summary>Forms to choose from: a star to sell once the holder is in use, plates for notes once the stand is built, a pipe part once the planter works, and the hub's third outlet until it is fitted.</summary>
+        public const int Forms = 5;
+        public bool HasForm(int shape) => shape switch { 0 => true, 1 => (found & Fitted) != 0, 2 => built, 3 => planter == Works, OutletForm => HubCalls && !mounted, _ => false };
         public bool ChangeForm(Table table, int shape) { if (table.kind != Kind.Mold || table.cast || shape == table.shape || !HasForm(shape)) return false; table.shape = shape; return true; }
         /// <summary>The holder carries two more bottles over a tank.</summary>
         public bool FitHolder(Table table) { if (table.kind != Kind.Source || table.holder || holders == 0) return false; holders--; found |= Fitted; return table.holder = true; }
@@ -199,9 +232,7 @@ namespace ChemistryGame
                 if ((found & Fitted) == 0) return holders > 0 ? Hint.Fit : tables.Exists(t => t.cast) ? Hint.Release : Hint.Cast;
                 if (rooms > 2 && (been & 4) == 0) return Hint.Door;
                 if ((found & (Candle | Lime)) == 0) return jars > 0 ? Hint.Test : Hint.React;
-                if (PlanterLeads) return PlanterHint;
-                if (!built) return walked != 0 && !piped && holders == 0 && jars == 0 ? Hint.Through : Hint.Build;
-                return notes != 0 ? SwitchHint : noticed == 0 ? Hint.Compare : Hint.Plate;
+                return StepOf(Lead);
             }
         }
 
@@ -226,9 +257,9 @@ namespace ChemistryGame
         public bool FillTube(Table table, int side, int what, bool fromFlask = false)
         {
             var (tube, mix) = Side(table, side);
-            if (table.kind != Kind.Stand || tube.what != 0 || fromFlask && (flask.water < TubeGrams - 0.01f || flask.sand > 0.01f)) return false;
+            if (table.kind != Kind.Stand || tube.what != 0 || fromFlask && (Hand.water < TubeGrams - 0.01f || Hand.sand > 0.01f)) return false;
             tube.what = what;
-            if (fromFlask) mix.Add(flask.Take(TubeGrams / flask.water)); else if (what == Liquid) mix.water += TubeGrams;
+            if (fromFlask) mix.Add(Hand.Take(TubeGrams / Hand.water)); else if (what == Liquid) mix.water += TubeGrams;
             return true;
         }
         /// <summary>A few drops of red cabbage juice into every full tube.</summary>

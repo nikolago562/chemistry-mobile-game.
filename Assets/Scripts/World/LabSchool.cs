@@ -16,7 +16,7 @@ namespace ChemistryGame
     {
         public static readonly Vector2 LampAt = new Vector2(-2.8f, SchoolLayout.HallFront + 0.9f), IceAt = new Vector2(2.6f, -0.6f), CratesAt = new Vector2(5.5f, 1.3f), BoardAt = new Vector2(2.1f, 4.2f), BedsAt = new Vector2(-2, -1.4f);
         /// <summary>Nika's test table under the wall of lights, and the two model tables in the reading corner.</summary>
-        public static readonly Vector2 TestAt = new Vector2(SchoolLayout.HallBoardX, 4.1f), AtomsAt = new Vector2(-1.8f, -1.8f), MoleculesAt = new Vector2(1.2f, -1.8f);
+        public static readonly Vector2 TestAt = new Vector2(SchoolLayout.HallBoardX, 4.1f), AtomsAt = new Vector2(-0.3f, -0.1f), MoleculesAt = new Vector2(2.5f, -0.1f);
         public static readonly Vector2[] Stands = { new Vector2(-6.2f, -0.6f), new Vector2(-3.2f, -0.6f), new Vector2(3.2f, -0.6f) };
         private static readonly string[] People = SaltFriends.Ids;
         private LabGame game;
@@ -33,10 +33,12 @@ namespace ChemistryGame
         /// <summary>Every way into the school comes through here. Its errands start with something to bring; before that it is only the way to the lab.</summary>
         public static void Arrive(LabGame game)
         {
-            if (!game.TryGetComponent<LabSchool>(out _)) game.gameObject.AddComponent<LabSchool>().Build(game);
+            Ready(game);
             if (School.visited || !Open) return;
             School.visited = true; GameSaveManager.Instance.Commit();
         }
+        /// <summary>The people and what they need are there from the first step into the school or its lab.</summary>
+        public static void Ready(LabGame game) { if (!game.TryGetComponent<LabSchool>(out _)) game.gameObject.AddComponent<LabSchool>().Build(game); }
         /// <summary>Straight to the hallway with the errands open, for checks.</summary>
         public static void GoOut(LabGame game) { School.visited = true; game.Areas.Move("hallway"); }
 
@@ -57,12 +59,12 @@ namespace ChemistryGame
                     else if (def.ID == "hallway" && child.name == "განცხადებების დაფა") Destroy(child);
                 }
             }
-            Transform hall = game.Areas.Room("hallway"), storage = game.Areas.Room("storage"), reading = game.Areas.Room("reading"), greenhouse = game.Areas.Room("greenhouse"), fair = game.Areas.Room("exhibition");
+            Transform hall = game.Areas.Room("hallway"), storage = game.Areas.Room("storage"), nook = game.Personal.Nook, greenhouse = game.Areas.Room("greenhouse"), fair = game.Areas.Room("exhibition");
             lamp = SchoolAreas.Prop(hall, "ნიკას ნათურა", LampAt, OutcomeArt.Lamp(false), new Vector2(1.4f, 0.4f));
             halo = LaboratoryArt.Draw(hall, "ნათურის შუქი", LampAt + new Vector2(0.6f, 0.9f), DecorArt.Soft(), 9);
             halo.transform.localScale = Vector3.one * 5; halo.color = new Color(1f, 0.5f, 0.34f, 0.5f);
             ice = LaboratoryArt.Draw(storage, "ყინული", IceAt, IceSprite, -290);
-            picture = LaboratoryArt.Draw(reading, "ანას ნახატი", new Vector2(2.2f, SchoolAreas.BackWall + 1.5f), null, -286);
+            picture = LaboratoryArt.Draw(nook, "ანას ნახატი", new Vector2(LabInks.PictureX, SchoolAreas.BackWall + 1.5f), null, -286);
             WorldInteractable.Create(storage, CratesAt, new Vector2(2.6f, 1.4f), 2.6f, () => Lab.makes.crateDay == Lab.day && School.rocksDay == Lab.day ? "ყუთებში ახალი ხვალ იქნება" : Lab.makes.crateDay == Lab.day && School.rocks >= SaltSchool.MaxRocks ? "ქვამარილი საკმარისი გაქვს" : "[E] ყუთების ნახვა", () =>
             {
                 bool dug = School.Dig(Lab), found = Lab.makes.Crate(Lab);
@@ -79,17 +81,19 @@ namespace ChemistryGame
                 Got((picked ? "+2 ყვავილი " : "") + (cabbage ? "+2 წითელი კომბოსტო" : ""));
             });
             GreenhousePlanter.Build(game, greenhouse);
+            GreenhouseSoil.Build(game, greenhouse);
             for (int i = 0; i < Stands.Length; i++) Stand(fair, (Piece)i);
             gameObject.AddComponent<WorkshopFair>().Build(fair);
             Lights(hall);
             Board(hall);
-            ModelTable(reading, AtomsAt, Kits.Atoms, IonSprite, "[E] ატომების მოდელი");
-            ModelTable(reading, MoleculesAt, Kits.Molecules, WaterSprite, "[E] მოლეკულების მოდელი");
-            waterCard = LaboratoryArt.Draw(reading, "წყლის მოლეკულის ბარათი", new Vector2(3.75f, SchoolAreas.BackWall + 1.5f), WaterSprite, -286);
+            Corner(nook);
+            ModelTable(nook, AtomsAt, Kits.Atoms, IonSprite, "[E] ატომების მოდელი");
+            ModelTable(nook, MoleculesAt, Kits.Molecules, WaterSprite, "[E] მოლეკულების მოდელი");
+            waterCard = LaboratoryArt.Draw(nook, "წყლის მოლეკულის ბარათი", new Vector2(2.15f, SchoolAreas.BackWall + 1.5f), WaterSprite, -286);
             foreach (var id in People) game.Classmates.Add(SchoolNPC.Spawn(game, Person(id)));
             gameObject.AddComponent<LabGarden>().Build(game, game.Areas.Room(SchoolAreas.Courtyard), game.Classmates.Find(n => n.Def.ID == "mariam"));
             gameObject.AddComponent<LabCorner>().Build(game, game.Areas.Room(SchoolAreas.Courtyard));
-            gameObject.AddComponent<LabInks>().Build(game, reading, game.Classmates.Find(n => n.Def.ID == "ana"));
+            gameObject.AddComponent<LabInks>().Build(game, nook, game.Classmates.Find(n => n.Def.ID == "ana"));
             gameObject.AddComponent<LabUpstairs>().Build(game, this);
             gameObject.AddComponent<LabRewards>().Build(game, this);
             Show();
@@ -103,7 +107,7 @@ namespace ChemistryGame
             var known = Classmates.Get(id);
             (string, Vector2) at = id switch
             {
-                "nika" => ("hallway", new Vector2(-3.4f, 1.9f)), "ana" => ("reading", new Vector2(3.0f, 3.0f)), "giorgi" => ("storage", new Vector2(0.6f, -1.8f)),
+                "nika" => ("hallway", new Vector2(-3.4f, 1.9f)), "ana" => (PersonalLab.Area, PersonalLab.NookAt + new Vector2(-1.4f, 3.7f)), "giorgi" => ("storage", new Vector2(0.6f, -1.8f)),
                 "ketevan" => ("storage", new Vector2(-3, -0.7f)), "mariam" => (SchoolAreas.Courtyard, new Vector2(5.2f, -0.4f)),
                 "elene" => (SaltRooms.Art, LabUpstairs.PersonAt), "lasha" => (SaltRooms.Wash, LabUpstairs.PersonAt), _ => ("exhibition", new Vector2(0, 0.4f)),
             };
@@ -199,7 +203,7 @@ namespace ChemistryGame
             var dialogue = game.Dialogue;
             dialogue.Line(null, School.lights == 0 ? "კედელს სანათებით ვრთავ, მაგრამ ყველა ჩამქრალია. ოთხი სითხე მაქვს და არ ვიცი, რომელი ატარებს დენს."
                 : School.lightsDay < Lab.day ? "ნახე, ბოლო სანათები შევღებე! ახალი მინები უკვე მაგიდაზეა."
-                : !School.ionModel ? "ლამაზია! ნეტავ მარილწყალში დენს რა ატარებს? კითხვის კუთხეში ატომების მოდელი დგას." : "ლამაზია! ხვალამდე ამათაც შევღებავ.");
+                : !School.ionModel ? "ლამაზია! ნეტავ მარილწყალში დენს რა ატარებს? სკოლის ლაბორატორიაში ატომების მოდელი დგას." : "ლამაზია! ხვალამდე ამათაც შევღებავ.");
             var options = new List<(string, Action)> { ("გამოვცადოთ", () => { dialogue.End(); Test(); }) };
             if (!School.lampLit) options.Add(("დიდი ნათურა", () =>
             {
@@ -353,6 +357,22 @@ namespace ChemistryGame
             if (coins > 0) Paid(coins); else { GameSaveManager.Instance.Commit(); Show(); }
             foreach (var npc in game.Classmates) if (npc.Def.ID == "nika") Emotes.Show(npc.transform, EmoteKind.Heart, 0.4f);
         });
+
+        /// <summary>What makes Ana's side of the lab a place to sit and look: her desk, books, a rug and a lamp.</summary>
+        private static void Corner(Transform nook)
+        {
+            var rug = LaboratoryArt.Draw(nook, "ხალიჩა", new Vector2(0, 2.2f), RoomArt.Runner, -295); rug.color = new Color(0.72f, 0.5f, 0.66f); rug.drawMode = SpriteDrawMode.Tiled; rug.size = new Vector2(7.5f, 1.6f);
+            void Stand(string name, Vector2 at, Sprite sprite, float width) { SchoolAreas.Prop(nook, name, at, sprite, new Vector2(width, 0.6f)); AcademyArt.ContactShadow(nook, at, width + 0.4f, -298); }
+            Stand("ანას მაგიდა", LabInks.TableAt, RoomArt.ReadingDesk, 2.4f);
+            Stand("წიგნების კარადა", new Vector2(3.8f, SchoolAreas.BackWall - 0.5f), RoomArt.Cabinet(0, books: true), 1.9f);
+            Stand("დიდი მცენარე", new Vector2(-4.4f, SchoolAreas.BackWall - 0.7f), RoomArt.Plant(0), 0.8f);
+            foreach (float x in new[] { -1.1f, 4.75f })
+            {
+                LaboratoryArt.Draw(nook, "ლამპარი", new Vector2(x, SchoolAreas.BackWall + (x > 0 ? 2.9f : 1.4f)), RoomArt.Sconce, -287);
+                LabAtmosphere.Instance?.AddGlow(nook, new Vector2(x, SchoolAreas.BackWall + 0.8f), new Color(1f, 0.8f, 0.5f), 3.5f, false);
+            }
+            PersonalLab.DoorSign(nook, "ანას კუთხე", new Vector2(LabInks.PictureX, SchoolAreas.BackWall + 3.3f), -286, 2.6f, true);
+        }
 
         private void ModelTable(Transform room, Vector2 at, Kit kit, Sprite model, string prompt)
         {

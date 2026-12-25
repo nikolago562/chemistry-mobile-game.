@@ -17,10 +17,17 @@ public static partial class ConnectedLabChecks
     public static void RunWorkshopOpening() => Run(folder => Record("workshop-opening", NewGame(folder), folder));
     /// <summary>The rules alone, without Play mode.</summary>
     [MenuItem("Chemistry Lab/Check workshop rules")]
-    public static void RunWorkshopRules() { WorkshopRules(); StarterRules(); HallRules(); SpaceRules(); FairRules(); StandRules(); PlanterRules(); CropRules(); CornerRules(); Debug.Log("WORKSHOP_RULES_PASSED"); }
+    public static void RunWorkshopRules()
+    {   // every group, so one run shows all that is wrong
+        var failed = new List<string>();
+        foreach (System.Action rules in new System.Action[] { HubRules, WorkshopRules, StarterRules, HallRules, FloorRules, FairRules, StandRules, PlanterRules, CropRules, CornerRules, SoilRules })
+            try { rules(); } catch (System.Exception e) { failed.Add(rules.Method.Name + ": " + e.Message + " " + string.Join(" ", e.StackTrace.Split('\n').Skip(1).Take(2))); }
+        if (failed.Count > 0) throw new System.Exception("WORKSHOP_RULES_FAILED\n" + string.Join("\n", failed));
+        Debug.Log("WORKSHOP_RULES_PASSED");
+    }
 
-    private static float SaltIn(Workshop shop) => shop.flask.salt + shop.kept.Sum(c => c.grams) + shop.tables.Sum(t => t.top.salt + t.mix.salt + t.crystal);
-    private static float SandIn(Workshop shop) => shop.flask.sand + shop.tables.Sum(t => t.top.sand + t.mix.sand + t.sand);
+    private static float SaltIn(Workshop shop) => shop.flasks.Sum(f => f.mix.salt) + shop.kept.Sum(c => c.grams) + shop.tables.Sum(t => t.top.salt + t.mix.salt + t.crystal);
+    private static float SandIn(Workshop shop) => shop.flasks.Sum(f => f.mix.sand) + shop.tables.Sum(t => t.top.sand + t.mix.sand + t.sand);
     private static void Run(Workshop shop, float seconds) { for (float t = 0; t < seconds; t += 0.05f) shop.Step(0.05f); }
 
     /// <summary>Every laid pipe is one unbroken line on free floor, and two pipes only ever cross.</summary>
@@ -87,15 +94,15 @@ public static partial class ConnectedLabChecks
         var dice = new System.Random(5); int laid = 0, stuck = 0;
         for (int game = 0; game < 40; game++)
         {
-            var any = new Workshop(); if (game % 2 == 1) { any.rooms = 3; any.walked = 3; any.switches = 1; } any.Settle(); foreach (Kind kind in System.Enum.GetValues(typeof(Kind))) any.Add(kind); float poured = 0;
+            var any = new Workshop(); if (game % 2 == 1) { any.rooms = 3; any.walked = 3; any.switches = 1; any.found = Workshop.Candle; } any.Settle(); foreach (Kind kind in System.Enum.GetValues(typeof(Kind))) any.Add(kind); float poured = 0;
             for (int turn = 0; turn < 40; turn++)
             {
                 var table = any.tables[dice.Next(any.tables.Count)]; var other = any.tables[dice.Next(any.tables.Count)];
                 switch (dice.Next(6))
                 {
-                    case 0: if (!any.Send(table, dice.Next(3))) any.Move(table, dice.Next(Workshop.Columns), dice.Next(Workshop.Rows)); break;
-                    case 1: any.Move(table, dice.Next(Workshop.Columns), dice.Next(Workshop.Rows)); break;
-                    case 2: case 3: any.Flip(table); any.Connect(table, other, dice.Next(3) / 2); break;
+                    case 0: if (!any.Send(table, dice.Next(3))) any.Move(table, dice.Next(any.Width), dice.Next(Workshop.Rows)); break;
+                    case 1: any.Move(table, dice.Next(any.Width), dice.Next(Workshop.Rows)); break;
+                    case 2: case 3: any.Flip(table); any.Select(dice.Next(2)); if (dice.Next(4) == 0) { any.outlets = 1; any.slots[2] = Workshop.Item.Outlet; any.Select(2); any.Mount(table); any.Select(0); } any.SetFlow(table, dice.Next(3), 0.25f * dice.Next(5)); any.Connect(table, other, dice.Next(3)); break;
                     case 4: if (any.Pour(table)) poured += 30; any.Dilute(table); any.FitValve(table); any.FitCoil(table); table.open = 0.25f * dice.Next(5); table.heat = 0.25f * dice.Next(5); any.Keep(table); break;
                     default: if (dice.Next(4) == 0 && any.pipes.Count > 0) any.Disconnect(any.pipes[0]); else if (any.Fill(table)) any.PourIn(other); break;
                 }
@@ -208,10 +215,10 @@ public static partial class ConnectedLabChecks
         var mold = shop.tables.Find(t => t.kind == Kind.Mold); Ensure(shop.rooms == 2 && mold != null && mold.room == 1 && shop.Next == Workshop.Hint.Door, "Two different results open the hot room"); shop.been = 3; Ensure(shop.Next == Workshop.Hint.Cast, "Then plaster");
 
         // Carried first, then piped through the wall.
-        foreach (var t in shop.tables) shop.Drain(t); shop.Disconnect(shop.From(filter)); shop.Pour(source); Run(shop, 40); Ensure(!shop.Connect(filter, mold) && !shop.Send(mold, 0), "No pipe before the walk, and the bench stays in its room");
+        foreach (var t in shop.tables) shop.Drain(t); shop.Disconnect(shop.From(filter)); shop.Pour(source); Run(shop, 40); Ensure(!shop.Send(mold, 0) && !shop.Move(mold, 4, 1), "The bench stays by its furnace");
         Ensure(shop.Fill(filter) && shop.PourIn(mold) && shop.walked == 1, "Carried over"); mold.mix.Take(1);
         shop.Disconnect(shop.From(source)); var heater = shop.Add(Kind.Heater); heater.mix.Add(new SaltMix(50, 10, 0)); Ensure(shop.Send(heater, 1) && heater.room == 1 && Near(heater.mix.salt, 10), "A table goes to the other room with what it holds");
-        Ensure(shop.Connect(source, filter) && shop.Connect(filter, heater) && shop.piped, "Through the wall"); Sound(shop, "through the wall"); Ensure(shop.From(filter).path.Any(c => c.x < Workshop.Columns) && shop.From(filter).path.Any(c => c.x >= Workshop.Columns), "It really crosses");
+        Ensure(shop.Connect(source, filter) && shop.Connect(filter, heater) && shop.piped, "Through the wall"); Sound(shop, "through the wall"); Ensure(filter.room == 0 && heater.room == 1 && shop.From(filter).path != null, "From one area to the next");
         shop.Pour(source); Run(shop, 60); Ensure(Near(heater.mix.salt, 40, 0.3f), "And carries: " + heater.mix.salt); Ensure(shop.Send(heater, 0) && shop.From(filter)?.path != null, "The pipe follows it home"); shop.Drain(heater);
 
         // Plaster: too soon, too thin, too thick, lumpy, and right.
@@ -241,9 +248,9 @@ public static partial class ConnectedLabChecks
         var shop = Lab.workshop; Table source = shop.tables[0], filter = shop.tables[1]; var room = WorkshopRoom.Instance; foreach (var _ in Phone("rooms-shut")) yield return 0.1f;
         Game.player.GetComponent<Rigidbody2D>().position = room.World(new Vector2(8, -1)); yield return 0.4f; Game.player.SetMovement(Vector2.right); yield return 0.8f; Game.player.StopWalk(); Ensure(room.World(Vector2.zero).x + 9.3f > Feet.x + Game.Personal.RoomOrigin.x || Game.player.transform.position.x < room.World(new Vector2(9.3f, 0)).x, "The shut door holds");
         shop.found = Workshop.CleanSalt | Workshop.PureWater; shop.taken = 2; yield return 0.6f; Ensure(shop.rooms == 2, "The hot room is open"); foreach (var _ in Phone("rooms-opened")) yield return 0.1f;
-        foreach (var wait in Walk("the hot room", room.World(new Vector2(WorkshopRoom.Step - 6, -1)))) yield return wait; Ensure((shop.been & 2) != 0, "Walked in through the doorway"); yield return 0.6f; foreach (var _ in Phone("rooms-hot")) yield return 0.1f;
+        foreach (var wait in Walk("the hot room", room.World(new Vector2(WorkshopRoom.Middle(1) - 2, -1)))) yield return wait; Ensure((shop.been & 2) != 0, "Walked in through the doorway"); yield return 0.6f; foreach (var _ in Phone("rooms-hot")) yield return 0.1f;
 
-        var mold = shop.tables.Find(t => t.kind == Kind.Mold); filter.mix.Add(new SaltMix(100, 5, 0)); Ensure(shop.Fill(filter), "A flask"); foreach (var wait in Use(Workshop.Area, WorkshopRoom.Foot(mold) + new Vector2(0, -0.6f))) yield return wait; yield return 0.6f; var bench = WorkshopTable.Current; Ensure(bench != null, "The bench opens");
+        var mold = shop.tables.Find(t => t.kind == Kind.Mold); filter.mix.Add(new SaltMix(100, 5, 0)); shop.tilted = true; Ensure(shop.Fill(filter), "A flask"); foreach (var wait in Use(Workshop.Area, WorkshopRoom.Foot(mold) + new Vector2(0, -0.6f))) yield return wait; yield return 0.6f; var bench = WorkshopTable.Current; Ensure(bench != null, "The bench opens");
         Drag(bench.BoardRect, bench.Tile("give"), bench.PlaceFor("give")); Ensure(mold.mix.water > 99 && shop.walked == 1, "Water carried over"); yield return 0.3f;
         for (int i = 0; i < 4; i++) { Drag(bench.BoardRect, bench.Tile("powder"), bench.PlaceFor("powder")); yield return 0.2f; } Ensure(Near(mold.powder, 160), "Four scoops"); foreach (var _ in Phone("bench-plaster")) yield return 0.1f;
         for (int i = 0; i < 150 && mold.stirred < 1; i++) { bench.StirTo(Mathf.DeltaAngle(0, i * 40)); yield return 0.01f; } Ensure(mold.stirred >= 1, "Stirred"); foreach (var _ in Phone("bench-stirred-16x9", 1280)) yield return 0.1f;
@@ -251,7 +258,7 @@ public static partial class ConnectedLabChecks
         Drag(bench.BoardRect, bench.Tile("release"), bench.PlaceFor("release")); Ensure(shop.holders == 1, "The holder is out"); yield return 0.5f; foreach (var _ in Phone("bench-holder")) yield return 0.1f; LabUI.CloseTop(); yield return 0.4f;
         WorkshopTable.Open(source); yield return 0.4f; bench = WorkshopTable.Current; Drag(bench.BoardRect, bench.Tile("holder"), bench.PlaceFor("holder")); Ensure(source.holder, "On the tank"); LabUI.CloseTop(); yield return 0.6f; Ensure(shop.rooms == 3, "The gas room is open");
 
-        foreach (var wait in Walk("the gas room", room.World(new Vector2(2 * WorkshopRoom.Step - 6, -1)))) yield return wait; Ensure((shop.been & 4) != 0, "Two rooms on"); yield return 0.6f;
+        foreach (var wait in Walk("the gas room", room.World(new Vector2(WorkshopRoom.Middle(2) - 2, -1)))) yield return wait; Ensure((shop.been & 4) != 0, "Two rooms on"); yield return 0.6f;
         var reactor = shop.tables.Find(t => t.kind == Kind.Reactor); reactor.mix.Add(new SaltMix(100, 0, 0)); WorkshopTable.Open(reactor); yield return 0.5f; bench = WorkshopTable.Current; foreach (var _ in Phone("bench-gas-ready")) yield return 0.1f;
         Drag(bench.BoardRect, bench.Tile("chalk"), bench.PlaceFor("chalk")); yield return 0.2f; Drag(bench.BoardRect, bench.Tile("vinegar"), bench.PlaceFor("vinegar")); yield return 0.2f; bench.Turn(0.5f); yield return 4; Ensure(reactor.gas > 20, "It fizzes: " + reactor.gas); foreach (var _ in Phone("bench-gas")) yield return 0.1f;
         bench.Turn(1); yield return 3; Ensure(reactor.foam >= 1, "Too quick"); foreach (var _ in Phone("bench-foam")) yield return 0.1f; bench.Turn(0.5f); bench.Do("vinegar"); bench.Do("chalk"); Time.timeScale = 8; foreach (var wait in Until("a full jar", () => reactor.gas >= Workshop.JarSize, 20)) { if (reactor.acid < 5) bench.Do("vinegar"); yield return wait; } Time.timeScale = 1; yield return 0.3f;

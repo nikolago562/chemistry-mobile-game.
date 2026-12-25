@@ -248,7 +248,7 @@ namespace ChemistryGame
             if (to == "classroom" && ConnectedLab.Active)
             {
                 // In the connected lab this door leads to the school's lab, which is the campaign's personal one.
-                Current = to; ShowCurrentRoom(); game.Personal.Move(false); AmbientAudio.Instance?.Door();
+                LabSchool.Ready(game); Current = to; ShowCurrentRoom(); game.Personal.Move(false); AmbientAudio.Instance?.Door();
                 return;
             }
             if (ConnectedLab.Active)
@@ -373,7 +373,7 @@ namespace ChemistryGame
         private void BuildHallway(Transform room)
         {
             // One word a sign in the connected lab: the full names shrank too far to read on a phone.
-            foreach (var door in SchoolLayout.HallDoors) Door(room, door.x, door.to, !ConnectedLab.Active ? NameOf(door.to) : door.to == "classroom" ? "ლაბორატორია" : door.to == "reading" ? "კითხვა" : door.to == "exhibition" ? "გამოფენა" : door.to == SaltRooms.Upstairs ? "↑ ზემოთ" : NameOf(door.to));
+            foreach (var door in SchoolLayout.HallDoors) Door(room, door.x, door.to, !ConnectedLab.Active ? NameOf(door.to) : door.to == "classroom" ? "ლაბორატორია" : door.to == "exhibition" ? "გამოფენა" : door.to == SaltRooms.Upstairs ? "↑ ზემოთ" : NameOf(door.to));
             if (ConnectedLab.Active) FrontDoorway(room);
             // Compact hallway: five doors share the back wall, so the noticeboard hangs small between two of them
             // and the trophy case, benches and plants stand along the front.

@@ -124,9 +124,9 @@ namespace ChemistryGame
             else if (a.what == 0 || b.what == 0) Show("მეორე ზოლიც ჩამოკიდე", "შედარებას ორი სჭირდება.", false);
             else if (Workshop.Climbing(table)) Show("წყალი ზემოთ მიიწევს!", "ბოჭკოებს შორის ვიწრო ღრეჩოებში თვითონ ადის.", false);
             else if (table.wicked <= 0) Show(a.what == b.what && a.folded == b.folded ? "ორივე ერთნაირია" : "ორივე ზოლი მზადაა", a.what == b.what && a.folded == b.folded ? "ერთი გაკეცე, ან სხვა ქსოვილი აიღე." : "წყალში ჩაუშვი. რომელი აიტანს წყალს მიწამდე?", false);
-            else if (!Workshop.Lifts(table, 0) && !Workshop.Lifts(table, 1)) Show("მიწამდე ვერცერთი ვერ ავიდა", a.what == Workshop.Rubber || b.what == Workshop.Rubber ? "რეზინში ღრეჩოები არ არის: წყალი ვერსად შედის." : a.what == Workshop.Wool || b.what == Workshop.Wool ? "შალი ცხიმიანია და წყალს ცუდად იწოვს. სხვა ქსოვილი სცადე, ან ზოლი გაკეცე." : "სხვა ქსოვილი სცადე, ან ზოლი გაკეცე.", true);
-            else if (Shop.Better(table, 0) || Shop.Better(table, 1)) Show("ეს ქოთნის ზოლს სჯობს!", "ჩასვი, და მოსავალი უფრო ჩქარა გაიზრდება.", false);
-            else Show("წყალი მიწამდე ავიდა!", Shop.planter != Workshop.Asked ? a.folded || b.folded ? "ორ ფენას შორის წყალს მეტი ვიწრო გზა აქვს." : "ამ ქსოვილში ბევრი ვიწრო ღრეჩოა." : Shop.holders > 0 ? "ეს ზოლი სადგამში ჩასვი." : "სადგამიც გჭირდება: ცხელ ოთახში ჩამოასხი.", false);
+            else if (!Workshop.Lifts(table, 0) && !Workshop.Lifts(table, 1)) Show("ვერცერთმა ვერ გაიხარა", a.what == Workshop.Rubber || b.what == Workshop.Rubber ? "რეზინში ღრეჩოები არ არის: წყალი ვერსად შედის." : a.what == Workshop.Wool || b.what == Workshop.Wool ? "შალი ცხიმიანია და წყალს ცუდად იწოვს. სხვა ქსოვილი სცადე, ან ზოლი გაკეცე." : "სხვა ქსოვილი სცადე, ან ზოლი გაკეცე.", true);
+            else if (Shop.Better(table, 0) || Shop.Better(table, 1)) Show("ეს ქოთნის ზოლს სჯობს!", "ჩასვი, და მოსავალი უფრო ჩქარა გაიზრდება." + (Shop.Mended(Workshop.Cushion) || Shop.loofah == 0 ? "" : " ლუფა ეზოს ბალიშსაც უნდა."), false);
+            else Show("წყალი მიწამდე ავიდა!", Shop.planter != Workshop.Asked ? a.folded || b.folded ? "ორ ფენას შორის წყალს მეტი ვიწრო გზა აქვს." : "ამ ქსოვილში ბევრი ვიწრო ღრეჩოა." : Shop.holders > 0 ? "ეს ზოლი სადგამში ჩასვი." : "სადგამიც გჭირდება: ცხელ კუთხეში ჩამოასხი.", false);
         }
 
         /// <summary>Only how the table works; what to change after a failed strip is the player's to find.</summary>

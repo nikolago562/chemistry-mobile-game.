@@ -318,7 +318,7 @@ namespace ChemistryGame
         public static AmbientAudio Instance { get; private set; }
         public static readonly string[] Stations = { "ლაბ-ლოფაი", "წყნარი ფორტეპიანო", "ქიმიური ჩიპტიუნი" };
         private AudioSource rain, tone, birds, radio, oneShots, crowd, playful, drops;
-        private AudioClip plop, clink;
+        private AudioClip plop, clink, setDown, seat, ratchet;
         private AudioClip door, splash, sparkle, bell;
         /// <summary>School rhythm in play time: a bell ends each lesson and each break.</summary>
         public const float LessonSeconds = 360, BreakSeconds = 90;
@@ -342,6 +342,7 @@ namespace ChemistryGame
             radio = Source(); radio.loop = true; radio.volume = 0;
             oneShots = Source(); oneShots.volume = 0.3f;
             drops = Source(); drops.volume = 0.35f; plop = Plop(); clink = Clink();
+            setDown = Strike("მინა მაგიდაზე", 0.2f, (1720, 0.16f, 34), (2890, 0.07f, 48), (150, 0.7f, 38)); seat = Strike("სპილენძი ჯდება", 0.42f, (640, 0.34f, 13), (1490, 0.2f, 17), (2310, 0.08f, 24), (110, 0.6f, 30)); ratchet = Strike("ონკანი", 0.07f, (980, 0.3f, 90), (2600, 0.12f, 130), (240, 0.4f, 80));
             door = DoorClip(); splash = Noise(0.35f, 0.2f, 0.9f, true); sparkle = Chime(); bell = Bell();
             Break = false;
             phaseEnds = Time.unscaledTime + LessonSeconds;
@@ -374,6 +375,12 @@ namespace ChemistryGame
 
         /// <summary>A glass part settling into its place.</summary>
         public void Clink(float pitch = 1) { if (drops == null) return; drops.pitch = pitch; drops.PlayOneShot(clink, 0.8f); }
+
+        /// <summary>Handling: glass set on wood, a brass fitting going home, and one notch of a valve.</summary>
+        public void SetDown(float pitch = 1) => Hit(setDown, pitch);
+        public void Seat() => Hit(seat, 1);
+        public void Ratchet(float pitch = 1) => Hit(ratchet, pitch);
+        private void Hit(AudioClip clip, float pitch) { if (drops == null) return; drops.pitch = pitch; drops.PlayOneShot(clip); }
 
         private float nextCalm, calmCached;
         private void Update()
@@ -598,6 +605,14 @@ namespace ChemistryGame
                 data[i] = (Mathf.Sin(2 * Mathf.PI * 2350 * t) * 0.3f + Mathf.Sin(2 * Mathf.PI * 3710 * t) * 0.16f) * Mathf.Exp(-t * 26) + Mathf.Sin(2 * Mathf.PI * 190 * t) * Mathf.Exp(-t * 60) * 0.5f;
             }
             return Make("მინა", data);
+        }
+
+        /// <summary>A struck thing: its partials (pitch, loudness, how fast each dies away).</summary>
+        private static AudioClip Strike(string name, float seconds, params (float pitch, float loud, float decay)[] partials)
+        {
+            var data = new float[(int)(Rate * seconds)];
+            for (int i = 0; i < data.Length; i++) { float t = i / (float)Rate; foreach (var (pitch, loud, decay) in partials) data[i] += Mathf.Sin(2 * Mathf.PI * pitch * t) * Mathf.Exp(-t * decay) * loud; }
+            return Make(name, data);
         }
 
         private static AudioClip Noise(float seconds, float smooth, float gain, bool decay = false)

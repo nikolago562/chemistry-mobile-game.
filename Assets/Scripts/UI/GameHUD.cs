@@ -144,6 +144,9 @@ namespace ChemistryGame
                 var times = LabUI.Button(LabUI.Root, "DEV: დრო", PlayTimes, 40).GetComponent<RectTransform>();
                 times.name = "dev-times"; times.GetComponent<Image>().color = LabUI.Coral;
                 Anchor(times, new Vector2(0.5f, 0), new Vector2(135, 8), new Vector2(110, 40)); times.gameObject.AddComponent<SafeInset>();
+                var tests = LabUI.Button(LabUI.Root, ConnectedLab.Testing ? "DEV: ტესტი ●" : "DEV: ტესტი", DevTests.Open, 40).GetComponent<RectTransform>();
+                tests.name = "dev-tests"; tests.GetComponent<Image>().color = LabUI.Coral;
+                Anchor(tests, new Vector2(0.5f, 0), new Vector2(-150, 8), new Vector2(140, 40)); tests.gameObject.AddComponent<SafeInset>();
             }
             StartCoroutine(Disarm());
             System.Collections.IEnumerator Disarm()

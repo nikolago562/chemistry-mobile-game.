@@ -15,7 +15,7 @@ public static partial class ConnectedLabChecks
     private static void CropRules()
     {
         const int L = Workshop.Loofah, R = Workshop.Rubber, W = Workshop.Wool;
-        var lab = new SaltLab(); var shop = lab.workshop = new Workshop { rooms = 3, been = 7, walked = 3, taken = 3, found = 127, built = true, notes = 1, planter = Workshop.Works, wick = new Workshop.Strip { what = Workshop.Microfibre } };
+        var lab = new SaltLab(); var shop = lab.workshop = new Workshop { rooms = 3, been = 7, walked = 3, shared = true, taken = 3, found = 127, built = true, notes = 1, planter = Workshop.Works, wick = new Workshop.Strip { what = Workshop.Microfibre } };
         shop.Settle(); shop.Choose(Kind.Dish); Run(shop, 0.1f); Ensure(shop.rooms == 4 && shop.Next == Hint.Sow && SaltLead.Next(lab, 0, 0, true).at == Way.Planter, "A working planter opens the materials room and asks for a crop");
 
         // Real time, a second crop, and a wick that makes it quicker.
@@ -39,11 +39,11 @@ public static partial class ConnectedLabChecks
         int coins = 999; Ensure(!shop.Buy(Kind.Switch, ref coins), "Never bought");
 
         // In the line: filter, switch, and two tables fed in turn.
-        shop = new Workshop { rooms = 3, been = 7, walked = 3, taken = 3, found = 127, built = true, notes = 1, planter = Workshop.Works, sown = 1, harvests = 1, switches = 1 }; shop.Settle();
+        shop = new Workshop { rooms = 3, been = 7, walked = 3, shared = true, taken = 3, found = 127, built = true, notes = 1, planter = Workshop.Works, sown = 1, harvests = 1, switches = 1 }; shop.Settle();
         Table source = shop.tables[0], filter = shop.tables[1], way = shop.Add(Kind.Switch), dish = shop.Add(Kind.Dish), seed = shop.Add(Kind.Seed); Ensure(way != null && dish != null && seed != null && shop.Next == Hint.Branch, "Room for all");
         Ensure(shop.Send(dish, 1) && shop.Send(seed, 1) && shop.Move(source, 1, 1) && shop.Move(filter, 6, 1) && shop.Move(way, 11, 4), "One line"); Ensure(!shop.Connect(filter, dish, 1) && shop.Connect(source, filter) && shop.Connect(filter, way) && shop.Connect(way, dish) && !shop.split && shop.Connect(way, seed, 1) && shop.split && shop.pipes.Count == 4, "Two ways out"); Sound(shop, "at a switch");
         shop.Pour(source); Run(shop, 8); Ensure(dish.mix.water > 5 && seed.mix.water == 0, "The first way: " + dish.mix.water); Ensure(shop.Flip(way) && !shop.Flip(filter), "Turned over"); float was = dish.mix.salt; Run(shop, 25); Ensure(shop.pipes.All(p => p.path != null) && seed.mix.salt + seed.crystal > 3 && Near(dish.mix.salt, was), "Then the other: " + (seed.mix.salt + seed.crystal) + ", the first " + was + " and " + dish.mix.salt); Run(shop, 90); Ensure(Near(SaltIn(shop), 30) && way.Empty, "Nothing is lost, nothing stays in it");
-        var plan = shop.Remember(); shop.Disconnect(shop.From(way, 1)); Ensure(shop.pipes.Count == 3 && shop.Restore(plan) && shop.From(way, 1) != null, "Undo knows the second way"); Ensure(shop.Next == Hint.None, "And that is the project: " + shop.Next);
+        var plan = shop.Remember(); shop.Disconnect(shop.From(way, 1)); Ensure(shop.pipes.Count == 3 && shop.Restore(plan) && shop.From(way, 1) != null, "Undo knows the second way"); Ensure(shop.Next == Hint.Kit, "And that is the project: " + shop.Next);
         saved = JsonUtility.ToJson(shop); copy = JsonUtility.FromJson<Workshop>(saved); copy.Settle(); Ensure(JsonUtility.ToJson(copy) == saved && Places(copy) == Places(shop), "It survives a save too");
     }
 
@@ -54,7 +54,7 @@ public static partial class ConnectedLabChecks
         Start("workshop-crops"); GameSaveManager.TestDirectory = Path.Combine(folder, "workshop-crops"); SaltLabRoom.ClockShift = 0; Relaunch(); yield return 1.5f;
         foreach (var wait in Until("the character card", () => Object.FindAnyObjectByType<CharacterCreationUI>()?.IsOpen == true, 10)) yield return wait; Card().Confirm();
         foreach (var wait in Until("the first choice", () => WorkshopRoom.Inside && LabUI.AnyOpen, 8)) yield return wait; Named(WorkshopRoom.Name(Kind.Dish)).onClick.Invoke(); yield return 0.6f;
-        var shop = Lab.workshop; shop.taken = 3; shop.found = 127; shop.been = 7; shop.walked = 7; shop.built = true; shop.notes = 1; shop.planter = Workshop.Works; shop.wick = new Workshop.Strip { what = Workshop.Microfibre }; yield return 1; Ensure(shop.rooms == 4, "The materials room is open");
+        var shop = Lab.workshop; shop.taken = 3; shop.found = 127; shop.been = 7; shop.walked = 7; shop.shared = true; shop.built = true; shop.notes = 1; shop.planter = Workshop.Works; shop.wick = new Workshop.Strip { what = Workshop.Microfibre }; yield return 1; Ensure(shop.rooms == 4, "The materials room is open");
 
         bool inSight = false;
         // A crop, a relaunch while it grows, and the harvest.
@@ -64,16 +64,16 @@ public static partial class ConnectedLabChecks
         foreach (var wait in Use("greenhouse", GreenhousePlanter.At + new Vector2(0, -0.8f))) yield return wait; yield return 0.5f; Ensure(shop.rubber == Workshop.Pieces && shop.harvests == 1, "Brought in"); foreach (var _ in Phone("crops-harvest")) yield return 0.1f;
 
         // The room, then the leak test on the gas bench.
-        shop.loofah = 2; shop.fittings = 1; Game.Areas.Move("classroom"); yield return 1; Game.Personal.Move(true); Game.Areas.Move(Workshop.Area); yield return 1; Ensure(shop.Add(Kind.Strips, 3) != null, "Its table"); Game.player.GetComponent<Rigidbody2D>().position = WorkshopRoom.Instance.World(new Vector2(3 * WorkshopRoom.Step - 1, -1)); yield return 1; Ensure((shop.been & 8) != 0, "In the fourth room"); foreach (var _ in Phone("crops-room")) yield return 0.1f;
+        shop.loofah = 2; shop.fittings = 1; Game.Areas.Move("classroom"); yield return 1; Game.Personal.Move(true); Game.Areas.Move(Workshop.Area); yield return 1; Ensure(shop.Add(Kind.Strips, 3) != null, "Its table"); Game.player.GetComponent<Rigidbody2D>().position = WorkshopRoom.Instance.World(new Vector2(WorkshopRoom.Middle(3) - 1, -1)); yield return 1; Ensure((shop.been & 8) != 0, "In the fourth room"); foreach (var _ in Phone("crops-room")) yield return 0.1f;
         shop.jars = 1; var reactor = shop.tables.Find(t => t.kind == Kind.Reactor); WorkshopTable.Open(reactor); yield return 1.2f; foreach (var _ in Phone("crops-gas-bench")) yield return 0.1f; CardButton("ჟონვის ცდა").onClick.Invoke(); yield return 1; var bench = WorkshopTable.Current; Ensure(bench != null && bench.Tile("seal2") != null, "The test opens");
         Drag(bench.BoardRect, bench.Tile("seal2"), bench.PlaceFor("seal2")); yield return 0.3f; Ensure(shop.seal == Workshop.Wool, "Wool in the joint"); Drag(bench.BoardRect, bench.Tile("press"), bench.PlaceFor("press")); yield return 1.5f; foreach (var _ in Phone("crops-leak-wool")) yield return 0.1f; foreach (var wait in Until("the test", () => !shop.Pressing, 6)) yield return wait; yield return 0.3f; Ensure(!shop.Tight && bench.Headline.Contains("ბოჭკოებს"), "It leaks: " + bench.Headline);
         Ensure(bench.Do("seal5") && bench.Do("tight") && bench.Do("tight") && bench.Do("press"), "Rubber, two turns"); foreach (var wait in Until("the second test", () => !shop.Pressing, 6)) yield return wait; yield return 0.4f; Ensure(shop.Tight, "Not one bubble"); foreach (var _ in Phone("crops-leak-tight")) yield return 0.1f; foreach (var _ in Phone("crops-leak-tight-16x9", 1280)) yield return 0.1f;
         Drag(bench.BoardRect, bench.Tile("join"), bench.PlaceFor("join")); yield return 0.4f; Ensure(shop.switches == 1 && shop.Next == Hint.Switch, "A switch"); LabUI.CloseTop(); yield return 0.6f;
 
         // The mold's fullest tray on the narrowest screen: the pipe part's form stays in sight.
-        var mold = shop.tables.Find(t => t.kind == Kind.Mold); mold.mix.water = 70; shop.AddPowder(mold); shop.AddPowder(mold); shop.AddPowder(mold); shop.flask.water = 50; WorkshopTable.Open(mold); yield return 0.8f; bench = WorkshopTable.Current; Ensure(bench.Do("form3") && mold.shape == 3, "The fourth form");
+        var mold = shop.tables.Find(t => t.kind == Kind.Mold); mold.mix.water = 70; shop.AddPowder(mold); shop.AddPowder(mold); shop.AddPowder(mold); shop.Hand.water = 50; WorkshopTable.Open(mold); yield return 0.8f; bench = WorkshopTable.Current; Ensure(bench.Do("form3") && mold.shape == 3, "The fourth form");
         foreach (var _ in Phone("crops-forms-16x9", 1280)) { var tile = bench.Tile("form3"); var view = (RectTransform)tile.GetComponentInParent<UnityEngine.UI.ScrollRect>().transform; var side = view.InverseTransformPoint(tile.TransformPoint(new Vector2(tile.rect.xMax, 0))); inSight = side.x <= view.rect.xMax + 1; yield return 0.1f; }
-        Ensure(inSight, "All forms in sight"); shop.Drain(mold); shop.flask.Take(1); LabUI.CloseTop(); yield return 0.6f;
+        Ensure(inSight, "All forms in sight"); shop.Drain(mold); shop.Hand.Take(1); LabUI.CloseTop(); yield return 0.6f;
 
         // Placed from the plan and piped by touch, both ways.
         Table filter = shop.tables[1], dish = shop.tables[2]; Game.player.GetComponent<Rigidbody2D>().position = WorkshopRoom.Instance.World(new Vector2(0, -3)); yield return 0.5f; WorkshopLayout.Open(0); yield return 0.8f; CardButton("+ მაგიდა").onClick.Invoke(); yield return 0.5f; foreach (var _ in Phone("crops-store")) yield return 0.1f; foreach (var _ in Phone("crops-store-16x9", 1280)) yield return 0.1f; Named(WorkshopRoom.Name(Kind.Switch)).onClick.Invoke(); yield return 0.5f;

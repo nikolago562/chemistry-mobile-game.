@@ -74,10 +74,10 @@ public static partial class ConnectedLabChecks
         Start("the school"); Lab.PlaceBeaker(); Lab.packed = Lab.supplied.salt = 30; Lab.jars = Lab.shelf = 1; Lab.paper = true;
         Save.Data.equippedLabCoatID = "coat_white"; Save.Data.equippedHatOrGogglesID = "goggles_clear"; Save.Commit(); yield return 0.2f;
         LabSchool.GoOut(Game); yield return 1.2f; int met = 0;
-        foreach (string area in new[] { "hallway", "reading", "storage", "exhibition", SchoolAreas.Courtyard })
+        foreach (string area in new[] { "hallway", "classroom", "storage", "exhibition", SchoolAreas.Courtyard })
         {
             if (area != "hallway") { Game.Areas.Move(area); yield return 1.2f; }
-            if (area == "reading") { Save.Data.equippedHatOrGogglesID = "hat_violet"; Save.Commit(); }
+            if (area == "classroom") { Save.Data.equippedHatOrGogglesID = "hat_violet"; Save.Commit(); }
             if (area == "storage") { Save.Data.equippedHatOrGogglesID = "weekly_crown"; Save.Data.equippedLabCoatID = "coat_yellow"; Save.Commit(); }
             var here = Game.Classmates.FindAll(who => who.Def.Schedule[0].area == area); met += here.Count; Dressed("in " + area); Ensure(here.Count > 0, "Someone is in " + area);
             body.position = (Vector2)here[0].transform.position + new Vector2(1.4f, 0); yield return 0.4f; foreach (var _ in Phone("cast-at-" + area)) yield return 0.05f;

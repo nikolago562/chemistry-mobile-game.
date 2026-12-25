@@ -52,18 +52,20 @@ namespace ChemistryGame
         private void OnDestroy() { if (Instance == this) Instance = null; }
 
         private static string Name(int thing) => thing == Workshop.Bowl ? "გაბზარული ჯამი" : thing == Workshop.Canopy ? "დახვეული ჩარდახი" : "კნუტების ბალიში";
-        private static string Material(int thing) => thing == Workshop.Bowl ? "რეზინა" : thing == Workshop.Canopy ? "სადგამი" : "ლუფა";
+        private static string Material(int thing) => thing == Workshop.Bowl ? "რეზინი" : thing == Workshop.Canopy ? "სადგამი" : "ლუფა";
         private static Vector2 Around(int i) => new[] { new Vector2(-0.75f, 0.05f), new Vector2(0.75f, 0.1f), new Vector2(0.1f, 0.5f), new Vector2(0.15f, -0.4f) }[i];
 
         private void Use(int thing)
         {
             if (Shop.Mended(thing)) { if (!Data.effectsOff) AmbientAudio.Instance?.Splash(); Juice.Bounce(things[thing].transform); Call(); return; }
             if (!Shop.cornerSeen) { Shop.cornerSeen = true; GameSaveManager.Instance.Commit(); }
-            string task = thing == Workshop.Bowl ? "<b>ბზარი გააჩერე</b>\nრეზინა წყალს არ უშვებს." : thing == Workshop.Canopy ? "<b>ბოძები დაამაგრე</b>\nჩამოსხმული სადგამი ბოძს დაიჭერს." : "<b>რბილი ბალიში გააკეთე</b>\nლუფა ზამბარასავით რბილია.";
+            string task = thing == Workshop.Bowl ? "<b>ბზარი ამოავსე</b>\nრეზინი წყალს არ უშვებს." : thing == Workshop.Canopy ? "<b>ბოძები დაამაგრე</b>\nჩამოსხმული სადგამი ბოძს დაიჭერს." : "<b>რბილი ბალიში გააკეთე</b>\nლუფა ზამბარასავით რბილია.";
             string reward = thing == Workshop.Bowl ? "<b>წყალი ეზოს კნუტებს</b>\nნახე, ვინ მოვა დასალევად!" : thing == Workshop.Canopy ? "<b>ჩრდილი სკამთან</b>\nანა აქ წიგნის წასაკითხად მოვა." : "<b>საძილე ადგილი</b>\nლუკა კნუტების სანახავად მოვა.";
             int has = Mathf.Min(Shop.CornerHas(thing), Workshop.CornerNeeds(thing));
             string title = (thing == Workshop.Bowl ? "მარიამს" : thing == Workshop.Canopy ? "ანას" : "ლუკას") + " უნდა: " + (thing == Workshop.Bowl ? "მთელი ჯამი" : thing == Workshop.Canopy ? "ჩარდახი" : "ბალიში");
             task += "\n" + Material(thing) + ": " + has + "/" + Workshop.CornerNeeds(thing);
+            // What else the same material is wanted for, before it is spent.
+            if (thing == Workshop.Bowl && Shop.switches == 0) task += "\nსახელოსნოში გადამრთველსაც სჭირდება."; else if (thing == Workshop.Cushion && Shop.wick.what != Workshop.Loofah) task += "\nქოთნის ზოლადაც გამოდგება.";
             var part = thing == Workshop.Canopy ? WorkshopTable.HolderSprite : WorkshopTable.CropSprite(thing == Workshop.Bowl ? Workshop.Rubber : Workshop.Loofah);
             var gift = thing == Workshop.Bowl ? Kitten.Picture(1, 0) : thing == Workshop.Canopy ? CanopySprite(true) : Kitten.BedSprite(false);
             if (!Shop.CanMend(thing)) { CompletionCard.Request(title, task, part, reward, gift, "გასაგებია", () => { }); return; }

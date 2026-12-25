@@ -93,6 +93,8 @@ namespace ChemistryGame
                 case Spot.Packer: return LabWing.PackerAt + front;
                 case Spot.Room0: case Spot.Room1: return LabWing.Benches[at - Spot.Room0] + front;
                 case Spot.Board: up = 2.9f; return SaltLabRoom.PlanBoard + new Vector2(0, -0.6f);
+                case Spot.Ana: up = 4.5f; return (Vector2)game.Classmates.Find(n => n.Def.ID == "ana").transform.position - (Vector2)game.Personal.RoomOrigin;
+                case Spot.Inks: up = 2.8f; return PersonalLab.NookAt + LabInks.TableAt + front;
                 case Spot.Ink: return InkTable.At + front;
                 case Spot.Grow: up = 3; return GrowShelf.At + new Vector2(0, -0.6f);
                 case Spot.Shelf: up = 2.9f; return SaltLabRoom.ShelfSpots[Mathf.Max(0, Lab.shelf - 1)] + new Vector2(0, -0.6f);
@@ -103,7 +105,7 @@ namespace ChemistryGame
 
         private (Vector2, float) Outside(Spot at)
         {
-            string who = at == Spot.Nika ? "nika" : at == Spot.Giorgi ? "giorgi" : at == Spot.Ana ? "ana" : at == Spot.Mariam ? "mariam" : at == Spot.Ketevan ? "ketevan" : at == Spot.Luka ? "luka" : at == Spot.Elene ? "elene" : at == Spot.Lasha ? "lasha" : null;
+            string who = at == Spot.Nika ? "nika" : at == Spot.Giorgi ? "giorgi" : at == Spot.Mariam ? "mariam" : at == Spot.Ketevan ? "ketevan" : at == Spot.Luka ? "luka" : at == Spot.Elene ? "elene" : at == Spot.Lasha ? "lasha" : null;
             if (who != null)
             {
                 var person = game.Classmates.Find(n => n.Def.ID == who);
@@ -119,11 +121,11 @@ namespace ChemistryGame
                 Spot.Paint or Spot.Bubbles or Spot.Slate => (origin + LabUpstairs.UseAt(at - Spot.Paint), 3),
                 Spot.Banners or Spot.Flags or Spot.Wall => (origin + LabRewards.Places[at - Spot.Banners], 3),
                 Spot.Lights => (origin + LabSchool.TestAt + new Vector2(0, -0.9f), 3),
-                Spot.Inks => (origin + LabInks.TableAt + new Vector2(0, -0.5f), 2.8f),
                 Spot.Crates => (origin + LabSchool.CratesAt, 2.4f),
                 Spot.Flowers => (origin + LabSchool.BedsAt, 2.2f),
                 Spot.Corner => (origin + LabCorner.UseAt[Lab.workshop.CanMend(Workshop.Canopy) ? Workshop.Canopy : Lab.workshop.CanMend(Workshop.Cushion) ? Workshop.Cushion : Workshop.Bowl], 2),
                 Spot.Stage => (origin + WorkshopFair.StageUse, 3.6f),
+                Spot.Soil => (origin + GreenhouseSoil.At((Lab.workshop.dug & Workshop.Light) == 0 ? Workshop.Light : Workshop.Dark) + new Vector2(0, 0.4f), 1.8f),
                 Spot.Planter => (origin + GreenhousePlanter.At + new Vector2(0, -0.6f), 3.9f),
                 Spot.Barrel => (origin + LabGarden.BarrelAt + new Vector2(0, -0.4f), 2.8f),
                 Spot.Gate => (origin + LabGarden.GateAt, 1.4f),

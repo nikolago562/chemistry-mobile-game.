@@ -3,11 +3,12 @@ using Stage = ChemistryGame.SaltValve.Stage;
 
 namespace ChemistryGame
 {
-    /// <summary>Ana's side of the inks: the trial table and the display of finished strips in the reading room, her two requests, and the exhibition they lead to.</summary>
+    /// <summary>Ana's side of the inks: the trial table and the display of finished strips in her corner of the school's lab, her two requests, and the exhibition they lead to.</summary>
     public sealed class LabInks : MonoBehaviour
     {
-        /// <summary>The room's own reading desk (RoomArt); the inks stand on its free end.</summary>
-        public static readonly Vector2 TableAt = new Vector2(-5.2f, -2.6f);
+        /// <summary>Her desk; the inks stand on its free end.</summary>
+        public static readonly Vector2 TableAt = new Vector2(-3.4f, -0.1f);
+        internal const float PictureX = 0.7f;
         private const int Shown = 3;
         private LabGame game;
         private SchoolNPC ana;
@@ -33,13 +34,13 @@ namespace ChemistryGame
                 if (Ink.bench == Stage.Accepted) InkBench.Open(false, () => { Show(); if (Ink.bench == Stage.Complete) Card(); });
                 else Card();
             });
-            board = LaboratoryArt.Draw(room, "მელნების გამოფენა", new Vector2(-4, SchoolAreas.BackWall + 2.2f), DisplaySprite, -287);
+            board = LaboratoryArt.Draw(room, "მელნების გამოფენა", new Vector2(-3.2f, SchoolAreas.BackWall + 2.2f), DisplaySprite, -287);
             for (int i = 0; i < Shown; i++) strips[i] = LaboratoryArt.Draw(board.transform, "ზოლი", new Vector2(-0.52f + i * 0.52f, -0.5f), null, -286);
-            title = LaboratoryArt.Draw(room, "ნახატის წარწერა", new Vector2(2.2f, SchoolAreas.BackWall + 0.45f), TitleSprite, -285);
+            title = LaboratoryArt.Draw(room, "ნახატის წარწერა", new Vector2(PictureX, SchoolAreas.BackWall + 0.45f), TitleSprite, -285);
             // One of Nika's lights by the strips, and paper flags along the wall on an open exhibition.
-            light = LaboratoryArt.Draw(room, "გამოფენის სანათი", new Vector2(-2.55f, SchoolAreas.BackWall + 2.3f), null, -285);
-            glow = LaboratoryArt.Draw(room, "გამოფენის შუქი", new Vector2(-3.4f, SchoolAreas.BackWall + 2.2f), DecorArt.Soft(), -284); glow.transform.localScale = Vector3.one * 6; glow.color = new Color(1f, 0.84f, 0.5f, 0.4f);
-            for (int i = 0; i < 2; i++) garlands[i] = LaboratoryArt.Draw(room, "ალმები", new Vector2(i == 0 ? -4.4f : 3.7f, SchoolAreas.BackWall + 2.8f), GarlandSprite, -283); // either side of the door, low enough for the camera
+            light = LaboratoryArt.Draw(room, "გამოფენის სანათი", new Vector2(-1.8f, SchoolAreas.BackWall + 2.3f), null, -285);
+            glow = LaboratoryArt.Draw(room, "გამოფენის შუქი", new Vector2(-2.6f, SchoolAreas.BackWall + 2.2f), DecorArt.Soft(), -284); glow.transform.localScale = Vector3.one * 6; glow.color = new Color(1f, 0.84f, 0.5f, 0.4f);
+            for (int i = 0; i < 2; i++) garlands[i] = LaboratoryArt.Draw(room, "ალმები", new Vector2(i == 0 ? -2.5f : 2.5f, SchoolAreas.BackWall + 2.8f), GarlandSprite, -285);
             Show();
         }
 

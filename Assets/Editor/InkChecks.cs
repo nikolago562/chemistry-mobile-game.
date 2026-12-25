@@ -42,7 +42,7 @@ public static partial class ConnectedLabChecks
 
     private static IEnumerable<float> ToAna(string topic = null)
     {
-        LabSchool.GoOut(Game); yield return 0.8f; Game.Areas.Move("reading"); yield return 0.9f;
+        LabSchool.GoOut(Game); yield return 0.8f; Game.Areas.Move("classroom"); yield return 0.9f;
         foreach (var wait in Talk("ana", topic)) yield return wait;
         yield return 0.3f;
     }
@@ -68,7 +68,7 @@ public static partial class ConnectedLabChecks
         CardButton("დავეხმარები").onClick.Invoke(); yield return 0.4f; Ensure(Ink.bench == Stage.Accepted && Lead == Way.Inks, "Taken on, and her inks glow: " + Lead);
         foreach (var _ in Phone("ink-school")) yield return 0.3f;
 
-        var trial = Game.Areas.World("reading", LabInks.TableAt + new Vector2(0, -0.8f));
+        var trial = Game.Areas.World(PersonalLab.Area, PersonalLab.NookAt + LabInks.TableAt + new Vector2(0, -0.8f));
         foreach (var wait in OpenInk(trial)) yield return wait;
         var bench = InkBench.Current; bench.Dot(0); bench.Dot(1); yield return 0.3f; foreach (var _ in Phone("ink-dots")) yield return 0.3f;
         bench.Dip(); yield return 1.5f; bench.Pull(); Ensure(bench.Headline == "ჯერ ადრეა", "Too early is said"); bench.Dip();

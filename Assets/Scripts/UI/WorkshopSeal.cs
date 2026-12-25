@@ -88,7 +88,7 @@ namespace ChemistryGame
         {
             int out_ = Workshop.Leak(Shop.seal, Shop.turns);
             if (!Shop.Seals) Show("ორივე გადამრთველი აწყობილია", "დაფიდან დადგი და მილები შეუერთე.", false);
-            else if (Shop.fittings == 0) Show("მილის ნაწილი აკლია", "ცხელ ოთახში თაბაშირისგან ჩამოასხი.", false);
+            else if (Shop.fittings == 0) Show("მილის ნაწილი აკლია", "ცხელ კუთხეში თაბაშირისგან ჩამოასხი.", false);
             else if (Shop.seal == 0) Show("ნაწილსა და მილს შორის ღრეჩოა", "შუასადები ჩადე. რომელი არ გაუშვებს გაზს?", false);
             else if (Shop.Pressing) Show("უყურე: სად ამოდის ბუშტები?", "ბუშტი იქ ჩნდება, სადაც გაზი გარეთ გამოდის.", false);
             else if (Shop.pressing <= 0) Show(!Shop.charged && Shop.jars == 0 ? "ერთი ქილა გაზი გჭირდება" : "შუასადები ადგილზეა", !Shop.charged && Shop.jars == 0 ? "გაზის მაგიდაზე შეაგროვე. ყველა ცდას ეყოფა." : "მოუჭირე, ან პირდაპირ გაზი გაუშვი.", false);

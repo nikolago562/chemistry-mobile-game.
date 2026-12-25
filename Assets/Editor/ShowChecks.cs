@@ -52,7 +52,7 @@ public static partial class ConnectedLabChecks
         LabSchool.GoOut(Game); yield return 1f; foreach (var wait in Use("hallway", LabSchool.TestAt + new Vector2(0, -1))) yield return wait;
         yield return 0.4f; var cups = SampleBench.Current; for (int i = 0; i < 4; i++) cups.Probe(i);
         cups.Pour(System.Array.FindIndex(cups.Samples, s => SaltSchool.Suits(s) == Lab.school.Wanted)); yield return 0.5f; cups.Close(); yield return 0.4f; Ensure(Exhibition.Light(Lab.school), "A light for the wall");
-        Game.Areas.Move("reading"); yield return 1f; foreach (var wait in Talk("ana", "ნახატი")) yield return wait;
+        Game.Areas.Move("classroom"); yield return 1f; foreach (var wait in Talk("ana", "ნახატი")) yield return wait;
         for (int i = 0; i < 6 && Game.Dialogue.IsOpen && Game.Dialogue.Choices.Count == 0; i++) { Game.Dialogue.Advance(); yield return 0.1f; }
         yield return 0.3f; foreach (var choice in Game.Dialogue.Choices) if (choice.GetComponentInChildren<TMPro.TMP_Text>().text.StartsWith("დავხატოთ")) { choice.onClick.Invoke(); break; }
         yield return 0.4f; Ensure(Exhibition.Picture(Lab.school) && !Exhibition.Ready(Lab.school), "The picture hangs");

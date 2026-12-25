@@ -32,7 +32,7 @@ namespace ChemistryGame
         private bool outlet;
         /// <summary>Which way out of a switch is picked.</summary>
         private int exit;
-        /// <summary>The room on the plan now.</summary>
+        /// <summary>The work area in the middle of the plan now.</summary>
         private int floor;
         // The table under the finger: where it stood, and what the plan was before it moved.
         private Table held;
@@ -67,7 +67,7 @@ namespace ChemistryGame
 
             centre = new GameObject("მოწყობის ცენტრი").transform;
             var view = Camera.main; var camera = view.GetComponent<ClassroomCamera>();
-            var middle = Room.World(new Vector2(floor * WorkshopRoom.Step, 0)); centre.position = middle;
+            var middle = Room.World(new Vector2(WorkshopRoom.Middle(floor), 0)); centre.position = middle;
             camera.SetRoom(middle - Vector2.one * 80, middle + Vector2.one * 80, true); // the bars cover the edges, so the room may leave them
             const float floorHeight = 11.4f;
             float half = Mathf.Max(floorHeight / 2 * 720 / (720 - BarHeight - TrayHeight), (Workshop.Columns / 2f + 0.8f) / view.aspect);
@@ -113,7 +113,7 @@ namespace ChemistryGame
                 var pipe = outlet ? Shop.From(port, exit) : Shop.To(port);
                 if (pipe != null) Key(tray, "მილის მოხსნა", () => { Change(() => { Shop.Disconnect(pipe); return true; }); }, 220);
                 Key(tray, "გაუქმება", Clear, 180); Rooms();
-                say ??= Beyond() ? "სხვა ოთახამდე მილისთვის ჯერ ერთხელ კოლბით გაიარე." : ways.Count == 0 ? "აქედან გზა არ არის. მაგიდები გადააადგილე." : outlet ? "საით წავიდეს? აირჩიე ლურჯი შესასვლელი." : "საიდან მოვიდეს? აირჩიე სპილენძის გასასვლელი.";
+                say ??= ways.Count == 0 ? "აქედან გზა არ არის. მაგიდები გადააადგილე." : outlet ? "საით წავიდეს? აირჩიე ლურჯი შესასვლელი." : "საიდან მოვიდეს? აირჩიე სპილენძის გასასვლელი.";
             }
             else if (picked != null)
             {
@@ -136,12 +136,9 @@ namespace ChemistryGame
             Room.Preview(ways); Marks(true);
         }
 
-        /// <summary>A key for every other open room; a picked port stays picked on the way.</summary>
+        /// <summary>A key for every other open area; a picked port stays picked on the way.</summary>
         private void Rooms() { for (int i = 0; i < Shop.rooms; i++) if (i != floor) { int to = i; Key(tray, WorkshopRoom.RoomName(to), () => Show(to), 230); } }
-        private void Show(int room) { floor = room; centre.position = Room.World(new Vector2(floor * WorkshopRoom.Step, 0)); Render(); }
-        /// <summary>The picked port is in another room, and nothing was carried between the two yet.</summary>
-        private bool Beyond() => port.room != floor && !Shop.Reaches(port.room, floor);
-
+        private void Show(int room) { floor = room; centre.position = Room.World(new Vector2(WorkshopRoom.Middle(floor), 0)); Render(); }
         private void Clear() { picked = port = null; Render(); }
 
         /// <summary>One change of the plan: kept for undo and saved at once.</summary>
@@ -227,7 +224,7 @@ namespace ChemistryGame
         public void Drag(Vector2 at)
         {
             if (held == null) return;
-            var cell = Room.Corner(at + grip, held.room);
+            var cell = Room.Corner(at + grip);
             if (cell.x == held.x && cell.y == held.y) return;
             // The table itself moves, so the pipes show their new ways under the finger. Letting go on a red place takes it back.
             held.x = cell.x; held.y = cell.y; Shop.Lay();
@@ -237,12 +234,12 @@ namespace ChemistryGame
         public void Drop(bool open)
         {
             var table = held; held = null;
-            bool moved = table.x != was.x || table.y != was.y, fits = Shop.Fits(table, table.x, table.y);
+            bool moved = table.x != was.x || table.y != was.y, fits = Shop.Fits(table, table.x, table.y), home = Workshop.Belongs(table.kind, table.x);
             if (moved && !fits) { table.x = was.x; table.y = was.y; Shop.Lay(); }
             else if (moved) Keep(before);
             if (!open) return;
             picked = moved ? null : table;
-            Render(moved && !fits ? "იქ არ ეტევა: მაგიდებს შორის გასასვლელი უნდა დარჩეს." : null);
+            Render(!moved || fits ? null : !home ? table.kind == Kind.Mold ? "ჩამოსასხმელს ღუმელი სჭირდება: ცხელ კუთხეში დატოვე." : "გაზის მაგიდას გამწოვი სჭირდება: გაზის კუთხეში დატოვე." : "იქ არ ეტევა: მაგიდებს შორის გასასვლელი უნდა დარჩეს.");
         }
     }
 }

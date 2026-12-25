@@ -505,12 +505,12 @@ public static partial class ConnectedLabChecks
         foreach (var wait in Talk("ketevan", "ნაოჭიანი", "shop")) yield return wait;
         Ensure(Lab.school.pleated && Save.Data.chemCoins == 55, "Coins buy a filter"); Game.Dialogue.End(); yield return 0.5f;
         foreach (var _ in Phone("storage-dry")) yield return 0.3f;
-        Game.Areas.Move("reading"); yield return 0.3f;
+        Game.Areas.Move("classroom"); yield return 0.3f;
         foreach (var wait in Talk("ana", null)) yield return wait;
         Game.Areas.Move("greenhouse"); yield return 0.3f;
         foreach (var wait in Use("greenhouse", LabSchool.BedsAt)) yield return wait;
         Ensure(Lab.school.flowers == 2, "Flowers are picked"); foreach (var _ in Phone("greenhouse")) yield return 0.3f;
-        Game.Areas.Move("reading"); yield return 0.3f;
+        Game.Areas.Move("classroom"); yield return 0.3f;
         foreach (var wait in Talk("ana", "დავხატოთ")) yield return wait;
         Ensure(Lab.school.pictures == 1 && Lab.jars == 2 && Save.Data.chemCoins == 95, "Salt and flowers make a picture"); yield return 0.6f;
         foreach (var _ in Phone("picture")) yield return 0.3f;

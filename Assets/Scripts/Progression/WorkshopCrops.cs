@@ -26,15 +26,16 @@ namespace ChemistryGame
         public int Has(int what) => what == Loofah ? loofah : what == Rubber ? rubber : 1;
         public float GrowSeconds => (sown <= 1 ? FirstGrow : GrowTime) * SoilAt / Mathf.Max(SoilAt, Climb(wick));
 
-        public bool Sow(int what)
+        /// <param name="soil">The pot's own (0), or one the player has tested.</param>
+        public bool Sow(int what, int soil = 0)
         {
-            if (planter != Works || crop != 0 || what != Loofah && what != Rubber) return false;
-            crop = what; grown = 0; sown++;
+            if (planter != Works || crop != 0 || what != Loofah && what != Rubber || soil != 0 && (soil & known) == 0) return false;
+            crop = what; bed = soil; grown = 0; sown++;
             return true;
         }
         /// <summary>Real time, also while the game is closed.</summary>
         public void Ripen(float seconds) { if (crop != 0) grown = Mathf.Min(1, grown + seconds / GrowSeconds); }
-        public int PerHarvest => Pieces + (HasPerk(Drip) ? 1 : 0);
+        public int PerHarvest => Pieces + (HasPerk(Drip) ? 1 : 0) + (Suits(crop, bed) ? 1 : 0);
         public bool Harvest()
         {
             if (!Ripe) return false;

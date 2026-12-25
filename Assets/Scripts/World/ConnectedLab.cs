@@ -10,7 +10,9 @@ namespace ChemistryGame
     /// </summary>
     public static class ConnectedLab
     {
-        public const string Folder = "connected-lab";
+        /// <summary>The developer's test game (<c>DevTests</c>) has a folder of its own; a launch is never in it.</summary>
+        public static bool Testing;
+        public static string Folder => Testing ? "connected-lab-test" : "connected-lab";
         public static bool Active { get; private set; }
         private static bool launched;
 #if UNITY_EDITOR
@@ -24,7 +26,7 @@ namespace ChemistryGame
 
         // Static state outlives Play mode when domain reload is off.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset() => Active = launched = false;
+        private static void Reset() => Active = launched = Testing = false;
 
         /// <summary>Every launch opens the lab; the old campaign is one door away. False on later scene loads, which keep the chosen profile.</summary>
         public static bool Launch()
@@ -74,6 +76,9 @@ namespace ChemistryGame
             if (start == Bedroom.Area) game.player.GetComponent<Rigidbody2D>().position = game.Areas.World(start, Bedroom.StartAt);
             JournalHub.Apply();
             game.gameObject.AddComponent<SaltLabRoom>().Initialize(game); // its pointer needs to know where the player is
+#if UNITY_EDITOR || CHEMLAB_DEV
+            game.StartCoroutine(DevTests.Arrive(game));
+#endif
         }
 
         /// <summary>Asked for in the settings.</summary>

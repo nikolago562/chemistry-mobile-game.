@@ -22,7 +22,7 @@ public static partial class ConnectedLabChecks
         int Try(int left, int gasLeft, int right, int gasRight, bool dye, float saltLeft = 0, float saltRight = 0)
         {
             shop.Drain(stand); shop.doses = 9;
-            void Fill(int side, int what, float salt) { if (salt > 0) { shop.flask = new SaltMix(30, salt, 0); Ensure(shop.FillTube(stand, side, what, true) && shop.flask.water < 0.01f, "From the flask"); } else Ensure(shop.FillTube(stand, side, what) && !shop.FillTube(stand, side, what), "Filled once"); }
+            void Fill(int side, int what, float salt) { if (salt > 0) { shop.Hand = new SaltMix(30, salt, 0); Ensure(shop.FillTube(stand, side, what, true) && shop.Hand.water < 0.01f, "From the flask"); } else Ensure(shop.FillTube(stand, side, what) && !shop.FillTube(stand, side, what), "Filled once"); }
             Fill(0, left, saltLeft); Fill(1, right, saltRight); if (dye) Ensure(shop.Dye(stand) && !shop.Dye(stand), "Dyed once");
             for (int i = 0; i < gasLeft; i++) Ensure(shop.Bubble(stand, 0), "Gas left"); for (int i = 0; i < gasRight; i++) Ensure(shop.Bubble(stand, 1), "Gas right");
             return Workshop.Finding(stand);
@@ -30,8 +30,8 @@ public static partial class ConnectedLabChecks
         const int W = Workshop.Liquid, L = Workshop.Limewater, V = Workshop.Vinegar;
         Ensure(Try(L, 1, W, 1, false) == 0 && Try(W, 1, L, 1, true) == 0 && Try(L, 0, V, 0, true) == 1 && Try(W, 1, W, 0, true) == 2 && Try(L, 2, L, 1, false) == 3 && Try(W, 1, W, 1, true, 0, 9) == 4 && Try(W, 1, W, 1, true, 9, 0) == 4, "Every finding, either way round");
         Ensure(Try(W, 1, W, 1, true) == -1 && Try(L, 1, W, 0, true) == -1 && Try(L, 0, V, 0, false) == -1 && Try(W, 0, W, 1, true, 0, 9) == -1 && Workshop.Differences(stand) == 2 && Try(W, 0, W, 1, false) == -1, "Nothing from the same, from two changes at once, or without the juice");
-        shop.flask = new SaltMix(50, 10, 5); shop.Drain(stand); Ensure(!shop.FillTube(stand, 0, W, true), "Only clear water from the flask"); shop.flask = new SaltMix();
-        Try(L, 1, W, 1, false); shop.Step(0.1f); Ensure(shop.noticed == 1 && shop.Next == Hint.Plate && !shop.Note(stand), "Seen, and a plate is wanted"); shop.plates = 1; Ensure(shop.Note(stand) && !shop.Note(stand) && shop.notes == 1 && shop.plates == 0 && shop.Next == Hint.None, "On the wall once");
+        shop.Hand = new SaltMix(50, 10, 5); shop.Drain(stand); Ensure(!shop.FillTube(stand, 0, W, true), "Only clear water from the flask"); shop.Hand = new SaltMix();
+        Try(L, 1, W, 1, false); shop.Step(0.1f); Ensure(shop.noticed == 1 && shop.Next == Hint.Plate && !shop.Note(stand), "Seen, and a plate is wanted"); shop.plates = 1; Ensure(shop.Note(stand) && !shop.Note(stand) && shop.notes == 1 && shop.plates == 0 && shop.Next == Hint.Kit, "On the wall once");
         var mold = new Table { kind = Kind.Mold, shape = 1 }; Ensure(shop.ChangeForm(mold, 2) && !shop.ChangeForm(mold, 2) && !shop.ChangeForm(mold, 4) && mold.shape == 2, "The third form"); mold.cast = true; mold.wet = 0.6f; mold.hard = 1; Ensure(shop.Release(mold) == Workshop.Cast.Good && shop.plates == 2, "Two plates at once");
         string saved = JsonUtility.ToJson(shop); var copy = JsonUtility.FromJson<Workshop>(saved); copy.Settle(); Ensure(JsonUtility.ToJson(copy) == saved && copy.built && copy.notes == 1, "The stand survives a save"); shop.Drain(stand); Ensure(shop.Store(stand) && shop.Add(Kind.Stand) != null, "Put away, it comes back free");
     }
@@ -60,7 +60,7 @@ public static partial class ConnectedLabChecks
         if (kind == Kind.Heater)
         {
             var cooler = p.One(Kind.Cooler); if (!cooler.coil) { p.Go(cooler); p.Do(shop.FitCoil(cooler), "fit the coil"); }
-            p.Go(end); p.Until(() => end.mix.water > 10, "brine at the heater"); end.heat = 0.8f; p.Do(true, "light it"); p.Until(() => cooler.mix.water > 60, "drops"); p.Go(cooler); p.Do(shop.Fill(cooler), "take the water"); p.Do(true, "dry a drop", 4); shop.flask.Take(1);
+            p.Go(end); p.Until(() => end.mix.water > 10, "brine at the heater"); end.heat = 0.8f; p.Do(true, "light it"); p.Until(() => cooler.mix.water > 60, "drops"); p.Go(cooler); p.Do(shop.Fill(cooler), "take the water"); p.Do(true, "dry a drop", 4); shop.Hand.Take(1);
         }
         else if (kind == Kind.Dish) { p.Go(end); p.Until(() => end.Dry, "dry salt"); p.Do(shop.Collect(end, p.Lab) > 0, "collect"); }
         else { p.Go(end); p.Until(() => end.crystal >= 3, "a crystal"); p.Do(shop.Keep(end), "keep it"); }
@@ -87,7 +87,7 @@ public static partial class ConnectedLabChecks
 
     private static Pace Sessions(Kind first, int layout)
     {
-        var p = new Pace(); var shop = p.Shop; shop.planter = Workshop.Works; shop.sown = shop.harvests = 1; shop.split = true; shop.Settle(); p.Do(true, "choose", 6); shop.Choose(first); Table source = p.One(Kind.Source), filter = p.One(Kind.Filter);
+        var p = new Pace(); var shop = p.Shop; shop.planter = Workshop.Works; shop.sown = shop.harvests = 1; shop.split = shop.shared = true; shop.Settle(); p.Do(true, "choose", 6); shop.Choose(first); Table source = p.One(Kind.Source), filter = p.One(Kind.Filter);
         if (layout == 1) { shop.Move(filter, 7, 1); shop.Move(source, 1, 1); } else if (layout == 2) { shop.Move(source, 1, 7); shop.Move(filter, 13, 1); }
         p.Plan(() => shop.Connect(source, filter), "lay the first pipe"); MakeOne(p, first);
         // 1: a second result from the same water opens the hot room.
@@ -109,7 +109,7 @@ public static partial class ConnectedLabChecks
             if (find == 4) { Plates(); p.Plan(() => { shop.Disconnect(shop.From(filter)); return true; }, "take the pipe off"); Brine(p); }
             Plates(); Gas(ga + gb); p.Go(tubes); p.Do(shop.Drain(tubes), "rinse"); Compare(p, tubes, a, ga, b, gb, dye, find); p.Do(shop.Note(tubes), "note " + find); left--;
         }
-        p.Mark(); Ensure(left == 0 && shop.notes == 31 && shop.Next == Hint.None, "All five are on the wall"); return p;
+        p.Mark(); Ensure(left == 0 && shop.notes == 31 && shop.Next == Hint.Kit, "All five are on the wall"); return p;
     }
     private static void Compare(Pace p, Table tubes, int a, int gasA, int b, int gasB, bool dye, int find)
     {
@@ -123,7 +123,7 @@ public static partial class ConnectedLabChecks
     /// </summary>
     private static string LoopPacing()
     {
-        var p = Sessions(Kind.Dish, 0); var shop = p.Shop; shop.planter = Workshop.Asked; shop.sown = shop.harvests = 0; shop.split = false; shop.rooms = 4; shop.full = -1; float hands = p.Hands, feet = p.Feet, start = p.Time, waited = p.Wait, outside = 0, transit = 0; int trips = 0;
+        var p = Sessions(Kind.Dish, 0); var shop = p.Shop; shop.planter = Workshop.Asked; shop.sown = shop.harvests = 0; shop.split = false; shop.rooms = 4; float hands = p.Hands, feet = p.Feet, start = p.Time, waited = p.Wait, outside = 0, transit = 0; int trips = 0;
         void Pass(float seconds) { shop.Ripen(seconds); p.Do(true, "pass", seconds); p.Hands -= seconds; }
         void Trip(params float[] stops) { trips++; Pass(20); transit += 20; foreach (float stop in stops) { Pass(stop); outside += stop; } } // four rooms there, four back
         void Water() { if (shop.From(p.One(Kind.Filter)) == null) p.Plan(() => shop.Connect(p.One(Kind.Source), p.One(Kind.Filter)), "lay the pipe again"); Brine(p); }
@@ -168,7 +168,7 @@ public static partial class ConnectedLabChecks
         foreach (var wait in Until("the first choice", () => WorkshopRoom.Inside && LabUI.AnyOpen, 8)) yield return wait; Named(WorkshopRoom.Name(Kind.Dish)).onClick.Invoke(); yield return 0.6f;
         var shop = Lab.workshop; var room = WorkshopRoom.Instance; shop.Pour(shop.tables[0]); shop.Connect(shop.tables[0], shop.tables[1]); yield return 0.4f; Ensure(shop.Next == Hint.Valve, "The valve is offered while it runs"); foreach (var _ in Phone("stand-valve-hint")) yield return 0.1f; WorkshopTable.Open(shop.tables[0]); yield return 1.2f; foreach (var _ in Phone("stand-valve-lead")) yield return 0.1f; LabUI.CloseTop(); yield return 0.4f;
         shop.planter = Workshop.Works; shop.sown = shop.harvests = 1; shop.split = true; shop.taken = 3; shop.found = 255 - Workshop.Lime; shop.been = 7; yield return 0.8f; Ensure(shop.rooms == 4, "All rooms"); shop.holders = 1; yield return 0.3f; foreach (var _ in Phone("stand-hint")) yield return 0.1f;
-        Game.player.GetComponent<Rigidbody2D>().position = room.World(new Vector2(2 * WorkshopRoom.Step + 3, 4)); yield return 0.6f; WorkshopLayout.Open(2); yield return 0.8f; CardButton("+ მაგიდა").onClick.Invoke(); yield return 0.5f; Ensure(!Named(WorkshopRoom.Name(Kind.Stand)).interactable, "Not without the gas"); LabUI.CloseTop(); yield return 0.4f;
+        Game.player.GetComponent<Rigidbody2D>().position = room.World(new Vector2(WorkshopRoom.Middle(2) + 2, 4)); yield return 0.6f; WorkshopLayout.Open(2); yield return 0.8f; CardButton("+ მაგიდა").onClick.Invoke(); yield return 0.5f; Ensure(!Named(WorkshopRoom.Name(Kind.Stand)).interactable, "Not without the gas"); LabUI.CloseTop(); yield return 0.4f;
         shop.jars = 1; CardButton("+ მაგიდა").onClick.Invoke(); yield return 0.5f; foreach (var _ in Phone("stand-store")) yield return 0.1f; foreach (var _ in Phone("stand-store-16x9", 1280)) yield return 0.1f; Named(WorkshopRoom.Name(Kind.Stand)).onClick.Invoke(); yield return 0.5f;
         var stand = shop.tables.Find(t => t.kind == Kind.Stand); Ensure(stand != null && stand.room == 2 && shop.holders == 0 && shop.jars == 0, "Put together"); WorkshopLayout.Current.GetComponentInParent<LabWindow>().Close(); yield return 0.8f; foreach (var _ in Phone("stand-room")) yield return 0.1f;
 
@@ -179,7 +179,7 @@ public static partial class ConnectedLabChecks
         Ensure(bench.Do("drain"), "Rinsed"); shop.jars = 1; shop.doses = 0; yield return 0.3f; Ensure(bench.Do("load") && bench.Do("limewater", 0) && bench.Do("sour", 1) && bench.Do("dye"), "The next one"); yield return 4; foreach (var _ in Phone("stand-colours-16x9", 1280)) yield return 0.1f; Ensure(bench.Headline.Contains("ორი ფერი"), "Two colours: " + bench.Headline); LabUI.CloseTop(); yield return 0.5f;
         shop.notes = 31; yield return 0.3f; foreach (var _ in Phone("stand-wall")) yield return 0.1f; shop.notes = 1; Save.Commit(); Relaunch(); yield return 1.5f; Ensure(Lab.workshop.built && Lab.workshop.notes == 1 && Lab.workshop.tables.Exists(t => t.kind == Kind.Stand && t.right.dye), "The stand and its tubes are still there");
         var mold = Lab.workshop.tables.Find(t => t.kind == Kind.Mold); Game.Personal.Move(true); Game.Areas.Move(Workshop.Area); yield return 1; Lab.workshop.notes = 0; WorkshopTable.Open(mold); yield return 1.2f; foreach (var _ in Phone("stand-forms-lead")) yield return 0.1f;
-        Lab.workshop.notes = 1; mold.mix = new SaltMix(100, 0, 0); mold.powder = 160; Lab.workshop.flask = new SaltMix(50, 0, 0); mold.mix.water = 90; yield return 0.5f; bench = WorkshopTable.Current;
+        Lab.workshop.tilted = true; Lab.workshop.notes = 1; mold.mix = new SaltMix(100, 0, 0); mold.powder = 160; Lab.workshop.Hand = new SaltMix(50, 0, 0); mold.mix.water = 90; yield return 0.5f; bench = WorkshopTable.Current;
         foreach (int shape in new[] { 1, 0, 2 }) { bench.Tile("form" + shape).GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return 0.4f; Ensure(mold.shape == shape, "Its own button picks form " + shape); }
         foreach (var _ in Phone("stand-forms")) yield return 0.1f; foreach (var _ in Phone("stand-forms-16x9", 1280)) yield return 0.1f; Ensure(bench.Tile("pour") != null && bench.Tile("give") != null && bench.Tile("powder") != null, "All six fit"); Ensure(bench.Do("form1") && mold.shape == 1 && !bench.Do("form1"), "Back to the star"); LabUI.CloseTop(); yield return 0.3f; Note("done");
     }
