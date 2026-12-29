@@ -64,7 +64,7 @@ namespace ChemistryGame
         // ------------------------------------------------------------ the main project and one other
 
         /// <summary>Only add at the end: the number is in the save.</summary>
-        public enum Aim { None, Hub, Planter, Stand, Switch, Soil }
+        public enum Aim { None, Hub, Planter, Stand, Switch, Soil, Rubber }
         /// <summary>What the player chose to do first; while it has nothing to do, the usual order holds.</summary>
         public Aim plan;
         /// <summary>The note is folded away, and the teacher is quiet about projects.</summary>
@@ -80,6 +80,7 @@ namespace ChemistryGame
             Aim.Stand => !built ? walked != 0 && !piped && holders == 0 && jars == 0 ? Hint.Through : Hint.Build : notes != 0 ? Hint.None : noticed == 0 ? Hint.Compare : Hint.Plate,
             Aim.Switch => built && notes != 0 ? SwitchHint : Hint.None,
             Aim.Soil => SoilHint,
+            Aim.Rubber => RubberHint,
             _ => Hint.None,
         };
         public Aim Lead
@@ -88,17 +89,17 @@ namespace ChemistryGame
             {
                 if (StepOf(plan) != Hint.None) return plan;
                 if (HubLeads) return Aim.Hub;
-                for (var at = Aim.Planter; at <= Aim.Soil; at++) if (StepOf(at) != Hint.None) return at;
+                for (var at = Aim.Planter; at <= Aim.Rubber; at++) if (StepOf(at) != Hint.None) return at;
                 return Aim.None;
             }
         }
-        /// <summary>One other project with something to do now. The trip outside comes first, and one that only waits comes last.</summary>
+        /// <summary>One other project with something to do now. The newest room comes first, then the trip outside, and one that only waits comes last.</summary>
         public Aim Other
         {
             get
             {
                 Aim lead = Lead, waits = Aim.None;
-                foreach (var at in new[] { Aim.Soil, Aim.Hub, Aim.Planter, Aim.Stand, Aim.Switch })
+                foreach (var at in new[] { Aim.Rubber, Aim.Soil, Aim.Hub, Aim.Planter, Aim.Stand, Aim.Switch })
                 {
                     var step = StepOf(at); if (at == lead || step == Hint.None) continue;
                     if (step != Hint.Release) return at;

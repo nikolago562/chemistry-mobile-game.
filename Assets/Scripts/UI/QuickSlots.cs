@@ -65,14 +65,14 @@ namespace ChemistryGame
         // ------------------------------------------------------------ what things are called
 
         public static string Letter(int flask) => flask == 0 ? "ა" : "ბ";
-        private static string Short(Item item) => item is Item.FlaskA or Item.FlaskB ? Letter(item - Item.FlaskA) + ": " + Mathf.RoundToInt(Shop.flasks[item - Item.FlaskA].mix.water) + " გ" : item == Item.Kit ? Shop.dug == 0 ? "0/2" : "1/2" : item == Item.LightSoil ? "ღია" : item == Item.DarkSoil ? "მუქი" : "×" + Shop.Carried(item);
+        private static string Short(Item item) => item is Item.FlaskA or Item.FlaskB ? Letter(item - Item.FlaskA) + ": " + Mathf.RoundToInt(Shop.flasks[item - Item.FlaskA].mix.water) + " გ" : item == Item.Kit ? Shop.dug == 0 ? "0/2" : "1/2" : item == Item.LightSoil ? "ღია" : item == Item.DarkSoil ? "მუქი" : item == Item.Gasket ? "რგოლი" : Workshop.IsBand(item) ? "ზოლი" : "×" + Shop.Carried(item);
         public static Sprite Picture(Item item)
         {
             if (item is Item.FlaskA or Item.FlaskB) { var mix = Shop.flasks[item - Item.FlaskA].mix; return SaltLineArt.Carried(mix.water <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(mix.water / Shop.FlaskCapacity * 8), 1, 8), mix.sand > 0.01f); }
             return item switch { Item.Outlet => WorkshopTable.OutletSprite, Item.Holder => WorkshopTable.HolderSprite, Item.Part => WorkshopTable.PartSmall, Item.Jar => WorkshopTable.JarSprite, Item.Plate => WorkshopTable.PlaqueSprite(-1), Item.Loofah => WorkshopTable.CropSprite(Workshop.Loofah),
-                Item.Kit => GreenhouseSoil.KitSprite(Shop.dug), Item.LightSoil => GreenhouseSoil.TubeSprite(Workshop.Light), Item.DarkSoil => GreenhouseSoil.TubeSprite(Workshop.Dark), _ => WorkshopTable.CropSprite(Workshop.Rubber) };
+                Item.Kit => GreenhouseSoil.KitSprite(Shop.dug), Item.LightSoil => GreenhouseSoil.TubeSprite(Workshop.Light), Item.DarkSoil => GreenhouseSoil.TubeSprite(Workshop.Dark), Item.Gasket => RubberOven.GasketSprite(Shop.gasket), Item.RawBand or Item.SpringyBand or Item.HardBand => RubberOven.BandSprite(Workshop.WhatBand(item)), _ => WorkshopTable.CropSprite(Workshop.Rubber) };
         }
-        internal static string Name(Item item) => item switch { Item.FlaskA or Item.FlaskB => "კოლბა " + Letter(item - Item.FlaskA), Item.Outlet => "გასასვლელი", Item.Holder => "სადგამი", Item.Part => "მილის ნაწილი", Item.Jar => "გაზის ქილა", Item.Plate => "ფირფიტა", Item.Loofah => "ლუფა", Item.Kit => "მიწის ნაკრები", Item.LightSoil => GreenhouseSoil.Name(Workshop.Light), Item.DarkSoil => GreenhouseSoil.Name(Workshop.Dark), _ => "რეზინი" };
+        internal static string Name(Item item) => item switch { Item.FlaskA or Item.FlaskB => "კოლბა " + Letter(item - Item.FlaskA), Item.Outlet => "გასასვლელი", Item.Holder => "სადგამი", Item.Part => "მილის ნაწილი", Item.Jar => "გაზის ქილა", Item.Plate => "ფირფიტა", Item.Loofah => "ლუფა", Item.Kit => "მიწის ნაკრები", Item.LightSoil => GreenhouseSoil.Name(Workshop.Light), Item.DarkSoil => GreenhouseSoil.Name(Workshop.Dark), Item.Gasket => "შუასადები", Item.RawBand or Item.SpringyBand or Item.HardBand => RubberOven.Recipe(Workshop.WhatBand(item)), _ => "რეზინი" };
         /// <summary>A flask says what is really in it and where that came from; anything else, how many there are and what it is for.</summary>
         private static string About(Item item)
         {
@@ -81,7 +81,7 @@ namespace ChemistryGame
                 var flask = Shop.flasks[item - Item.FlaskA]; var mix = flask.mix; if (mix.Empty) return "ცარიელია";
                 return (mix.sand > 0.01f ? "მღვრიე მარილწყალი" : mix.salt > 0.05f ? "მარილწყალი" : "სუფთა წყალი") + ", " + Mathf.RoundToInt(mix.water) + " გ" + (flask.from < 0 ? "" : "\nსაიდან: " + WorkshopRoom.Name((Workshop.Kind)flask.from));
             }
-            return Shop.Carried(item) + " ცალი • " + item switch { Item.Outlet => "გამანაწილებელზე", Item.Holder => "ავზზე, ქოთანზე, ჩარდახზე", Item.Part => "გადამრთველისთვის", Item.Jar => "გაზის ცდებისთვის", Item.Plate => "ნანახის ჩასანიშნად", Item.Loofah => "ზოლად და ბალიშად", Item.Kit => "სათბურის ნიმუშებისთვის", Item.LightSoil => "ფანჯარასთან, სათბურში", Item.DarkSoil => "კასრთან, სათბურში", _ => "შუასადებად და ჯამისთვის" };
+            return Shop.Carried(item) + " ცალი • " + item switch { Item.Outlet => "გამანაწილებელზე", Item.Holder => "ავზზე, ქოთანზე, ჩარდახზე", Item.Part => "გადამრთველისთვის", Item.Jar => "გაზის ცდებისთვის", Item.Plate => "ნანახის ჩასანიშნად", Item.Loofah => "ზოლად და ბალიშად", Item.Kit => "სათბურის ნიმუშებისთვის", Item.LightSoil => "ფანჯარასთან, სათბურში", Item.DarkSoil => "კასრთან, სათბურში", Item.Gasket => RubberOven.Recipe(Shop.gasket) + ", გამანაწილებელზე", Item.RawBand or Item.SpringyBand or Item.HardBand => "რეზინის ზოლი, კამერისთვის", _ => "შუასადებად და ჯამისთვის" };
         }
 
         /// <summary>Everything the player has. A tap puts it into the selected slot.</summary>

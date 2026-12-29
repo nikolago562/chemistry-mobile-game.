@@ -219,7 +219,7 @@ namespace ChemistryGame
         private static void Seat(float pitch) { if (Audible) AmbientAudio.Instance?.Clink(pitch); }
         private void Win() { Juice.Sparkle(vessel, 12); if (Audible) AmbientAudio.Instance?.Sparkle(); }
 
-        private Vector2 PlaceOf(string id) => id switch { "valve" => valve.anchoredPosition, "coil" => new Vector2(Middle, 78), "paper" => new Vector2(Middle, 88), "drop" => SlideAt, "pour" or "release" or "form0" or "form1" or "form2" or "form4" => FormAt, "pick" => FormAt + new Vector2(0, 130), "outlet" => new Vector2(ColumnX + 76, LineY(2)), "chalk" => ChalkAt, "vinegar" => FunnelAt, "candle" or "lime" or "float" => CellAt, "load" => JarAt, "form3" => FormAt, "flip" => new Vector2(Middle, 0), "seal2" or "seal4" or "seal5" or "tight" or "loose" or "press" or "join" => JointAt, "note" => new Vector2(TubeX(0) / 2 + TubeX(1) / 2, -40), _ => new Vector2(Middle, Bottom + Size.y / 2) };
+        private Vector2 PlaceOf(string id) => id switch { "valve" => valve.anchoredPosition, "coil" => new Vector2(Middle, 78), "paper" => new Vector2(Middle, 88), "drop" => SlideAt, "pour" or "release" or "form0" or "form1" or "form2" or "form4" => FormAt, "pick" => FormAt + new Vector2(0, 130), "outlet" => new Vector2(ColumnX + 76, LineY(2)), "gasket" => SealAt, "chalk" => ChalkAt, "vinegar" => FunnelAt, "candle" or "lime" or "float" => CellAt, "load" => JarAt, "form3" => FormAt, "flip" => new Vector2(Middle, 0), "seal2" or "seal4" or "seal5" or "tight" or "loose" or "press" or "join" => JointAt, "note" => new Vector2(TubeX(0) / 2 + TubeX(1) / 2, -40), _ => new Vector2(Middle, Bottom + Size.y / 2) };
         private void Put(string id, string name, Sprite sprite, Color color) => tiles[id] = SaltBench.Tile(scene, name, sprite, color, () => Do(id), e =>
         {
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(board, e.position, e.pressEventCamera, out var at) && (Sided && id != "load" && id != "note" && id != "dip" ? OverTubes(at) : Vector2.Distance(at, PlaceOf(id)) < Reach)) Do(id);
@@ -234,6 +234,7 @@ namespace ChemistryGame
             foreach (var tile in tiles.Values) LabUI.Size(tile.gameObject, 112, each, 0);
         }
         private float fitted;
+        private GameObject why;
 
         /// <summary>The tray changes only with what is possible, so a finger never loses a part.</summary>
         private void Tray()
@@ -278,6 +279,11 @@ namespace ChemistryGame
         {
             var area = scene.Stage.rect; board.localScale = Vector3.one * Mathf.Min(area.width / Board.x, area.height / Board.y);
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f), t = Juice.Calm ? 0.3f : Time.unscaledTime;
+            if (table.kind == Kind.Filter)
+            {
+                if (table.sand > 5 && table.mix.water > 12 && table.mix.sand < 0.01f) ScienceClip.First(scene, ScienceClip.Filter); // the sand is on the paper and the water below is clear
+                if (why == null) why = ScienceClip.Button(scene, ScienceClip.Filter); else if (!why.activeSelf && Shop.HasClip(ScienceClip.Filter)) why.SetActive(true);
+            }
             var to = Shop.To(table); var from = Shop.From(table); var mix = table.mix;
             bool runsIn = to != null && to.flowing, runsOut = from != null && from.flowing;
             float height = Mathf.Clamp01(mix.water / table.Capacity) * (Size.y - 14), surface = Bottom + height;
@@ -456,7 +462,7 @@ namespace ChemistryGame
                 {
                     case Hint.Pour when table.kind == Kind.Source: id = "sample"; words = "მღვრიე ნიმუში ავზში ჩაასხი."; break;
                     case Hint.Fit when table.kind == Kind.Source: id = "holder"; words = "შენი სადგამი ავზზე დადგი."; break;
-                    case Hint.Cast or Hint.Release or Hint.React or Hint.Test or Hint.Compare or Hint.Plate or Hint.Wick or Hint.Part or Hint.Seal or Hint.Outlet or Hint.Collect or Hint.Mount when Craft: (id, words, source, target) = LeadCraft(); break;
+                    case Hint.Cast or Hint.Release or Hint.React or Hint.Test or Hint.Compare or Hint.Plate or Hint.Wick or Hint.Part or Hint.Seal or Hint.Outlet or Hint.Collect or Hint.Mount or Hint.Refit when Craft: (id, words, source, target) = LeadCraft(); break;
                     case Hint.Valve when table.kind == Kind.Source && !table.Valved: id = "valve"; words = table.valve == 0 ? "ონკანის ტანი გასასვლელზე დადე." : "ახლა სახელური დაამატე."; target = valve; break;
                     case Hint.Coil when table.kind == Kind.Cooler: id = "coil"; words = "ცივი კოჭა ადგილზე დადე."; target = coil.rectTransform; break;
                     case Hint.Heat when table.kind == Kind.Heater: source = dial; target = null; words = "სახელური მოატრიალე და ცეცხლი აანთე."; break;

@@ -49,7 +49,7 @@ namespace ChemistryGame
             Destroy(game.ActTwo);
             foreach (var def in SchoolAreas.Defs)
             {
-                if (def.ID == Workshop.Area || def.ID == Bedroom.Area) continue; // the player's own rooms have nothing of the campaign's
+                if (def.ID == Workshop.Area || def.ID == Workshop.Chamber || def.ID == Bedroom.Area) continue; // the player's own rooms have nothing of the campaign's
                 var room = game.Areas.Room(def.ID);
                 foreach (var item in room.GetComponentsInChildren<WorldInteractable>(true)) Destroy(item.gameObject);
                 for (int i = room.childCount - 1; i >= 0; i--)

@@ -100,7 +100,7 @@ namespace ChemistryGame
         private void SettleRooms()
         {
             rooms = Mathf.Clamp(rooms, 1, Rooms); SettleHub(); holders = Mathf.Max(0, holders); jars = Mathf.Clamp(jars, 0, MostJars);
-            SettlePlanter(); SettleCrops(); SettleShow(); SettleCorner(); SettleCase(); SettleSoil(); plates = Mathf.Max(0, plates); doses = Mathf.Max(0, doses);
+            SettlePlanter(); SettleCrops(); SettleShow(); SettleCorner(); SettleCase(); SettleSoil(); SettleRubber(); plates = Mathf.Max(0, plates); doses = Mathf.Max(0, doses);
             foreach (var table in tables)
             {
                 table.left ??= new Tube(); table.right ??= new Tube(); if (table.kind == Kind.Stand) built = true;

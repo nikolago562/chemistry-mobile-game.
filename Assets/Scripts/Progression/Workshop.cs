@@ -346,7 +346,7 @@ namespace ChemistryGame
         {
             if (Version == 0 && pipes.Count > 0) Lay(); // read straight from a file
             foreach (var table in tables) table.rough = false;
-            StepSeal(dt);
+            StepSeal(dt); StepOven(dt);
             foreach (var table in tables) if (table.kind == Kind.Hub) Share(table, dt);
             foreach (var pipe in pipes)
             {
@@ -354,7 +354,7 @@ namespace ChemistryGame
                 Table from = At(pipe.from), to = At(pipe.to);
                 if (pipe.path == null || from.kind == Kind.Heater || from.kind == Kind.Switch && from.shape != pipe.side) continue;
                 bool passes = from.kind is Kind.Switch or Kind.Hub; // these only pass on how strong it came
-                float rate = from.kind == Kind.Hub ? ValveRate * from.flow[pipe.side] : from.kind == Kind.Switch ? ValveRate : from.Valved ? ValveRate * from.open : PipeRate;
+                float rate = from.kind == Kind.Hub ? LineRate(from.flow[pipe.side]) : from.kind == Kind.Switch ? ValveRate : from.Valved ? ValveRate * from.open : PipeRate;
                 float grams = Mathf.Min(Mathf.Min(rate * dt, to.Room) * (from.kind == Kind.Hub ? from.share : 1), from.mix.water);
                 if (grams <= 0) continue;
                 pipe.sandy = from.mix.sand > 0.01f; pipe.flowing = true; pipe.strength = grams / dt / ValveRate; to.rough = rate > Gentle && grams > (passes ? Gentle * 1.01f : rate * 0.5f) * dt;
@@ -460,7 +460,7 @@ namespace ChemistryGame
 
         // ------------------------------------------------------------ the first result, and a second way
 
-        public enum Hint { None, Choose, Join, Pour, Heat, Coil, Wait, Take, Another, Door, Cast, Release, Fit, React, Test, Through, Valve, Build, Compare, Plate, Greenhouse, Strips, Wick, Install, Sow, Harvest, Part, Seal, Switch, Branch, Hub, Feed, Outlet, Collect, Mount, Third, Kit, Dig, Soil }
+        public enum Hint { None, Choose, Join, Pour, Heat, Coil, Wait, Take, Another, Door, Cast, Release, Fit, React, Test, Through, Valve, Build, Compare, Plate, Greenhouse, Strips, Wick, Install, Sow, Harvest, Part, Seal, Switch, Branch, Hub, Feed, Outlet, Collect, Mount, Third, Kit, Dig, Soil, Bake, Chamber, Gasket, Refit }
         /// <summary>The next useful thing until the first result is in hand, then one word about another way. Read off the tables, never stored.</summary>
         public Hint Next
         {

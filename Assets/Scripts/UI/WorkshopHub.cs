@@ -19,7 +19,9 @@ namespace ChemistryGame
         private readonly int[] lineNotch = { -1, -1, -1 };
         private readonly float[] lineShift = new float[Workshop.MostOutlets];
         private Image[] lineDrops;
-        private Image column, mount;
+        private Image column, mount, sealRing, leakDrop;
+        /// <summary>The joint at the foot of the column, where the seal goes.</summary>
+        private static Vector2 SealAt => new Vector2(ColumnX, LineY(0) - ColumnHigh / 2 + 34);
         private static float LineY(int side) => Workshop.ExitRow(side) * LineStep - 12;
 
         private void BuildHub()
@@ -31,6 +33,7 @@ namespace ChemistryGame
             float middle = LineY(0); Box("სვეტი", new Vector2(ColumnX, middle), new Vector2(104, ColumnHigh + 12), Ink); Box("სვეტი", new Vector2(ColumnX, middle), new Vector2(92, ColumnHigh), new Color32(196, 228, 224, 255));
             column = Box("წყალი", new Vector2(ColumnX, middle - ColumnHigh / 2), new Vector2(92, 10), Water); column.rectTransform.pivot = new Vector2(0.5f, 0); Box("ბზინვა", new Vector2(ColumnX - 32, middle), new Vector2(6, ColumnHigh - 40), new Color(1, 1, 1, 0.6f));
             foreach (int end in new[] { -1, 1 }) { Box("სარტყელი", new Vector2(ColumnX, middle + end * (ColumnHigh / 2 - 6)), new Vector2(124, 32), Ink); Box("სარტყელი", new Vector2(ColumnX, middle + end * (ColumnHigh / 2 - 6)), new Vector2(112, 22), RoomArt.Brass); }
+            sealRing = Box("შუასადები", SealAt, new Vector2(124, 16), Color.white); leakDrop = Box("ჟონავს", SealAt, new Vector2(15, 19), Color.white, ValveBench.DropSprite);
             for (int i = 0; i < lines.Length; i++)
             {
                 int side = i; var at = new Vector2(WheelX, LineY(i)); var parent = lines[i].transform;
@@ -59,6 +62,8 @@ namespace ChemistryGame
         {
             inlet.SetActive(false); outlet.SetActive(false); stream.enabled = false; SaltBench.Set(level, 0); foreach (var all in new[] { arrows, sands, heap, steam }) foreach (var one in all) one.enabled = false;
             column.rectTransform.sizeDelta = new Vector2(92, ColumnHigh * Mathf.Clamp01(table.mix.water / table.Capacity)); column.color = table.mix.sand > 0.01f ? new Color32(190, 164, 116, 255) : Water;
+            bool springy = Shop.hubSeal == Workshop.Springy; sealRing.color = Shop.hubSeal == 0 ? new Color(0.1f, 0.12f, 0.2f, 0.7f) : (Color)RubberOven.Tone(Shop.hubSeal); sealRing.rectTransform.sizeDelta = new Vector2(Shop.hubSeal == Workshop.Raw ? 140 : 124, Shop.hubSeal == Workshop.Raw ? 8 : 16);
+            leakDrop.enabled = Shop.ChamberCalls && !springy && table.mix.water > 1; if (leakDrop.enabled) { float k = Mathf.Repeat(t * 0.8f, 1); leakDrop.rectTransform.anchoredPosition = SealAt + new Vector2(68, -10 - 46 * k * k); }
             bool ready = Shop.Holding == Item.Outlet; mount.enabled = !table.third; mount.color = ready ? Color.white : new Color(1, 1, 1, 0.55f); mount.rectTransform.localScale = Vector3.one * (ready ? Juice.Calm ? 1.15f : 1.1f + 0.08f * Mathf.Sin(t * 5) : 1);
             for (int i = 0; i < lines.Length; i++)
             {
@@ -84,11 +89,20 @@ namespace ChemistryGame
             if (pipe.path == null) return name + "გზა არ არის";
             if (table.flow[side] <= 0) return name + "დაკეტილია";
             if (to.Room < 0.5f) return name + "სავსეა";
-            return name + (!pipe.flowing ? "ელოდება" : pipe.strength < 0.2f ? "სუსტად" : pipe.strength * Workshop.ValveRate <= Workshop.Gentle ? "თანაბრად" : "ძლიერად");
+            return name + (!pipe.flowing ? "ელოდება" : pipe.strength < 0.2f ? "სუსტად" : pipe.strength * Workshop.ValveRate <= Workshop.Gentle ? "თანაბრად" : pipe.strength > 1.05f ? "სრული ძალით!" : "ძლიერად");
         }
 
         private bool DoHub(string what)
         {
+            if (what == "gasket")
+            {
+                if (!Shop.FitSeal()) return false;
+                if (Audible) AmbientAudio.Instance?.Seat(); Juice.Bounce(sealRing.transform);
+                if (Shop.hubSeal == Workshop.Springy) { Juice.Sparkle(sealRing.rectTransform, 16); if (Audible) AmbientAudio.Instance?.Sparkle(); Say("აღარ ჟონავს!", "შუასადები შეიკუმშა და უკან იწევა. სახელური ბოლომდე გახსენი: ნაკადი უფრო ძლიერია!"); }
+                else if (Shop.hubSeal == Workshop.Raw) Say("შუასადები გაიჭყლიტა და ისევ ჟონავს", "უკან ვეღარ გაიწია. სცადე რეზინი, რომელიც ბრუნდება.");
+                else Say("შუასადები მაგარია და ისევ ჟონავს", "ღრეჩოს ფორმას ვერ იღებს. სცადე რეზინი, რომელიც იკუმშება.");
+                return true;
+            }
             if (what != "outlet" || !Shop.Mount(table)) return false;
             if (Audible) AmbientAudio.Instance?.Seat(); Juice.Bounce(wheels[2]); Juice.Sparkle(mount.rectTransform, 14); Say("მესამე გასასვლელი დგას!", "ძველი ხაზები ადგილზე დარჩა. დაფაზე ახალს მილი შეუერთე.");
             return true;
@@ -105,6 +119,7 @@ namespace ChemistryGame
 
         private (string id, string words, RectTransform source, RectTransform target) LeadHub()
         {
+            if (Shop.Next == Hint.Refit) return Shop.Holding == Item.Gasket ? ("gasket", "შუასადები სვეტის ძირში ჩადე.", null, sealRing.rectTransform) : (null, "შუასადები სწრაფ უჯრაში აირჩიე.", null, null);
             if (Shop.Next != Hint.Mount) return default;
             if (Shop.Holding == Item.Outlet) return ("outlet", "შენი გასასვლელი ცარიელ ადგილზე ჩასვი.", null, mount.rectTransform);
             int at = System.Array.IndexOf(Shop.slots, Item.Outlet); return at >= 0 && slots != null ? (null, "გასასვლელი სწრაფ უჯრაშია. აირჩიე!", slots.Slot(at), null) : (null, "გასასვლელი ჩანთაშია. დარბაზში გახსენი და უჯრაში ჩადე.", null, null);

@@ -143,7 +143,7 @@ namespace ChemistryGame
         {
             if (leak) TrayLeak(now);
             else if (table.kind == Kind.Switch) now.Add("flip");
-            else if (table.kind == Kind.Hub) { if (!table.third && Shop.Holding == Workshop.Item.Outlet) now.Add("outlet"); }
+            else if (table.kind == Kind.Hub) { if (!table.third && Shop.Holding == Workshop.Item.Outlet) now.Add("outlet"); if (Shop.Holding == Workshop.Item.Gasket) now.Add("gasket"); }
             else if (table.kind == Kind.Source && Shop.holders > 0 && !table.holder) now.Insert(0, "holder");
             else if (table.kind == Kind.Stand) TrayStand(now);
             else if (table.kind == Kind.Strips) TrayStrips(now);
@@ -173,7 +173,7 @@ namespace ChemistryGame
             var (name, sprite) = id switch
             {
                 "holder" => ("სადგამი", HolderSprite), "powder" => ("თაბაშირი", BagSprite), "pour" => ("ჩამოსხმა", FormSprite(table.shape, 1)), "release" => ("ფორმის გახსნა", FormSprite(table.shape, 2)),
-                "form0" => ("სადგამი", ShapeSprite(0)), "form1" => ("ვარსკვლავი", ShapeSprite(1)), "form2" => ("ფირფიტები", ShapeSprite(2)), "form3" => ("მილის ნაწილი", ShapeSprite(3)), "form4" or "outlet" => ("გასასვლელი", OutletSprite), "pick" => ("აღება", OutletSprite), "flip" => ("გადართვა", SwitchSprite(1 - table.shape)), "chalk" => ("ცარცი", ChalkSprite), "vinegar" => ("ძმარი", VinegarSprite),
+                "form0" => ("სადგამი", ShapeSprite(0)), "form1" => ("ვარსკვლავი", ShapeSprite(1)), "form2" => ("ფირფიტები", ShapeSprite(2)), "form3" => ("მილის ნაწილი", ShapeSprite(3)), "form4" or "outlet" => ("გასასვლელი", OutletSprite), "gasket" => ("შუასადები", RubberOven.GasketSprite(Shop.gasket)), "pick" => ("აღება", OutletSprite), "flip" => ("გადართვა", SwitchSprite(1 - table.shape)), "chalk" => ("ცარცი", ChalkSprite), "vinegar" => ("ძმარი", VinegarSprite),
                 "jar" => ("ქილის გადადგმა", JarSprite), "candle" => ("ქილა სანთელს", FlameSprite), "float" => ("ქილა აუზში", BubbleBench.BubbleSprite), _ => ("ქილა კირიან წყალს", JarSprite),
             };
             Put(id, name, sprite, Color.white);

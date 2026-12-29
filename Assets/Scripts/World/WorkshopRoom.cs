@@ -39,7 +39,10 @@ namespace ChemistryGame
         private QuickSlots slots;
         private PlanNote note;
         private SpriteRenderer rack, kit;
-        public static readonly Vector2 RackUse = OnWall(-7.75f, -1.1f);
+        public static readonly Vector2 RackUse = OnWall(-7.75f, -1.1f), OvenUse = (Vector2)OnWall(-2.2f, -1.1f) + new Vector2(Middle(1), 0);
+        /// <summary>The way down to the molecular room, in the front wall of the gas area.</summary>
+        public static float ChamberDoor => Middle(2);
+        private GameObject chamberDoor;
         private int shown = -1;
         private bool asked;
         private Transform walls;
@@ -106,12 +109,25 @@ namespace ChemistryGame
             WorldInteractable.Create(room, CaseUse, new Vector2(2.6f, 1.3f), 2.6f, () => "[E] ჩემი ვიტრინა", WorkshopDisplay.Open, null, Glow.Optional);
             rack = LaboratoryArt.Draw(room, "მიწის ცდის დგარი", OnWall(-7.75f, 0.35f), null, -286); kit = LaboratoryArt.Draw(room, "მიწის ნაკრები", OnWall(-7.75f, 2.15f), GreenhouseSoil.KitSprite(0), -286);
             WorldInteractable.Create(room, RackUse, new Vector2(2.1f, 1.3f), 2.6f, () => Shop.Sample(Workshop.Soils) ? "[E] ნიმუშის გამოცდა" : "[E] მიწის ცდა", SoilRack.Open, () => Shop.Calls, Glow.Optional, () => Shop.Sample(Workshop.Soils));
+            WorldInteractable.Create(halls[1], OnWall(-2.2f, -1.1f), new Vector2(2.6f, 1.3f), 2.8f, () => Shop.Ready ? "[E] გამომცხვარია!" : "[E] რეზინის ღუმელი", RubberOven.Open, () => Shop.ChamberCalls, Glow.Optional, () => Shop.Ready);
+            chamberDoor = Doorway(front);
             strips.ForEach(s => s.color = WorkshopLook.Now.Border);
             guide = Guide.On((RectTransform)LabUI.Root, new Vector2(0.5f, 1), new Vector2(0, -14)); guide.transform.SetAsFirstSibling(); // windows open over her
             slots = QuickSlots.InRoom(); slots.transform.SetSiblingIndex(TouchControls.Instance != null ? TouchControls.Instance.transform.GetSiblingIndex() + 1 : 0); slots.gameObject.SetActive(false);
             note = PlanNote.On(LabUI.Root); note.transform.SetSiblingIndex(slots.transform.GetSiblingIndex() + 1);
             flask = LaboratoryArt.Draw(game.player.transform, "კოლბა ხელში", new Vector2(0.45f, 0.1f), null, 8);
             Walls(); Show();
+        }
+        private GameObject Doorway(float front)
+        {
+            var way = Group("მოლეკულების ოთახის გასასვლელი"); way.localPosition = new Vector2(ChamberDoor, front);
+            var step = LaboratoryArt.Draw(way, "ზღურბლი", new Vector2(0, 0.45f), RoomArt.Floor(Workshop.Chamber), -294); step.drawMode = SpriteDrawMode.Tiled; step.size = new Vector2(3, 1.2f);
+            LabAtmosphere.Instance?.AddGlow(way, new Vector2(0, 0.7f), new Color(0.6f, 0.86f, 1f), 3.4f, false);
+            PersonalLab.DoorSign(way, "↓ მოლეკულები", new Vector2(0, -0.02f), 7, 3.2f);
+            var go = new GameObject("კარი: მოლეკულები", typeof(BoxCollider2D), typeof(AreaDoor)); go.transform.SetParent(way, false); go.transform.localPosition = new Vector2(0, 0.45f);
+            var zone = go.GetComponent<BoxCollider2D>(); zone.isTrigger = true; zone.size = new Vector2(2.4f, 0.6f);
+            var door = go.GetComponent<AreaDoor>(); door.To = Workshop.Chamber; door.Areas = game.Areas; way.gameObject.SetActive(Shop.ChamberCalls);
+            return way.gameObject;
         }
         private readonly List<SpriteRenderer> strips = new List<SpriteRenderer>();
         /// <summary>The floor, the walls and the borders in the colours of another study.</summary>
@@ -161,15 +177,21 @@ namespace ChemistryGame
         private void Update()
         {
             bool free = !LabUI.AnyOpen && !ScreenFade.Busy, garden = Shop.KitOut && !game.Personal.Inside && game.Areas.Current == "greenhouse";
-            bool part = Shop.Holding is Workshop.Item.Outlet or Workshop.Item.Kit or Workshop.Item.LightSoil or Workshop.Item.DarkSoil, bar = free && (Inside && (Shop.HubCalls || Shop.KitOut) || garden), plans = free && Inside && Shop.PlansOpen;
-            flask.enabled = Inside && (part || Shop.Hand.water > 0) || garden && part; flask.transform.localScale = Vector3.one * (Shop.Holding == Workshop.Item.Kit ? 0.5f : Shop.Holding is Workshop.Item.LightSoil or Workshop.Item.DarkSoil ? 0.4f : 1); if (flask.enabled) flask.sprite = part ? QuickSlots.Picture(Shop.Holding) : SaltLineArt.Carried(Steps(Shop.Hand.water / Shop.FlaskCapacity, 8), Shop.Hand.sand > 0.01f); if (note.gameObject.activeSelf != plans) note.gameObject.SetActive(plans); if (slots.gameObject.activeSelf != bar) slots.gameObject.SetActive(bar);
-            guide.Say(Inside && free && !(plans && Shop.planShut) ? Words(Shop.Next) : null);
+            bool part = Shop.Holding is Workshop.Item.Outlet or Workshop.Item.Kit or Workshop.Item.LightSoil or Workshop.Item.DarkSoil or Workshop.Item.Gasket || Workshop.IsBand(Shop.Holding), chamber = MoleculeRoom.Inside, bar = free && (Inside && (Shop.HubCalls || Shop.KitOut) || garden || chamber), plans = free && Inside && Shop.PlansOpen;
+            flask.enabled = Inside && (part || Shop.Hand.water > 0) || (garden || chamber) && part; flask.transform.localScale = Vector3.one * (Shop.Holding == Workshop.Item.Kit ? 0.5f : Shop.Holding is Workshop.Item.LightSoil or Workshop.Item.DarkSoil or Workshop.Item.Gasket || Workshop.IsBand(Shop.Holding) ? 0.4f : 1); if (flask.enabled) flask.sprite = part ? QuickSlots.Picture(Shop.Holding) : SaltLineArt.Carried(Steps(Shop.Hand.water / Shop.FlaskCapacity, 8), Shop.Hand.sand > 0.01f); if (note.gameObject.activeSelf != plans) note.gameObject.SetActive(plans); if (slots.gameObject.activeSelf != bar) slots.gameObject.SetActive(bar);
+            guide.Say(Inside && free && !(plans && Shop.planShut) ? Words(Shop.Next) : chamber && free && !Shop.planShut ? Words(Shop.StepOf(Workshop.Aim.Rubber)) : null);
             if (!Inside) { asked = false; return; }
             if (!Shop.seen) { Shop.seen = true; GameSaveManager.Instance.Commit(); }
             if (Shop.Undecided && !asked && !LabUI.AnyOpen && !ScreenFade.Busy && !game.Areas.Settling) { asked = true; WorkshopChoice.First(Pick); }
             if (opened != Shop.rooms)
             {
                 Walls(); game.Areas.Limit(Workshop.Area); game.HUD.Notify("სახელოსნო გაიზარდა: " + RoomName(opened - 1) + "!"); GameSaveManager.Instance.Commit();
+                if (!GameSaveManager.Instance.Data.effectsOff) AmbientAudio.Instance?.Door();
+            }
+            if (Shop.ChamberCalls && !chamberDoor.activeSelf) chamberDoor.SetActive(true);
+            if (Shop.ChamberCalls && !Shop.chamberSeen && free && !game.Areas.Settling)
+            {
+                Shop.chamberSeen = true; GameSaveManager.Instance.Commit(); game.HUD.Notify("გაზის კუთხესთან ახალი ოთახი გაიღო: მოლეკულები!");
                 if (!GameSaveManager.Instance.Data.effectsOff) AmbientAudio.Instance?.Door();
             }
             if (Shop.moved && !LabUI.AnyOpen && !ScreenFade.Busy && !game.Areas.Settling)
@@ -250,6 +272,11 @@ namespace ChemistryGame
             Hint.Kit => "სათბურში ორი სხვადასხვა მიწაა. მარცხენა კედლიდან მიწის ნაკრები აიღე!",
             Hint.Dig => Shop.dug == 0 ? "ნაკრები თან გაქვს. სათბურში ორი ნიმუში აიღე!" : "მეორე ნიმუშიც გჭირდება. სათბურში ადი!",
             Hint.Soil => "ნიმუშები მარცხენა კედელთან გამოსცადე: ორივეს ერთნაირი წყალი!",
+            Hint.Bake => Shop.Ready ? "ღუმელში ზოლი გამოცხვა. აიღე!" : Shop.bands == 0 ? "გამანაწილებელი სრული ძალით ჟონავს. ცხელი კუთხის ღუმელში რეზინის ორი ზოლი გამოაცხვე!" : "ერთი ზოლი გაქვს. ღუმელში მეორე, სხვა გოგირდით გამოაცხვე!",
+            Hint.Chamber when MoleculeRoom.Inside => "ზოლები კამერაში ჩადე და ორივე ერთად გაწელე!",
+            Hint.Chamber => "ზოლები მოლეკულების ოთახში წაიღე და გაწელე: გაზის კუთხეში, ქვედა კართან.",
+            Hint.Gasket => Shop.Ready ? "შუასადები გამოცხვა. ღუმლიდან აიღე!" : "უკვე იცი, რომელი რეზინი ბრუნდება. ღუმელში შუასადები გამოაცხვე!",
+            Hint.Refit => Shop.Holding == Workshop.Item.Gasket ? "შუასადები ხელში გაქვს. გამანაწილებელს მოარგე!" : "სწრაფ უჯრაში შუასადები აირჩიე და გამანაწილებელთან მიდი.",
             Hint.Compare => "საცდელ სადგამზე ორი სინჯარაა. ერთი გაზი ორივეში სცადე!",
             Hint.Plate => Shop.plates > 0 ? "ცდა ფირფიტაზე აღბეჭდე და კედელზე დაკიდე!" : "ნანახი რომ შეინახო, თაბაშირის ფირფიტები ჩამოასხი.",
             _ => null,

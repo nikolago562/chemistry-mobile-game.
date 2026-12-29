@@ -38,6 +38,7 @@ namespace ChemistryGame
             SaltRooms.Art => WoodFloor(room, C(204, 160, 112), C(160, 114, 78)),
             SaltRooms.Wash => FloorTiles(room, C(206, 224, 224), C(160, 190, 194), 12),
             SaltRooms.Lessons => WoodFloor(room, C(182, 132, 92), C(138, 92, 66)),
+            Workshop.Chamber => FloorTiles(room, C(74, 78, 122), C(56, 58, 96), 24),
             Workshop.MaterialFloor => WoodFloor(room + WorkshopLook.Index, WorkshopLook.Now.Floor[3], WorkshopLook.Now.Joint[3]),
             Workshop.Area or Workshop.HotFloor or Workshop.GasFloor => FloorTiles(room + WorkshopLook.Index, WorkshopLook.Now.Floor[WorkshopLook.AreaOf(room)], WorkshopLook.Now.Joint[WorkshopLook.AreaOf(room)], 24),
             _ => FloorTiles(room, C(210, 174, 129), C(184, 142, 108), 24),
@@ -101,6 +102,7 @@ namespace ChemistryGame
             SaltRooms.Art => PaintedWall(room, C(236, 222, 196), C(158, 126, 160)),
             SaltRooms.Wash => TiledWall,
             SaltRooms.Lessons => PaintedWall(room, C(216, 224, 206), C(110, 138, 160)),
+            Workshop.Chamber => PaintedWall(room, C(62, 74, 124), C(40, 46, 86)),
             Workshop.Area or Workshop.HotFloor or Workshop.GasFloor or Workshop.MaterialFloor => PaintedWall(room + WorkshopLook.Index, WorkshopLook.Now.Wall[WorkshopLook.AreaOf(room)], WorkshopLook.Now.Panel[WorkshopLook.AreaOf(room)]),
             _ => PaintedWall(room, C(226, 223, 202), C(132, 156, 149)),
         };

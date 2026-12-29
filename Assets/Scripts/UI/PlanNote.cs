@@ -59,8 +59,8 @@ namespace ChemistryGame
             var word = fold.GetComponentInChildren<TMP_Text>(); string name = shut ? "გეგმა" : "×"; if (word.text != name) word.text = name;
         }
 
-        private static string Title(Aim plan) => plan switch { Aim.Hub => "გამანაწილებელი", Aim.Planter => "ჭკვიანი ქოთანი", Aim.Stand => "საცდელი სადგამი", Aim.Switch => "გადამრთველი", _ => "მიწის საიდუმლო" };
-        private static Sprite Picture(Aim plan) => plan switch { Aim.Hub => WorkshopTable.OutletSprite, Aim.Planter => WorkshopTable.CropSprite(Workshop.Loofah), Aim.Stand => WorkshopTable.JarSprite, Aim.Switch => WorkshopTable.PartSmall, _ => GreenhouseSoil.KitSprite(Shop.dug) };
+        private static string Title(Aim plan) => plan switch { Aim.Hub => "გამანაწილებელი", Aim.Planter => "ჭკვიანი ქოთანი", Aim.Stand => "საცდელი სადგამი", Aim.Switch => "გადამრთველი", Aim.Rubber => "ძლიერი ნაკადი", _ => "მიწის საიდუმლო" };
+        private static Sprite Picture(Aim plan) => plan switch { Aim.Hub => WorkshopTable.OutletSprite, Aim.Planter => WorkshopTable.CropSprite(Workshop.Loofah), Aim.Stand => WorkshopTable.JarSprite, Aim.Switch => WorkshopTable.PartSmall, Aim.Rubber => RubberOven.GasketSprite(Workshop.Springy), _ => GreenhouseSoil.KitSprite(Shop.dug) };
         /// <summary>What is missing, or the one thing to do.</summary>
         private static string Short(Hint step) => step switch
         {
@@ -68,6 +68,7 @@ namespace ChemistryGame
             Hint.Greenhouse => "სათბურში ნერგები ნახე", Hint.Strips => "აკლია: მასალების მაგიდა", Hint.Wick => "აკლია: კარგი ზოლი", Hint.Cast => "აკლია: სადგამი", Hint.Install => "სათბურში დადგი", Hint.Sow => "სათბურში დათესე", Hint.Harvest => "მოსავალი აიღე",
             Hint.Through => "მილი გაიყვანე", Hint.Build => Shop.holders == 0 ? "აკლია: სადგამი" : Shop.jars == 0 ? "აკლია: გაზის ქილა" : "დაფაზე ააწყვე", Hint.Compare => "ორი სინჯარა შეადარე", Hint.Plate => Shop.plates > 0 ? "ცდა ჩაინიშნე" : "აკლია: ფირფიტა",
             Hint.Part => "აკლია: მილის ნაწილი", Hint.React => "აკლია: გაზის ქილა", Hint.Seal => "აკლია: შუასადები", Hint.Branch => "ორი მილი შეუერთე",
+            Hint.Bake => Shop.bands == 0 ? "აკლია: რეზინის ორი ზოლი" : "აკლია: მეორე ზოლი", Hint.Chamber => "ზოლები გაწელე", Hint.Gasket => "აკლია: შუასადები", Hint.Refit => "შუასადები მოარგე",
             Hint.Kit => "ნაკრები აიღე", Hint.Dig => Shop.dug == 0 ? "აკლია: ორი ნიმუში" : "აკლია: მეორე ნიმუში", _ => "ნიმუშები გამოსცადე",
         };
     }

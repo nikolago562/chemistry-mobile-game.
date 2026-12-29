@@ -64,7 +64,7 @@ namespace ChemistryGame
         private void Share(Table hub, float dt)
         {
             float wanted = 0;
-            foreach (var pipe in pipes) if (pipe.from == hub.id && pipe.path != null) wanted += Mathf.Min(ValveRate * hub.flow[pipe.side] * dt, At(pipe.to).Room);
+            foreach (var pipe in pipes) if (pipe.from == hub.id && pipe.path != null) wanted += Mathf.Min(LineRate(hub.flow[pipe.side]) * dt, At(pipe.to).Room);
             hub.share = wanted <= 0 ? 0 : Mathf.Min(1, hub.mix.water / wanted);
         }
 
@@ -86,7 +86,7 @@ namespace ChemistryGame
         public bool tilted;
 
         /// <summary>Only add at the end: the number is in the save.</summary>
-        public enum Item { None, FlaskA, FlaskB, Outlet, Holder, Part, Jar, Plate, Loofah, Rubber, Kit, LightSoil, DarkSoil }
+        public enum Item { None, FlaskA, FlaskB, Outlet, Holder, Part, Jar, Plate, Loofah, Rubber, Kit, LightSoil, DarkSoil, RawBand, SpringyBand, HardBand, Gasket }
         public Item[] slots = { Item.FlaskA, Item.FlaskB, Item.None, Item.None };
         public int slot;
 
@@ -94,7 +94,7 @@ namespace ChemistryGame
         {
             Item.FlaskA => 1, Item.FlaskB => HubCalls || !flasks[1].mix.Empty ? 1 : 0, Item.Outlet => outlets, Item.Holder => holders, Item.Part => fittings,
             Item.Jar => jars, Item.Plate => plates, Item.Loofah => loofah, Item.Rubber => rubber,
-            Item.Kit => kit ? 1 : 0, Item.LightSoil => Sample(Light) ? 1 : 0, Item.DarkSoil => Sample(Dark) ? 1 : 0, _ => 0,
+            Item.Kit => kit ? 1 : 0, Item.LightSoil => Sample(Light) ? 1 : 0, Item.DarkSoil => Sample(Dark) ? 1 : 0, Item.Gasket => gasket != 0 ? 1 : 0, _ => Band(WhatBand(item)) ? 1 : 0,
         };
         public Item InSlot(int at) => Carried(slots[at]) > 0 ? slots[at] : Item.None;
         public Item Holding => InSlot(slot);

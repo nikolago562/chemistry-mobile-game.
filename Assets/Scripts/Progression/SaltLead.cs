@@ -55,7 +55,9 @@ namespace ChemistryGame
                 if (step == Workshop.Hint.Dig) yield return (Spot.Soil, shop.dug == 0 ? "ნაკრები თან გაქვს. სათბურში მიწის ორი ნიმუში აიღე!" : "მეორე ნიმუშიც აიღე. შედარებას ორი სჭირდება!");
                 else if (step != Workshop.Hint.None) yield return (Spot.Workshop, step == Workshop.Hint.Kit ? "ქვემოთ, სახელოსნოს კედელზე, მიწის ნაკრები კიდია." : "ნიმუშები სახელოსნოში გამოსცადე!");
             }
-            if (shop.PlanterLeads && shop.plan != Workshop.Aim.Hub) yield return shop.planter == 0 ? (Spot.Planter, "სათბურში ნერგები ჭკნება. ნახე, რა სჭირდებათ!") : shop.planter == Workshop.Asked ? (Spot.Workshop, "ქვემოთ, სახელოსნოში, ზოლები შეადარე.") : (Spot.Planter, shop.planter == Workshop.WickReady ? "ქოთანი მზადაა. სათბურში დადგი!" : shop.sown == 0 ? "ქოთანი მუშაობს! აირჩიე, რა დათესო." : "სათბურში მოსავალი მწიფეა. აიღე!");
+            bool rubber = shop.plan == Workshop.Aim.Rubber && shop.StepOf(shop.plan) != Workshop.Hint.None;
+            if (rubber) yield return (Spot.Workshop, shop.StepOf(shop.plan) == Workshop.Hint.Chamber ? "რეზინის ზოლები მოლეკულების ოთახში გამოსცადე!" : "ქვემოთ, სახელოსნოში, რეზინის ცდა გელოდება.");
+            if (shop.PlanterLeads && !rubber && shop.plan != Workshop.Aim.Hub) yield return shop.planter == 0 ? (Spot.Planter, "სათბურში ნერგები ჭკნება. ნახე, რა სჭირდებათ!") : shop.planter == Workshop.Asked ? (Spot.Workshop, "ქვემოთ, სახელოსნოში, ზოლები შეადარე.") : (Spot.Planter, shop.planter == Workshop.WickReady ? "ქოთანი მზადაა. სათბურში დადგი!" : shop.sown == 0 ? "ქოთანი მუშაობს! აირჩიე, რა დათესო." : "სათბურში მოსავალი მწიფეა. აიღე!");
             if (shop.Invites) yield return (Spot.Stage, "სანამ მოსავალი იზრდება, ქოთანი გამოფენაზე აჩვენე, თუ გინდა!");
             if (shop.CornerCalls) yield return (Spot.Corner, "ეზოს კუთხეში გაბზარული ჯამი დევს. ნახე, რას გააკეთებ!");
             if (lab.Making) { yield return (Spot.Product, "შუშხუნების მაგიდასთან მოდი."); yield break; }
