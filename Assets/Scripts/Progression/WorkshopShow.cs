@@ -9,7 +9,7 @@ namespace ChemistryGame
     /// </summary>
     public sealed partial class Workshop
     {
-        public const int ShowPlanter = 0, ShowGas = 1, ShowJoint = 2, ShowTubes = 3, Shows = 4;
+        public const int ShowPlanter = 0, ShowGas = 1, ShowJoint = 2, ShowTubes = 3, ShowHub = 4, Shows = 5;
         /// <summary>One piece more from each harvest, two pieces from each cast, and a glass tank for one more experiment with gas.</summary>
         public const int Drip = 1, DoubleForm = 2, Tank = 4, AllPerks = 7;
         public const int PerkPrice = 120, ShowPay = 25, NoAward = -1;
@@ -21,7 +21,7 @@ namespace ChemistryGame
         /// <summary>The player has looked at what can be shown.</summary>
         public bool invited;
 
-        public bool CanShow(int project) => project switch { ShowPlanter => planter == Works, ShowGas => (found & Candle) != 0, ShowJoint => switches > 0, ShowTubes => notes != 0, _ => false };
+        public bool CanShow(int project) => project switch { ShowPlanter => planter == Works, ShowGas => (found & Candle) != 0, ShowJoint => switches > 0, ShowTubes => notes != 0, ShowHub => shared, _ => false };
         public bool Showed(int project) => (showed & 1 << project) != 0;
         public bool AnyShow { get { for (int i = 0; i < Shows; i++) if (CanShow(i)) return true; return false; } }
         public bool NewShow { get { for (int i = 0; i < Shows; i++) if (CanShow(i) && !Showed(i)) return true; return false; } }
@@ -30,10 +30,12 @@ namespace ChemistryGame
 
         public bool HasPerk(int perk) => (perks & perk) != 0;
         /// <summary>A finished demonstration counts once. Returns the coins that come with it, or <see cref="NoAward"/>.</summary>
-        public int Award(Demo demo)
+        public int Award(Demo demo) => Award(demo.project, demo.done);
+        public int Award(HubDemo demo) => Award(ShowHub, demo.done);
+        private int Award(int project, bool done)
         {
-            if (!demo.done || !CanShow(demo.project) || Showed(demo.project)) return NoAward;
-            showed |= 1 << demo.project;
+            if (!done || !CanShow(project) || Showed(project)) return NoAward;
+            showed |= 1 << project;
             if (medal != 0) return ShowPay;
             medal = perks == AllPerks ? 2 : 1; // with nothing left to pick, the medal brings what an upgrade costs
             return medal == 2 ? PerkPrice : 0;

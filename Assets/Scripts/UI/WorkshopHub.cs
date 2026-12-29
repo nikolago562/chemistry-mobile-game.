@@ -132,7 +132,7 @@ namespace ChemistryGame
         {
             p.Box(6, 7, 33, 18, Plaster, Ink); p.Fill(9, 16, 31, 17, Color.white); p.Box(26, 4, 33, 21, Plaster, Ink); p.Box(0, 3, 8, 22, RoomArt.Brass, Ink); p.Fill(2, 19, 6, 20, PaleCopper); p.Disc(17, 12.5f, 4.5f, Ink); p.Disc(17, 12.5f, 3.2f, Copper);
         });
-        private static Sprite MountSprite => DecorArt.Paint("shop_mount", 30, 30, p => { p.Disc(14.5f, 14.5f, 14.5f, Ink); p.Disc(14.5f, 14.5f, 13, RoomArt.Brass); p.Disc(14.5f, 14.5f, 9, Ink); p.Disc(14.5f, 14.5f, 7.6f, new Color32(26, 54, 62, 255)); foreach (var (x, y) in new[] { (14, 2), (14, 26), (2, 14), (26, 14) }) p.Fill(x, y, x + 1, y + 1, DarkCopper); });
+        internal static Sprite MountSprite => DecorArt.Paint("shop_mount", 30, 30, p => { p.Disc(14.5f, 14.5f, 14.5f, Ink); p.Disc(14.5f, 14.5f, 13, RoomArt.Brass); p.Disc(14.5f, 14.5f, 9, Ink); p.Disc(14.5f, 14.5f, 7.6f, new Color32(26, 54, 62, 255)); foreach (var (x, y) in new[] { (14, 2), (14, 26), (2, 14), (26, 14) }) p.Fill(x, y, x + 1, y + 1, DarkCopper); });
 
         /// <summary>It stands on the floor by itself. Valve handles lie along an open line and across a shut one; <paramref name="third"/>: 0 an empty mount, 1 shut, 2 open.</summary>
         internal static Sprite HubSprite(int level, bool sandy, bool first, bool second, int third) => DecorArt.Paint($"shop_hub_{level}_{sandy}_{first}_{second}_{third}", 76, 84, p =>

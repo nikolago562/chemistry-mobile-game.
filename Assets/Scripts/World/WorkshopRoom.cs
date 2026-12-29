@@ -191,7 +191,7 @@ namespace ChemistryGame
             if (Shop.ChamberCalls && !chamberDoor.activeSelf) chamberDoor.SetActive(true);
             if (Shop.ChamberCalls && !Shop.chamberSeen && free && !game.Areas.Settling)
             {
-                Shop.chamberSeen = true; GameSaveManager.Instance.Commit(); game.HUD.Notify("გაზის კუთხესთან ახალი ოთახი გაიღო: მოლეკულები!");
+                Shop.chamberSeen = true; GameSaveManager.Instance.Commit(); game.HUD.Notify("გაზის კუთხესთან ახალი ოთახი გაიღო: მოლეკულები! გამანაწილებელს კი, თუ გინდა, გამოფენაზეც აჩვენებ.");
                 if (!GameSaveManager.Instance.Data.effectsOff) AmbientAudio.Instance?.Door();
             }
             if (Shop.moved && !LabUI.AnyOpen && !ScreenFade.Busy && !game.Areas.Settling)

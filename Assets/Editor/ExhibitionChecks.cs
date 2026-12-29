@@ -41,7 +41,7 @@ public static partial class ConnectedLabChecks
         Start("exhibition"); GameSaveManager.TestDirectory = Path.Combine(folder, "exhibition"); SaltLabRoom.ClockShift = 0; Relaunch(); yield return 1.5f;
         foreach (var wait in Until("the character card", () => Object.FindAnyObjectByType<CharacterCreationUI>()?.IsOpen == true, 10)) yield return wait; Card().Confirm();
         foreach (var wait in Until("the first choice", () => WorkshopRoom.Inside && LabUI.AnyOpen, 8)) yield return wait; Named(WorkshopRoom.Name(Kind.Dish)).onClick.Invoke(); yield return 0.6f;
-        var shop = Lab.workshop; shop.taken = 3; shop.found = 127; shop.been = 7; shop.walked = 7; shop.built = true; shop.notes = 1; shop.planter = Workshop.Works; shop.wick = new Workshop.Strip { what = Workshop.Microfibre }; shop.switches = 1; shop.Sow(Workshop.Loofah); yield return 1;
+        var shop = Lab.workshop; shop.taken = 3; shop.found = 127; shop.been = 7; shop.walked = 7; shop.built = true; shop.notes = 1; shop.planter = Workshop.Works; shop.wick = new Workshop.Strip { what = Workshop.Microfibre }; shop.switches = 1; shop.shared = shop.chamberSeen = true; shop.Sow(Workshop.Loofah); yield return 1;
 
         IEnumerable<float> Visit() { LabSchool.GoOut(Game); yield return 1; Game.Areas.Move("exhibition"); yield return 1.2f; }
         IEnumerable<float> Stage() { foreach (var wait in Use("exhibition", WorkshopFair.StageUse + new Vector2(0, -0.6f))) yield return wait; yield return 0.6f; }

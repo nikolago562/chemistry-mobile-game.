@@ -27,6 +27,7 @@ namespace ChemistryGame
             new Test { Name = "რეზინის ღუმელი", Room = Workshop.Area, At = () => WorkshopRoom.OvenUse, Set = (data, shop) => { shop.plan = Workshop.Aim.Rubber; shop.Add(Kind.Hub); } },
             new Test { Name = "მოლეკულები", Room = Workshop.Chamber, At = () => MoleculeRoom.Use, Set = (data, shop) => { shop.plan = Workshop.Aim.Rubber; shop.bands = 14; shop.Add(Kind.Hub); } },
             new Test { Name = "გამოფენა", Room = "exhibition", At = () => WorkshopFair.StageUse, Set = (data, shop) => shop.switches = 1 },
+            new Test { Name = "გამოფენა: გამანაწილებელი", Room = "exhibition", At = () => WorkshopFair.StageUse, Set = (data, shop) => { shop.mounted = true; shop.showed = 1; shop.medal = 2; shop.Add(Kind.Hub); } },
             new Test { Name = "პრიზის არჩევა", Room = "exhibition", At = () => WorkshopFair.StageUse, Set = (data, shop) => { shop.showed = 1; shop.medal = 1; } },
             new Test { Name = "სამივე პრიზი", Room = Workshop.Area, At = () => Table(Kind.Reactor), Set = (data, shop) => { shop.showed = 1; shop.medal = 2; shop.perks = Workshop.AllPerks; shop.jars = 2; } },
             new Test { Name = "ეზოს კუთხე", Room = SchoolAreas.Courtyard, At = Yard, Set = (data, shop) => { shop.rubber = 2; shop.holders = shop.loofah = 2; } },

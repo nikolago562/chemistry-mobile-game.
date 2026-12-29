@@ -29,8 +29,8 @@ namespace ChemistryGame
             for (int i = 0; i < shown.Length; i++)
             {
                 shown[i].enabled = Shop.Showed(i); if (!shown[i].enabled) continue;
-                var art = shown[i].sprite = ShowBench.Picture(i); float size = 0.75f / Mathf.Max(art.bounds.size.x, art.bounds.size.y);
-                shown[i].transform.localScale = Vector3.one * size; shown[i].transform.localPosition = CounterAt + new Vector2(-1.05f + 0.7f * i, 1.2f - art.bounds.min.y * size); // stands on the counter, whatever its pivot
+                var art = shown[i].sprite = ShowBench.Picture(i); float size = 0.6f / Mathf.Max(art.bounds.size.x, art.bounds.size.y);
+                shown[i].transform.localScale = Vector3.one * size; shown[i].transform.localPosition = CounterAt + new Vector2(-1.16f + 0.58f * i, 1.2f - art.bounds.min.y * size); // stands on the counter, whatever its pivot
             }
         }
     }

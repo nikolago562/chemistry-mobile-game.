@@ -20,7 +20,7 @@ public static partial class ConnectedLabChecks
     public static void RunWorkshopRules()
     {   // every group, so one run shows all that is wrong
         var failed = new List<string>();
-        foreach (System.Action rules in new System.Action[] { HubRules, WorkshopRules, StarterRules, HallRules, FloorRules, FairRules, StandRules, PlanterRules, CropRules, CornerRules, SoilRules, RubberRules })
+        foreach (System.Action rules in new System.Action[] { HubRules, WorkshopRules, StarterRules, HallRules, FloorRules, FairRules, StandRules, PlanterRules, CropRules, CornerRules, SoilRules, RubberRules, HubShowRules })
             try { rules(); } catch (System.Exception e) { failed.Add(rules.Method.Name + ": " + e.Message + " " + string.Join(" ", e.StackTrace.Split('\n').Skip(1).Take(2))); }
         if (failed.Count > 0) throw new System.Exception("WORKSHOP_RULES_FAILED\n" + string.Join("\n", failed));
         Debug.Log("WORKSHOP_RULES_PASSED");

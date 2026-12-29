@@ -12,7 +12,7 @@ namespace ChemistryGame
     {
         public static ShowBench Current { get; private set; }
         private static Workshop Shop => GameSaveManager.Instance.Data.saltLab.workshop;
-        private static readonly string[] Audience = { "luka", "ana", "nika" };
+        internal static readonly string[] Audience = { "luka", "ana", "nika" };
         private const float Middle = -60, GaugeTall = 300;
 
         private sealed class Words { public string Name, Start, Hint, Spill, Refill; public string[] Lines, Looks; public int[] Order; }
@@ -28,8 +28,8 @@ namespace ChemistryGame
             new Words { Name = "ერთი გაზი, ორი პასუხი", Start = "ორივე სინჯარაში გაზი გაატარე", Hint = "დააჭირე და გეჭიროს, მწვანეში კი გაუშვი.", Spill = "სითხე ამოშხეფდა!", Refill = "სინჯარების შევსება",
                 Lines = new[] { "გაზი ორივეშია, მაგრამ მხოლოდ კირიანი წყალი გათეთრდა", "ორივე სინჯარა გათეთრდა", "უბრალო წყალი გათეთრდა" }, Looks = new[] { "", "მარჯვენა ისევ გამჭვირვალეა.", "ნახე, რომელ სინჯარაში ჩნდება თეთრი." }, Order = new[] { 1, 2, 0 } },
         };
-        public static string NameOf(int project) => All[project].Name;
-        public static Sprite Picture(int project) => project switch { Workshop.ShowPlanter => GreenhousePlanter.Picture(Shop.wick, GreenhousePlanter.Steps), Workshop.ShowGas => WorkshopTable.JarSprite, Workshop.ShowJoint => WorkshopTable.SwitchSprite(0), _ => WorkshopTable.PlaqueSprite(0) };
+        public static string NameOf(int project) => project == Workshop.ShowHub ? "წყლის გამანაწილებელი" : All[project].Name;
+        public static Sprite Picture(int project) => project switch { Workshop.ShowPlanter => GreenhousePlanter.Picture(Shop.wick, GreenhousePlanter.Steps), Workshop.ShowGas => WorkshopTable.JarSprite, Workshop.ShowJoint => WorkshopTable.SwitchSprite(0), Workshop.ShowHub => WorkshopTable.HubSprite(6, false, true, true, 2), _ => WorkshopTable.PlaqueSprite(0) };
 
         private BenchScene scene;
         private RectTransform board;
@@ -92,11 +92,15 @@ namespace ChemistryGame
         {
             if (!demo.Asks) return;
             if (!demo.Say(line)) { Show("again", "მოდი, კიდევ ერთხელ ვნახოთ", words.Looks[line]); return; }
-            int coins = Shop.Award(demo); if (coins > 0) GameSaveManager.Instance.Data.chemCoins += coins;
-            GameSaveManager.Instance.Commit(); // before any of the celebration, so it can be claimed only once
-            Show("done", coins == Workshop.NoAward ? "ტაში! ისევ კარგად გამოვიდა." : Shop.medal == 1 ? "ოქროს მედალი შენია!" : "დარბაზი ტაშს უკრავს: +" + coins + " ქიმქოინი", coins == Workshop.NoAward ? "ეს ნამუშევარი დარბაზში უკვე დგას." : Shop.medal == 1 ? "აირჩიე ერთი პრიზი შენი სახელოსნოსთვის." : "შენი ნამუშევარი დარბაზში დარჩება.");
-            if (coins != Workshop.NoAward && !Juice.Calm) Juice.Confetti(scene.Stage);
+            var (head, why) = Claim(scene, Shop.Award(demo)); Show("done", head, why);
+        }
+        /// <summary>What a finished demonstration brings, saved before any of the celebration, so it can be claimed only once.</summary>
+        internal static (string head, string why) Claim(BenchScene scene, int coins)
+        {
+            if (coins > 0) GameSaveManager.Instance.Data.chemCoins += coins;
+            GameSaveManager.Instance.Commit(); if (coins != Workshop.NoAward && !Juice.Calm) Juice.Confetti(scene.Stage);
             if (Audible) AmbientAudio.Instance?.Sparkle();
+            return coins == Workshop.NoAward ? ("ტაში! ისევ კარგად გამოვიდა.", "ეს ნამუშევარი დარბაზში უკვე დგას.") : Shop.medal == 1 ? ("ოქროს მედალი შენია!", "აირჩიე ერთი პრიზი შენი სახელოსნოსთვის.") : ("დარბაზი ტაშს უკრავს: +" + coins + " ქიმქოინი", "შენი ნამუშევარი დარბაზში დარჩება.");
         }
 
         private void Show(string to, string head, string why)
@@ -216,12 +220,12 @@ namespace ChemistryGame
         public static void Choose(Action closed)
         {
             var shop = Shop; if (!shop.invited) { shop.invited = true; GameSaveManager.Instance.Commit(); }
-            LabWindow window = null; window = LabUI.Window("რას აჩვენებ?", 1120, 520);
+            LabWindow window = null; window = LabUI.Window("რას აჩვენებ?", 1236, 520);
             var row = LabUI.Row(window.Body, "არჩევანი", 18); row.childForceExpandWidth = true; row.childForceExpandHeight = true; LabUI.FlexibleHeight(row.gameObject);
             for (int i = 0; i < Workshop.Shows; i++)
             {
                 if (!shop.CanShow(i)) continue;
-                int one = i; WorkshopChoice.Card(row.transform, Workshop.Kind.Strips, () => { window.Close(); Open(one, closed); }, true, shop.Showed(i) ? "უკვე გამოფენილია. ისევ აჩვენე!" : i == Workshop.ShowPlanter ? "ლუკა ამას ელოდება" : "ჯერ არავის უნახავს", All[i].Name, Picture(i));
+                int one = i; WorkshopChoice.Card(row.transform, Workshop.Kind.Strips, () => { window.Close(); if (one == Workshop.ShowHub) HubStage.Open(closed); else Open(one, closed); }, true, shop.Showed(i) ? "უკვე გამოფენილია. ისევ აჩვენე!" : i == Workshop.ShowPlanter ? "ლუკა ამას ელოდება" : i == Workshop.ShowHub ? "სამი მოკლე ნაწილი" : "ჯერ არავის უნახავს", NameOf(i), Picture(i));
             }
         }
 

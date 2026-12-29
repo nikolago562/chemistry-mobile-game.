@@ -2,7 +2,7 @@
 
 **Active design direction.** Build a personal alchemist's workshop. Players choose, arrange and connect tables, then run most experiments by hand. Changing the route can change what they make or discover. Chemistry comes through the actions and what players see happen.
 
-**Current roadmap** — [Chapter 7](#chapter-7--make-the-workshop-feel-like-yours) is the approved design plan. [Phase 7.1](#phase-71-record-25-december-2026), [Phase 7.2](#phase-72-record-25-december-2026), [Phase 7.3](#phase-73-record-25-december-2026) and [Phase 7.4](#phase-74-record-25-december-2026) are built; 7.5 is next. [Chapter 6](#chapter-6--give-the-lab-a-life-outside-the-basement) is the current playable baseline. All five phases are built, from the greenhouse planter through the courtyard and companion. The newcomer phone playtest remains open.
+**Current roadmap** — [Chapter 7](#chapter-7--make-the-workshop-feel-like-yours) is the approved design plan. [Phase 7.1](#phase-71-record-25-december-2026), [Phase 7.2](#phase-72-record-25-december-2026), [Phase 7.3](#phase-73-record-25-december-2026), [Phase 7.4](#phase-74-record-25-december-2026) and [Phase 7.5](#phase-75-record-29-december-2026) are built. The phone session that 7.5 asks for is still open, and it decides what to tune next. [Chapter 6](#chapter-6--give-the-lab-a-life-outside-the-basement) is the current playable baseline. All five phases are built, from the greenhouse planter through the courtyard and companion. The newcomer phone playtest remains open.
 
 **Playable baseline** — Connected-lab phases 0–8, Reworks 0–5, and Chapters 2–6 are recorded below. Chapter 5's four phases were pushed to `redesign` and `life-sim-expansion` on 24 December 2026 (`cfa98e5`). The previous demo is at `324e034`. Read its original handoff with `git show 324e034:HANDOFF.md`.
 
@@ -184,6 +184,26 @@ Compare a short visit where the player only makes an outlet with a longer visit 
 - **Not rerun.** Every older Play route and the demo route. `RunWorkshopHub`, `RunWorkshopFloor` and `RunSoilKit` are the likeliest to notice, since the hub window, the workshop room and the plan note changed; so did the filter window.
 - **Open.** The exit check needs players: whether they can predict a third sample and choose a seal from what they saw is unknown. Not tried by touch or on a phone, and the sounds have not been listened to. New Georgian text needs proofreading. Evidence: [phase-7.4](Docs/connected-lab/phase-7.4/).
 
+### Phase 7.5 record (29 December 2026)
+
+- **The exhibit.** The hub can be shown once it has fed three lines. It is one more card on the stage, with nothing new to craft first. Its presentation has three short stages; the four Chapter 6 projects keep their single one (`Progression/WorkshopHubShow.cs`, `UI/HubStage.cs`).
+
+| Stage | The player does | The audience asks | What answers it |
+| --- | --- | --- | --- |
+| 1 | Fits the cast outlet onto the empty mount | What changed? | The third line starts and the first two keep running |
+| 2 | Shuts one line and sets the other two well apart | What does one wheel change? | One line is still while the others run at different strengths |
+| 3 | Opens the water, then points at the vessel that filled first | Why that one? | Two equal vessels, filled as far as their wheels are open |
+
+- **The player's own work.** The first stage names the benches the player's lines really go to and starts from their wheel settings, kept between 15% and 75%. The seal they baked is on the column, and without the springy one it drips as it does at home. The lab's hub is never changed.
+- **Mistakes.** A wrong line or a wrong vessel replays only what was just seen, with a word on where to look. A wheel held past 85% for 0.6 seconds splashes; wiping up turns down only that wheel. Finished stages stay finished until the player leaves. As with the older projects, leaving in the middle starts the presentation over.
+- **Reward.** The same rules as in 6.4: the first project shown brings the medal and one prize, later ones 25 coins, each once. It is saved before the celebration. All three prizes can still be bought in the workshop.
+- **Finding it.** The message about the new molecule room now also says the hub can be exhibited. Luka and the stage's glow already point at anything not yet shown. It is never the main hint.
+- **Room for five.** The choice window is wider and exhibits on the hall's counter are smaller, so five fit at both screen shapes. The developer travel list has a new entry, "გამოფენა: გამანაწილებელი".
+- **Pacing.** Without mistakes or reading, a scripted player needs about 11 seconds for the three stages, including opening the screen. The replays last 2.2, 2.2 and 4 seconds. The rest of the route was not retimed: `RunWorkshopPacing` still passes but skips the hub, and there is no player evidence to tune from yet.
+- **Found and fixed.** With bench names and flow words on one label the text was too small, so names show in the first stage and flow words afterwards. A slip then hid both; the route passed anyway, was corrected, and now checks for them.
+- **Checks.** `RunWorkshopRules` (now with `HubShowRules`) and `RunWorkshopPacing` passed. `RunHubShow` (new, about 49 s) makes every mistake once, wins the medal, relaunches, picks the prize, leaves once in the middle and shows the hub again without a second payment. `RunExhibition` (about 73 s) and `RunDevTests` (about 36 s, 17 places) passed too, with no console errors. `RunExhibition` ran before the final label fix, which touched only the hub's screen. These ran on Unity 6000.7.1f1. The route sets the wheels by code, so turning them by finger is not covered.
+- **Not rerun.** Every other Play route and the demo route.
+- **Open.** The exit check needs people: an uncoached phone session from the first hub work to a natural stop, then a return visit or an exhibition. Whether players can explain each stage, and where they hesitate, is unknown. Not tried by touch or on a phone, and the sounds have not been listened to. New Georgian text needs proofreading. A staged exhibit for the rubber samples is the natural next one, once this one has been watched. Evidence: [phase-7.5](Docs/connected-lab/phase-7.5/).
 ### Playtests and success checks
 
 | Check | What to observe |
