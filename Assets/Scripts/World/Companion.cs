@@ -11,13 +11,14 @@ namespace ChemistryGame
     {
         public static Companion Instance { get; private set; }
         public static readonly Vector2 BasketAt = new Vector2(3.4f, 0.5f), BasketUse = BasketAt + new Vector2(0, -0.5f);
-        private const float Heel = 1.3f, FindAfter = 5;
+        /// <summary>It sets off when the player is Leash away and stops at Heel. The gap between them keeps it from sitting down and getting up at every step.</summary>
+        private const float Heel = 1.2f, Leash = 1.9f, FindAfter = 5;
         private readonly List<Vector2> steps = new List<Vector2>();
         private LabGame game;
         private SpriteRenderer basket;
         private string room = "";
         private float wait, played;
-        private bool inside, was;
+        private bool inside, was, following;
         public Kitten Cat { get; private set; }
         private static SaltLab Lab => GameSaveManager.Instance.Data.saltLab;
         private static Workshop Shop => Lab.workshop;
@@ -52,7 +53,7 @@ namespace ChemistryGame
             bool moved = !was || room != game.Areas.Current || inside != game.Personal.Inside || Shop.petOut && Vector2.Distance(Cat.At, player) > 14;
             if (moved)
             {
-                was = true; room = game.Areas.Current; inside = game.Personal.Inside; steps.Clear(); wait = played = 0;
+                was = true; room = game.Areas.Current; inside = game.Personal.Inside; steps.Clear(); following = false; wait = played = 0;
                 Cat.Place(Shop.petOut ? player + new Vector2(-0.7f, -0.1f) : game.Areas.World(Bedroom.Area, BasketAt + new Vector2(0, 0.15f)));
             }
             if (Playing) { steps.Clear(); Play(); } else if (Shop.petOut) Follow(player); else Home();
@@ -61,9 +62,11 @@ namespace ChemistryGame
         private void Follow(Vector2 player)
         {
             if (steps.Count == 0 || Vector2.Distance(steps[^1], player) > 0.3f) steps.Add(player);
-            if (Vector2.Distance(Cat.At, player) < Heel) { if (Cat.Moving) Cat.Go(Cat.At); while (steps.Count > 1) steps.RemoveAt(0); return; }
+            float far = Vector2.Distance(Cat.At, player); following = far > (following ? Heel : Leash);
+            if (game.player.GetComponent<Rigidbody2D>().linearVelocity.sqrMagnitude > 0.04f) Cat.Stand(); // it does not sit down while the player walks past it
+            if (!following) { if (Cat.Moving) Cat.Go(Cat.At); while (steps.Count > 1) steps.RemoveAt(0); return; }
             while (steps.Count > 1 && Vector2.Distance(Cat.At, steps[0]) < 0.15f) steps.RemoveAt(0);
-            Cat.Go(steps[0], 5.6f); // a little faster than the player
+            Cat.Go(steps[0], Mathf.Lerp(3.5f, 6.5f, Mathf.InverseLerp(Heel, Leash + 0.6f, far))); // beside a walking player it keeps the player's own pace
         }
 
         private void Home()

@@ -281,7 +281,7 @@ namespace ChemistryGame
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f), t = Juice.Calm ? 0.3f : Time.unscaledTime;
             if (table.kind == Kind.Filter)
             {
-                if (table.sand > 5 && table.mix.water > 12 && table.mix.sand < 0.01f) ScienceClip.First(scene, ScienceClip.Filter); // the sand is on the paper and the water below is clear
+                if (table.sand > 5 && (table.mix.water > 12 || Shop.From(table) != null) && table.mix.sand < 0.01f) ScienceClip.First(scene, ScienceClip.Filter); // the sand is on the paper and the water below is clear; a pipe carries that water off at once
                 if (why == null) why = ScienceClip.Button(scene, ScienceClip.Filter); else if (!why.activeSelf && Shop.HasClip(ScienceClip.Filter)) why.SetActive(true);
             }
             var to = Shop.To(table); var from = Shop.From(table); var mix = table.mix;

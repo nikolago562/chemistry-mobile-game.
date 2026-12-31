@@ -3,7 +3,8 @@
 As of 31 December 2026, commit `385a08e` (Phase 7.5). Checked against the code and `HANDOFF.md`; the game was not played for this document.
 
 - **Part A** describes what is built. Update it when the game changes.
-- **Part B** is the agreed direction and plan: workshop first. Phases 8.1 to 8.3 are built. On 31 December 2026 the owner dropped phases 8.4 to 8.7: the owner plays the whole game, and the next plan comes from those impressions.
+- **Part B** is the new plan from the owner's play-through: one compact lab, plain tables and glassware, real recipes. Phase 9.1, one table in a test room, is built and waits for the owner's verdict.
+- **Part C** is the earlier Chapter 8, with the records of phases 8.1 to 8.3.
 - [HANDOFF.md](../HANDOFF.md) keeps the full history: plans, phase records and checks. If its older chapters disagree with this file, this file is newer.
 - `README.md`, `GAMEPLAY_EXPANSION.md`, `Docs/progression-design.md` and `Docs/redesign/` describe the old school campaign, not this game.
 
@@ -141,11 +142,157 @@ New Georgian text also needs proofreading. [Chapter 6's list](connected-lab/chap
 
 ---
 
-# Part B — The agreed direction: workshop first
+# Part B — The new plan: one lab, built from glassware
+
+From the owner's play-through and answers on 31 December 2026. It replaces the unfinished part of Chapter 8. **Owner** marks what the owner asked for; **proposal** marks what still needs a yes. Nothing in this part is built yet.
+
+## 11. The direction
+
+> **You start with one table and a few pieces of glassware. You learn recipes, build the setup for each one with your own hands, sell what you make, and your small lab grows into one that is yours.**
+
+The player learns real chemistry because it is how things get made, not because a lesson stops the game.
+
+| What the owner said | What it changes |
+|---|---|
+| Tables that do one thing, joined by long pipes, are not fun | Plain tables; several pieces work together on one table |
+| Rooms are mostly empty | One compact room that grows slowly; fewer, fuller school rooms |
+| Coins were never needed | Equipment, better versions and looks are bought |
+| It is too easy and teaches too little | Recipes with real steps; harder ones come with mastery |
+| The best part was tasks that connect things, after the hot room | Recipes use the results of other recipes, and orders give them a reason |
+| Stopped soon after the first school tasks | A new recipe or order is always close |
+
+## 12. The systems
+
+### Tables and equipment
+- **Plain table (owner).** About five places in a row. A **double table (owner)** has about ten and carries big setups. Tables stand close together.
+- **Equipment (owner).** Bought piece by piece and put on a place: burner, flask, filter, cooling tube, gas tube and jar, crystal dish, electrodes, battery, lamp.
+- **Joining (owner).** Short glass or rubber tubes between neighbours, also from one table to the one beside it. No long pipes across the floor.
+- **By hand first (owner).** Pouring, heating, stirring and watching are the game. Helpers come late and only save a little time. They never do a whole recipe, so the player keeps coming back to the table.
+- **Funny failures (owner).** Foam over the table, a sooty face, a cork that flies off. Nothing valuable is lost for good.
+- **Better versions (owner).** For example a bigger flask, a steadier burner, a clearer cooling tube.
+
+### Recipes and mastery
+- **Recipe book (owner, after Kebab Chefs).** Pick a recipe and follow its steps on the table. The book shows the setup as a picture.
+- **Mastery (proposal).** Making a thing well raises its level, and levels open new recipes. The first times the book shows every step; later it shows less, so the player remembers it alone.
+- **Free mixing too (owner).** An unknown setup that works writes itself into the book.
+- **Chains (owner).** Results are ingredients: pure water → copper solution → copper-plated key.
+
+### Chemistry
+Owner's order: electricity, metals, atoms and molecules, everyday products. Electricity leads but does not take over. The examples are proposals and need a chemistry teacher's check.
+
+| Direction | Example recipes | What stays with the player |
+|---|---|---|
+| **Foundation** | Pure water, salt crystals, gas from vinegar and chalk | Mixtures can be separated; a gas is a substance too |
+| **Electricity** | Which liquids light a lamp, a battery from two metals, splitting water | Ions carry current; reactions can make electricity, and electricity can drive reactions |
+| **Metals** | Copper growing on iron, plating a key, slowing rust, flame colours | Some metals are more reactive; metals can be recognised |
+| **Atoms and molecules** | Build the molecule of what was just made | Everything is made of the same few atoms, rearranged |
+| **Everyday products** | Soap, bath bombs, chalk, dyes | Why the things at home work |
+
+Anything unsafe to copy at home says so in one short line.
+
+### Places
+- **The lab (owner).** One compact room. It grows by small pieces. Only the part the player is in is lit; the part they left goes dark behind a wall opening, with glowing glass and burners still visible.
+- **The school lab (owner).** The reason to go: it opens recipes with atoms and molecules, has special equipment too big to buy, and gives tasks.
+- **School (owner).** Fewer rooms, each with several uses. The storeroom and the rooms upstairs lose their separate rooms; what is worth keeping moves (proposal). The courtyard stays.
+
+### Coins
+- **Earned (owner)** by selling products and by orders. **Spent (owner)** on tables, equipment, better versions, room pieces and looks.
+- **Looks (owner)** have no function: table styles, walls with patterns, floors, lights, things to hang, room shape.
+
+### Day and sleep
+Stardew Valley's day runs from 6:00 to 2:00 at 0.7 real seconds a minute, about 14 minutes. Ours is 12 minutes, from 8:00 to 22:00.
+
+- **Take (owner).** A visible clock, light that changes, and a day that has a shape.
+- **Proposal.** Orders come in the morning. Products left in the sale box are paid at night. Slow recipes, such as large crystals, are set up in the evening.
+- **Dream (owner).** Sleeping shows a short dream inside something made that day. It is where atoms and molecules appear without a lesson, and it can be skipped.
+- **Leave out (proposal).** Energy and punishment. Whoever stays up too late falls asleep at the table and wakes in bed with everything in place.
+
+### Look and small details
+- **Look (owner).** Still pixel art, cozy and warm, with Stardew Valley as the reference for feeling, never for copying. Tables, rooms and equipment are redrawn.
+- **Details (owner).** Steam on glass, stains that can be wiped, a cat that knocks things over. **More (proposal).** The cat sleeps near the warm burner, glass clinks, a soot mark stays on the face until washed, moths at the lamp, rain on the window.
+
+## 13. What stays and what goes
+
+The owner allows content that does not fit to be removed. It is removed only when its replacement works.
+
+| Stays | Changes form | Goes |
+|---|---|---|
+| Character, bedroom, cat, courtyard | Filter, crystals, distillation, gas, casting: from tables to equipment and recipes | Ready-made benches |
+| Coins, saving, decoration, teacher's short hints | Salt-water lamp and voltages: the start of electricity | Long pipes, valve wheels, hub, switch |
+| People, gifts and stories | Product table's goods: recipes | Separate hot, gas and materials areas |
+| Handling sounds | Atom and molecule tables: school lab and dreams | The old salt line and the old school campaign |
+| | Request board: orders | School rooms with one use |
+
+## 14. The plan: Chapter 9
+
+Each phase ends with something the owner can play. The first is a test of the main idea: if it is not fun, the rest changes.
+
+| Phase | Work | Done when |
+|---|---|---|
+| **9.1 One table** | A test room with one plain table, five places, about seven pieces, short tubes and three recipes (pure water, crystals, gas); hands-on steps, one funny failure each, new warm art for this one table | The owner builds all three and wants a fourth |
+| **9.2 New start** | The compact lab replaces the workshop's areas; first five minutes; buying equipment; table moving; a soft background behind the table, and night at the table (see below) | A new game never meets an old bench, and the experiment stands out by day and by night |
+| **9.3 Recipes and orders** | Recipe book, mastery, sale box, orders, about ten recipes that use each other | Coins are always wanted for something |
+| **9.4 Electricity and metals** | Electrodes, battery, lamp, plating; double table | The owner can explain a battery after playing |
+| **9.5 School** | School lab with atoms, molecules, special equipment and tasks; fewer rooms | Every room has at least three reasons to visit |
+| **9.6 Day and dreams** | Clock, evening light, night sales, dreams | Going to bed is something to look forward to |
+| **9.7 Make it yours** | Table styles, walls, floors, lights, hangings, the second room that goes dark | Two players' labs look different |
+| **9.8 Finish** | Everyday products, small helpers, details, balance, Georgian proofreading, teacher's check, phone test | Ready for other people |
+
+New art and small details are part of every phase, not left to the end.
+
+### Phase 9.1 record (31 December 2026)
+
+Built, and waiting for the owner to try it. It is done when the owner has made all three and wants a fourth.
+
+**How to try it.** In the Editor press Play, then **DEV: ტესტი** and the first entry, **★ 9.1: ახალი მაგიდა**. It opens a separate test game; **← ჩემს თამაშში დაბრუნება** in the same window leads back. No other door leads to the new room, and nothing in the old game changed because of it.
+
+**What there is**
+
+- One small warm room (`GlassRoom`) with one plain table. The table keeps what stands on it, also in the save (`GameSaveData.glass`).
+- Five places and seven kinds of glassware: flask, beaker, evaporating dish, cooler, gas jar, burner, filter. A burner goes under a flask or dish, a filter over a beaker. Four materials: muddy salt water, tap water, vinegar, chalk. A sink empties any vessel.
+- Everything is done by hand: carry a piece to a place, hold a bottle or vessel over another to pour for as long as you hold it, tap + to join neighbours with a short tube, slide the flame.
+- Three recipes in the book, and free mixing with the same rules:
+
+| Recipe | How | Funny failure |
+|---|---|---|
+| Pure water, H₂O | Flask on a burner, tube, cooler, tube, beaker | Flame too strong: it boils over and salty foam lands in the clean water. No cup: it drips on the table. No cooler: the window steams up |
+| Salt crystals, NaCl | Filter over a beaker, then the dish on a burner. Slow drying gives big crystals, fast drying small ones | Poured too fast: sand goes over the filter's edge. Too hot at the end: the crystals jump out |
+| Carbon dioxide, CO₂ | Chalk and vinegar in a flask, tube, gas jar; then poured over a candle | Too much vinegar at once: a foam volcano |
+
+- Names and formulas always stand under a vessel. A tap on it opens a lens with its particles.
+- Small things: stains and the steamed window are wiped with a finger; the cat sleeps when a burner is warm, jumps at a failure and knocks the pencils over.
+- The teacher's sentence and a pale outline show the next step. They are read from the table itself, so a mistake never blocks the way.
+
+**Not real:** the seconds, the amounts and how early the foam climbs are changed for play. Boiling, filtering, evaporating and the reaction go the way they do in reality.
+
+**Checks.** `RunGlass`: the rules; 300 random messes, each led by the guide to all three recipes; then all three recipes and four failures played on the real screen with a finger's events, and a relaunch. By the script the recipes take about 20 to 35 seconds each; a person will need longer. The old game was rerun with the new table in place and passes: test menu, one lab, a new game's opening, corner, motion. The other old routes were not rerun. Pictures: `Docs/connected-lab/phase-9.1/`.
+
+**Not checked:** on a phone, and whether it is fun. No coins, orders or mastery yet: those are later phases.
+
+### Added to Phase 9.2 by the owner (31 December 2026)
+
+After seeing the 9.1 table: the room looks nice, but the experiment has to stand out from it.
+
+1. **A soft background.** Behind the table the wall, shelves, books and window are blurred or faded, so the glassware, liquids, tubes and flame are what the eye finds first. The cat stays sharp. Today only the shelves are paler, which is not enough. Done when every vessel and tube reads at a glance on a phone, also where a tube crosses a shelf.
+2. **Night outside and inside.** When it is night in the game, it is night at the table too: dark sky in the window, a darker wall and table, and warm light from the lamp and the burner. Today only the view in the window changes, and only from 21:00; the rest stays as bright as by day. Evening should be a step between the two. The day's clock itself is Phase 9.6; this uses the hour the game already has.
+
+## 15. Decisions still open
+
+1. Whether old saves may start again. The new tables cannot hold the old benches; restarting is the proposal.
+2. How recipes explain themselves: name and formula always visible, with a tap for more, is the proposal.
+3. Whether the day may end by itself without punishment.
+4. Which people stay. The owner had no preference; the proposal is to keep all eight until 9.5.
+5. The first five minutes, left to the proposal: one table, pure water made by hand, sold to the first customer, and the first piece bought.
+
+---
+
+# Part C — Chapter 8, built and now history
+
+The earlier "workshop first" direction and the records of phases 8.1 to 8.3. Part B replaces its plan.
 
 Agreed by the owner on 31 December 2026: **the workshop is the game, and the school only supports it.** Details marked "open" below are not settled. Phase 8.1 is built.
 
-## 11. Why
+## C1. Why
 
 **Two games share one save.** The workshop is about building and connecting. The school lab is about making products and automating salt. Each has its own beginning, and they repeat each other:
 
@@ -158,7 +305,7 @@ Agreed by the owner on 31 December 2026: **the workshop is the game, and the sch
 | Growing | Planter | Growing shelf, garden beds, flowers |
 | What to do next | Project note and teacher | A separate order of hints and a request board |
 
-## 12. The direction
+## C2. The direction
 
 > **You run an alchemist's workshop. You make parts with your own hands, connect them, and each one changes what your workshop can do.**
 
@@ -170,7 +317,7 @@ A feature belongs in the game if it does at least one of these:
 
 If it needs its own economy, tutorial or production line, it does not belong.
 
-## 13. What happens to each part
+## C3. What happens to each part
 
 "Hide" means a new player never meets it. Code and old saves stay.
 
@@ -193,7 +340,7 @@ If it needs its own economy, tutorial or production line, it does not belong.
 - **Alum and copper sulfate crystals** are rewards from Ketevan and Luka for the growing shelf, so workshop players get a plasma globe and a wall poster instead.
 - **The teacher's hints** sent the player to the product table, then the filter, once the workshop had nothing urgent. Phase 8.1 changed this.
 
-## 14. The plan: Chapter 8, one workshop
+## C4. The plan: Chapter 8, one workshop
 
 **Rule for the whole chapter:** no new rooms, benches or projects before Phase 8.6. Each phase is small enough to finish and check in one session.
 
@@ -243,12 +390,12 @@ If it needs its own economy, tutorial or production line, it does not belong.
 
 **Old saves.** A player who has already used the old line keeps it. It is hidden only in games where it was never started.
 
-## 15. Decisions
+## C5. Decisions
 
 | # | Question | State |
 |---|---|---|
 | 1 | Is the workshop the main game? | **Agreed: yes** |
-| 2 | What happens to the school lab's production line? | **Agreed: it no longer leads.** Hidden for new players as in section 13 |
+| 2 | What happens to the school lab's production line? | **Agreed: it no longer leads.** Hidden for new players as in section C3 |
 | 3 | What is the player finally building? | Open. One idea: a large machine that uses water, heat, gas and grown materials, shown at a final exhibition |
 | 4 | How long should the first release last? | Open. Suggested: 2–3 hours of new things, then free play |
 | 5 | Does the old school campaign stay in Settings? | Open. Suggested: remove it; it stays in git at `324e034` |

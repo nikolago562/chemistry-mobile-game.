@@ -16,6 +16,7 @@ namespace ChemistryGame
 
         public static readonly Test[] All =
         {
+            new Test { Name = "★ 9.1: ახალი მაგიდა", Room = GlassRoom.Area, At = () => GlassRoom.Use + new Vector2(0, -0.5f), Set = (data, shop) => { } },
             new Test { Name = "ჭკნობადი ნერგები", Room = "greenhouse", At = Planter, Set = (data, shop) => { shop.planter = 0; shop.sown = shop.harvests = 0; shop.wick = new Workshop.Strip(); } },
             new Test { Name = "ზოლების შედარება", Room = Workshop.Area, At = () => Table(Kind.Strips), Set = (data, shop) => { shop.planter = Workshop.Asked; shop.sown = shop.harvests = 0; shop.wick = new Workshop.Strip(); shop.holders = 1; shop.Add(Kind.Strips); } },
             new Test { Name = "მწიფე მოსავალი", Room = "greenhouse", At = Planter, Set = (data, shop) => { shop.harvests = 0; shop.crop = Workshop.Loofah; shop.grown = 1; } },

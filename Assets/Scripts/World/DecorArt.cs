@@ -11,6 +11,8 @@ namespace ChemistryGame
         private readonly Color32[] buffer;
         public Px(int w, int h) { W = w; H = h; buffer = new Color32[w * h]; }
         public void Dot(int x, int y, Color32 c) { if (x >= 0 && y >= 0 && x < W && y < H) buffer[y * W + x] = c; }
+        /// <summary>Draws a pixel part of the way towards a colour.</summary>
+        public void Mix(int x, int y, Color32 c, float part) { if (x >= 0 && y >= 0 && x < W && y < H) buffer[y * W + x] = Color32.Lerp(buffer[y * W + x], c, part); }
         public void Fill(int x0, int y0, int x1, int y1, Color32 c) { for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) Dot(x, y, c); }
         public void Box(int x0, int y0, int x1, int y1, Color32 fill, Color32 line)
         { Fill(x0, y0, x1, y1, line); Fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, fill); }

@@ -124,6 +124,7 @@ namespace ChemistryGame
             new AreaDef { ID = SaltRooms.Art, Name = "სამხატვრო", Origin = new Vector2(590, 0), HalfWidth = 8, Connected = true },
             new AreaDef { ID = Workshop.Area, Name = "ალქიმიკოსის სახელოსნო", Origin = new Vector2(690, 0), HalfWidth = Workshop.Columns / 2, Connected = true },
             new AreaDef { ID = Workshop.Chamber, Name = "მოლეკულების ოთახი", Origin = new Vector2(830, 0), HalfWidth = 8, Front = -3.4f, Connected = true },
+            new AreaDef { ID = GlassRoom.Area, Name = "ახალი ლაბორატორია", Origin = new Vector2(880, 0), HalfWidth = 6, Front = -3.4f, Connected = true },
             new AreaDef { ID = Bedroom.Area, Name = "ჩემი ოთახი", Origin = new Vector2(780, 0), HalfWidth = 8, Front = -3.4f, Connected = true },
             new AreaDef { ID = SaltRooms.Wash, Name = "აბაზანა", Origin = new Vector2(640, 0), HalfWidth = 8, Connected = true },
         };
@@ -211,7 +212,7 @@ namespace ChemistryGame
             BuildExhibition(roots["exhibition"]);
             BuildClassroomExtras();
             BuildOutcomes();
-            if (ConnectedLab.Active) { BuildCourtyard(roots[Courtyard]); BuildUpstairs(roots[SaltRooms.Upstairs]); gameObject.AddComponent<WorkshopRoom>().Initialize(game, roots[Workshop.Area]); BuildBedroom(roots[Bedroom.Area]); MoleculeRoom.Build(roots[Workshop.Chamber]); }
+            if (ConnectedLab.Active) { BuildCourtyard(roots[Courtyard]); BuildUpstairs(roots[SaltRooms.Upstairs]); gameObject.AddComponent<WorkshopRoom>().Initialize(game, roots[Workshop.Area]); BuildBedroom(roots[Bedroom.Area]); MoleculeRoom.Build(roots[Workshop.Chamber]); GlassRoom.Build(roots[GlassRoom.Area]); }
             foreach (var def in defs) RoomArt.Dress(def.ID, roots[def.ID], BackWall, Prop);
             ShowCurrentRoom();
         }
@@ -256,7 +257,7 @@ namespace ChemistryGame
             if (ConnectedLab.Active)
             {
                 if (game.Personal.Inside) game.Personal.Move(true);
-                if (to != Bedroom.Area && to != Workshop.Area && to != Workshop.Chamber) LabSchool.Arrive(game);
+                if (to != Bedroom.Area && to != Workshop.Area && to != Workshop.Chamber && to != GlassRoom.Area) LabSchool.Arrive(game);
             }
             string from = Current;
             Vector2 arrival;

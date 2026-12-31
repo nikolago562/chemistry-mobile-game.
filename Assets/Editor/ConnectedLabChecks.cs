@@ -564,7 +564,7 @@ public static partial class ConnectedLabChecks
         handle.Invoke(scaler, null);
         try
         {
-            yield return 0;
+            yield return 0; yield return 0; yield return 0; // screens that fit themselves to the width need a moment
             camera.Render();
             var previous = RenderTexture.active; RenderTexture.active = target;
             var pixels = new Texture2D(w, h, TextureFormat.RGB24, false);

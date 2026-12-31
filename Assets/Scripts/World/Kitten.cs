@@ -10,7 +10,10 @@ namespace ChemistryGame
         private SpriteRenderer art, shadow;
         private Transform head;
         private Vector2 goal;
-        private float speed = 1.6f, stride;
+        private float speed = 1.6f, stride, still = 1;
+        /// <summary>It stands this long before it sits down.</summary>
+        private const float SitAfter = 0.6f;
+        public bool Sitting => !Moving && !Asleep && still >= SitAfter;
         public int Coat { get; private set; }
         public bool Asleep { get; private set; }
         public bool Moving { get; private set; }
@@ -30,8 +33,10 @@ namespace ChemistryGame
         public void Wear(int coat) => Coat = coat;
         public void Feel(EmoteKind kind) => Emotes.Show(head, kind);
         public void Go(Vector2 world, float pace = 1.6f) { goal = world; speed = pace; Asleep = false; }
-        public void Place(Vector2 world) { transform.position = goal = world; Asleep = Moving = false; }
+        public void Place(Vector2 world) { transform.position = goal = world; Asleep = Moving = false; still = SitAfter; }
         public void Sleep() => Asleep = true;
+        /// <summary>On its feet for a moment longer.</summary>
+        public void Stand() => still = 0;
 
         private void Update()
         {
@@ -39,9 +44,10 @@ namespace ChemistryGame
             if (Moving)
             {
                 transform.position = At + way.normalized * Mathf.Min(way.magnitude, speed * Time.deltaTime);
-                stride += speed * Time.deltaTime; if (Mathf.Abs(way.x) > 0.05f) art.flipX = way.x < 0;
+                still = 0; stride += (3 + speed) * Time.deltaTime; if (Mathf.Abs(way.x) > 0.3f * way.magnitude) art.flipX = way.x < 0;
             }
-            art.sprite = Picture(Coat, Moving ? 1 + (int)(stride * 4) % 2 : Asleep ? 3 : 0);
+            else still += Time.deltaTime;
+            art.sprite = Picture(Coat, Moving ? 1 + (int)stride % 2 : Asleep ? 3 : Sitting ? 0 : 1);
             // The player's own rooms sort by depth; elsewhere it is in front of the player, or behind.
             var game = LabGame.Instance; bool deep = game.Personal.Inside || WorkshopRoom.Inside || Bedroom.Inside;
             art.sortingOrder = deep ? -50 - Mathf.RoundToInt((At.y - game.Personal.RoomOrigin.y) * 10) : At.y < game.player.transform.position.y ? 10 : 5;
