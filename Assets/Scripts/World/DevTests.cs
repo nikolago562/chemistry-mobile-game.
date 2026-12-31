@@ -12,11 +12,17 @@ namespace ChemistryGame
     /// </summary>
     public static class DevTests
     {
-        public sealed class Test { public string Name, Room; public Action<GameSaveData, Workshop> Set; public Func<Vector2> At; }
+        public sealed class Test { public bool Compact; public string Name, Room; public Action<GameSaveData, Workshop> Set; public Func<Vector2> At; }
 
         public static readonly Test[] All =
         {
-            new Test { Name = "★ 9.1: ახალი მაგიდა", Room = GlassRoom.Area, At = () => GlassRoom.Use + new Vector2(0, -0.5f), Set = (data, shop) => { } },
+            new Test { Compact = true, Name = "9.3: ათივე რეცეპტი", Room = GlassRoom.Area, At = () => new Vector2(0, -1), Set = (data, shop) => Learnt(data) },
+            new Test { Compact = true, Name = "9.3: შეკვეთები და ყუთი", Room = GlassRoom.Area, At = () => GlassLab.GoodsUse, Set = (data, shop) => { Learnt(data); var lab = data.plain; for (int i = 1; i < lab.stock.Length; i++) lab.stock[i] = 2; lab.sold[2] = 3; for (int i = 0; i < GlassLab.Board; i++) { lab.jobWait = 0; lab.Post(0); } } },
+            new Test { Compact = true, Name = "9.3: წიგნი იხსნება", Room = GlassRoom.Area, At = () => new Vector2(0, -1), Set = (data, shop) => { Everything(data); var lab = data.plain; lab.Learn(GlassTable.Recipe.PureWater, false); lab.Learn(GlassTable.Recipe.Crystals, false); } },
+            new Test { Compact = true, Name = "9.2: ახალი დასაწყისი", Room = GlassRoom.Area, At = () => new Vector2(0, -1), Set = (data, shop) => data.chemCoins = 0 },
+            new Test { Compact = true, Name = "9.2: მთელი ჭურჭელი", Room = GlassRoom.Area, At = () => new Vector2(0, -1), Set = (data, shop) => Everything(data) },
+            new Test { Compact = true, Name = "9.2: საღამო მაგიდასთან", Room = GlassRoom.Area, At = () => new Vector2(0, -1), Set = (data, shop) => { Everything(data); data.saltLab.dayTime = SaltLab.DaySeconds * 0.69f; } },
+            new Test { Compact = true, Name = "9.2: ღამე მაგიდასთან", Room = GlassRoom.Area, At = () => new Vector2(0, -1), Set = (data, shop) => { Everything(data); data.saltLab.dayTime = SaltLab.DaySeconds * 0.94f; } },
             new Test { Name = "ჭკნობადი ნერგები", Room = "greenhouse", At = Planter, Set = (data, shop) => { shop.planter = 0; shop.sown = shop.harvests = 0; shop.wick = new Workshop.Strip(); } },
             new Test { Name = "ზოლების შედარება", Room = Workshop.Area, At = () => Table(Kind.Strips), Set = (data, shop) => { shop.planter = Workshop.Asked; shop.sown = shop.harvests = 0; shop.wick = new Workshop.Strip(); shop.holders = 1; shop.Add(Kind.Strips); } },
             new Test { Name = "მწიფე მოსავალი", Room = "greenhouse", At = Planter, Set = (data, shop) => { shop.harvests = 0; shop.crop = Workshop.Loofah; shop.grown = 1; } },
@@ -37,6 +43,13 @@ namespace ChemistryGame
         };
         private static Vector2 Planter() => GreenhousePlanter.At + new Vector2(0, -0.8f);
         private static Vector2 Yard() => LabCorner.UseAt[Workshop.Bowl] + new Vector2(0, -0.2f);
+        /// <summary>One of every piece, as if the catalogue had been bought through, and enough for a second table.</summary>
+        private static void Everything(GameSaveData data)
+        {
+            var lab = data.plain; for (int i = 1; i < lab.owned.Length; i++) lab.owned[i] = GlassTable.Stock((GlassTable.Piece)i); lab.bought = true; data.chemCoins = 200;
+        }
+        /// <summary>And every recipe open, with one star.</summary>
+        private static void Learnt(GameSaveData data) { Everything(data); var lab = data.plain; lab.Settle(); for (int i = 0; i < lab.supplies.Length; i++) lab.supplies[i] = true; for (int i = 1; i < lab.points.Length; i++) lab.points[i] = i == 1 ? 6 : 2; }
         private static Vector2 Table(Kind kind) => WorkshopRoom.Foot(GameSaveManager.Instance.Data.saltLab.workshop.tables.Find(t => t.kind == kind)) + new Vector2(0, -0.6f);
 
         private static Test next;
@@ -65,7 +78,7 @@ namespace ChemistryGame
             shop.seen = shop.built = shop.invited = shop.cornerSeen = true; shop.taken = 3; shop.found = 255; shop.notes = 1; shop.been = 15; shop.walked = 7;
             shop.rooms = Workshop.Rooms; shop.Add(Kind.Mold); shop.Add(Kind.Reactor); shop.shared = true;
             shop.planter = Workshop.Works; shop.wick = new Workshop.Strip { what = Workshop.Microfibre }; shop.sown = shop.harvests = 1;
-            test.Set(data, shop); if (shop.planter != Workshop.Works) shop.rooms = 3;
+            data.compact = test.Compact; test.Set(data, shop); if (shop.planter != Workshop.Works) shop.rooms = 3;
             next = test; ConnectedLab.Testing = true; save.StartOver(data);
         }
 

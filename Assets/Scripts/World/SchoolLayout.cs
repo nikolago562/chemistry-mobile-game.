@@ -82,12 +82,12 @@ namespace ChemistryGame
             { (SaltRooms.Lessons, -6.4f), (SaltRooms.Art, -3.2f), ("exhibition", 0), (SaltRooms.Wash, 3.2f), ("hallway", StairsX) };
 
         /// <summary>The corridor a room's own door leads to.</summary>
-        public static string Corridor(string room) => room == Workshop.Area ? Bedroom.Area : room == Workshop.Chamber ? Workshop.Area : ConnectedLab.Active && (room == "exhibition" || SaltRooms.Of(room) != null) ? SaltRooms.Upstairs : "hallway";
+        public static string Corridor(string room) => room == Workshop.Area || room == GlassRoom.Area ? Bedroom.Area : room == Workshop.Chamber ? Workshop.Area : ConnectedLab.Active && (room == "exhibition" || SaltRooms.Of(room) != null) ? SaltRooms.Upstairs : "hallway";
         /// <summary>A room's doors, left to right. The hall's way out to the courtyard is in its front wall and is not here.</summary>
         public static (string to, float x)[] Doors(string room) => room switch
         {
             "hallway" => HallDoors, SaltRooms.Upstairs => UpperDoors,
-            Bedroom.Area => new[] { (Workshop.Area, -6.4f), ("hallway", 6.4f) },
+            Bedroom.Area => new[] { (ConnectedLab.Compact ? GlassRoom.Area : Workshop.Area, -6.4f), ("hallway", 6.4f) },
             "greenhouse" => new[] { ("hallway", 0f), (SchoolAreas.Courtyard, GreenhouseYardDoor) }, SchoolAreas.Courtyard => new[] { ("hallway", 0f), ("greenhouse", YardGreenhouseDoor) },
             _ => new[] { (Corridor(room), 0f) },
         };

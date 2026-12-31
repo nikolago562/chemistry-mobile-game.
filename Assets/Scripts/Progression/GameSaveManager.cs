@@ -92,7 +92,9 @@ namespace ChemistryGame
         /// <summary>The connected lab's apparatus and contents, with its own version. Unused by the demo.</summary>
         public SaltLab saltLab = new SaltLab();
         /// <summary>Chapter 9: the plain table and its glassware. Only the developer's test game shows it so far.</summary>
-        public GlassTable glass = new GlassTable();
+        /// <summary>Chapter 9.2: this game has the one compact lab and never the old workshop. Older saves keep theirs.</summary>
+        public bool compact;
+        public GlassLab plain = new GlassLab();
     }
 
     [Serializable] public sealed class KeyValue { public string key = ""; public int value; }
@@ -264,7 +266,7 @@ namespace ChemistryGame
                 catch (Exception error) { Debug.LogWarning("Old lab backup failed: " + error.Message); }
                 Data.saltLab.version = SaltLab.Current;
             }
-            Data.saltLab.wing.Settle(); Data.saltLab.makes.Settle(); Data.saltLab.grow.Settle(); Data.saltLab.workshop.Settle(); (Data.glass ??= new GlassTable()).Settle();
+            Data.saltLab.wing.Settle(); Data.saltLab.makes.Settle(); Data.saltLab.grow.Settle(); Data.saltLab.workshop.Settle(); (Data.plain ??= new GlassLab()).Settle();
             if (ConnectedLab.Active) ConnectedLab.Prepare(Data, ReadDemo());
             else Opening.Prepare(Data);
             foreach (var project in Data.projects) project.notes ??= new List<string>();

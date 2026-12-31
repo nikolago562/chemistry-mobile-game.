@@ -2,8 +2,8 @@
 
 As of 31 December 2026, commit `385a08e` (Phase 7.5). Checked against the code and `HANDOFF.md`; the game was not played for this document.
 
-- **Part A** describes what is built. Update it when the game changes.
-- **Part B** is the new plan from the owner's play-through: one compact lab, plain tables and glassware, real recipes. Phase 9.1, one table in a test room, is built and waits for the owner's verdict.
+- **Part A** describes what is built for saves made before Phase 9.2. A **new game** no longer has the workshop: it plays in the compact lab of the [9.2 record](#phase-92-record-31-december-2026).
+- **Part B** is the new plan from the owner's play-through: one compact lab, plain tables and glassware, real recipes. Phases 9.1 (one table) and 9.2 (a new game starts in the one compact lab) and 9.3 (ten recipes, orders and the sale box) are built; the owner plays them after all changes.
 - **Part C** is the earlier Chapter 8, with the records of phases 8.1 to 8.3.
 - [HANDOFF.md](../HANDOFF.md) keeps the full history: plans, phase records and checks. If its older chapters disagree with this file, this file is newer.
 - `README.md`, `GAMEPLAY_EXPANSION.md`, `Docs/progression-design.md` and `Docs/redesign/` describe the old school campaign, not this game.
@@ -269,6 +269,66 @@ Built, and waiting for the owner to try it. It is done when the owner has made a
 
 **Not checked:** on a phone, and whether it is fun. No coins, orders or mastery yet: those are later phases.
 
+### Phase 9.2 record (31 December 2026)
+
+Built, and waiting for the owner to play it.
+
+**How to try it.** In the Editor press Play. **DEV: თავიდან** starts a new game over the current save. To keep the save, use **DEV: ტესტი**: the 9.2 entries open a separate test game (a new start, all the glassware, evening and night at the table).
+
+**What a new game is now**
+
+- After the character card the player stands in one room, **ჩემი ლაბორატორია**, with one plain table. Its stairs lead to the bedroom, and from there to the school. The old workshop and molecule room are not built, and the school's old benches and classroom are not there or are locked.
+- **The first minutes.** Mariam walks in and wants pure water for her plant. The player makes it by hand, gives it to her and gets 20 coins. That buys the first piece: a gas jar or a dish (15), or a filter (20). The jar opens carbon dioxide at once; crystals need dish and filter. The next customer asks for something the owned pieces can make.
+- **Customers.** One at a time, all eight people of the school in turn. What they want is shown over their head. Whoever is in the lab is missing from the school.
+- **Catalogue.** Glassware and a second table (60) with picture, use and price. On the table, pieces not owned yet are pale with their price; a tap opens the catalogue. What is made waits on a shelf in the room.
+- **Moving tables.** From the catalogue: drag a table, it goes by half steps and is red where it would block the way or another thing. Both tables share the glassware.
+- **The first jar of gas** goes to the candle, as in 9.1. Later jars are kept and can be sold.
+- **Soft background.** Wall, shelves, books and window are out of focus and paler. Every vessel and tube has a thin pale rim. The cat stays sharp.
+- **Evening and night at the table.** The sky, wall and table follow the game's hour in three steps with a slow change. A lamp hangs over the table; it and the burners give warm light, more of it at night.
+
+**Old saves are untouched.** They keep the old workshop. Which kind a save is, is decided once, when it is started (`GameSaveData.compact`). What to do with old saves is still open (section 15).
+
+**In the code.** `GlassLab` holds the rules and the save, `GlassRoom` the room and customers, `GlassStore` the catalogue, `GlassMove` the moving.
+
+**Checks.** `RunNewStart`, `RunNewTables` and `RunNewSchool` play it on the real screen with a finger's events, each from its own new game. By the script the first sale comes 46 seconds after the character card and the second recipe after 103; a person will need longer. `RunGlass` repeats the 9.1 route in the new lab, now with 600 random messes, half of them with only one of each piece. The old game was rerun with an old save and passes: workshop opening, test menu, one lab, motion, corner. The other old routes were not rerun. Pictures: `Docs/connected-lab/phase-9.2/`.
+
+**Not checked:** on a phone, how long a person needs, and the prices over a longer game.
+
+### Phase 9.3 record (31 December 2026)
+
+Built. The owner chose to go on without playing 9.2 first and will play after all changes.
+
+**How to try it.** In the Editor press Play, then **DEV: ტესტი**. The first three entries open a separate test game: **9.3: ათივე რეცეპტი** (everything owned, all ten recipes), **9.3: შეკვეთები და ყუთი** (orders and the sale box), **9.3: წიგნი იხსნება** (a recipe about to open).
+
+**Ten recipes.** Seven are new, and results are ingredients for others.
+
+| Recipe | Made from | What the player sees |
+|---|---|---|
+| Fizzy water | pure water, gas from chalk and vinegar | bubbles go through the tube and dissolve |
+| Purple dye | pure water, red cabbage | the colour leaves the leaves; the filter keeps them |
+| Pink ink | purple dye, vinegar | acid turns it pink |
+| Blue ink | purple dye, baking soda | a base turns it blue |
+| White pigment | lime water, gas | clear water turns milky; the powder stays on the paper |
+| Blue crystals | pure water, copper sulfate | dried slowly they grow, dried hot they jump |
+| Colour tower | pink ink, blue ink, salt crystals | salty water is heavier and stays below |
+
+- **Guide.** If an ingredient is missing, the guide first leads through making it. It also leads out of a mess. While the book or a card is open, it is quiet.
+- **Recipe book.** Ten cards with the glassware as a picture, name, formula and stars. A closed recipe says what it still needs. Free mixing is the last row, and a setup that works there writes itself into the book.
+- **Mastery.** A make gives 2 points, a make with a mishap 1. Stars come at 2, 6 and 12 points. Stars open recipes, raise the price a little and make the guide wait longer before it speaks.
+- **Orders.** A board with up to three orders for one or two kinds of things, paying about 1.6 times the price. There is no deadline and no penalty. Customers still walk in.
+- **Sale box.** What is put in is sold at night at the full price; the morning card says how much came in. Until then it can be taken out.
+- **What coins buy.** Four materials (15 to 60) and three levels each of a better filter, burner, cooler and box (50 to 480), on the catalogue's second page.
+- **New mishaps.** Poured too fast, the tower's layers mix; a colour can vanish. Nothing bought is lost.
+- **Safety.** Lime water and copper sulfate carry a warning sign and a line not to touch them by hand.
+
+**In the code.** The recipes' chemistry is in `GlassTable`, points, orders and prices in `GlassLab`, the steps in `GlassGuide`, the board and box window in `GlassShelf`.
+
+**Checks.** `RunInks`, `RunPigment` and `RunShelf` (`Assets/Editor/RecipeChecks.cs`) play all of it on the real screen. `RunGlass` now leads 600 random messes to all ten recipes, and checks that one of each ingredient is enough. In a simulated game of quick play, all ten recipes are made after 24 minutes and everything is bought after 97. **After that coins pile up** (2871 after three hours) until later phases add more to buy. A person will be slower.
+The 9.2 routes were rerun and pass, and so do these with an old save: workshop opening, test menu, one lab, motion, corner. The other old routes were not rerun.
+Pictures: `Docs/connected-lab/phase-9.3/`.
+
+**Not checked:** on a phone, with a person, and by a chemistry teacher.
+
 ### Added to Phase 9.2 by the owner (31 December 2026)
 
 After seeing the 9.1 table: the room looks nice, but the experiment has to stand out from it.
@@ -278,11 +338,11 @@ After seeing the 9.1 table: the room looks nice, but the experiment has to stand
 
 ## 15. Decisions still open
 
-1. Whether old saves may start again. The new tables cannot hold the old benches; restarting is the proposal.
+1. Whether old saves may start again. The new tables cannot hold the old benches; restarting is the proposal. The owner decides after playing, once all changes are built (said on 31 December 2026); do not ask before. Until then old saves keep the old workshop and only new games get the new lab.
 2. How recipes explain themselves: name and formula always visible, with a tap for more, is the proposal.
 3. Whether the day may end by itself without punishment.
 4. Which people stay. The owner had no preference; the proposal is to keep all eight until 9.5.
-5. The first five minutes, left to the proposal: one table, pure water made by hand, sold to the first customer, and the first piece bought.
+5. The first five minutes are built as proposed (9.2): one table, pure water made by hand, sold to the first customer, and the first piece bought. The owner's play decides whether they stay.
 
 ---
 

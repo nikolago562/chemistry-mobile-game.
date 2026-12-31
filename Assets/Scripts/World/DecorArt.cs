@@ -13,6 +13,16 @@ namespace ChemistryGame
         public void Dot(int x, int y, Color32 c) { if (x >= 0 && y >= 0 && x < W && y < H) buffer[y * W + x] = c; }
         /// <summary>Draws a pixel part of the way towards a colour.</summary>
         public void Mix(int x, int y, Color32 c, float part) { if (x >= 0 && y >= 0 && x < W && y < H) buffer[y * W + x] = Color32.Lerp(buffer[y * W + x], c, part); }
+        /// <summary>Softens everything from a row up, so it stands back behind what is in front.</summary>
+        public void Blur(int fromY, int reach)
+        {
+            var old = (Color32[])buffer.Clone();
+            for (int y = fromY; y < H; y++) for (int x = 0; x < W; x++)
+            {
+                int r = 0, g = 0, b = 0, n = 0; for (int j = Mathf.Max(fromY, y - reach); j <= Mathf.Min(H - 1, y + reach); j++) for (int i = Mathf.Max(0, x - reach); i <= Mathf.Min(W - 1, x + reach); i++) { var c = old[j * W + i]; r += c.r; g += c.g; b += c.b; n++; }
+                buffer[y * W + x] = new Color32((byte)(r / n), (byte)(g / n), (byte)(b / n), 255);
+            }
+        }
         public void Fill(int x0, int y0, int x1, int y1, Color32 c) { for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) Dot(x, y, c); }
         public void Box(int x0, int y0, int x1, int y1, Color32 fill, Color32 line)
         { Fill(x0, y0, x1, y1, line); Fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, fill); }

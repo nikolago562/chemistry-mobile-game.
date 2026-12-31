@@ -50,7 +50,7 @@ public static partial class ConnectedLabChecks
         GameSaveManager.TestDirectory = folder;
         GameSaveManager.DevOverride = false;
         JournalHub.SkipContinue = true;
-        ConnectedLab.StartInLab = true; // most checks are about the lab's benches
+        ConnectedLab.StartInLab = ConnectedLab.OldStart = true; // most checks are about the lab's benches and the old workshop
         ConnectedLab.ForceDemo = true; // the first scene is the demo, to compare against; later launches are real
         error = null;
         steps = parts(folder);
@@ -789,7 +789,7 @@ public static partial class ConnectedLabChecks
             if (!steps.MoveNext()) Finish("PASS");
             next = now + (steps.Current is float wait ? wait : 0.5); // by default long enough for a window's fade; scene reloads ask for more
         }
-        catch (Exception e) { Finish("FAIL " + e.Message); }
+        catch (Exception e) { Note("exception: " + e); Finish("FAIL " + e.Message); }
     }
 
     private static void Finish(string result)
@@ -801,7 +801,7 @@ public static partial class ConnectedLabChecks
         EditorSettings.enterPlayModeOptions = previousOptions;
         GameSaveManager.TestDirectory = previousDirectory;
         GameSaveManager.DevOverride = null;
-        ConnectedLab.ForceDemo = ConnectedLab.StartInLab = false;
+        ConnectedLab.ForceDemo = ConnectedLab.StartInLab = ConnectedLab.OldStart = false;
         JournalHub.SkipContinue = false;
         EditorApplication.isPlaying = false;
     }

@@ -49,7 +49,7 @@ namespace ChemistryGame
             else still += Time.deltaTime;
             art.sprite = Picture(Coat, Moving ? 1 + (int)stride % 2 : Asleep ? 3 : Sitting ? 0 : 1);
             // The player's own rooms sort by depth; elsewhere it is in front of the player, or behind.
-            var game = LabGame.Instance; bool deep = game.Personal.Inside || WorkshopRoom.Inside || Bedroom.Inside;
+            var game = LabGame.Instance; bool deep = game.Personal.Inside || WorkshopRoom.Inside || Bedroom.Inside || GlassRoom.Inside;
             art.sortingOrder = deep ? -50 - Mathf.RoundToInt((At.y - game.Personal.RoomOrigin.y) * 10) : At.y < game.player.transform.position.y ? 10 : 5;
             shadow.sortingOrder = art.sortingOrder - 1;
         }

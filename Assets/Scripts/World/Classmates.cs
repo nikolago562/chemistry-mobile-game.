@@ -583,7 +583,7 @@ namespace ChemistryGame
         {
             if (game.Personal != null && game.Personal.Inside && Classmates.LabVisitor() == Def) return (PersonalLab.Area, new Vector2(0, -1));
             if (Def.Visitor && !Classmates.Here(Def)) return ("hallway", new Vector2(SchoolLayout.HallBoardX, 1.6f));
-            return Def.Schedule[(int)SchoolCalendar.Part];
+            return Away ? ("", Vector2.zero) : Def.Schedule[(int)SchoolCalendar.Part];
         }
 
         /// <summary>Straight to where the schedule says, before anyone sees the empty place.</summary>
@@ -616,9 +616,9 @@ namespace ChemistryGame
                 if (area != "")
                 {
                     var state = Classmates.State(Def.ID);
-                    string symbol = ConnectedLab.Active ? LabSchool.Marker(Def.ID) : Classmates.RequestDone(Def, state) ? "?" : Classmates.StoryReady(Def, state) ? "!" : "";
+                    string symbol = Talked != null ? "" : ConnectedLab.Active ? LabSchool.Marker(Def.ID) : Classmates.RequestDone(Def, state) ? "?" : Classmates.StoryReady(Def, state) ? "!" : "";
                     if (marker.text != symbol) marker.text = symbol;
-                    if (ConnectedLab.Active) Want(symbol == "" ? null : LabSchool.Wish(Def.ID));
+                    if (Wanted != null) Want(Wanted()); else if (ConnectedLab.Active) Want(symbol == "" ? null : LabSchool.Wish(Def.ID));
                 }
             }
             if (area == "") return;
@@ -666,7 +666,7 @@ namespace ChemistryGame
                 nextGreet = Time.unscaledTime + 30;
             }
             wait -= Time.deltaTime;
-            if (wait > 0) return;
+            if (wait > 0 || Talked != null) return;
             wait = UnityEngine.Random.Range(3f, 7f);
             // A classmate close by: turn to each other and chat in bubbles.
             SchoolNPC partner = null;
@@ -700,8 +700,18 @@ namespace ChemistryGame
             if (Physics2D.OverlapBox(candidateWorld + new Vector2(0, 0.1f), new Vector2(0.8f, 0.5f), 0, Solids, Hit) == 0) target = candidate;
         }
 
+        /// <summary>A customer in the player's lab: what a talk does and what the bubble shows. Everyone else leaves these empty.</summary>
+        public System.Action<SchoolNPC> Talked;
+        public System.Func<Sprite> Wanted;
+        /// <summary>Somewhere else for now, so not to be seen here.</summary>
+        public bool Away;
+        public bool Arrived => (goal - (Vector2)transform.position).sqrMagnitude < 0.02f;
+        /// <summary>Walks somewhere else in the same room and stays there.</summary>
+        public void Walk(Vector2 local) { for (int i = 0; i < Def.Schedule.Length; i++) Def.Schedule[i] = (area, local); Reposition(false); goal = game.Areas.World(area, local); }
+
         public void Talk()
         {
+            if (Talked != null) { Talked(this); return; }
             if (game.TryGetComponent<LabSchool>(out var school)) school.Talk(this); else Classmates.Talk(game, this);
         }
     }

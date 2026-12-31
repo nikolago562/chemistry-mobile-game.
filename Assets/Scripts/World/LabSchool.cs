@@ -59,6 +59,7 @@ namespace ChemistryGame
                     else if (def.ID == "hallway" && child.name == "განცხადებების დაფა") Destroy(child);
                 }
             }
+            if (ConnectedLab.Compact) { Lights(game.Areas.Room("hallway")); foreach (var id in People) game.Classmates.Add(SchoolNPC.Spawn(game, Person(id))); Show(); return; }
             Transform hall = game.Areas.Room("hallway"), storage = game.Areas.Room("storage"), nook = game.Personal.Nook, greenhouse = game.Areas.Room("greenhouse"), fair = game.Areas.Room("exhibition");
             lamp = SchoolAreas.Prop(hall, "ნიკას ნათურა", LampAt, OutcomeArt.Lamp(false), new Vector2(1.4f, 0.4f));
             halo = LaboratoryArt.Draw(hall, "ნათურის შუქი", LampAt + new Vector2(0.6f, 0.9f), DecorArt.Soft(), 9);
@@ -107,16 +108,26 @@ namespace ChemistryGame
         private static ClassmateDef Person(string id)
         {
             var known = Classmates.Get(id);
-            (string, Vector2) at = id switch
+            // Until the school is made over (Phase 9.5), everyone stands where a new game can walk.
+            (string, Vector2) at = !ConnectedLab.Compact ? Place(id) : id switch
             {
-                "nika" => ("hallway", new Vector2(-3.4f, 1.9f)), "ana" => (PersonalLab.Area, PersonalLab.NookAt + new Vector2(-1.4f, 3.7f)), "giorgi" => ("storage", new Vector2(0.6f, -1.8f)),
-                "ketevan" => ("storage", new Vector2(-3, -0.7f)), "mariam" => (SchoolAreas.Courtyard, new Vector2(5.2f, -0.4f)),
-                "elene" => (SaltRooms.Art, LabUpstairs.PersonAt), "lasha" => (SaltRooms.Wash, LabUpstairs.PersonAt), _ => ("exhibition", new Vector2(0, 0.4f)),
+                "ana" => ("hallway", new Vector2(2.6f, 1.6f)), "elene" => (SaltRooms.Upstairs, new Vector2(-3.4f, 1.6f)), "lasha" => (SaltRooms.Upstairs, new Vector2(3.4f, 1.6f)), _ => Place(id),
             };
             return new ClassmateDef
             {
                 ID = id, Name = known.Name, Genitive = known.Genitive, Role = known.Role, Skin = known.Skin, Hair = known.Hair, Shirt = known.Shirt, Voice = known.Voice,
                 Schedule = new[] { at, at, at }, Activities = Array.Empty<string>(), SmallTalk = Array.Empty<string>(), Story = Array.Empty<StoryBeat>(), Requests = Array.Empty<RequestDef>(),
+            };
+        }
+        /// <summary>The same person as a customer in the compact lab.</summary>
+        internal static ClassmateDef Customer(string id, string area, Vector2 at) { var def = Person(id); for (int i = 0; i < def.Schedule.Length; i++) def.Schedule[i] = (area, at); return def; }
+        private static (string, Vector2) Place(string id)
+        {
+            return id switch
+            {
+                "nika" => ("hallway", new Vector2(-3.4f, 1.9f)), "ana" => (PersonalLab.Area, PersonalLab.NookAt + new Vector2(-1.4f, 3.7f)), "giorgi" => ("storage", new Vector2(0.6f, -1.8f)),
+                "ketevan" => ("storage", new Vector2(-3, -0.7f)), "mariam" => (SchoolAreas.Courtyard, new Vector2(5.2f, -0.4f)),
+                "elene" => (SaltRooms.Art, LabUpstairs.PersonAt), "lasha" => (SaltRooms.Wash, LabUpstairs.PersonAt), _ => ("exhibition", new Vector2(0, 0.4f)),
             };
         }
 
@@ -125,11 +136,12 @@ namespace ChemistryGame
         private static int Bit(string id) => 1 << Array.IndexOf(People, id);
         private static bool Ready(string id) => id == "nika" ? School.CanLight(Lab) : id == "giorgi" ? School.CanMelt(Lab) : id == "mariam" ? School.valve.stage == SaltValve.Stage.Complete : id == "ana" && (School.CanPaint(Lab) || LabInks.Asks(SaltValve.Stage.Complete) || School.show.Ready(School));
         /// <summary>"?" when the lab already has what this person needs, "!" before the first talk.</summary>
-        public static string Marker(string id) => Ready(id) || Lab.asks.CanGive(Lab, id) ? "?" : (School.met & Bit(id)) == 0 || Lab.friends.Ready(id) || id == "mariam" && School.valve.stage == SaltValve.Stage.None && School.valve.Open(Lab) || id == "ana" && (LabInks.Asks(SaltValve.Stage.None) || School.show.stage == SaltValve.Stage.None && School.show.Open(Lab)) ? "!" : Lab.asks.Of(id) != null || Story(id) != null && LabUpstairs.Newcomer(id) != null ? " " : ""; // a wish alone needs no mark
+        public static string Marker(string id) => ConnectedLab.Compact ? "" : Ready(id) || Lab.asks.CanGive(Lab, id) ? "?" : (School.met & Bit(id)) == 0 || Lab.friends.Ready(id) || id == "mariam" && School.valve.stage == SaltValve.Stage.None && School.valve.Open(Lab) || id == "ana" && (LabInks.Asks(SaltValve.Stage.None) || School.show.stage == SaltValve.Stage.None && School.show.Open(Lab)) ? "!" : Lab.asks.Of(id) != null || Story(id) != null && LabUpstairs.Newcomer(id) != null ? " " : ""; // a wish alone needs no mark
 
         /// <summary>A picture of what this person wants from the lab, or null when they only talk or have something to give.</summary>
         public static Sprite Wish(string id)
         {
+            if (ConnectedLab.Compact) return null;
             var ask = Lab.asks.Of(id) is SaltAsks.Ask a ? AskBoard.Picture(a.item) : null;
             return !Ready(id) && Lab.asks.CanGive(Lab, id) ? ask : Story(id) ?? ask;
         }
@@ -150,6 +162,7 @@ namespace ChemistryGame
         {
             string id = npc.Def.ID;
             var dialogue = game.Dialogue;
+            if (ConnectedLab.Compact) { dialogue.Converse(npc, npc.Def.Name, () => { if (id == "nika") Chat(npc); else dialogue.Line(dialogue.End, Small(id)); }); return; }
             dialogue.Converse(npc, npc.Def.Name, () =>
             {
                 if ((School.met & Bit(id)) == 0) { School.met |= Bit(id); GameSaveManager.Instance.Commit(); }
@@ -201,15 +214,27 @@ namespace ChemistryGame
                 "ახლა გაქვს: " + Lab.SaltJars + " ქილა, " + School.flowers + " ყვავილი.");
         }
 
+        /// <summary>A word in passing: the errands of a new game come to the lab by themselves.</summary>
+        private static string[] Small(string id) => id switch
+        {
+            "mariam" => new[] { "ჩემი მცენარე ბუზებს იჭერს! ნიადაგიდან საკვები არ ჰყოფნის და ასე შოულობს." },
+            "giorgi" => new[] { "ზამთარში კიბე სულ მოყინულია. ფრთხილად იარე!" },
+            "ketevan" => new[] { "აკვარიუმს დილის მზე რომ მიადგება, მცენარეებს პაწაწინა ბუშტები უჩნდებათ." },
+            "ana" => new[] { "ერთ წვეთ ტბის წყალში მთელი ქალაქია. მიკროსკოპში ჩანს!" },
+            "elene" => new[] { "დღეს ფიფქებს ვხატავ. ყველას ექვსი სხივი აქვს." },
+            "lasha" => new[] { "ბუშტი მრგვალია, რადგან საპნის აპკი სულ იკუმშება." },
+            _ => new[] { "ამ დარბაზში მალე ახალი გამოფენა იქნება!" },
+        };
+
         /// <summary>Nika's wall of lights first; the lamp by the bench when the player asks about it.</summary>
         private void Chat(SchoolNPC npc)
         {
             var dialogue = game.Dialogue;
             dialogue.Line(null, School.lights == 0 ? "კედელს სანათებით ვრთავ, მაგრამ ყველა ჩამქრალია. ოთხი სითხე მაქვს და არ ვიცი, რომელი ატარებს დენს."
                 : School.lightsDay < Lab.day ? "ნახე, ბოლო სანათები შევღებე! ახალი მინები უკვე მაგიდაზეა."
-                : !School.ionModel && (Lab.OldLab || Lab.workshop.chamberSeen) ? "ლამაზია! ნეტავ მარილწყალში დენს რა ატარებს? " + (Lab.OldLab ? "სკოლის ლაბორატორიაში" : "შენს მოლეკულების ოთახში") + " ატომების მოდელი დგას." : "ლამაზია! ხვალამდე ამათაც შევღებავ.");
+                : !ConnectedLab.Compact && !School.ionModel && (Lab.OldLab || Lab.workshop.chamberSeen) ? "ლამაზია! ნეტავ მარილწყალში დენს რა ატარებს? " + (Lab.OldLab ? "სკოლის ლაბორატორიაში" : "შენს მოლეკულების ოთახში") + " ატომების მოდელი დგას." : "ლამაზია! ხვალამდე ამათაც შევღებავ.");
             var options = new List<(string, Action)> { ("გამოვცადოთ", () => { dialogue.End(); Test(); }) };
-            if (!School.lampLit) options.Add(("დიდი ნათურა", () =>
+            if (!School.lampLit && !ConnectedLab.Compact) options.Add(("დიდი ნათურა", () =>
             {
                 if (!Lab.LineStarted) { dialogue.Line(dialogue.End, "ლიმონებით ეს ნათურა არ აინთო. მარილწყალი დენს უკეთ ატარებს.", "ერთი ქილა მარილი მომიტანე და ერთად ავანთებთ!"); return; }
                 if (Lab.lampPinned) { dialogue.Line(dialogue.End, "ჯერ შენთან აანთე ნათურა. მერე აქაც ზუსტად ისე ავაწყობთ."); return; }
@@ -410,16 +435,18 @@ namespace ChemistryGame
         /// <summary>The next place on the wall flickers: that is what the hall is missing.</summary>
         private void Update()
         {
+            if (ConnectedLab.Compact) foreach (var npc in game.Classmates) npc.Away = Data.plain.Waiting is GlassLab.Order order && order.Who == npc.Def.ID; // that one is at the lab
             if (next != null) next.color = new Color(1f, 0.86f, 0.5f, Juice.Calm ? 0.25f : 0.1f + 0.35f * Mathf.Clamp01(Mathf.PerlinNoise(Time.time * 3, 0) * 2 - 0.8f));
         }
 
         /// <summary>The rooms always show the save, whoever is talking and whatever window is open.</summary>
         private void Show()
         {
-            lamp.sprite = School.lampLit ? HallLampSprite : OutcomeArt.Lamp(false);
-            halo.enabled = School.lampLit;
-            ice.enabled = !School.iceGone;
-            picture.sprite = PictureSprite(School.pictures == 0 ? 0 : 1 + (School.pictures - 1) % 3);
+            if (lamp != null) // not in a new game's school
+            {
+                lamp.sprite = School.lampLit ? HallLampSprite : OutcomeArt.Lamp(false); halo.enabled = School.lampLit; ice.enabled = !School.iceGone;
+                picture.sprite = PictureSprite(School.pictures == 0 ? 0 : 1 + (School.pictures - 1) % 3); waterCard.enabled = School.waterModel;
+            }
             for (int i = 0; i < exhibits.Length; i++) if (exhibits[i] != null) exhibits[i].enabled = School.shown[i];
             // The newest light of each place: after a full wall the next round replaces them in another colour.
             int count = School.lights, painted = School.Painted(Lab);
@@ -430,7 +457,7 @@ namespace ChemistryGame
             }
             next.transform.localPosition = LightAt(count % lights.Length);
             wallGlow.color = new Color(1f, 0.84f, 0.5f, 0.06f * Mathf.Min(count, lights.Length));
-            ionCard.enabled = School.ionModel; waterCard.enabled = School.waterModel;
+            ionCard.enabled = School.ionModel;
         }
 
         private static readonly Color32 Ink = RoomArt.Ink, Glass = new Color32(214, 238, 225, 255), Water = new Color32(120, 190, 214, 255), Salt = new Color32(252, 254, 255, 255), Gold = new Color32(239, 194, 102, 255), Copper = new Color32(196, 112, 72, 255), Zinc = new Color32(150, 162, 172, 255);

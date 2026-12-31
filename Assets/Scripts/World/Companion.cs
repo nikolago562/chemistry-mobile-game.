@@ -80,6 +80,7 @@ namespace ChemistryGame
 
         private void Play()
         {
+            if (LabCorner.Instance == null) return; // a new game has no pets' corner
             LabCorner.Instance.Amuse(Cat, ref wait, 3);
             if (Lab.workshop.petDay == Lab.day || (played += Time.deltaTime) < FindAfter || LabUI.AnyOpen || game.Dialogue.IsOpen) return;
             int what = Shop.PetFind(Lab.day); if (what == 0) return;

@@ -9,7 +9,9 @@ namespace ChemistryGame
     /// </summary>
     public sealed class Pointer : MonoBehaviour
     {
-        private const float Patience = 8, WordSeconds = 7;
+        private const float WordSeconds = 7;
+        /// <summary>The first customer is not kept waiting for a word.</summary>
+        private static float Patience => ConnectedLab.Compact && GameSaveManager.Instance.Data.plain.Served == 0 ? 1.2f : 8;
         public static Pointer Instance { get; private set; }
         public Spot At { get; private set; }
         public string Text { get; private set; } = "";
@@ -40,7 +42,7 @@ namespace ChemistryGame
         private void Look()
         {
             next = Time.unscaledTime + 0.25f;
-            var (at, text) = SaltLead.Next(Lab, GameSaveManager.Instance.Data.chemCoins, game.Personal.Level, game.Personal.Inside || Bedroom.Inside || WorkshopRoom.Inside || MoleculeRoom.Inside, game.Areas.Current);
+            var (at, text) = SaltLead.Next(Lab, GameSaveManager.Instance.Data.chemCoins, game.Personal.Level, game.Personal.Inside || Bedroom.Inside || WorkshopRoom.Inside || MoleculeRoom.Inside || GlassRoom.Inside, game.Areas.Current);
             if (at != At || text != Text) quiet = 0;
             At = at; Text = text;
             (Target, height) = Find(at);
@@ -117,7 +119,10 @@ namespace ChemistryGame
             {
                 Spot.Sofa => (origin + Bedroom.BedUse, 3.6f),
                 Spot.Home => (origin + Bedroom.StandUse, 2.6f),
-                Spot.Workshop => (origin, 3),
+                Spot.Workshop => ConnectedLab.Compact ? (origin + GlassRoom.TableUse, 3.2f) : (origin, 3),
+                Spot.Guest => (origin + GlassLab.GuestAt, 4.2f),
+                Spot.Store => (origin + GlassLab.StoreUse, 3),
+                Spot.Goods => (origin + GlassLab.GoodsUse, 3),
                 Spot.Notices => (origin + LabSchool.BoardAt + new Vector2(0, -0.7f), 3),
                 Spot.Paint or Spot.Bubbles or Spot.Slate => (origin + LabUpstairs.UseAt(at - Spot.Paint), 3),
                 Spot.Banners or Spot.Flags or Spot.Wall => (origin + LabRewards.Places[at - Spot.Banners], 3),

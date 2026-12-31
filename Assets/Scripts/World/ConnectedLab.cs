@@ -15,15 +15,19 @@ namespace ChemistryGame
         public static string Folder => Testing ? "connected-lab-test" : "connected-lab";
         public static bool Active { get; private set; }
         private static bool launched;
+        /// <summary>A game begun since Chapter 9.2: one compact lab with plain tables, and none of the old workshop.</summary>
+        public static bool Compact => Active && GameSaveManager.Instance != null && GameSaveManager.Instance.Data.compact;
 #if UNITY_EDITOR
         /// <summary>Checks of the school lab's benches only: a launch starts beside them.</summary>
         public static bool StartInLab;
+        /// <summary>Checks of the old workshop only: a new game begins there, as it did before Chapter 9.2.</summary>
+        public static bool OldStart;
         /// <summary>Checks of the demo only: a launch starts in the campaign.</summary>
         public static bool ForceDemo;
         /// <summary>The checks that start beside those benches also keep the guide that leads through them.</summary>
         public static bool OldGuide => StartInLab;
 #else
-        private const bool ForceDemo = false;
+        private const bool ForceDemo = false, OldStart = false;
         public const bool OldGuide = false;
 #endif
 
@@ -55,6 +59,7 @@ namespace ChemistryGame
         public static void Prepare(GameSaveData data, GameSaveData demo)
         {
             if (data.profileCompleted) return;
+            data.compact = !OldStart;
             if (demo == null)
             {
                 // Something to start from on the card. The white coat waits in the wardrobe, so the coat colour chosen there is the one worn.

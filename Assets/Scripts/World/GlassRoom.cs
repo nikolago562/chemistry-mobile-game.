@@ -1,50 +1,194 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Piece = ChemistryGame.GlassTable.Piece;
+using Recipe = ChemistryGame.GlassTable.Recipe;
+using Spot = ChemistryGame.SaltLead.Spot;
 
 namespace ChemistryGame
 {
-    /// <summary>Chapter 9.1's test room: small, warm, and with one plain table. Only the developer's test game leads here.</summary>
+    /// <summary>
+    /// The compact lab of a new game (Chapter 9.2): plain tables that can be moved, a catalogue, a shelf with what is made, and one customer
+    /// at a time. The rules are in <see cref="GlassLab"/>.
+    /// </summary>
     public sealed class GlassRoom : MonoBehaviour
     {
         public const string Area = "plain";
-        public static readonly Vector2 At = new Vector2(0, 0.6f), Use = At + new Vector2(0, -0.7f);
-        private static GlassTable Table => GameSaveManager.Instance.Data.glass;
-        private readonly SpriteRenderer[] vessels = new SpriteRenderer[GlassTable.Places], burners = new SpriteRenderer[GlassTable.Places], filters = new SpriteRenderer[GlassTable.Places];
+        public static GlassRoom Instance { get; private set; }
+        public static bool Inside => Instance != null && LabGame.Instance != null && LabGame.Instance.Areas != null && LabGame.Instance.Areas.Current == Area;
+        private static GameSaveData Data => GameSaveManager.Instance.Data;
+        private static GlassLab Lab => Data.plain;
+        private const float Unit = 1f / LabFixtures.PixelsPerUnit;
+        private static readonly Vector2 StoreAt = new Vector2(-2.9f, 4.1f), GoodsAt = new Vector2(4.75f, 4);
+        private static readonly Vector2 DoorAt = new Vector2(0, 3.4f);
 
-        public static void Build(Transform room)
+        /// <summary>One table as it stands in the room, with what is on it in small.</summary>
+        private sealed class View
         {
-            var self = room.gameObject.AddComponent<GlassRoom>(); const float wall = SchoolAreas.BackWall; const float unit = 1f / LabFixtures.PixelsPerUnit;
-            LaboratoryArt.Draw(room, "ხალიჩა", At + new Vector2(0, -2.3f), CozyRug, -299);
-            LaboratoryArt.Draw(room, "უბრალო მაგიდა", At, GlassArt.Small, -50); AcademyArt.ContactShadow(room, At, 5.8f, -298); SchoolAreas.Solid(room, At + new Vector2(0, 0.6f), new Vector2(5.6f, 1.2f)); DepthOccluders.Add(room.position + (Vector3)At, 3, 0.72f, 2.4f);
-            for (int i = 0; i < GlassTable.Places; i++)
-            {
-                var at = At + new Vector2((i - 2) * 25 * unit, 26 * unit); self.burners[i] = LaboratoryArt.Draw(room, "სანთურა", at, null, -49); self.vessels[i] = LaboratoryArt.Draw(room, "ჭურჭელი", at, null, -48); self.filters[i] = LaboratoryArt.Draw(room, "ფილტრი", at, null, -47);
-            }
-            WorldInteractable.Create(room, Use, new Vector2(6, 1.5f), 3, () => "[E] ჩემი მაგიდა", GlassBench.Open, null, Glow.Equipment);
-            SchoolAreas.Prop(room, "წიგნების თარო", new Vector2(-4.7f, 4), RoomArt.Cabinet(0, books: true), new Vector2(1.9f, 0.6f)); SchoolAreas.Prop(room, "ქილების თარო", new Vector2(4.6f, 4), RoomArt.Cabinet(1), new Vector2(1.9f, 0.6f)); SchoolAreas.Prop(room, "ქოთნის მცენარე", new Vector2(2.7f, 4), RoomArt.Plant(1), new Vector2(0.7f, 0.4f));
-            SchoolAreas.Prop(room, "ქოთნის მცენარე", new Vector2(-5.2f, -2.6f), RoomArt.Plant(0), new Vector2(0.7f, 0.4f)); SchoolAreas.Prop(room, "სავარძელი", new Vector2(4.5f, -2.6f), RoomArt.Sofa, new Vector2(2.2f, 0.6f));
-            LaboratoryArt.Draw(room, "კნუტის ლოგინი", new Vector2(-4.1f, -0.4f), Kitten.BedSprite(true), -290); LaboratoryArt.Draw(room, "კნუტი", new Vector2(-4.1f, -0.25f), Kitten.Picture(1, 3), -289);
-            LabAtmosphere.Instance?.AddWindow(room, new Vector2(-2.6f, wall + 2.3f), new Vector2(1.8f, 1.5f));
-            foreach (float x in new[] { -5.3f, 1.6f, 5.3f }) { LaboratoryArt.Draw(room, "ლამპარი", new Vector2(x, wall + 2.4f), RoomArt.Sconce, -287); LabAtmosphere.Instance?.AddGlow(room, new Vector2(x, wall + 1.8f), new Color(1f, 0.78f, 0.46f), 4, false); }
-            LabAtmosphere.Instance?.AddGlow(room, At + new Vector2(0, 1.6f), new Color(1f, 0.76f, 0.44f), 8, false); self.Update();
+            public Transform Root; public SortingGroup Group; public SpriteRenderer Wood, Glow;
+            public readonly SpriteRenderer[] Vessels = new SpriteRenderer[GlassTable.Places], Burners = new SpriteRenderer[GlassTable.Places], Filters = new SpriteRenderer[GlassTable.Places], Flames = new SpriteRenderer[GlassTable.Places];
         }
+        private LabGame game;
+        private Transform room;
+        private readonly List<View> views = new List<View>();
+        private readonly SpriteRenderer[] goods = new SpriteRenderer[9];
+        private SpriteRenderer board;
+        private static readonly Vector2 BoxAt = new Vector2(6.3f, 3.6f);
+        private SchoolNPC guest; private bool leaving, walking;
+        /// <summary>The customer in the room, or null; for checks.</summary>
+        public SchoolNPC Guest => leaving ? null : guest;
+
+        /// <summary>Where the first table is used from, in the room.</summary>
+        public static Vector2 TableUse { get { var s = Lab.stands[Lead(Data.chemCoins).at == Spot.Workshop ? Useful() : 0]; return GlassLab.Front(new Vector2(s.x, s.y)); } }
+        private static int Useful() { for (int i = 0; i < Lab.stands.Count; i++) { var t = Lab.stands[i].table; for (int p = 0; p < GlassTable.Places; p++) if (t.Ready(p) != Recipe.None) return i; } return 0; }
+
+        public static string Who(GlassLab.Order order) => Classmates.Get(order.Who).Name;
+
+        /// <summary>What is useful now, for the arrow and the teacher: always one short thing.</summary>
+        public static (Spot at, string text) Lead(int coins)
+        {
+            var order = Lab.Waiting; var wish = Lab.Wished();
+            if (order != null && !Lab.heard && !Lab.CanServe) return (Spot.Guest, Who(order) + " გელოდება. ჰკითხე, რა უნდა!");
+            if (Lab.CanServe) return (Spot.Guest, "მზადაა! " + Who(order) + " გელოდება. მიუტანე!");
+            if (Lab.AnyFilled) return (Spot.Goods, "დაფის შეკვეთა მზადაა! თაროსთან მიდი და გააგზავნე.");
+            if (Lab.WishPrice > 0 && Lab.Served > 0 && coins >= Lab.WishPrice) return (Spot.Store, !Lab.bought ? "შენი პირველი ქიმქოინებია! კატალოგში ახალი ჭურჭელი აირჩიე." : wish != Piece.None && GlassLab.Price(wish) == Lab.WishPrice ? "კატალოგში ახალ ჭურჭელზე უკვე გეყოფა!" : "კატალოგში ახალი მასალა გელოდება: " + GlassGuide.Name(Lab.WishedStuff()) + ".");
+            if (Lab.WishPrice == 0 && System.Array.TrueForAll(Lab.grades, g => g == 0) && coins >= 60) return (Spot.Store, "კატალოგის მეორე გვერდზე უკეთესი ჭურჭელია. ნახე!");
+            if (!Lab.sent && Lab.Served > 2 && Spare()) return (Spot.Goods, "ზედმეტი ნივთი გაქვს. თაროსთან ყუთში ჩადე: ღამით გაიყიდება!");
+            if (order == null) for (var one = Recipe.Crystals; one <= Recipe.Tower; one++) if (Lab.Made(one) == 0 && Lab.Served > 0 && Lab.CanMake(one)) return (Spot.Workshop, "ახალი რეცეპტი მაგიდასთან გელოდება: " + GlassGuide.Name(one) + "!");
+            return (Spot.Workshop, order == null ? "მაგიდასთან მიდი და რამე გააკეთე!" : "მაგიდასთან მიდი: " + GlassGuide.Name(order.Want) + " გავაკეთოთ!");
+        }
+
+        private static bool Spare() { for (int i = 1; i < Lab.stock.Length; i++) if (Lab.stock[i] > 1) return true; return false; }
+
+        public static void Build(LabGame game, Transform room)
+        {
+            var self = room.gameObject.AddComponent<GlassRoom>(); self.game = game; self.room = room; Instance = self; const float wall = SchoolAreas.BackWall;
+            LaboratoryArt.Draw(room, "ხალიჩა", new Vector2(0, -1.7f), CozyRug, -299);
+            self.Stand("წიგნების თარო", new Vector2(-5.7f, 4), RoomArt.Cabinet(0, books: true), new Vector2(1.9f, 0.6f)); self.Stand("ქოთნის მცენარე", new Vector2(3.2f, 4.2f), RoomArt.Plant(1), new Vector2(0.7f, 0.4f));
+            self.Stand("ქოთნის მცენარე", new Vector2(-6.4f, -2.8f), RoomArt.Plant(0), new Vector2(0.7f, 0.4f)); self.Stand("სავარძელი", new Vector2(5.3f, -2.8f), RoomArt.Sofa, new Vector2(2.2f, 0.6f));
+            self.Stand("კატალოგი", StoreAt, CatalogueSprite, new Vector2(1.3f, 0.4f));
+            WorldInteractable.Create(room, GlassLab.StoreUse, new Vector2(2, 1.3f), 2.9f, () => "[E] კატალოგი", () => GlassStore.Open(), null, Glow.Equipment, () => Lead(Data.chemCoins).at == Spot.Store);
+            self.Stand("მზა ნივთები", GoodsAt, GoodsSprite, new Vector2(2.3f, 0.5f));
+            self.board = LaboratoryArt.Draw(room, "შეკვეთების დაფა", new Vector2(GoodsAt.x - 0.35f, wall + 1.75f), GlassArt.Notes(0), -288); self.Stand("გასაყიდი ყუთი", BoxAt, GlassArt.SaleBox, new Vector2(1, 0.35f));
+            WorldInteractable.Create(room, GlassLab.GoodsUse, new Vector2(3, 1.3f), 2.9f, () => "[E] თარო და შეკვეთები", GlassShelf.Open, null, Glow.Equipment, () => Lead(Data.chemCoins).at == Spot.Goods);
+            for (int i = 0; i < self.goods.Length; i++) { self.goods[i] = LaboratoryArt.Draw(room, "მზა ნივთი", GoodsAt + (i < 5 ? new Vector2(-0.9f + i * 0.45f, 1.06f) : new Vector2(-0.675f + (i - 5) * 0.45f, 0.88f)), null, Order(GoodsAt.y) + (i < 5 ? 1 : 2)); }
+            LaboratoryArt.Draw(room, "კნუტის ლოგინი", new Vector2(-5.05f, -2.75f), Kitten.BedSprite(true), -290); LaboratoryArt.Draw(room, "კნუტი", new Vector2(-5.05f, -2.6f), Kitten.Picture(1, 3), -289);
+            LabAtmosphere.Instance?.AddWindow(room, new Vector2(-2.9f, wall + 2.4f), new Vector2(1.8f, 1.5f));
+            foreach (float x in new[] { -4.3f, 2.1f, 6.4f }) { LaboratoryArt.Draw(room, "ლამპარი", new Vector2(x, wall + 2.4f), RoomArt.Sconce, -287); LabAtmosphere.Instance?.AddGlow(room, new Vector2(x, wall + 1.8f), new Color(1f, 0.78f, 0.46f), 4, false); }
+            self.Tables(); self.Update();
+        }
+        private void OnDestroy() { if (Instance == this) Instance = null; }
+
+        /// <summary>Everything here sorts by where its feet are, like the player.</summary>
+        private static int Order(float y) => -50 - Mathf.RoundToInt(y * 10);
+        private void Stand(string name, Vector2 at, Sprite sprite, Vector2 foot) { LaboratoryArt.Draw(room, name, at, sprite, Order(at.y)); AcademyArt.ContactShadow(room, at, foot.x + 0.3f, -298); SchoolAreas.Solid(room, at + new Vector2(0, foot.y / 2), foot); }
+
+        // ------------------------------------------------------------ tables
+
+        /// <summary>Builds the tables that are missing and puts all where the save says.</summary>
+        public void Tables()
+        {
+            for (int i = views.Count; i < Lab.stands.Count; i++)
+            {
+                int index = i; var v = new View { Root = new GameObject("უბრალო მაგიდა").transform }; v.Root.SetParent(room, false); views.Add(v);
+                AcademyArt.ContactShadow(v.Root, Vector2.zero, 5.8f, -298); SchoolAreas.Solid(v.Root, new Vector2(0, GlassLab.Deep / 2), new Vector2(GlassLab.Wide, GlassLab.Deep));
+                var top = new GameObject("მაგიდა").transform; top.SetParent(v.Root, false); v.Group = top.gameObject.AddComponent<SortingGroup>(); v.Wood = LaboratoryArt.Draw(top, "ხე", Vector2.zero, GlassArt.Small, 0);
+                for (int p = 0; p < GlassTable.Places; p++)
+                {
+                    var at = new Vector2((p - 2) * 25 * Unit, 26 * Unit); v.Burners[p] = LaboratoryArt.Draw(top, "სანთურა", at, null, 1); v.Vessels[p] = LaboratoryArt.Draw(top, "ჭურჭელი", at, null, 3); v.Filters[p] = LaboratoryArt.Draw(top, "ფილტრი", at, null, 4);
+                    v.Flames[p] = LaboratoryArt.Draw(top, "ალი", at + new Vector2(0, 3 * Unit), GlassArt.Flame(0), 2); v.Flames[p].transform.localScale = Vector3.one * 0.22f; v.Flames[p].enabled = false;
+                }
+                v.Glow = LaboratoryArt.Draw(v.Root, "ალის შუქი", new Vector2(0, 1.6f), DecorArt.Soft(), 10); v.Glow.transform.localScale = new Vector3(4.2f, 2.4f, 1);
+                WorldInteractable.Create(v.Root, new Vector2(0, -0.6f), new Vector2(5.4f, 1.3f), 3, () => "[E] ჩემი მაგიდა", () => GlassBench.Open(index), null, Glow.Equipment, () => Lead(Data.chemCoins).at == Spot.Workshop && Useful() == index);
+            }
+            for (int i = 0; i < views.Count; i++) Place(i, new Vector2(Lab.stands[i].x, Lab.stands[i].y), true);
+        }
+        /// <summary>Shows a table somewhere, red where it cannot stay.</summary>
+        public void Place(int i, Vector2 at, bool good) { views[i].Root.localPosition = at; views[i].Group.sortingOrder = Order(at.y); views[i].Wood.color = good ? Color.white : new Color(1, 0.5f, 0.46f); }
+        public Vector2 World(Vector2 local) => (Vector2)room.position + local;
+        public Vector2 Local(Vector2 world) => world - (Vector2)room.position;
+        /// <summary>Nobody ends up inside a table that was put on them.</summary>
+        public void StepOut()
+        {
+            var body = game.player.GetComponent<Rigidbody2D>();
+            foreach (var s in Lab.stands) { var feet = Local(body.position) - new Vector2(s.x, s.y); if (Mathf.Abs(feet.x) < GlassLab.Wide / 2 + 0.45f && feet.y > -0.4f && feet.y < GlassLab.Deep + 0.35f) { body.position = World(GlassLab.Front(new Vector2(s.x, s.y))); return; } }
+        }
+
+        // ------------------------------------------------------------ every frame
 
         private void Update()
         {
-            if (GlassBench.Current == null) { Table.Step(Mathf.Min(Time.deltaTime, 0.05f)); Table.News.Clear(); }
-            for (int i = 0; i < GlassTable.Places; i++)
+            float dt = Mathf.Min(Time.deltaTime, 0.05f); bool night = LabAtmosphere.Night;
+            for (int i = 0; i < Lab.stands.Count; i++)
             {
-                var p = Table.places[i]; burners[i].sprite = p.burner ? GlassArt.Mini(Piece.Burner) : null; filters[i].sprite = p.filter ? GlassArt.Mini(Piece.Filter) : null; vessels[i].sprite = p.vessel == Piece.None ? null : GlassArt.Mini(p.vessel);
-                vessels[i].transform.localPosition = new Vector3(burners[i].transform.localPosition.x, burners[i].transform.localPosition.y + (p.burner ? 9f / LabFixtures.PixelsPerUnit : 0), 0);
+                var table = Lab.stands[i].table; if (GlassBench.Current == null || GlassBench.At != i) { table.Step(dt); table.News.Clear(); }
+                var v = views[i]; float fire = 0;
+                for (int p = 0; p < GlassTable.Places; p++)
+                {
+                    var one = table.places[p]; v.Burners[p].sprite = one.burner ? GlassArt.Mini(Piece.Burner) : null; v.Filters[p].sprite = one.filter ? GlassArt.Mini(Piece.Filter) : null; v.Vessels[p].sprite = one.vessel == Piece.None ? null : GlassArt.Mini(one.vessel);
+                    v.Vessels[p].transform.localPosition = v.Burners[p].transform.localPosition + new Vector3(0, one.burner ? 9 * Unit : 0); bool lit = one.burner && one.flame > 0; v.Flames[p].enabled = lit; if (lit) { fire = Mathf.Max(fire, one.flame); v.Flames[p].sprite = GlassArt.Flame(Juice.Calm ? 0 : (int)(Time.time * 9) % 3); }
+                }
+                v.Glow.color = new Color(1, 0.66f, 0.3f, fire * (night ? 0.5f : 0.2f));
             }
+            // One of every kind first, then more of the same, so the shelf shows all there is.
+            int shown = 0; for (int row = 0; row < 9 && shown < goods.Length; row++) for (int k = 1; k < Lab.stock.Length && shown < goods.Length; k++) if (Lab.stock[k] > row) goods[shown++].sprite = GlassArt.Good((Recipe)k); for (; shown < goods.Length; shown++) goods[shown].sprite = null;
+            if (Data.profileCompleted && Lab.Post(dt)) { GameSaveManager.Instance.Commit(); if (Inside && !Data.effectsOff) AmbientAudio.Instance?.SetDown(1.4f); } int notes = 0; for (int i = 0; i < GlassLab.Board; i++) if (Lab.Posted(i) != null) notes++; board.sprite = GlassArt.Notes(notes);
+            if (game != null && Data.profileCompleted) Guests();
         }
+
+        private void Guests()
+        {
+            bool came = Inside && !leaving && !ScreenFade.Busy && Lab.Visit(Time.deltaTime);
+            if (Lab.guest > 0 && guest == null)
+            {
+                var order = Lab.Waiting; guest = SchoolNPC.Spawn(game, LabSchool.Customer(order.Who, Area, GlassLab.GuestAt)); guest.Talked = Talk; guest.Wanted = () => leaving || guest.Talking ? null : GlassArt.Good(order.Want);
+                guest.transform.SetParent(room, true); // away with the room
+                if (came) { guest.transform.position = World(DoorAt); if (!Data.effectsOff) AmbientAudio.Instance?.Door(); GameSaveManager.Instance.Commit(); }
+            }
+            if (guest == null) return; if (guest.TryGetComponent<SortingGroup>(out var group)) group.sortingOrder = Order(guest.transform.position.y - room.position.y);
+            if (leaving && !game.Dialogue.IsOpen && !walking) { walking = true; Emotes.Show(guest.transform, EmoteKind.Heart); guest.Walk(DoorAt); } // also when the talk was closed early
+            if (walking && guest.Arrived) { Destroy(guest.gameObject); guest = null; leaving = walking = false; }
+        }
+
+        private void Talk(SchoolNPC npc)
+        {
+            if (leaving || Lab.Waiting == null) return; var order = Lab.Waiting; var dialogue = game.Dialogue;
+            dialogue.Converse(npc, npc.Def.Name, () =>
+            {
+                bool heard = Lab.heard; if (!heard) { Lab.heard = true; GameSaveManager.Instance.Commit(); }
+                if (!Lab.CanServe) { dialogue.Line(dialogue.End, heard ? new[] { order.Ask } : new[] { order.Ask, order.Why }); return; }
+                void Ready() => dialogue.Offer(GlassGuide.Name(order.Want) + ": მომცემ?", ("აიღე (+" + Lab.Pay + ")", () => Give(order)), ("მერე", dialogue.End));
+                if (heard) Ready(); else dialogue.Line(Ready, order.Ask, order.Why);
+            });
+        }
+        private void Give(GlassLab.Order order)
+        {
+            if (!Lab.Give(ref Data.chemCoins)) { game.Dialogue.End(); return; } GameSaveManager.Instance.Commit(); AudioManager.Instance?.Coin(); if (!Data.effectsOff) AmbientAudio.Instance?.Sparkle(); game.HUD.Refresh(); leaving = true;
+            game.Dialogue.Line(game.Dialogue.End, order.Thanks);
+        }
+
+        // ------------------------------------------------------------ art
 
         private static Sprite CozyRug => DecorArt.Paint("glass_rug", 132, 40, p =>
         {
             Color32 red = new Color32(176, 84, 70, 255), gold = new Color32(232, 184, 108, 255), cream = new Color32(246, 222, 178, 255);
             p.Box(3, 0, 128, 39, red, RoomArt.Ink); p.Box(7, 4, 124, 35, red, gold); p.Box(11, 8, 120, 31, new Color32(196, 104, 82, 255), gold);
-            for (int x = 20; x < 116; x += 16) for (int d = 0; d < 6; d++) { p.Fill(x - d, 14 + d, x + d, 14 + d, cream); p.Fill(x - d, 25 - d, x + d, 25 - d, cream); }
+            for (int x = 26; x < 116; x += 16) for (int d = 0; d < 6; d++) { p.Fill(x - d, 14 + d, x + d, 14 + d, cream); p.Fill(x - d, 25 - d, x + d, 25 - d, cream); }
             for (int y = 2; y < 38; y += 3) { p.Fill(0, y, 2, y, cream); p.Fill(129, y, 131, y, cream); }
+        }, LabFixtures.PixelsPerUnit);
+        /// <summary>A wooden stand with the open catalogue on it: a flask on one page, a dish on the other.</summary>
+        private static Sprite CatalogueSprite => DecorArt.Paint("glass_catalogue", 34, 42, p =>
+        {
+            Color32 wood = new Color32(150, 96, 60, 255), light = new Color32(204, 148, 92, 255), page = new Color32(250, 238, 208, 255), blue = new Color32(98, 164, 196, 255), line = new Color32(196, 172, 136, 255);
+            p.Box(14, 0, 19, 22, wood, RoomArt.Ink); p.Box(7, 0, 26, 4, wood, RoomArt.Ink); p.Fill(8, 3, 25, 3, light);
+            p.Box(0, 20, 33, 41, wood, RoomArt.Ink); p.Fill(1, 39, 32, 40, light); p.Box(2, 22, 17, 38, page, RoomArt.Ink); p.Box(16, 22, 31, 38, page, RoomArt.Ink);
+            p.Disc(9, 28, 3.2f, blue); p.Fill(8, 31, 10, 35, blue); p.Fill(20, 28, 28, 30, blue); p.Fill(21, 27, 27, 27, blue); for (int y = 32; y < 37; y += 2) p.Fill(20, y, 28, y, line); p.Fill(5, 24, 13, 24, line);
+        }, LabFixtures.PixelsPerUnit);
+        /// <summary>A low shelf for what is made and waits for someone.</summary>
+        private static Sprite GoodsSprite => DecorArt.Paint("glass_goods", 58, 28, p =>
+        {
+            Color32 wood = new Color32(166, 106, 66, 255), light = new Color32(228, 172, 110, 255), deep = new Color32(108, 64, 44, 255);
+            p.Box(0, 0, 57, 23, wood, RoomArt.Ink); p.Box(4, 3, 27, 18, deep, RoomArt.Ink); p.Box(30, 3, 53, 18, deep, RoomArt.Ink); p.Box(0, 21, 57, 27, light, RoomArt.Ink); p.Fill(1, 26, 56, 26, new Color32(248, 204, 144, 255));
         }, LabFixtures.PixelsPerUnit);
     }
 }

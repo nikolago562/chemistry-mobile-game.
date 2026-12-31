@@ -44,6 +44,7 @@ namespace ChemistryGame
             {
                 bool printed = false; game.Profile.OpenIdCard(() => printed = true);
                 while (!printed) yield return null;
+                if (ConnectedLab.Compact) { game.Areas.Move(GlassRoom.Area); yield break; }
                 if (Lab.Making && !Lab.workshop.seen) { game.Areas.Move(Workshop.Area); yield break; }
             }
             while (!game.Personal.Inside) yield return null;

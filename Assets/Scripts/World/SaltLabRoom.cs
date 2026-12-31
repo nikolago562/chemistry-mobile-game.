@@ -104,7 +104,7 @@ namespace ChemistryGame
         }
 
         /// <summary>Sleeping is always allowed and never required; the card says what the night does.</summary>
-        public void Bed() { if (!sleeping) CompletionCard.Show("დავიძინოთ დილამდე?", "დღე " + Lab.day + ". ღამით მაგიდები მუშაობას აგრძელებს.", "ძილი", () => StartCoroutine(Night()), "ჯერ არა", () => { }); }
+        public void Bed() { if (!sleeping) CompletionCard.Show("დავიძინოთ დილამდე?", "დღე " + Lab.day + (ConnectedLab.Compact ? ". ღამით ალი ქრება, ჯამში კი წყალი ნელა შრება." : ". ღამით მაგიდები მუშაობას აგრძელებს."), "ძილი", () => StartCoroutine(Night()), "ჯერ არა", () => { }); }
 
         private IEnumerator Night()
         {
@@ -113,13 +113,13 @@ namespace ChemistryGame
             yield return ScreenFade.To(1);
             // The whole night and its save are one step: closing the app before it leaves the evening, after it the morning.
             int grams = Mathf.RoundToInt(Lab.Sleep()), coins = Lab.wing.Ship();
-            GameSaveManager.Instance.Data.chemCoins += coins;
+            GameSaveManager.Instance.Data.chemCoins += coins; if (ConnectedLab.Compact) { int sold = GameSaveManager.Instance.Data.plain.Sleep(); coins += sold; GameSaveManager.Instance.Data.chemCoins += sold; }
             GameSaveManager.Instance.Commit();
             game.HUD.Refresh();
             SchoolCalendar.Refresh();
             LabAtmosphere.Instance?.Apply(true);
             // Told on the dark screen, so the morning opens on the benches with nothing over them.
-            var words = LabUI.Text(LabUI.Root, "<b>დღე " + Lab.day + "</b>" + (grams > 0 ? "\n<size=70%>ღამით " + grams + " გ მარილი გაშრა</size>" : "") + (coins > 0 ? "\n<size=70%>დილით კოლოფი გაიყიდა: +" + coins + " ქიმქოინი</size>" : ""), UiTokens.Display, UiTokens.Paper);
+            var words = LabUI.Text(LabUI.Root, "<b>დღე " + Lab.day + "</b>" + (grams > 0 ? "\n<size=70%>ღამით " + grams + " გ მარილი გაშრა</size>" : "") + (coins > 0 ? "\n<size=70%>დილით ყუთი გაიყიდა: +" + coins + " ქიმქოინი</size>" : ""), UiTokens.Display, UiTokens.Paper);
             words.name = "დილა"; words.alignment = TMPro.TextAlignmentOptions.Center; words.raycastTarget = false;
             LabUI.Fill(words.rectTransform);
             yield return new WaitForSecondsRealtime(grams > 0 ? 1.6f : 0.8f);

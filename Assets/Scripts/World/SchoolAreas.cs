@@ -124,7 +124,7 @@ namespace ChemistryGame
             new AreaDef { ID = SaltRooms.Art, Name = "სამხატვრო", Origin = new Vector2(590, 0), HalfWidth = 8, Connected = true },
             new AreaDef { ID = Workshop.Area, Name = "ალქიმიკოსის სახელოსნო", Origin = new Vector2(690, 0), HalfWidth = Workshop.Columns / 2, Connected = true },
             new AreaDef { ID = Workshop.Chamber, Name = "მოლეკულების ოთახი", Origin = new Vector2(830, 0), HalfWidth = 8, Front = -3.4f, Connected = true },
-            new AreaDef { ID = GlassRoom.Area, Name = "ახალი ლაბორატორია", Origin = new Vector2(880, 0), HalfWidth = 6, Front = -3.4f, Connected = true },
+            new AreaDef { ID = GlassRoom.Area, Name = "ჩემი ლაბორატორია", Origin = new Vector2(880, 0), HalfWidth = (int)GlassLab.HalfWidth, Front = -3.4f, Connected = true },
             new AreaDef { ID = Bedroom.Area, Name = "ჩემი ოთახი", Origin = new Vector2(780, 0), HalfWidth = 8, Front = -3.4f, Connected = true },
             new AreaDef { ID = SaltRooms.Wash, Name = "აბაზანა", Origin = new Vector2(640, 0), HalfWidth = 8, Connected = true },
         };
@@ -194,16 +194,19 @@ namespace ChemistryGame
             }
         }, LabFixtures.PixelsPerUnit);
         public static string PurposeOf(string id) => Signs.TryGetValue(id, out var line) ? line : Def(id)?.Purpose ?? "";
-        public static bool Unlocked(string id) => ConnectedLab.Active ? SaltRooms.Of(id) is not SaltRooms.Room room || SaltRooms.Open(GameSaveManager.Instance.Data.saltLab, room) : (Def(id)?.Reputation ?? 0) <= LabProgress.ReputationLevel
+        public static bool Unlocked(string id) => ConnectedLab.Compact ? id != "classroom" && SaltRooms.Of(id) == null : ConnectedLab.Active ? SaltRooms.Of(id) is not SaltRooms.Room room || SaltRooms.Open(GameSaveManager.Instance.Data.saltLab, room) : (Def(id)?.Reputation ?? 0) <= LabProgress.ReputationLevel
             || id == "exhibition" && Opening.Beat >= Opening.Beats.Exhibition;
 
         public Vector2 World(string area, Vector2 local) =>
             area == "classroom" ? (Vector2)game.classroom.TransformPoint(local) : area == PersonalLab.Area ? game.Personal.RoomOrigin + local : Def(area).Origin + local;
 
+        /// <summary>A new game has the compact lab and an older one the workshop, never both.</summary>
+        private static bool Ours(string id) => id == GlassRoom.Area ? ConnectedLab.Compact : id != Workshop.Area && id != Workshop.Chamber || !ConnectedLab.Compact;
+
         public void Initialize(LabGame lab)
         {
             game = lab;
-            var defs = Defs.Where(d => !d.Connected || ConnectedLab.Active).ToArray();
+            var defs = Defs.Where(d => !d.Connected || ConnectedLab.Active && Ours(d.ID)).ToArray();
             foreach (var def in defs) roots[def.ID] = BuildRoom(def);
             BuildHallway(roots["hallway"]);
             BuildStorage(roots["storage"]);
@@ -212,7 +215,7 @@ namespace ChemistryGame
             BuildExhibition(roots["exhibition"]);
             BuildClassroomExtras();
             BuildOutcomes();
-            if (ConnectedLab.Active) { BuildCourtyard(roots[Courtyard]); BuildUpstairs(roots[SaltRooms.Upstairs]); gameObject.AddComponent<WorkshopRoom>().Initialize(game, roots[Workshop.Area]); BuildBedroom(roots[Bedroom.Area]); MoleculeRoom.Build(roots[Workshop.Chamber]); GlassRoom.Build(roots[GlassRoom.Area]); }
+            if (ConnectedLab.Active) { BuildCourtyard(roots[Courtyard]); BuildUpstairs(roots[SaltRooms.Upstairs]); if (ConnectedLab.Compact) GlassRoom.Build(game, roots[GlassRoom.Area]); else { gameObject.AddComponent<WorkshopRoom>().Initialize(game, roots[Workshop.Area]); MoleculeRoom.Build(roots[Workshop.Chamber]); } BuildBedroom(roots[Bedroom.Area]); }
             foreach (var def in defs) RoomArt.Dress(def.ID, roots[def.ID], BackWall, Prop);
             ShowCurrentRoom();
         }
@@ -235,7 +238,8 @@ namespace ChemistryGame
             if (Time.unscaledTime < travelAfter || LabUI.AnyOpen || !GameSaveManager.Instance.Data.profileCompleted) return false;
             if (!Unlocked(to))
             {
-                if (SaltRooms.Of(to) is SaltRooms.Room room) game.HUD.Notify(!GameSaveManager.Instance.Data.saltLab.LineStarted ? room == SaltRooms.Room.Art ? "ამ კარს თაბაშირის ვარსკვლავი გახსნის. სახელოსნოში ჩამოასხი!" : room == SaltRooms.Room.Wash ? "ამ კარს ლუფა გახსნის. სათბურში მოიყვანე!" : "ამ კარს გაზის ქილა გახსნის. კირიან წყალს დააფარე!"
+                if (ConnectedLab.Compact) game.HUD.Notify(to == "classroom" ? "სკოლის ლაბორატორია რემონტზეა. შენი კი შენს ოთახთანაა, კიბის ქვემოთ!" : "ეს ოთახი ჯერ დაკეტილია.");
+                else if (SaltRooms.Of(to) is SaltRooms.Room room) game.HUD.Notify(!GameSaveManager.Instance.Data.saltLab.LineStarted ? room == SaltRooms.Room.Art ? "ამ კარს თაბაშირის ვარსკვლავი გახსნის. სახელოსნოში ჩამოასხი!" : room == SaltRooms.Room.Wash ? "ამ კარს ლუფა გახსნის. სათბურში მოიყვანე!" : "ამ კარს გაზის ქილა გახსნის. კირიან წყალს დააფარე!"
                     : room == SaltRooms.Room.Art ? "ამ კარს ფერმცვლელი ქაღალდი გახსნის. გააკეთე და გაყიდე!" : room == SaltRooms.Room.Wash ? "ამ კარს საპონი გახსნის. გააკეთე და გაყიდე!" : "ამ კარს ფერადი ცარცი გახსნის. გააკეთე და გაყიდე!");
                 else game.HUD.Notify(NameOf(to) + " ჯერ დაკეტილია. საჭიროა რეპუტაციის დონე: " + LabProgress.ReputationTitles[Def(to).Reputation] + ".");
                 travelAfter = Time.unscaledTime + 1.5f; return false;
@@ -308,7 +312,7 @@ namespace ChemistryGame
             foreach (float x in grows ? new[] { -w - 0.25f } : new[] { -w - 0.25f, w + 0.25f })
                 RoomArt.Edge(room, new Vector2(0.5f, BackWall + 4 - def.Front),
                     new Vector2(x, (BackWall + 4 + def.Front) / 2f)); // up to the top of the back wall
-            if (def.ID != "hallway" && def.ID != SaltRooms.Upstairs && def.ID != Bedroom.Area) Door(room, 0, SchoolLayout.Corridor(def.ID), def.ID == Workshop.Area ? "ჩემი ოთახი" : def.ID == Workshop.Chamber ? "სახელოსნო" : "დერეფანი");
+            if (def.ID != "hallway" && def.ID != SaltRooms.Upstairs && def.ID != Bedroom.Area) Door(room, 0, SchoolLayout.Corridor(def.ID), def.ID is Workshop.Area or GlassRoom.Area ? "ჩემი ოთახი" : def.ID == Workshop.Chamber ? "სახელოსნო" : "დერეფანი");
             return room;
         }
 
@@ -321,7 +325,7 @@ namespace ChemistryGame
 
         private void Door(Transform room, float x, string to, string sign)
         {
-            bool hasLook = DoorLooks.TryGetValue(to, out var look), up = to == SaltRooms.Upstairs || room.name == Def(Workshop.Area).Name, stairs = up || to == Workshop.Area && room.name != Def(Workshop.Chamber).Name || ConnectedLab.Active && Mathf.Approximately(x, SchoolLayout.StairsX);
+            bool hasLook = DoorLooks.TryGetValue(to, out var look), up = to == SaltRooms.Upstairs || room.name == Def(Workshop.Area).Name || room.name == Def(GlassRoom.Area).Name, stairs = up || to == GlassRoom.Area || to == Workshop.Area && room.name != Def(Workshop.Chamber).Name || ConnectedLab.Active && Mathf.Approximately(x, SchoolLayout.StairsX);
             var leaf = LaboratoryArt.Draw(room, "კარი", new Vector2(x, BackWall),
                 stairs ? RoomArt.Stairs(up) : RoomArt.Door(hasLook ? look.colour : RoomArt.Steel, to == "exhibition"), -288);
             if (hasLook)
@@ -345,7 +349,7 @@ namespace ChemistryGame
             var door = go.GetComponent<AreaDoor>(); door.To = to; door.Areas = this; door.Leaf = leaf;
             if (!Unlocked(to))
             {
-                if (SaltRooms.Of(to) is SaltRooms.Room opens)
+                if (!ConnectedLab.Compact && SaltRooms.Of(to) is SaltRooms.Room opens)
                 {
                     // What the door is waiting for.
                     LaboratoryArt.Draw(room, "რა გახსნის", new Vector2(x, BackWall + 2.1f), LabSchool.BubbleSprite, -285).gameObject.AddComponent<UnlockWatcher>().Initialize(to);
@@ -415,7 +419,7 @@ namespace ChemistryGame
         /// <summary>The stairs down to the workshop and the way out to school; the rest is in <see cref="Bedroom"/>.</summary>
         private void BuildBedroom(Transform room)
         {
-            foreach (var (to, x) in SchoolLayout.Doors(Bedroom.Area)) Door(room, x, to, to == Workshop.Area ? "↓ სახელოსნო" : "სკოლა");
+            foreach (var (to, x) in SchoolLayout.Doors(Bedroom.Area)) Door(room, x, to, to == Workshop.Area ? "↓ სახელოსნო" : to == GlassRoom.Area ? "↓ ლაბორატორია" : "სკოლა");
             gameObject.AddComponent<Bedroom>().Initialize(game, room);
         }
 

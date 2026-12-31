@@ -9,19 +9,27 @@ namespace ChemistryGame
     public sealed class GlassMix
     {
         public float water, salt, sand, acid, chalk;
+        /// <summary>Cabbage and its colour, baking soda, limewater's lime, dissolved and undissolved copper salt, white chalk made new, dissolved gas, and what a reaction leaves in the water.</summary>
+        public float leaf, dye, soda, lime, copper, ore, white, fizz, left;
         public float Liquid => water + acid;
-        public bool Empty => Liquid + salt + sand + chalk < 0.05f;
-        /// <summary>Salt the water cannot hold any more: 36 g to 100 g of water.</summary>
-        public float Solid => Mathf.Max(0, salt - 0.36f * water);
+        public bool Empty => Liquid + salt + sand + chalk + leaf + soda + lime + copper + ore + white < 0.05f;
+        /// <summary>Salt the water cannot hold any more: 36 g of table salt or 32 g of the blue copper salt to 100 g of water.</summary>
+        public float Solid => Mathf.Max(0, salt - 0.36f * water) + Mathf.Max(0, copper - 0.32f * water);
+        public bool Dyed => dye > 0.12f * Liquid;
+        public bool Sour => acid > 0.06f * Liquid;
+        public bool Basic => soda > 0.04f * Liquid;
         public GlassMix() { }
         public GlassMix(float water, float salt = 0, float sand = 0, float acid = 0, float chalk = 0) { this.water = water; this.salt = salt; this.sand = sand; this.acid = acid; this.chalk = chalk; }
-        public void Add(GlassMix other) { water += other.water; salt += other.salt; sand += other.sand; acid += other.acid; chalk += other.chalk; }
+        public void Add(GlassMix o, float k = 1)
+        {
+            water += k * o.water; salt += k * o.salt; sand += k * o.sand; acid += k * o.acid; chalk += k * o.chalk; leaf += k * o.leaf; dye += k * o.dye;
+            soda += k * o.soda; lime += k * o.lime; copper += k * o.copper; ore += k * o.ore; white += k * o.white; fizz += k * o.fizz; left += k * o.left;
+        }
         public GlassMix Take(float part)
         {
-            part = Mathf.Clamp01(part); var taken = new GlassMix(water * part, salt * part, sand * part, acid * part, chalk * part);
-            water -= taken.water; salt -= taken.salt; sand -= taken.sand; acid -= taken.acid; chalk -= taken.chalk; return taken;
+            part = Mathf.Clamp01(part); var taken = new GlassMix(); taken.Add(this, part); if (part >= 1) Clear(); else Add(taken, -1); return taken;
         }
-        public void Clear() => water = salt = sand = acid = chalk = 0;
+        public void Clear() => water = salt = sand = acid = chalk = leaf = dye = soda = lime = copper = ore = white = fizz = left = 0;
     }
 
     /// <summary>
@@ -33,12 +41,22 @@ namespace ChemistryGame
     {
         /// <summary>Only add at the end: the numbers are in the save.</summary>
         public enum Piece { None, Flask, Beaker, Dish, Cooler, Jar, Burner, Filter }
-        public enum Stuff { Brine, Tap, Vinegar, Chalk }
-        public enum Recipe { None, Crystals, PureWater, Gas }
-        public enum Mishap { Spill, SandThrough, BoilOver, Pop, FoamOver, Drip }
+        public enum Stuff { Brine, Tap, Vinegar, Chalk, Cabbage, Soda, Lime, Copper, Pure, Salt, Purple, Pink, Blue }
+        public enum Recipe { None, Crystals, PureWater, Gas, Fizz, Purple, Pink, Blue, White, Vitriol, Tower }
+        public enum Mishap { Spill, SandThrough, BoilOver, Pop, FoamOver, Drip, Mixed, Vanish }
 
-        public const int Places = 5;
-        public const float FunnelHolds = 26, JarHolds = 100, PureEnough = 40, Calm = 0.78f, Hop = 0.6f, BoilsAt = 0.35f;
+        public const int Places = 5, Recipes = 11;
+        public const float JarHolds = 100, PureEnough = 40, Hop = 0.6f, BoilsAt = 0.35f, PaperEnough = 3;
+        /// <summary>Better pieces from the catalogue: a wider filter, a steadier flame, a colder cooler.</summary>
+        public float FunnelHolds => 26 + 11 * Grade(GlassLab.Upgrade.Filter);
+        public float Calm => 0.78f + 0.075f * Grade(GlassLab.Upgrade.Burner); // the best one never boils over
+        private int Grade(GlassLab.Upgrade what) => lab == null ? 0 : lab.Grade(what);
+
+        /// <summary>Some materials are results of other recipes, taken from the shelf.</summary>
+        public static Recipe From(Stuff stuff) => stuff switch { Stuff.Pure => Recipe.PureWater, Stuff.Salt => Recipe.Crystals, Stuff.Purple => Recipe.Purple, Stuff.Pink => Recipe.Pink, Stuff.Blue => Recipe.Blue, _ => Recipe.None };
+        /// <summary>Grams in one finished thing.</summary>
+        public static float Portion(Recipe recipe) => recipe switch { Recipe.PureWater => PureEnough, Recipe.Crystals => 8, _ => 30 };
+        public static bool Powder(Stuff stuff) => stuff is Stuff.Chalk or Stuff.Cabbage or Stuff.Soda or Stuff.Copper or Stuff.Salt;
 
         [Serializable]
         public sealed class Place
@@ -54,6 +72,10 @@ namespace ChemistryGame
             public float rage;
             /// <summary>Heat while crystals grew, weighed by the water that left: slow drying makes big ones.</summary>
             public float warmth, dried;
+            /// <summary>White chalk on the filter's paper, and the most there was in the vessel, to one gram of water.</summary>
+            public float paper, peak;
+            /// <summary>A lighter layer floating on a salty one, and how much it is being stirred up, 0 to 1.</summary>
+            public GlassMix top = new GlassMix(); public float stir;
             public bool Bare => vessel == Piece.None && !burner && !filter;
             public float Holds => vessel == Piece.Dish ? 60 : vessel is Piece.Flask or Piece.Beaker ? 100 : 0;
             public bool Open => Holds > 0;
@@ -63,12 +85,16 @@ namespace ChemistryGame
         /// <summary>Tube i joins place i to the next one.</summary>
         public bool[] tubes = new bool[Places - 1];
         /// <summary>Times each recipe was finished, by its number, and the big crystals among them.</summary>
-        public int[] made = new int[4];
+        public int[] made = new int[Recipes];
+        /// <summary>Something went wrong since the last finished thing.</summary>
+        public bool messy;
         public int big;
         public Recipe recipe;
         /// <summary>Steam on the window, until it is wiped or clears.</summary>
         public float fog;
         public bool seen;
+        /// <summary>Whose glassware this is; without one (rules checks) the shelf is always full.</summary>
+        [NonSerialized] public GlassLab lab;
         /// <summary>The guide asks for a whole heap of chalk, and for a rest between portions of vinegar.</summary>
         [NonSerialized] public bool rest, heap;
         /// <summary>What went wrong since the screen last looked, and where.</summary>
@@ -82,19 +108,16 @@ namespace ChemistryGame
             News ??= new List<(Mishap, int)>();
             if (places == null || places.Length != Places) places = NewPlaces();
             if (tubes == null || tubes.Length != Places - 1) tubes = new bool[Places - 1];
-            if (made == null || made.Length != 4) Array.Resize(ref made, 4);
-            foreach (var p in places) { p.mix ??= new GlassMix(); p.funnel ??= new GlassMix(); if (p.burner && p.filter) p.filter = false; p.flame = p.burner ? Mathf.Clamp01(p.flame) : 0; }
+            if (made == null || made.Length != Recipes) Array.Resize(ref made, Recipes);
+            foreach (var p in places) { p.top ??= new GlassMix(); p.mix ??= new GlassMix(); p.funnel ??= new GlassMix(); if (p.burner && p.filter) p.filter = false; p.flame = p.burner ? Mathf.Clamp01(p.flame) : 0; }
             for (int i = 0; i < tubes.Length; i++) tubes[i] &= Joins(i);
         }
 
         // ------------------------------------------------------------ placing
 
         public static int Stock(Piece piece) => piece is Piece.Flask or Piece.Beaker or Piece.Burner ? 2 : 1;
-        public int Left(Piece piece)
-        {
-            int used = 0; foreach (var p in places) if (p.vessel == piece || piece == Piece.Burner && p.burner || piece == Piece.Filter && p.filter) used++;
-            return Stock(piece) - used;
-        }
+        public int Used(Piece piece) { int used = 0; foreach (var p in places) if (p.vessel == piece || piece == Piece.Burner && p.burner || piece == Piece.Filter && p.filter) used++; return used; }
+        public int Left(Piece piece) => lab != null ? lab.Left(piece) : Stock(piece) - Used(piece);
         /// <summary>A burner stands under a flask or a dish, the filter over a beaker.</summary>
         public bool Fits(Piece piece, int at)
         {
@@ -118,8 +141,8 @@ namespace ChemistryGame
         {
             if (from == to || !Has(piece, from) || !Fits(piece, to)) return false; Place a = places[from], b = places[to];
             if (piece == Piece.Burner) { b.burner = true; b.flame = a.flame; a.burner = false; a.flame = 0; }
-            else if (piece == Piece.Filter) { b.filter = true; (a.funnel, b.funnel) = (b.funnel, a.funnel); b.caught = a.caught; a.caught = 0; a.filter = false; }
-            else { b.vessel = piece; (a.mix, b.mix) = (b.mix, a.mix); b.heat = a.heat; b.foam = a.foam; b.gas = a.gas; b.warmth = a.warmth; b.dried = a.dried; Bared(from); }
+            else if (piece == Piece.Filter) { b.filter = true; (a.funnel, b.funnel) = (b.funnel, a.funnel); b.caught = a.caught; b.paper = a.paper; a.caught = a.paper = 0; a.filter = false; }
+            else { b.vessel = piece; (a.mix, b.mix) = (b.mix, a.mix); (a.top, b.top) = (b.top, a.top); b.stir = a.stir; b.peak = a.peak; b.heat = a.heat; b.foam = a.foam; b.gas = a.gas; b.warmth = a.warmth; b.dried = a.dried; Bared(from); }
             return true;
         }
         /// <summary>Back on the shelf. A vessel has to be empty; the filter gets new paper there.</summary>
@@ -127,16 +150,16 @@ namespace ChemistryGame
         {
             if (!Has(piece, at)) return false; var p = places[at];
             if (piece == Piece.Burner) { p.burner = false; p.flame = 0; return true; }
-            if (piece == Piece.Filter) { p.filter = false; p.caught = 0; p.funnel.Clear(); return true; }
+            if (piece == Piece.Filter) { p.filter = false; p.caught = p.paper = 0; p.funnel.Clear(); return true; }
             if (!p.mix.Empty) return false; Bared(at); return true;
         }
         private void Bared(int at)
         {
-            var p = places[at]; p.vessel = Piece.None; p.mix.Clear(); p.heat = p.foam = p.gas = p.rage = p.warmth = p.dried = p.dripped = 0;
+            var p = places[at]; p.vessel = Piece.None; p.mix.Clear(); p.top.Clear(); p.stir = p.peak = 0; p.heat = p.foam = p.gas = p.rage = p.warmth = p.dried = p.dripped = 0;
             if (at > 0) tubes[at - 1] = false; if (at < tubes.Length) tubes[at] = false;
         }
         /// <summary>Down the sink: a mistake can always be begun again.</summary>
-        public void Empty(int at) { var p = places[at]; p.mix.Clear(); p.foam = p.gas = p.rage = p.warmth = p.dried = 0; }
+        public void Empty(int at) { var p = places[at]; p.mix.Clear(); p.top.Clear(); p.stir = p.peak = 0; p.foam = p.gas = p.rage = p.warmth = p.dried = 0; }
 
         // ------------------------------------------------------------ tubes
 
@@ -144,7 +167,7 @@ namespace ChemistryGame
         {
             if (i < 0 || i >= tubes.Length) return false; Piece a = places[i].vessel, b = places[i + 1].vessel;
             bool Pair(Piece x, Piece y) => a == x && b == y || a == y && b == x;
-            return Pair(Piece.Flask, Piece.Cooler) || Pair(Piece.Cooler, Piece.Beaker) || Pair(Piece.Flask, Piece.Jar);
+            return Pair(Piece.Flask, Piece.Cooler) || Pair(Piece.Cooler, Piece.Beaker) || Pair(Piece.Flask, Piece.Jar) || Pair(Piece.Flask, Piece.Beaker);
         }
         /// <summary>Puts a tube in or takes it out. A flask has one stopper, so one tube.</summary>
         public bool Tube(int i)
@@ -164,19 +187,25 @@ namespace ChemistryGame
         // ------------------------------------------------------------ pouring
 
         /// <summary>What a gram of each bottle is made of. Tap water has a trace of salts, so only distilling makes it pure.</summary>
-        private static GlassMix Of(Stuff stuff) => stuff switch { Stuff.Brine => new GlassMix(1, 0.2f, 0.12f), Stuff.Tap => new GlassMix(1, 0.012f), Stuff.Vinegar => new GlassMix(0, 0, 0, 1), _ => new GlassMix(0, 0, 0, 0, 1) };
-        public static float Rate(Stuff stuff) => stuff switch { Stuff.Vinegar => 5, Stuff.Chalk => 10, _ => 14 };
+        private static GlassMix Of(Stuff stuff) => stuff switch
+        {
+            Stuff.Brine => new GlassMix(1, 0.2f, 0.12f), Stuff.Tap => new GlassMix(1, 0.012f), Stuff.Vinegar => new GlassMix(0, 0, 0, 1), Stuff.Chalk => new GlassMix(0, 0, 0, 0, 1), Stuff.Pure => new GlassMix(1), Stuff.Salt => new GlassMix(0, 1),
+            Stuff.Cabbage => new GlassMix { leaf = 1 }, Stuff.Soda => new GlassMix { soda = 1 }, Stuff.Lime => new GlassMix(1) { lime = 0.15f }, Stuff.Copper => new GlassMix { ore = 1 },
+            Stuff.Purple => new GlassMix(1) { dye = 0.2f }, Stuff.Pink => new GlassMix(0.9f, 0, 0, 0.1f) { dye = 0.18f }, _ => new GlassMix(1) { dye = 0.18f, soda = 0.06f },
+        };
+        public static float Rate(Stuff stuff) => stuff switch { Stuff.Vinegar => 5, Stuff.Soda => 3, Stuff.Chalk or Stuff.Copper => 10, Stuff.Cabbage or Stuff.Salt => 6, _ => 14 };
         public bool Takes(int at, bool powder = false) => at >= 0 && at < Places && (places[at].filter && !powder || !places[at].filter && places[at].Open);
         public bool Pour(Stuff stuff, int at, float grams)
         {
-            if (!Takes(at, stuff == Stuff.Chalk)) return false; var part = Of(stuff);
-            if (stuff == Stuff.Chalk) { if (places[at].mix.chalk + grams > 40) return false; }
-            part.water *= grams; part.salt *= grams; part.sand *= grams; part.acid *= grams; part.chalk *= grams; Into(at, part); return true;
+            if (!Takes(at, Powder(stuff)) || Heaped(stuff, at, grams)) return false; if (lab != null && From(stuff) != Recipe.None && (grams = lab.Use(stuff, grams)) <= 0) return false;
+            var part = new GlassMix(); part.Add(Of(stuff), grams); Into(at, part); return true;
         }
+        /// <summary>A vessel takes only so much of a powder.</summary>
+        public bool Heaped(Stuff stuff, int at, float grams = 1) { var m = places[at].mix; return stuff switch { Stuff.Chalk => m.chalk + grams > 40, Stuff.Cabbage => m.leaf + grams > 20, Stuff.Soda => m.soda + grams > 20, Stuff.Copper => m.ore + m.copper + grams > 30, Stuff.Salt => m.salt + grams > 40, _ => false }; }
         /// <summary>From one vessel into another.</summary>
         public bool Decant(int from, int to, float grams)
         {
-            var mix = places[from].mix; if (from == to || mix.Liquid < 0.05f || !Takes(to)) return false;
+            var mix = places[from].mix; if (from == to || mix.Liquid < 0.05f || !Takes(to)) return false; Merge(from);
             Into(to, mix.Take(grams / mix.Liquid)); if (mix.Liquid < 0.05f && mix.Solid < 0.1f) mix.Clear(); return true;
         }
         private void Into(int at, GlassMix part)
@@ -188,23 +217,31 @@ namespace ChemistryGame
                 var past = p.funnel.Take(over / p.funnel.Liquid); // over the paper's edge, sand and all
                 bool clear = p.mix.sand <= 0.3f; Land(at, past); if (clear && p.mix.sand > 0.3f) Tell(Mishap.SandThrough, at); return;
             }
-            Land(at, part);
+            // A coloured liquid without salt floats on a salty one, as long as it comes gently.
+            if (p.vessel == Piece.Beaker && p.mix.Dyed && part.dye > 0 && p.mix.salt > 0.12f * p.mix.Liquid && part.salt < 0.05f * part.Liquid)
+            {
+                float over = p.mix.Liquid + p.top.Liquid + part.Liquid - p.Holds; if (over > 0) Spill(at, part.Take(over / part.Liquid).Liquid);
+                p.top.Add(part); p.stir += part.Liquid * 0.09f; if (p.stir <= 1) return; Merge(at); p.foam = Mathf.Max(p.foam, 0.4f); Tell(Mishap.Mixed, at); return;
+            }
+            Merge(at); Land(at, part);
         }
+        private void Merge(int at) { var p = places[at]; if (p.top.Empty) return; p.mix.Add(p.top); p.top.Clear(); p.stir = 0; }
         private void Land(int at, GlassMix part)
         {
-            var p = places[at]; float room = p.Holds - p.mix.Liquid;
+            var p = places[at]; float room = p.Holds - p.mix.Liquid - p.top.Liquid;
             if (part.Liquid > room) { var spilt = part.Take(1 - Mathf.Max(0, room) / part.Liquid); Spill(at, spilt.Liquid); }
             if (p.Open) p.mix.Add(part);
         }
         private void Spill(int at, float grams) { places[at].stain = Mathf.Min(1, places[at].stain + grams / 25); if (grams > 0.01f) Tell(Mishap.Spill, at); }
-        private void Tell(Mishap what, int at) { if (!News.Contains((what, at))) News.Add((what, at)); }
+        private void Tell(Mishap what, int at) { messy = true; if (!News.Contains((what, at))) News.Add((what, at)); }
 
         // ------------------------------------------------------------ time
 
         /// <summary>Something is under way that goes on by itself.</summary>
         public bool Busy { get { foreach (var p in places) if (p.heat > 0.02f || p.flame > 0 && p.burner || p.funnel.Liquid > 0.05f || Reaction(p) > 0) return true; return false; } }
-        public static float Reaction(Place p) => p.mix.chalk < 0.05f || p.mix.acid < 0.02f ? 0 : 0.4f * Mathf.Min(p.mix.acid, p.mix.chalk * 2);
+        public static float Reaction(Place p) { float solid = p.mix.chalk + p.mix.soda + p.mix.white; return solid < 0.05f || p.mix.acid < 0.02f ? 0 : 0.4f * Mathf.Min(p.mix.acid, solid * 2); }
         /// <summary>Steam a second at this heat.</summary>
+        public float Speed(int at) => Next(at, Piece.Cooler) >= 0 ? 1 + 0.4f * Grade(GlassLab.Upgrade.Cooler) : 1;
         public static float Steam(Place p) => p.vessel != Piece.Flask || p.mix.Liquid < 0.5f ? 0 : Mathf.Clamp01((p.heat - BoilsAt) / (1 - BoilsAt)) * 5;
 
         public void Step(float dt)
@@ -215,23 +252,40 @@ namespace ChemistryGame
                 var p = places[i]; float aim = p.burner && p.vessel != Piece.None ? p.flame : 0;
                 p.heat = Mathf.MoveTowards(p.heat, aim, dt * (aim > p.heat ? 0.22f : 0.3f));
                 if (p.filter) Drain(p, i, dt);
-                if (p.Open) React(p, i, dt);
+                p.stir = Mathf.Max(0, p.stir - 0.5f * dt); if (p.Open) { React(p, i, dt); Soak(p, dt); }
                 if (p.vessel == Piece.Flask) Boil(p, i, dt); else if (p.vessel == Piece.Dish) Dry(p, i, dt);
             }
         }
 
         private void Drain(Place p, int at, float dt)
         {
-            if (p.funnel.Liquid < 0.02f) { p.caught += p.funnel.sand; p.funnel.Clear(); return; }
-            var part = p.funnel.Take(6 * dt / p.funnel.Liquid); p.caught += part.sand; part.sand = 0; Land(at, part);
+            if (p.funnel.Liquid < 0.02f) { p.caught += p.funnel.sand + p.funnel.leaf; p.paper += p.funnel.white; p.funnel.Clear(); return; }
+            var part = p.funnel.Take(6 * dt * FunnelHolds / 26 / p.funnel.Liquid); p.caught += part.sand + part.leaf; p.paper += part.white; part.sand = part.leaf = part.white = 0; Land(at, part);
+        }
+
+        /// <summary>Warm water draws the colour out of cabbage and dissolves more of the copper salt.</summary>
+        private static void Soak(Place p, float dt)
+        {
+            var m = p.mix; if (m.leaf > m.dye && p.heat > 0.3f && m.water > 1) m.dye = Mathf.Min(m.leaf, m.dye + 2.5f * dt);
+            float more = Mathf.Min(m.ore, 3 * dt, (0.3f + p.heat) * m.water - m.copper); if (more > 0) { m.ore -= more; m.copper += more; if (m.ore < 0.02f) m.ore = 0; }
+        }
+
+        /// <summary>Gas led into a beaker: limewater turns white first, and clears again when it goes on for too long; plain water keeps the gas.</summary>
+        private void Bubble(int at, float gas)
+        {
+            var p = places[at]; var m = p.mix; if (m.water < 1) return;
+            if (m.lime > 0.02f) { float used = Mathf.Min(m.lime, gas * 0.11f); m.lime -= used; m.white += used * 1.3f; p.peak = Mathf.Max(p.peak, m.white / m.water); return; }
+            if (m.white > 0.02f) { float lost = Mathf.Min(m.white, gas * 0.04f); m.white -= lost; m.left += lost; if (p.peak > 0.07f && m.white / m.water < p.peak / 2) { p.peak = 0; Tell(Mishap.Vanish, at); } return; }
+            m.fizz = Mathf.Min(0.1f * m.water, m.fizz + gas * 0.04f);
         }
 
         /// <summary>Vinegar and chalk: gas, and foam that climbs faster than it settles when there is too much at once.</summary>
         private void React(Place p, int at, float dt)
         {
+            if (p.mix.lime > 0 && p.mix.acid > 0) { float both = Mathf.Min(p.mix.lime, p.mix.acid); p.mix.lime -= both; p.mix.acid -= both; p.mix.water += both; p.mix.left += both; }
             float rate = Reaction(p); p.foam = Mathf.Max(0, p.foam + (0.22f * rate - 0.5f * p.foam - 0.02f) * dt); if (rate <= 0) return;
-            float used = Mathf.Min(rate * dt, p.mix.acid); p.mix.acid -= used; p.mix.water += used; p.mix.chalk = Mathf.Max(0, p.mix.chalk - used / 2);
-            int jar = p.vessel == Piece.Flask ? Next(at, Piece.Jar) : -1; if (jar >= 0) places[jar].gas = Mathf.Min(JarHolds, places[jar].gas + used * 5.5f);
+            float used = Mathf.Min(rate * dt, p.mix.acid); p.mix.acid -= used; p.mix.water += used; p.mix.left += used; float eaten = used / 2, part = Mathf.Min(eaten, p.mix.soda); p.mix.soda -= part; eaten -= part; part = Mathf.Min(eaten, p.mix.chalk); p.mix.chalk -= part; p.mix.white = Mathf.Max(0, p.mix.white - eaten + part);
+            int jar = p.vessel == Piece.Flask ? Next(at, Piece.Jar) : -1, cup = p.vessel == Piece.Flask ? Next(at, Piece.Beaker) : -1; if (cup >= 0 && !places[cup].filter) Bubble(cup, used * 5.5f); if (jar >= 0) places[jar].gas = Mathf.Min(JarHolds, places[jar].gas + used * 5.5f);
             if (p.foam < 1) return;
             p.mix.Take(0.5f); p.mix.acid *= 0.3f; p.foam = 0.5f; p.stain = 1; Tell(Mishap.FoamOver, at);
         }
@@ -239,7 +293,7 @@ namespace ChemistryGame
         /// <summary>Only the water leaves the flask. A cooler turns its steam back into drops; without one it ends up on the window.</summary>
         private void Boil(Place p, int at, float dt)
         {
-            float steam = Mathf.Min(Steam(p) * dt, p.mix.water);
+            float steam = Mathf.Min(Steam(p) * Speed(at) * dt, p.mix.water);
             p.rage = Mathf.Clamp01(p.rage + (p.heat > Calm && p.mix.Liquid > 5 ? dt / 2.5f : -dt)); if (steam <= 0) return;
             int cooler = Next(at, Piece.Cooler), cup = cooler < 0 ? -1 : Next(cooler, Piece.Beaker);
             p.mix.water -= steam;
@@ -254,31 +308,42 @@ namespace ChemistryGame
         private void Dry(Place p, int at, float dt)
         {
             float gone = Mathf.Min((0.4f + 3.6f * p.heat) * dt, p.mix.water), solid = p.mix.Solid;
-            p.mix.water -= gone; if (p.mix.water < 0.05f) p.mix.water = 0;
+            p.mix.water -= gone; if (p.mix.water < 0.05f) p.mix.water = 0; p.mix.acid = Mathf.Max(0, p.mix.acid - (0.2f + 1.8f * p.heat) * dt); // vinegar goes into the air too
             if (p.mix.Solid > solid) { p.warmth += p.heat * gone; p.dried += gone; }
             p.rage = Mathf.Clamp01(p.rage + (p.heat > Hop && p.mix.Solid > 2 && p.mix.water < 12 ? dt / 2.5f : -dt)); if (p.rage < 1) return;
-            p.mix.salt *= 0.5f; p.flame = p.rage = 0; p.heat = 0.2f; Tell(Mishap.Pop, at); // the water shut inside the crystals bursts them
+            p.mix.salt *= 0.5f; p.mix.copper *= 0.5f; p.flame = p.rage = 0; p.heat = 0.2f; Tell(Mishap.Pop, at); // the water shut inside the crystals bursts them
         }
 
         // ------------------------------------------------------------ results
 
-        public bool Dried(int at) => places[at].vessel == Piece.Dish && places[at].mix.Liquid <= 0 && places[at].mix.salt > 0.5f;
+        public bool Dried(int at) => places[at].vessel == Piece.Dish && places[at].mix.Liquid <= 0 && places[at].mix.salt + places[at].mix.copper > 0.5f;
         public bool Sandy(int at) => places[at].mix.sand > 0.3f;
-        public bool Pure(int at) { var m = places[at].mix; return m.water > 0 && m.salt < 0.007f * m.water && m.sand < 0.01f && m.acid < 0.01f && m.chalk < 0.01f; }
+        public bool Pure(int at) { var m = places[at].mix; return m.water > 0 && m.salt < 0.007f * m.water && m.fizz < 0.02f * m.water && Plain(m) && m.sand < 0.01f; }
+        /// <summary>Nothing in it but water, salt, sand and gas.</summary>
+        public static bool Plain(GlassMix m) => m.acid + m.chalk + m.leaf + m.dye + m.soda + m.lime + m.copper + m.ore + m.white + m.left < 0.02f;
         public bool BigOnes(int at) => places[at].dried > 0 && places[at].warmth / places[at].dried < 0.42f;
         /// <summary>The finished thing that can be taken from a place.</summary>
         public Recipe Ready(int at)
         {
-            var p = places[at];
-            if (Dried(at) && !Sandy(at) && p.mix.salt >= 2 && p.mix.chalk < 0.01f) return Recipe.Crystals;
-            if (p.vessel == Piece.Beaker && !p.filter && p.mix.water >= PureEnough && Pure(at)) return Recipe.PureWater;
-            return p.vessel == Piece.Jar && p.gas >= JarHolds ? Recipe.Gas : Recipe.None;
+            var p = places[at]; var m = p.mix;
+            if (p.filter && p.paper >= PaperEnough && p.caught < 0.5f && p.funnel.Liquid < 0.05f) return Recipe.White;
+            if (Dried(at) && !Sandy(at) && m.chalk + m.ore + m.leaf + m.white < 0.5f && m.dye < 0.5f && m.soda < 0.5f) return m.salt >= 2 && m.copper < 0.2f ? Recipe.Crystals : m.copper >= 4 && m.salt < 0.5f ? Recipe.Vitriol : Recipe.None;
+            if (p.vessel == Piece.Jar) return p.gas >= JarHolds ? Recipe.Gas : Recipe.None;
+            if (p.vessel != Piece.Beaker || p.funnel.Liquid > 0.05f) return Recipe.None;
+            if (!p.top.Empty) return m.Sour && p.top.Basic && p.top.Liquid >= 20 && m.Liquid >= 20 ? Recipe.Tower : Recipe.None;
+            if (!p.filter && m.water >= PureEnough && Pure(at)) return Recipe.PureWater;
+            if (!p.filter && m.water >= 34 && m.fizz >= 0.09f * m.water && m.salt < 0.007f * m.water && m.sand < 0.01f && Plain(m)) return Recipe.Fizz;
+            if (!m.Dyed || m.Liquid < 24 || m.sand + m.leaf + m.chalk + m.white > 0.3f || m.copper + m.ore + m.lime > 0.3f || m.salt > 1.5f || Reaction(p) > 0) return Recipe.None;
+            return m.Sour ? Recipe.Pink : m.Basic ? Recipe.Blue : m.acid < 0.02f * m.Liquid && m.soda < 0.015f * m.Liquid ? Recipe.Purple : Recipe.None;
         }
-        /// <summary>Takes it; the vessel is clean again.</summary>
-        public Recipe Take(int at)
+        /// <summary>A vessel with twice as much liquid gives two.</summary>
+        public int Count(int at) { var m = places[at].mix; return Ready(at) switch { Recipe.PureWater => m.water >= 80 ? 2 : 1, Recipe.Purple or Recipe.Pink or Recipe.Blue => m.Liquid >= 56 ? 2 : 1, Recipe.Fizz => m.water >= 76 ? 2 : 1, _ => 1 }; }
+        /// <summary>Takes it to the lab's shelf, unless it was used up in a test; the vessel is clean again.</summary>
+        public Recipe Take(int at, bool keep = true)
         {
-            var what = Ready(at); if (what == Recipe.None) return what;
-            made[(int)what]++; if (what == Recipe.Crystals && BigOnes(at)) big++; places[at].flame = 0; Empty(at); return what;
+            var what = Ready(at); if (what == Recipe.None) return what; int count = Count(at); var p = places[at];
+            bool large = what is Recipe.Crystals or Recipe.Vitriol && BigOnes(at); made[(int)what]++; if (large && what == Recipe.Crystals) big++; if (keep) lab?.Keep(what, large, count); lab?.Learn(what, messy); messy = false;
+            if (what == Recipe.White) { p.paper = p.caught = 0; return what; } p.flame = 0; Empty(at); return what;
         }
     }
 }
