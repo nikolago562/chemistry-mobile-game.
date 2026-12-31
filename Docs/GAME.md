@@ -1,9 +1,9 @@
 # Qimia Lab / ქიმიის ლაბორატორია — the game today, and where it goes next
 
-As of 31 December 2026, commit `385a08e` (Phase 7.5). Checked against the code and `HANDOFF.md`; the game was not played for this document.
+As of 1 January 2027, Phase 9.5; Part A as of commit `385a08e` (Phase 7.5). Checked against the code and `HANDOFF.md`; the game was not played for this document.
 
 - **Part A** describes what is built for saves made before Phase 9.2. A **new game** no longer has the workshop: it plays in the compact lab of the [9.2 record](#phase-92-record-31-december-2026).
-- **Part B** is the new plan from the owner's play-through: one compact lab, plain tables and glassware, real recipes. Phases 9.1 (one table), 9.2 (a new game starts in the one compact lab), 9.3 (ten recipes, orders and the sale box) and 9.4 (electricity, metals and the double table) are built; the owner plays them after all changes.
+- **Part B** is the new plan from the owner's play-through: one compact lab, plain tables and glassware, real recipes. Phases 9.1 (one table), 9.2 (a new game starts in the one compact lab), 9.3 (ten recipes, orders and the sale box), 9.4 (electricity, metals and the double table) and 9.5 (the school: atoms, flames, tasks, and a hall and yard with something to do) are built; the owner plays them after all changes.
 - **Part C** is the earlier Chapter 8, with the records of phases 8.1 to 8.3.
 - [HANDOFF.md](../HANDOFF.md) keeps the full history: plans, phase records and checks. If its older chapters disagree with this file, this file is newer.
 - `README.md`, `GAMEPLAY_EXPANSION.md`, `Docs/progression-design.md` and `Docs/redesign/` describe the old school campaign, not this game.
@@ -363,6 +363,39 @@ Pictures: `Docs/connected-lab/phase-9.4/`.
 
 **Not checked:** on a phone, with a person, and by a chemistry teacher. Whether the owner can explain a battery after playing, which is this phase's goal, only their play can tell.
 
+### Phase 9.5 record (1 January 2027)
+
+Built. The owner plays after all changes.
+
+**How to try it.** In the Editor press Play, then **DEV: ტესტი**. The first five entries open a separate test game: **9.5: სკოლა თავიდან** (the school's lab, nothing done yet), **9.5: ყველა ატომი** (free play with all five atoms), **9.5: ვიტრინა და კითხვა** (the hall), **9.5: ეზო დილით** (the yard, one night later) and **9.5: ჟანგბადი და ცხელი ყინული** (the two new recipes at home).
+
+**Three places instead of nine.** A new game's school is the hall, the school lab and the yard. The other rooms are left to old saves. All eight people stay, and each says what there is to do where they stand.
+
+| Place | Reasons to go |
+|---|---|
+| School lab | task board, atom table, flame instrument |
+| Hall | showcase, a question a day, Nika's lights |
+| Yard | a balloon a day, the hydrangea, three nails |
+
+- **Why the player goes.** After three customers the pointer leads to school once. After that it calls only for a recipe to open or when something the school asked for is ready.
+- **Atom table.** Atoms are balls with hands: hydrogen one, oxygen two, nitrogen three, carbon four. Bring two together and they hold on; tap what joins them for another hand. Seven tasks: water, carbon dioxide, splitting water, peroxide, splitting peroxide, vinegar, a flame. The splitting ones give no new atoms: the player rearranges what lies there. Then twelve of fifteen molecules are to be found freely.
+- **It opens two recipes at home.** *Oxygen*: peroxide and yeast foam, and a glowing candle flares up in the jar. *Hot ice*: vinegar and soda are dried to white needles. The sacks for them are in the catalogue.
+- **Flame instrument.** A wire loop goes into one of seven jars and then into the flame. A prism shows the light's lines. Salt and baking soda are both yellow, because both hold sodium; two are red and only the lines tell them apart. Each day an unknown sample waits. Without rinsing the loop everything turns yellow and nothing is learned.
+- **Task board.** Three lines: atoms, flames, and five things to make at home and bring. They pay more than the sale box.
+- **Hall.** Three made things stand in the showcase and visitors leave coins each morning, for different things only. The question has one try, and the answer is explained either way.
+- **Yard.** Guess whether a balloon with a jar of gas rises, then watch it. Water the hydrangea with vinegar, plain or soda water and see the colour in the morning; Mariam asks for one. Bet on which of three nails rusts most.
+- **Catalogue.** Four pages now: glassware, materials, electricity and metals, better glassware.
+
+**Simplified.** Atoms have no hands and the colours are only to tell them apart; the atom table says so. The spectrum shows a few main lines, and the flame scene says the experiment is virtual and that only a teacher does it with fire. A hydrangea takes weeks to change colour, not a night. **A chemistry teacher should check** the lines, the hydrangea and the nails with zinc and copper.
+
+**In the code.** `AtomBoard` has the atoms and the next step to any goal, `SchoolWork` the tasks, daily things and what is saved, `SchoolHouse` the rooms, `AtomBench`, `FlameBench`, `SchoolBoard` and `SchoolPick` the screens, `SchoolArt` the pictures.
+
+**Checks.** `RunAtoms`, `RunSchoolPlaces` and `RunTaught` (`Assets/Editor/SchoolChecks.cs`) play it on the real screen; `SchoolRulesOnly` checks the rules without Play mode: every molecule, each atom task from 60 muddles, 39 days of samples. `CheckQueue` now stops at the first failure.
+Passing with this code: these three and `RunShelf`, `RunNewStart`, `RunNewTables`, `RunInks`, `RunPigment`, `RunDouble`, `RunGlass` (600 random messes, now to sixteen recipes), `RunDevTests`, `RunCurrent`, `RunNewSchool`, and the older `RunWorkshopOpening`, `RunOneLab`, `RunMotion` and `RunCorner`. In the simulated quick game all recipes come after 34 minutes and everything is bought after 117; **coins still pile up after that**, and the school pays more on top.
+Pictures: `Docs/connected-lab/phase-9.5/`.
+
+**Not checked:** on a phone, with a person, and by a chemistry teacher.
+
 ### Added to Phase 9.2 by the owner (31 December 2026)
 
 After seeing the 9.1 table: the room looks nice, but the experiment has to stand out from it.
@@ -375,7 +408,7 @@ After seeing the 9.1 table: the room looks nice, but the experiment has to stand
 1. Whether old saves may start again. The new tables cannot hold the old benches; restarting is the proposal. The owner decides after playing, once all changes are built (said on 31 December 2026); do not ask before. Until then old saves keep the old workshop and only new games get the new lab.
 2. How recipes explain themselves: name and formula always visible, with a tap for more, is the proposal.
 3. Whether the day may end by itself without punishment.
-4. Which people stay. The owner had no preference; the proposal is to keep all eight until 9.5.
+4. Which people stay. The owner had no preference; 9.5 keeps all eight, in three places. Their play decides whether that is too many.
 5. The first five minutes are built as proposed (9.2): one table, pure water made by hand, sold to the first customer, and the first piece bought. The owner's play decides whether they stay.
 
 ---

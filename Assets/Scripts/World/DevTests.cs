@@ -16,6 +16,11 @@ namespace ChemistryGame
 
         public static readonly Test[] All =
         {
+            new Test { Compact = true, Name = "9.5: სკოლა თავიდან", Room = SchoolHouse.Area, At = () => SchoolHouse.Use(SaltLead.Spot.Tasks), Set = (data, shop) => { Learnt(data); Stocked(data); } },
+            new Test { Compact = true, Name = "9.5: ყველა ატომი", Room = SchoolHouse.Area, At = () => SchoolHouse.Use(SaltLead.Spot.Atoms), Set = (data, shop) => { Learnt(data); Stocked(data); var work = data.plain.school; work.seen = true; work.steps[0] = 7; } },
+            new Test { Compact = true, Name = "9.5: ვიტრინა და კითხვა", Room = "hallway", At = () => SchoolHouse.Use(SaltLead.Spot.Case), Set = (data, shop) => { Learnt(data); Stocked(data); data.plain.school.seen = true; } },
+            new Test { Compact = true, Name = "9.5: ეზო დილით", Room = SchoolAreas.Courtyard, At = () => SchoolHouse.Use(SaltLead.Spot.Bush), Set = (data, shop) => { Learnt(data); Stocked(data); var work = data.plain.school; work.seen = true; work.watered = 3; work.guess = 2; work.bushDay = work.nailDay = data.saltLab.day - 1; } },
+            new Test { Compact = true, Name = "9.5: ჟანგბადი და ცხელი ყინული", Room = GlassRoom.Area, At = () => new Vector2(0, -1), Set = (data, shop) => { Learnt(data); Stocked(data); data.plain.school.seen = true; data.plain.school.steps[0] = 6; data.plain.stands[0].table.recipe = GlassTable.Recipe.Oxygen; } },
             new Test { Compact = true, Name = "9.4: დენი და ლითონები", Room = GlassRoom.Area, At = () => new Vector2(0, -1), Set = (data, shop) => { Learnt(data); Stocked(data); data.plain.owned[(int)GlassTable.Piece.Battery] = 0; data.plain.stands[0].table.recipe = GlassTable.Recipe.Metal; } },
             new Test { Compact = true, Name = "9.4: ორმაგი მაგიდა", Room = GlassRoom.Area, At = () => new Vector2(0, -1), Set = (data, shop) => { Learnt(data); Stocked(data); var lab = data.plain; int coins = 1000; lab.BuyWide(ref coins); for (int i = 1; i < lab.owned.Length; i++) lab.owned[i] = lab.Most((GlassTable.Piece)i); lab.stands[0].table.recipe = GlassTable.Recipe.Key; } },
             new Test { Compact = true, Name = "9.3: ათივე რეცეპტი", Room = GlassRoom.Area, At = () => new Vector2(0, -1), Set = (data, shop) => Learnt(data) },

@@ -53,7 +53,7 @@ namespace ChemistryGame
             if (Lab.CanServe) return (Spot.Guest, "მზადაა! " + Who(order) + " გელოდება. მიუტანე!");
             if (Lab.AnyFilled) return (Spot.Goods, "დაფის შეკვეთა მზადაა! თაროსთან მიდი და გააგზავნე.");
             if (Lab.WishPrice > 0 && Lab.Served > 0 && coins >= Lab.WishPrice) return (Spot.Store, !Lab.bought ? "შენი პირველი ქიმქოინებია! კატალოგში ახალი ჭურჭელი აირჩიე." : wish != Piece.None && GlassLab.Price(wish) == Lab.WishPrice ? "კატალოგში ახალ ჭურჭელზე უკვე გეყოფა!" : "კატალოგში ახალი მასალა გელოდება: " + GlassGuide.Name(Lab.WishedStuff()) + ".");
-            if (Lab.WishPrice == 0 && System.Array.TrueForAll(Lab.grades, g => g == 0) && coins >= 60) return (Spot.Store, "კატალოგის მეორე გვერდზე უკეთესი ჭურჭელია. ნახე!");
+            if (Lab.WishPrice == 0 && System.Array.TrueForAll(Lab.grades, g => g == 0) && coins >= 60) return (Spot.Store, "კატალოგში უკეთესი ჭურჭელიც არის. ნახე!");
             if (!Lab.sent && Lab.Served > 2 && Spare()) return (Spot.Goods, "ზედმეტი ნივთი გაქვს. თაროსთან ყუთში ჩადე: ღამით გაიყიდება!");
             if (order == null) for (var one = Recipe.Crystals; one <= GlassTable.Last; one++) if (Lab.Made(one) == 0 && Lab.Served > 0 && Lab.CanMake(one)) return (Spot.Workshop, "ახალი რეცეპტი მაგიდასთან გელოდება: " + GlassGuide.Name(one) + "!");
             return (Spot.Workshop, order == null ? "მაგიდასთან მიდი და რამე გააკეთე!" : "მაგიდასთან მიდი: " + GlassGuide.Name(order.Want) + " გავაკეთოთ!");

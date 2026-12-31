@@ -125,6 +125,7 @@ namespace ChemistryGame
             new AreaDef { ID = Workshop.Area, Name = "ალქიმიკოსის სახელოსნო", Origin = new Vector2(690, 0), HalfWidth = Workshop.Columns / 2, Connected = true },
             new AreaDef { ID = Workshop.Chamber, Name = "მოლეკულების ოთახი", Origin = new Vector2(830, 0), HalfWidth = 8, Front = -3.4f, Connected = true },
             new AreaDef { ID = GlassRoom.Area, Name = "ჩემი ლაბორატორია", Origin = new Vector2(880, 0), HalfWidth = (int)GlassLab.HalfWidth, Front = -3.4f, Connected = true },
+            new AreaDef { ID = SchoolHouse.Area, Name = "სკოლის ლაბორატორია", Origin = new Vector2(930, 0), HalfWidth = 9, Front = -3.4f, Connected = true },
             new AreaDef { ID = Bedroom.Area, Name = "ჩემი ოთახი", Origin = new Vector2(780, 0), HalfWidth = 8, Front = -3.4f, Connected = true },
             new AreaDef { ID = SaltRooms.Wash, Name = "აბაზანა", Origin = new Vector2(640, 0), HalfWidth = 8, Connected = true },
         };
@@ -152,7 +153,7 @@ namespace ChemistryGame
         private static readonly Dictionary<string, (Color32 colour, int icon)> DoorLooks = new Dictionary<string, (Color32, int)>
         {
             { "storage", (new Color32(164, 130, 79, 255), 0) }, { "reading", (new Color32(153, 118, 95, 255), 1) },
-            { "greenhouse", (new Color32(93, 132, 105, 255), 2) }, { "exhibition", (new Color32(153, 98, 109, 255), 3) },
+            { SchoolHouse.Area, (new Color32(86, 122, 158, 255), 4) }, { "greenhouse", (new Color32(93, 132, 105, 255), 2) }, { "exhibition", (new Color32(153, 98, 109, 255), 3) },
             { SaltRooms.Lessons, (new Color32(86, 122, 158, 255), 4) }, { SaltRooms.Art, (new Color32(142, 104, 162, 255), 5) }, { SaltRooms.Wash, (new Color32(84, 146, 158, 255), 6) },
         };
 
@@ -194,20 +195,26 @@ namespace ChemistryGame
             }
         }, LabFixtures.PixelsPerUnit);
         public static string PurposeOf(string id) => Signs.TryGetValue(id, out var line) ? line : Def(id)?.Purpose ?? "";
-        public static bool Unlocked(string id) => ConnectedLab.Compact ? id != "classroom" && SaltRooms.Of(id) == null : ConnectedLab.Active ? SaltRooms.Of(id) is not SaltRooms.Room room || SaltRooms.Open(GameSaveManager.Instance.Data.saltLab, room) : (Def(id)?.Reputation ?? 0) <= LabProgress.ReputationLevel
+        public static bool Unlocked(string id) => ConnectedLab.Compact ? Ours(id) : ConnectedLab.Active ? SaltRooms.Of(id) is not SaltRooms.Room room || SaltRooms.Open(GameSaveManager.Instance.Data.saltLab, room) : (Def(id)?.Reputation ?? 0) <= LabProgress.ReputationLevel
             || id == "exhibition" && Opening.Beat >= Opening.Beats.Exhibition;
 
         public Vector2 World(string area, Vector2 local) =>
             area == "classroom" ? (Vector2)game.classroom.TransformPoint(local) : area == PersonalLab.Area ? game.Personal.RoomOrigin + local : Def(area).Origin + local;
 
-        /// <summary>A new game has the compact lab and an older one the workshop, never both.</summary>
-        private static bool Ours(string id) => id == GlassRoom.Area ? ConnectedLab.Compact : id != Workshop.Area && id != Workshop.Chamber || !ConnectedLab.Compact;
+        /// <summary>A new game has the compact lab and a school of three places (Phase 9.5); an older one the workshop and all the rooms, never both.</summary>
+        private static bool Ours(string id) => ConnectedLab.Compact ? id is "hallway" or Courtyard or Bedroom.Area or GlassRoom.Area or SchoolHouse.Area : id != GlassRoom.Area && id != SchoolHouse.Area;
 
         public void Initialize(LabGame lab)
         {
             game = lab;
-            var defs = Defs.Where(d => !d.Connected || ConnectedLab.Active && Ours(d.ID)).ToArray();
+            var defs = Defs.Where(d => !d.Connected || ConnectedLab.Active).Where(d => Ours(d.ID)).ToArray();
             foreach (var def in defs) roots[def.ID] = BuildRoom(def);
+            if (ConnectedLab.Compact)
+            {
+                foreach (var door in SchoolLayout.HallDoors) Door(roots["hallway"], door.x, door.to, door.to == SchoolHouse.Area ? "ლაბორატორია" : NameOf(door.to)); FrontDoorway(roots["hallway"]);
+                Yard(roots[Courtyard]); GlassRoom.Build(game, roots[GlassRoom.Area]); BuildBedroom(roots[Bedroom.Area]);
+                foreach (var def in defs) RoomArt.Dress(def.ID, roots[def.ID], BackWall, Prop); ShowCurrentRoom(); return; // SchoolHouse furnishes the school on the first trip out
+            }
             BuildHallway(roots["hallway"]);
             BuildStorage(roots["storage"]);
             BuildReading(roots["reading"]);
@@ -436,8 +443,12 @@ namespace ChemistryGame
         private void BuildCourtyard(Transform room)
         {
             Door(room, SchoolLayout.YardGreenhouseDoor, "greenhouse", NameOf("greenhouse"));
-            for (int i = 0; i < 3; i++) LaboratoryArt.Draw(room, "ბილიკის ქვა", new Vector2(Mathf.Sin(i * 0.9f) * 0.3f, BackWall - 1.4f - i * 0.75f), RoomArt.PathStone(i % 3), -294);
             for (int i = 1; i < 7; i++) LaboratoryArt.Draw(room, "ბილიკის ქვა", new Vector2(i, BackWall - 2.6f + (i % 2) * 0.2f), RoomArt.PathStone(i % 3), -294);
+            Yard(room);
+        }
+        private void Yard(Transform room)
+        {
+            for (int i = 0; i < 3; i++) LaboratoryArt.Draw(room, "ბილიკის ქვა", new Vector2(Mathf.Sin(i * 0.9f) * 0.3f, BackWall - 1.4f - i * 0.75f), RoomArt.PathStone(i % 3), -294);
             Prop(room, "სკამი", new Vector2(-6.4f, 3.4f), RoomArt.Bench, new Vector2(1.6f, 0.5f));
             foreach (var (x, y) in new[] { (-8.2f, 4.3f), (-3.2f, 4.5f), (-8.2f, -4.9f), (8.2f, -4.9f) })
                 Prop(room, "ბუჩქი", new Vector2(x, y), RoomArt.Plant(x > 0 ? 1 : 0), new Vector2(0.7f, 0.4f));

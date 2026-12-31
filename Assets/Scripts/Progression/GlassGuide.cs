@@ -18,16 +18,16 @@ namespace ChemistryGame
             public Tip(string words, Act act = Act.Wait, int to = -1, int from = -1, Piece piece = Piece.None, Stuff stuff = default) { Words = words; Act = act; To = to; From = from; Piece = piece; Stuff = stuff; Fire = 0.55f; Of = Recipe.None; }
         }
 
-        public static string Name(Recipe recipe) => recipe switch { Recipe.Crystals => "მარილის კრისტალები", Recipe.PureWater => "სუფთა წყალი", Recipe.Gas => "ნახშირორჟანგი", Recipe.Fizz => "გაზიანი წყალი", Recipe.Purple => "იისფერი საღებავი", Recipe.Pink => "ვარდისფერი მელანი", Recipe.Blue => "ლურჯი მელანი", Recipe.White => "თეთრი საღებავი", Recipe.Vitriol => "ლურჯი კრისტალები", Recipe.Tower => "ფერადი კოშკი", Recipe.Metal => "სპილენძი", Recipe.Cell => "ჭიქის ბატარეა", Recipe.Key => "სპილენძის გასაღები", Recipe.Hydrogen => "წყალბადი", _ => "თავისუფალი ცდა" };
-        public static string Formula(Recipe recipe) => recipe switch { Recipe.Crystals => "NaCl", Recipe.PureWater => "H<sub>2</sub>O", Recipe.Gas => "CO<sub>2</sub>", Recipe.Fizz => "H<sub>2</sub>O + CO<sub>2</sub>", Recipe.Purple => "ანთოციანი", Recipe.Pink => "ანთოციანი + მჟავა", Recipe.Blue => "ანთოციანი + NaHCO<sub>3</sub>", Recipe.White => "CaCO<sub>3</sub>", Recipe.Vitriol => "CuSO<sub>4</sub>·5H<sub>2</sub>O", Recipe.Tower => "H<sub>2</sub>O / H<sub>2</sub>O + NaCl", Recipe.Metal => "Cu", Recipe.Cell => "Zn + Cu + NaCl", Recipe.Key => "Cu + Fe", Recipe.Hydrogen => "H<sub>2</sub>", _ => "" };
+        public static string Name(Recipe recipe) => recipe switch { Recipe.Crystals => "მარილის კრისტალები", Recipe.PureWater => "სუფთა წყალი", Recipe.Gas => "ნახშირორჟანგი", Recipe.Fizz => "გაზიანი წყალი", Recipe.Purple => "იისფერი საღებავი", Recipe.Pink => "ვარდისფერი მელანი", Recipe.Blue => "ლურჯი მელანი", Recipe.White => "თეთრი საღებავი", Recipe.Vitriol => "ლურჯი კრისტალები", Recipe.Tower => "ფერადი კოშკი", Recipe.Metal => "სპილენძი", Recipe.Cell => "ჭიქის ბატარეა", Recipe.Key => "სპილენძის გასაღები", Recipe.Hydrogen => "წყალბადი", Recipe.Oxygen => "ჟანგბადი", Recipe.HotIce => "ცხელი ყინული", _ => "თავისუფალი ცდა" };
+        public static string Formula(Recipe recipe) => recipe switch { Recipe.Crystals => "NaCl", Recipe.PureWater => "H<sub>2</sub>O", Recipe.Gas => "CO<sub>2</sub>", Recipe.Fizz => "H<sub>2</sub>O + CO<sub>2</sub>", Recipe.Purple => "ანთოციანი", Recipe.Pink => "ანთოციანი + მჟავა", Recipe.Blue => "ანთოციანი + NaHCO<sub>3</sub>", Recipe.White => "CaCO<sub>3</sub>", Recipe.Vitriol => "CuSO<sub>4</sub>·5H<sub>2</sub>O", Recipe.Tower => "H<sub>2</sub>O / H<sub>2</sub>O + NaCl", Recipe.Metal => "Cu", Recipe.Cell => "Zn + Cu + NaCl", Recipe.Key => "Cu + Fe", Recipe.Hydrogen => "H<sub>2</sub>", Recipe.Oxygen => "O<sub>2</sub>", Recipe.HotIce => "CH<sub>3</sub>COONa", _ => "" };
         public static string Name(Piece piece) => piece switch { Piece.Flask => "კოლბა", Piece.Beaker => "ჭიქა", Piece.Dish => "ჯამი", Piece.Cooler => "გამაციებელი", Piece.Jar => "ქილა", Piece.Burner => "სანთურა", Piece.Filter => "ფილტრი", Piece.Clips => "დამჭერი", Piece.Battery => "ბატარეა", Piece.Lamp => "ნათურა", _ => "" };
-        public static string Name(Stuff stuff) => stuff switch { Stuff.Brine => "მღვრიე წყალი", Stuff.Tap => "ონკანის წყალი", Stuff.Vinegar => "ძმარი", Stuff.Chalk => "ცარცი", Stuff.Cabbage => "წითელი კომბოსტო", Stuff.Soda => "საჭმელი სოდა", Stuff.Lime => "კირიანი წყალი", Stuff.Copper => "ლურჯი ფხვნილი", Stuff.Zinc => "თუთიის ფირფიტა", Stuff.Key => "ძველი გასაღები", _ => Name(GlassTable.From(stuff)) };
+        public static string Name(Stuff stuff) => stuff switch { Stuff.Brine => "მღვრიე წყალი", Stuff.Tap => "ონკანის წყალი", Stuff.Vinegar => "ძმარი", Stuff.Chalk => "ცარცი", Stuff.Cabbage => "წითელი კომბოსტო", Stuff.Soda => "საჭმელი სოდა", Stuff.Lime => "კირიანი წყალი", Stuff.Copper => "ლურჯი ფხვნილი", Stuff.Zinc => "თუთიის ფირფიტა", Stuff.Key => "ძველი გასაღები", Stuff.Peroxide => "ზეჟანგი", Stuff.Yeast => "საფუარი", _ => Name(GlassTable.From(stuff)) };
         /// <summary>What the book says a recipe is about.</summary>
         public static string About(Recipe recipe) => recipe switch
         {
             Recipe.PureWater => "ორთქლი ისევ წყლად აქციე.", Recipe.Crystals => "გაფილტრე და ააორთქლე.", Recipe.Gas => "ორი ნივთიერება აირს გააჩენს.", Recipe.Fizz => "აირი სუფთა წყალში გაუშვი.", Recipe.Purple => "ფოთლებს ფერი გამოართვი.",
             Recipe.Pink => "იისფერს ძმარი დაუმატე.", Recipe.Blue => "იისფერს სოდა დაუმატე.", Recipe.White => "აირით წყალი გაათეთრე.", Recipe.Vitriol => "გახსენი და ნელა გააშრე.", Recipe.Tower => "მძიმე ქვემოთ, მსუბუქი ზემოთ.",
-            Recipe.Metal => "ლურჯი წყლიდან ლითონი ამოიყვანე.", Recipe.Cell => "ორი ლითონი და მარილწყალი.", Recipe.Key => "დენით სპილენძი გადაიტანე.", Recipe.Hydrogen => "დენით წყალი გაყავი.", _ => "",
+            Recipe.Metal => "ლურჯი წყლიდან ლითონი ამოიყვანე.", Recipe.Cell => "ორი ლითონი და მარილწყალი.", Recipe.Key => "დენით სპილენძი გადაიტანე.", Recipe.Hydrogen => "დენით წყალი გაყავი.", Recipe.Oxygen => "საფუარი ზეჟანგს დაშლის.", Recipe.HotIce => "ძმარი და სოდა, მერე ნელი ალი.", _ => "",
         };
 
         public static Tip Next(GlassTable t)
@@ -45,7 +45,7 @@ namespace ChemistryGame
             var tip = recipe switch
             {
                 Recipe.Crystals => Crystals(t), Recipe.PureWater => Water(t), Recipe.Gas => Gas(t), Recipe.Fizz => Fizz(t), Recipe.Purple => Purple(t), Recipe.Pink => Ink(t, true), Recipe.Blue => Ink(t, false),
-                Recipe.White => White(t), Recipe.Vitriol => Vitriol(t), Recipe.Tower => Tower(t), Recipe.Metal => Metal(t), Recipe.Cell => Cell(t), Recipe.Key => Key(t), Recipe.Hydrogen => Hydrogen(t), _ => default,
+                Recipe.White => White(t), Recipe.Vitriol => Vitriol(t), Recipe.Tower => Tower(t), Recipe.Metal => Metal(t), Recipe.Cell => Cell(t), Recipe.Key => Key(t), Recipe.Hydrogen => Hydrogen(t), Recipe.Oxygen => Oxygen(t), Recipe.HotIce => HotIce(t), _ => default,
             };
             if (tip.Of == Recipe.None) tip.Of = recipe; return tip;
         }
@@ -56,11 +56,11 @@ namespace ChemistryGame
             if (from != Recipe.None) { if (t.lab.Grams(stuff) >= grams - 0.1f) return false; tip = Solve(t, from); return true; }
             if (t.lab.Has(stuff)) return false; tip = new Tip(Name(stuff) + " გვჭირდება. შეეხე და იყიდე!", Act.Buy, -1, -1, Piece.None, stuff); return true;
         }
-        /// <summary>Something is in it that does not belong: s salt, n sand, a vinegar, c chalk, f cabbage, d colour, b soda, l lime, u copper, w white, r leftovers.</summary>
+        /// <summary>Something is in it that does not belong: s salt, n sand, a vinegar, c chalk, f cabbage, d colour, b soda, l lime, u copper, w white, r leftovers, x peroxide, y yeast, i hot ice.</summary>
         private static bool Odd(GlassMix m, string fine)
         {
             bool Bad(char kind, bool there) => there && fine.IndexOf(kind) < 0;
-            return Bad('s', m.salt > 1.2f) || Bad('n', m.sand > 0.3f) || Bad('a', m.acid > 0.3f) || Bad('c', m.chalk > 0.05f) || Bad('f', m.leaf > 0.3f) || Bad('d', m.dye > 0.3f) || Bad('b', m.soda > 0.2f) || Bad('l', m.lime > 0.1f) || Bad('u', m.copper + m.ore > 0.15f) || Bad('w', m.white > 0.1f) || Bad('r', m.left > 0.5f);
+            return Bad('s', m.salt > 1.2f) || Bad('n', m.sand > 0.3f) || Bad('a', m.acid > 0.3f) || Bad('c', m.chalk > 0.05f) || Bad('f', m.leaf > 0.3f) || Bad('d', m.dye > 0.3f) || Bad('b', m.soda > 0.2f) || Bad('l', m.lime > 0.1f) || Bad('u', m.copper + m.ore > 0.15f) || Bad('w', m.white > 0.1f) || Bad('r', m.left > 0.5f) || Bad('x', m.perox > 0.3f) || Bad('y', m.yeast > 0.3f) || Bad('i', m.ice > 0.5f);
         }
         private static Tip Pour(Stuff stuff, int at, string words) => new Tip(words, Act.Pour, at, -1, Piece.None, stuff);
         /// <summary>A beaker that a hot flask still drips into would fill again at once: first the flame, then a moment.</summary>
@@ -128,7 +128,7 @@ namespace ChemistryGame
             if (!d.burner) return t.Left(Piece.Burner) > 0 || t.Find(Piece.Burner) >= 0 ? new Tip("ჯამს ქვემოდან სანთურა შეუდგი.", Act.Put, dish, t.Left(Piece.Burner) > 0 ? -1 : t.Find(Piece.Burner), Piece.Burner) : t.places[dish].filter || t.places[dish].clips ? Free(t, dish) : new Tip("დაელოდე, წყალი თავისითაც შრება.");
             bool late = d.mix.Solid > 0.5f && d.mix.water < 18;
             if (late && d.flame > 0.5f) return Fire(dish, 0.3f, "კრისტალები ჩნდება! ახლა ალი დაუწიე, თორემ ახტება.");
-            if (!late && d.flame < 0.15f) return Fire(dish, 0.55f, "აანთე: ალი შუამდე ასწიე.");
+            if (d.flame < 0.15f && (!late || d.mix.ice > 0.5f)) return late ? Fire(dish, 0.3f, "აანთე სულ პატარა ალი.") : Fire(dish, 0.55f, "აანთე: ალი შუამდე ასწიე.");
             return new Tip(late ? "ნელა თუ გაშრება, კრისტალი დიდი გაიზრდება." : "წყალი ორთქლად მიდის, გახსნილი კი ჯამში რჩება.");
         }
 
@@ -153,7 +153,7 @@ namespace ChemistryGame
         private static Tip Gas(GlassTable t)
         {
             for (int i = 0; i < t.places.Length; i++) if (t.Ready(i) == Recipe.Gas) return new Tip(t.lab != null && t.lab.Made(Recipe.Gas) > 0 ? "ქილა სავსეა. აიღე!" : "ქილა სავსეა. ანთებულ სანთელზე სცადე!", Act.Take, i);
-            return Bubbles(t, Piece.Jar, "კოლბის გვერდით ქილა დადგი.", "შუშხუნებს! აირი მილით ქილაში მიდის.", at => t.places[at].light > 1 ? Dump(t, at) : default);
+            return Bubbles(t, Piece.Jar, "კოლბის გვერდით ქილა დადგი.", "შუშხუნებს! აირი მილით ქილაში მიდის.", at => t.places[at].light > 1 || t.places[at].oxy > 1 ? Dump(t, at) : default);
         }
 
         /// <summary>Chalk and vinegar in a flask, and a tube to the neighbour that gets the gas; that one is made ready first.</summary>
@@ -162,7 +162,7 @@ namespace ChemistryGame
             bool Is(int i) => i >= 0 && i < t.places.Length && t.places[i].vessel == piece;
             return flask + (flask == t.places.Length - 1 || flask > 0 && !Is(flask + 1) && (Is(flask - 1) || !t.Fits(piece, flask + 1)) ? -1 : 1);
         }
-        private static Tip Bubbles(GlassTable t, Piece piece, string beside, string going, System.Func<int, Tip> ready)
+        private static Tip Bubbles(GlassTable t, Piece piece, string beside, string going, System.Func<int, Tip> ready, bool oxygen = false)
         {
             int flask = t.Find(Piece.Flask); if (flask < 0) return Put(t, Piece.Flask, 1, "დადგი მრგვალი კოლბა.");
             var f = t.places[flask]; bool Is(int i) => t.places[i].vessel == piece; int near = Near(t, flask, piece);
@@ -170,13 +170,41 @@ namespace ChemistryGame
             if (t.places[near].filter) return new Tip("აქ ფილტრი არ გვჭირდება. თაროზე დააბრუნე.", Act.Clear, near, near, Piece.Filter);
             int gap = System.Math.Min(flask, near); if (!t.tubes[gap]) return new Tip("შეაერთე მოკლე მილით: დააჭირე +.", Act.Join, gap);
             var first = ready(near); if (first.Words != null) return first;
-            if (Odd(f.mix, "acr")) return new Tip("კოლბაში ძველი ხსნარია. ნიჟარაში დაცალე.", Act.Empty, flask);
+            if (Odd(f.mix, oxygen ? "xy" : "acr")) return new Tip("კოლბაში ძველი ხსნარია. ნიჟარაში დაცალე.", Act.Empty, flask); float wet = oxygen ? f.mix.perox : f.mix.acid;
             if (f.burner && f.flame > 0) return Off(flask);
-            if (f.mix.chalk < 1.5f) t.heap = true; else if (f.mix.chalk >= 13) t.heap = false;
-            if (t.heap) return new Tip("კოლბაში ცარცი ჩაყარე.", Act.Pour, flask, -1, Piece.None, Stuff.Chalk);
+            if (oxygen ? f.mix.yeast < 2 : f.mix.chalk < 1.5f) t.heap = true; else if (oxygen ? f.mix.yeast >= 5 : f.mix.chalk >= 13) t.heap = false;
+            if (t.heap && oxygen) return Pour(Stuff.Yeast, flask, "კოლბაში ცოტა საფუარი ჩაყარე."); if (t.heap) return new Tip("კოლბაში ცარცი ჩაყარე.", Act.Pour, flask, -1, Piece.None, Stuff.Chalk);
             if (f.mix.Liquid > 80) return new Tip("კოლბა ივსება. ნიჟარაში დაცალე და ახლიდან დაიწყე.", Act.Empty, flask);
-            if (f.foam > 0.62f || f.mix.acid > 4.5f) t.rest = true; else if (f.foam < 0.3f && f.mix.acid < 0.8f) t.rest = false;
-            return f.foam > 0.62f ? new Tip("შეჩერდი, ქაფი ადის!") : t.rest ? new Tip(going) : new Tip("ძმარი ცოტა დაასხი.", Act.Pour, flask, -1, Piece.None, Stuff.Vinegar);
+            if (f.foam > 0.62f || wet > 4.5f) t.rest = true; else if (f.foam < 0.3f && wet < 0.8f) t.rest = false;
+            return f.foam > 0.62f ? new Tip("შეჩერდი, ქაფი ადის!") : t.rest ? new Tip(going) : oxygen ? Pour(Stuff.Peroxide, flask, "ზეჟანგი ცოტა დაასხი.") : new Tip("ძმარი ცოტა დაასხი.", Act.Pour, flask, -1, Piece.None, Stuff.Vinegar);
+        }
+
+        /// <summary>Phase 9.5: yeast takes peroxide apart, and the jar beside it gets the oxygen.</summary>
+        private static Tip Oxygen(GlassTable t)
+        {
+            for (int i = 0; i < t.places.Length; i++) if (t.Ready(i) == Recipe.Oxygen) return new Tip(t.lab != null && t.lab.Made(Recipe.Oxygen) > 0 ? "ქილა სავსეა. აიღე!" : "ქილა სავსეა. მბჟუტავ სანთელზე სცადე!", Act.Take, i);
+            if (Missing(t, Stuff.Yeast, 4, out var need) || Missing(t, Stuff.Peroxide, 4, out need)) return need;
+            return Bubbles(t, Piece.Jar, "კოლბის გვერდით ქილა დადგი.", "ქაფი ადის! ჟანგბადი მილით ქილაში მიდის.", at => t.places[at].light > 1 || t.places[at].gas > 1 ? Dump(t, at) : default, true);
+        }
+        /// <summary>Vinegar and soda until neither is left over, then a slow flame under a dish.</summary>
+        private static Tip HotIce(GlassTable t)
+        {
+            int dish = t.Find(Piece.Dish); var d = dish < 0 ? null : t.places[dish]; if (d != null && t.Ready(dish) == Recipe.HotIce) return new Tip("თეთრი ნემსები გაიზარდა! აიღე.", Act.Take, dish);
+            if (d != null && (Odd(d.mix, "ia") || t.Dried(dish))) return Dump(t, dish);
+            int cup = Seek(t, p => p.vessel == Piece.Beaker && p.mix.ice > 0.2f && !Odd(p.mix, "iab")); if (cup < 0) cup = Seek(t, p => p.vessel == Piece.Beaker && !p.filter); if (cup < 0) cup = t.Find(Piece.Beaker); var c = cup < 0 ? null : t.places[cup];
+            bool half = d != null && d.mix.ice > 0.2f, done = c != null && c.top.Empty && !Odd(c.mix, "ia") && c.mix.Liquid is > 0.5f and < 50 && c.mix.soda < 0.05f && c.mix.ice > 0.2f;
+            if (done && (half ? d.flame <= 0 && d.mix.Liquid + c.mix.Liquid < 58 : c.mix.ice >= 7))
+            {
+                if (dish < 0) return Put(t, Piece.Dish, System.Math.Min(t.places.Length - 1, cup + 1), "აღარ შუშხუნებს. ახლა ბრტყელი ჯამი დადგი."); if (!half && d.flame > 0) return Off(dish); if (!half && d.mix.Liquid > 5) return Dump(t, dish);
+                return new Tip("ჭიქა ჯამთან მიიტანე და გააჩერე, სანამ ჩაისხმება.", Act.Decant, dish, cup);
+            }
+            if (half) return d.mix.ice < 3.2f ? Dump(t, dish) : Drying(t, dish);
+            if (Missing(t, Stuff.Soda, 5, out var need)) return need; if (c == null) return Put(t, Piece.Beaker, 2, "დადგი ჭიქა.");
+            if (c.filter) return new Tip("აქ ფილტრი არ გვჭირდება. თაროზე დააბრუნე.", Act.Clear, cup, cup, Piece.Filter);
+            if (Odd(c.mix, "iab") || !c.top.Empty || c.mix.Liquid > 45 || c.mix.water > c.mix.ice * 2 + 3) return Dump(t, cup);
+            if (c.mix.ice / 2 + c.mix.soda < 4.6f && c.mix.acid < 1) return Pour(Stuff.Soda, cup, "ჭიქაში სოდა ჩაყარე.");
+            if (c.foam > 0.62f || c.mix.acid > 4.5f) t.rest = true; else if (c.foam < 0.3f && c.mix.acid < 0.8f) t.rest = false;
+            return c.foam > 0.62f ? new Tip("შეჩერდი, ქაფი ადის!") : t.rest || c.mix.soda < 0.05f ? new Tip("შუშხუნებს! დაელოდე, სანამ დაწყნარდება.") : Pour(Stuff.Vinegar, cup, "ძმარი ცოტა დაასხი.");
         }
 
         private static Tip Fizz(GlassTable t)
@@ -319,6 +347,8 @@ namespace ChemistryGame
             Recipe.Cell => "თუთია ელექტრონებს გასცემს. ისინი სადენით სპილენძისკენ გარბიან და გზაში ნათურას ანთებენ. მარილწყალი წრეს კრავს. ორი სხვადასხვა ლითონი და მათ შორის ხსნარი: ეს არის ბატარეა!\n\n<b>პირველი შენთან რჩება: ის სხვა ცდებს დენს მისცემს.</b>",
             Recipe.Key => "ბატარეამ ელექტრონები გასაღებისკენ გაგზავნა. იქ სპილენძის იონებმა ისინი აიღეს და ლითონად იქცნენ. ასე ფარავენ სამკაულებსაც.\n\nნათურა დენს ამცირებს, ამიტომ ფენა გლუვი გამოვიდა.",
             Recipe.Hydrogen => "დენმა წყალი ორ აირად გაყო: ჭიქაში ორჯერ მეტი წყალბადი გაჩნდა, ვიდრე ჟანგბადი. H<sub>2</sub>O-შიც ასეა: ორი წყალბადი და ერთი ჟანგბადი.\n\nწყალბადი ცეცხლთან ფეთქდება. სახლში ნუ სცდი!",
+            Recipe.Oxygen => "საფუარმა ზეჟანგის მოლეკულები დაშალა: H<sub>2</sub>O<sub>2</sub>-ისგან წყალი და ჟანგბადი გამოვიდა. თვითონ საფუარი არ დახარჯულა. ჟანგბადში ცეცხლი ბევრად უკეთ იწვის.\n\nძლიერი ზეჟანგი კანს წვავს. სახლში ნუ სცდი.",
+            Recipe.HotIce => "ძმარმა და სოდამ ახალი მარილი შექმნა: ნატრიუმის აცეტატი. წყალი წავიდა და ის თეთრ ნემსებად დალაგდა.\n\nგახსნილი რომ სწრაფად კრისტალდება, თბება. ამიტომ დებენ ხელის სათბურებში. შეჭმა არ შეიძლება!",
             _ => "",
         };
     }

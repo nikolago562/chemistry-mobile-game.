@@ -40,6 +40,7 @@ namespace ChemistryGame
             SaltRooms.Lessons => WoodFloor(room, C(182, 132, 92), C(138, 92, 66)),
             Workshop.Chamber => FloorTiles(room, C(74, 78, 122), C(56, 58, 96), 24),
             GlassRoom.Area => WoodFloor(room, C(206, 150, 98), C(158, 104, 68)),
+            SchoolHouse.Area => WoodFloor(room, C(196, 142, 98), C(150, 100, 70)),
             Workshop.MaterialFloor => WoodFloor(room + WorkshopLook.Index, WorkshopLook.Now.Floor[3], WorkshopLook.Now.Joint[3]),
             Workshop.Area or Workshop.HotFloor or Workshop.GasFloor => FloorTiles(room + WorkshopLook.Index, WorkshopLook.Now.Floor[WorkshopLook.AreaOf(room)], WorkshopLook.Now.Joint[WorkshopLook.AreaOf(room)], 24),
             _ => FloorTiles(room, C(210, 174, 129), C(184, 142, 108), 24),
@@ -105,6 +106,7 @@ namespace ChemistryGame
             SaltRooms.Lessons => PaintedWall(room, C(216, 224, 206), C(110, 138, 160)),
             Workshop.Chamber => PaintedWall(room, C(62, 74, 124), C(40, 46, 86)),
             GlassRoom.Area => PaintedWall(room, C(236, 206, 158), C(158, 104, 70)),
+            SchoolHouse.Area => PaintedWall(room, C(214, 220, 196), C(98, 128, 124)),
             Workshop.Area or Workshop.HotFloor or Workshop.GasFloor or Workshop.MaterialFloor => PaintedWall(room + WorkshopLook.Index, WorkshopLook.Now.Wall[WorkshopLook.AreaOf(room)], WorkshopLook.Now.Panel[WorkshopLook.AreaOf(room)]),
             _ => PaintedWall(room, C(226, 223, 202), C(132, 156, 149)),
         };
@@ -777,7 +779,7 @@ namespace ChemistryGame
             {
                 case "hallway":
                     Runner(new Vector2(0, 0.9f), new Vector2(SchoolAreas.Def(id).HalfWidth * 2 - 3, 1.5f), new Color(0.46f, 0.62f, 0.57f));
-                    foreach (float x in SchoolLayout.HallPlants) Lamp(new Vector2(x, backWall + 2.3f), 1);
+                    foreach (float x in ConnectedLab.Compact ? new[] { -7.6f, 3.9f } : SchoolLayout.HallPlants) Lamp(new Vector2(x, backWall + 2.3f), 1);
                     ambience.Sway(Thing("დიდი მცენარე", new Vector2(0.8f - SchoolAreas.Def(id).HalfWidth, SchoolLayout.HallFront + 0.9f), Plant(0), 0.9f).transform);
                     ambience.Sway(Thing("დიდი მცენარე", new Vector2(SchoolAreas.Def(id).HalfWidth - 0.8f, SchoolLayout.HallFront + 0.9f), Plant(1), 0.9f).transform);
                     Loose("წიგნები", new Vector2(-6, SchoolLayout.HallFront + 0.8f), BookStack);

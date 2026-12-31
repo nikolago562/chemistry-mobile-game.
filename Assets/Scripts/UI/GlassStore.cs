@@ -24,12 +24,12 @@ namespace ChemistryGame
 
         private static string Use(Piece piece) => piece switch { Piece.Jar => "აირს დაიჭერს", Piece.Dish => "აქ კრისტალი იზრდება", Piece.Filter => "ქვიშას გააჩერებს", Piece.Beaker => "კიდევ ერთი ჭიქა", Piece.Flask => "კიდევ ერთი კოლბა", Piece.Burner => "ორი ალი ერთად", Piece.Clips => "ლითონს წყალში დაკიდებს", Piece.Lamp => "დენს გაჩვენებს", Piece.Battery => "კიდევ ერთი, უფრო დიდი წრისთვის", _ => "მეორე მაგიდისთვის" };
 
-        public static readonly Stuff[] Sacks = { Stuff.Cabbage, Stuff.Soda, Stuff.Lime, Stuff.Copper };
-        public const string Other = "მასალები და უკეთესი ჭურჭელი", First = "ჭურჭელი";
+        public static readonly Stuff[] Sacks = { Stuff.Cabbage, Stuff.Soda, Stuff.Lime, Stuff.Copper, Stuff.Yeast, Stuff.Peroxide };
+        public const string Other = "მასალები", Upgrades = "უკეთესი ჭურჭელი", First = "ჭურჭელი";
         public static string Name(Upgrade what) => what switch { Upgrade.Filter => "დიდი ფილტრი", Upgrade.Burner => "მშვიდი სანთურა", Upgrade.Cooler => "ცივი გამაციებელი", Upgrade.Battery => "ძლიერი ბატარეა", _ => "დიდი ყუთი" };
         private static string Use(Upgrade what) => what switch { Upgrade.Filter => "ჩქარა წურავს", Upgrade.Burner => "ძლიერ ალსაც უძლებს", Upgrade.Cooler => "წყალს ჩქარა აგროვებს", Upgrade.Battery => "დენით ჩქარა მუშაობს", _ => "+3 ნივთი ეტევა" };
         /// <summary>What a sack is for; only once the book has it.</summary>
-        private static string Use(Stuff what) { for (var one = Recipe.Crystals; one <= GlassTable.Last; one++) if (Lab.Knows(one) && Array.IndexOf(GlassLab.Stuffs(one), what) >= 0) return GlassGuide.Name(one); return "ჯერ წიგნში არ არის"; }
+        private static string Use(Stuff what) { for (var one = Recipe.Crystals; one <= GlassTable.Last; one++) if (Lab.Knows(one) && Array.IndexOf(GlassLab.Stuffs(one), what) >= 0) return GlassGuide.Name(one); return what is Stuff.Peroxide or Stuff.Yeast ? "სკოლა გახსნის" : "ჯერ წიგნში არ არის"; }
         private static bool Useful(Stuff what) { for (var one = Recipe.Crystals; one <= GlassTable.Last; one++) if (Lab.Knows(one) && Array.IndexOf(GlassLab.Stuffs(one), what) >= 0) return true; return false; }
 
         public static void Open(Stuff wanted) => Open(Piece.None, null, PageOf(wanted), wanted);
@@ -68,14 +68,14 @@ namespace ChemistryGame
             if (page > 0)
             {
                 if (page == 2) foreach (var piece in Electric) Glass(piece, piece != Piece.Battery || Lab.Has(Piece.Battery));
-                foreach (var what in page == 1 ? Sacks : Strips)
+                foreach (var what in page == 1 ? Sacks : page == 3 ? Array.Empty<Stuff>() : Strips)
                 {
                     var one = what; Card(GlassGuide.Name(one), Use(one), GlassArt.Bottle(one), GlassLab.Price(one), Lab.Has(one) ? 1 : 0, 1, Useful(one), () =>
                     {
                         var before = Makes(); if (!Lab.Buy(one, ref Data.chemCoins)) return; Paid(); Again(News(before) ?? GlassGuide.Name(one) + " უკვე შენს თაროზეა და აღარ გამოილევა.");
                     }, one == sack);
                 }
-                foreach (Upgrade what in page == 1 ? new[] { Upgrade.Filter, Upgrade.Burner, Upgrade.Cooler, Upgrade.Box } : new[] { Upgrade.Battery })
+                foreach (Upgrade what in page == 1 ? Array.Empty<Upgrade>() : page == 3 ? new[] { Upgrade.Filter, Upgrade.Burner, Upgrade.Cooler, Upgrade.Box } : new[] { Upgrade.Battery })
                 {
                     var one = what; bool has = what switch { Upgrade.Filter => Lab.Has(Piece.Filter), Upgrade.Burner => Lab.Has(Piece.Burner), Upgrade.Cooler => Lab.Has(Piece.Cooler), Upgrade.Battery => Lab.Has(Piece.Battery), _ => true };
                     Card(Name(one), Use(one), GlassArt.Better(one), Lab.Price(one), Lab.Grade(one), GlassLab.Grades, true, () => { if (!has) { top.text = one == Upgrade.Battery ? "ჯერ შენი პირველი ბატარეა გააკეთე." : "ჯერ უბრალო იყიდე."; return; } if (!Lab.Buy(one, ref Data.chemCoins)) return; Paid(); Again(Name(one) + ": დონე " + Lab.Grade(one) + "! დარჩა " + Data.chemCoins + " ქიმქოინი."); }, false);
@@ -95,9 +95,9 @@ namespace ChemistryGame
             void Foot()
             {
                 var last = LabUI.Row(body, "გვერდები", 14); last.childForceExpandWidth = true; LabUI.Size(last.gameObject, 60);
-                for (int k = 0; k < 3; k++)
+                for (int k = 0; k < 4; k++)
                 {
-                    int to = k; if (to == page) continue; string name = to == 0 ? First : to == 1 ? Other : Metals; var turn = LabUI.Secondary(last.transform, name, () => { window.Close(); Open(Piece.None, null, to); }, 60); turn.name = name; LabUI.Size(turn.gameObject, 60, 0, 1);
+                    int to = k; if (to == page) continue; string name = to == 0 ? First : to == 1 ? Other : to == 3 ? Upgrades : Metals; var turn = LabUI.Secondary(last.transform, name, () => { window.Close(); Open(Piece.None, null, to); }, 60); turn.name = name; LabUI.Size(turn.gameObject, 60, 0, 1);
                     if (to == Wanted()) turn.GetComponent<Image>().color = UiTokens.Gold;
                 }
                 if (GlassBench.Current == null && GlassRoom.Inside) { var move = LabUI.Secondary(last.transform, "მაგიდის გადადგმა", () => { window.Close(); GlassMove.Open(); }, 60); LabUI.Size(move.gameObject, 60, 0, 1); }

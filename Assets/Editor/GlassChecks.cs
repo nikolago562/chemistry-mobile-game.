@@ -58,7 +58,7 @@ public static partial class ConnectedLabChecks
         for (int seed = from; seed < to; seed++)
         {
             var t = Mess(random, seed % 2 == 1);
-            foreach (var recipe in new[] { (Recipe)(1 + seed % 14), (Recipe)(1 + (seed / 14 * 3 + seed) % 14) })
+            foreach (var recipe in new[] { (Recipe)(1 + seed % 16), (Recipe)(1 + (seed / 16 * 3 + seed) % 16) })
             {
                 string mess = Shown(t); float time = Obey(t, recipe, out string last, 900); longest = Mathf.Max(longest, (int)time); if (time >= 0) continue;
                 if (stuck++ < 8) words.Append($"seed {seed} {recipe} {time}: '{last}' from {mess} NOW {Shown(t)}\n"); break;
@@ -164,7 +164,7 @@ public static partial class ConnectedLabChecks
     /// <summary>Plays the chosen recipe by the guide through the real screen. A picture is taken the first time each asked-for moment comes.</summary>
     private static IEnumerable<float> Play(Recipe recipe, float flame, string name, Func<bool> moment)
     {
-        int before = Plain.made[(int)recipe]; bool candle = recipe is Recipe.Gas or Recipe.Hydrogen && before == 0; float from = Time.time; bool shot = false; int moves = 0; string said = "";
+        int before = Plain.made[(int)recipe]; bool candle = recipe is Recipe.Gas or Recipe.Hydrogen or Recipe.Oxygen && before == 0; float from = Time.time; bool shot = false; int moves = 0; string said = "";
         while (Plain.made[(int)recipe] == before)
         {
             // A recipe that is made on the way is explained too.

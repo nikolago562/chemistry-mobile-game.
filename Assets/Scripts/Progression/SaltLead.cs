@@ -12,12 +12,12 @@ namespace ChemistryGame
     /// </summary>
     public static class SaltLead
     {
-        public enum Spot { None, Product, Filter, Crystals, Board, Shelf, Lamp, Ink, Packer, Room0, Room1, Rooms, Sofa, Grow, Workshop, Guest, Store, Goods, Home, Nika, Lights, Giorgi, Ana, Inks, Flowers, Planter, Mariam, Barrel, Gate, Beds, Ketevan, Crates, Luka, Notices, Paint, Bubbles, Slate, Elene, Lasha, Banners, Flags, Wall, Stage, Corner, Soil }
+        public enum Spot { None, Product, Filter, Crystals, Board, Shelf, Lamp, Ink, Packer, Room0, Room1, Rooms, Sofa, Grow, Workshop, Guest, Store, Goods, Home, Nika, Lights, Giorgi, Ana, Inks, Flowers, Planter, Mariam, Barrel, Gate, Beds, Ketevan, Crates, Luka, Notices, Paint, Bubbles, Slate, Elene, Lasha, Banners, Flags, Wall, Stage, Corner, Soil, Tasks, Atoms, Flames, Case, Quiz, Balloon, Bush, Nails }
         /// <summary>From Nika on, the places are around the school; the ones before are the lab's benches and the bedroom.</summary>
         public static bool AtSchool(Spot spot) => spot >= Spot.Nika;
 
         /// <summary>The room a place is in; the school's lab is "classroom".</summary>
-        public static string Area(Spot at) => at switch
+        public static string Area(Spot at) => at >= Spot.Tasks ? SchoolWork.Room(at) : at switch
         {
             Spot.Sofa or Spot.Home => Bedroom.Area, Spot.Workshop or Spot.Guest or Spot.Store or Spot.Goods => ConnectedLab.Compact ? GlassRoom.Area : Workshop.Area, > Spot.None and < Spot.Nika or Spot.Ana or Spot.Inks => "classroom",
             Spot.Giorgi or Spot.Ketevan or Spot.Crates => "storage", Spot.Flowers or Spot.Planter or Spot.Soil => "greenhouse", Spot.Luka or Spot.Stage => "exhibition",
@@ -30,6 +30,7 @@ namespace ChemistryGame
         /// <param name="rooms">Extra rooms the player owns.</param>
         public static (Spot at, string text) Next(SaltLab lab, int coins, int rooms, bool inside, string room = null)
         {
+            if (ConnectedLab.Compact) return SchoolHouse.Lead(coins, inside, room);
             (Spot at, string text) first = default, near = default;
             foreach (var way in Ways(lab, coins, rooms))
             {
@@ -44,7 +45,7 @@ namespace ChemistryGame
 
         private static IEnumerable<(Spot, string)> Ways(SaltLab lab, int coins, int rooms)
         {
-            if (ConnectedLab.Compact) { yield return GlassRoom.Lead(coins); yield break; }
+
             var school = lab.school; var wing = lab.wing; var ink = school.ink; var show = school.show; var garden = school.garden;
             bool hand = lab.beakerPlace == SaltLab.Place.Hand && !lab.beaker.Empty, today = school.pictureDay == lab.day;
             // The workshop's own project, also for a player who has done nothing up here yet.

@@ -114,6 +114,8 @@ namespace ChemistryGame
                 case GlassTable.Recipe.Blue: InkPot(Azure); break;
                 case GlassTable.Recipe.White: p.Box(1, 0, 16, 6, new Color32(150, 186, 176, 255), Ink); for (int y = 6; y < 14; y++) { int h = 7 - (y - 6) * 7 / 8; p.Fill(8 - h, y, 9 + h, y, Snow); p.Dot(7 - h, y, Ink); p.Dot(10 + h, y, Ink); } p.Fill(8, 14, 9, 14, Ink); p.Fill(9, 7, 13, 8, new Color32(222, 218, 214, 255)); break;
                 case GlassTable.Recipe.Vitriol: Crystals(p, 0); break;
+                case GlassTable.Recipe.Oxygen: p.Box(3, 0, 14, 13, Wall, Ink); p.Fill(4, 1, 13, 11, new Color32(250, 196, 186, 255)); p.Box(5, 13, 12, 16, Copper, Ink); p.Fill(5, 2, 5, 10, Color.white); p.Disc(8, 6, 1.6f, new Color32(226, 82, 72, 255)); p.Disc(10.6f, 6, 1.6f, new Color32(226, 82, 72, 255)); break;
+                case GlassTable.Recipe.HotIce: p.Box(0, 0, 17, 5, new Color32(150, 186, 176, 255), Ink); foreach (var (x, tilt, h) in new[] { (4, -2, 9), (8, 0, 12), (13, 2, 9), (6, -1, 7), (11, 1, 8) }) for (int y = 0; y < h; y++) { int at = x + tilt * y / 6; p.Dot(at - 1, 5 + y, new Color32(126, 158, 196, 255)); p.Dot(at, 5 + y, Color.white); p.Dot(at + 1, 5 + y, y == h - 1 ? new Color32(126, 158, 196, 255) : new Color32(206, 224, 242, 255)); } break;
                 case GlassTable.Recipe.Tower: Beaker(Rose, Azure); p.Fill(3, 5, 14, 5, Violet); break;
             }
         }
@@ -180,6 +182,8 @@ namespace ChemistryGame
                 p.Disc(11.5f, 12, 11.6f, Ink); p.Disc(11.5f, 12, 10.4f, new Color32(122, 58, 134, 255)); p.Disc(11.5f, 11, 8.4f, new Color32(172, 96, 176, 255)); p.Box(9, 0, 14, 5, Cream, Ink);
                 p.Fill(11, 4, 12, 18, new Color32(240, 220, 236, 255)); for (int k = 0; k < 6; k++) { p.Dot(10 - k, 8 + k, new Color32(240, 220, 236, 255)); p.Dot(13 + k, 8 + k, new Color32(240, 220, 236, 255)); if (k < 5) { p.Dot(10 - k, 13 + k, new Color32(240, 220, 236, 255)); p.Dot(13 + k, 13 + k, new Color32(240, 220, 236, 255)); } } return;
             }
+            if (stuff == GlassTable.Stuff.Peroxide) { Color32 brown = new Color32(136, 82, 52, 255); p.Box(3, 0, 20, 23, brown, Ink); p.Fill(4, 20, 19, 22, new Color32(178, 118, 78, 255)); p.Box(8, 23, 15, 28, brown, Ink); p.Box(7, 28, 16, 33, Cream, Ink); p.Fill(5, 2, 5, 19, new Color32(206, 150, 104, 255)); Care(); return; }
+            if (stuff == GlassTable.Stuff.Yeast) { Color32 pack = new Color32(238, 196, 104, 255); p.Box(2, 0, 21, 25, pack, Ink); p.Box(2, 25, 21, 30, new Color32(206, 84, 70, 255), Ink); p.Fill(4, 27, 19, 28, new Color32(240, 150, 126, 255)); p.Disc(11.5f, 12, 7, Cream); foreach (var (x, y) in new[] { (9, 11), (13, 13), (12, 8), (10, 15) }) { p.Disc(x, y, 2.4f, new Color32(188, 142, 90, 255)); p.Disc(x, y, 1.4f, new Color32(226, 188, 136, 255)); } p.Fill(4, 2, 4, 23, new Color32(255, 230, 168, 255)); return; }
             if (stuff == GlassTable.Stuff.Soda) { p.Box(2, 0, 21, 28, new Color32(236, 240, 244, 255), Ink); p.Fill(3, 18, 20, 27, new Color32(92, 146, 196, 255)); p.Box(5, 28, 18, 32, new Color32(236, 240, 244, 255), Ink); p.Fill(5, 22, 18, 24, Color.white); for (int k = 0; k < 4; k++) p.Fill(9 - k, 5 + k, 14 + k, 5 + k, new Color32(204, 210, 216, 255)); p.Fill(4, 2, 4, 26, Color.white); return; }
             if (stuff == GlassTable.Stuff.Copper) { p.Box(3, 0, 20, 23, Gem, Ink); p.Fill(4, 17, 19, 22, Wall); p.Fill(4, 15, 14, 17, new Color32(120, 182, 250, 255)); p.Box(5, 23, 18, 29, Iron, Ink); p.Fill(6, 27, 17, 28, IronLight); Care(); p.Fill(5, 4, 5, 20, Shine); return; }
             if (stuff == GlassTable.Stuff.Salt) { p.Box(1, 0, 22, 8, new Color32(150, 186, 176, 255), Ink); foreach (var (x, y, w) in new[] { (3, 8, 8), (11, 8, 8), (7, 15, 8) }) { p.Box(x, y, x + w, y + w, new Color32(228, 240, 250, 255), new Color32(96, 118, 150, 255)); p.Fill(x + 1, y + w - 3, x + w - 3, y + w - 1, Color.white); } return; }
@@ -225,7 +229,7 @@ namespace ChemistryGame
 
         public static Sprite Cube => DecorArt.Paint("glass_cube", 9, 9, p => { p.Box(0, 0, 8, 8, new Color32(228, 240, 250, 255), new Color32(134, 158, 186, 255)); p.Fill(1, 5, 5, 7, Color.white); p.Fill(6, 1, 7, 4, new Color32(186, 208, 228, 255)); }, 16, new Vector2(0.5f, 0.5f));
         public static Sprite Lens => DecorArt.Paint("glass_lens", 64, 64, p => { p.Disc(31.5f, 31.5f, 31.6f, Ink); p.Disc(31.5f, 31.5f, 30.4f, Pale); p.Disc(31.5f, 31.5f, 28.6f, Copper); p.Disc(31.5f, 31.5f, 27.4f, Ink); p.Disc(31.5f, 31.5f, 26.4f, new Color32(44, 58, 82, 255)); }, 16, new Vector2(0.5f, 0.5f));
-        /// <summary>A seen particle: 0 water, 1 sodium, 2 chlorine, 3 sand, 4 carbon dioxide, 5 acid, 6 chalk, 7 to 9 the cabbage colour in purple, pink and blue, 10 calcium, 11 copper, 12 soda, 13 zinc, 14 hydrogen.</summary>
+        /// <summary>A seen particle: 0 water, 1 sodium, 2 chlorine, 3 sand, 4 carbon dioxide, 5 acid, 6 chalk, 7 to 9 the cabbage colour in purple, pink and blue, 10 calcium, 11 copper, 12 soda, 13 zinc, 14 hydrogen, 15 oxygen, 16 peroxide.</summary>
         public static Sprite Bit(int kind) => DecorArt.Paint("glass_bit_" + kind, 14, 10, p =>
         {
             Color32 red = new Color32(226, 82, 72, 255), white = new Color32(248, 246, 240, 255), grey = new Color32(96, 96, 108, 255);
@@ -243,6 +247,8 @@ namespace ChemistryGame
                 case 12: p.Disc(3, 4.5f, 2.6f, red); p.Disc(7, 4.5f, 2.8f, grey); p.Disc(10.6f, 6.6f, 2.2f, red); p.Disc(10.6f, 2.4f, 2.2f, red); p.Disc(1.6f, 7.6f, 1.6f, white); break;
                 case 13: p.Disc(6.5f, 4.5f, 4, ZincDark); p.Fill(5, 4, 8, 5, white); p.Fill(6, 3, 7, 6, white); break;
                 case 14: p.Disc(4.4f, 4.5f, 2.6f, white); p.Disc(8.6f, 4.5f, 2.6f, white); break;
+                case 15: p.Disc(4, 4.5f, 3.2f, red); p.Disc(9, 4.5f, 3.2f, red); break;
+                case 16: p.Disc(4.4f, 4, 2.9f, red); p.Disc(8.8f, 5, 2.9f, red); p.Disc(1.8f, 6.8f, 1.8f, white); p.Disc(11.4f, 2.2f, 1.8f, white); break;
                 default: p.Box(1, 1, 12, 8, white, new Color32(176, 172, 176, 255)); break;
             }
         }, 16, new Vector2(0.5f, 0.5f));

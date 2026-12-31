@@ -47,8 +47,10 @@ namespace ChemistryGame
             game = lab;
             // The campaign's stations, errands and locked problems are not part of this game.
             Destroy(game.ActTwo);
+            if (ConnectedLab.Compact) { SchoolHouse.Build(game); Lights(game.Areas.Room("hallway")); foreach (var id in People) game.Classmates.Add(SchoolNPC.Spawn(game, Person(id))); Show(); return; }
             foreach (var def in SchoolAreas.Defs)
             {
+                if (def.ID == SchoolHouse.Area) continue; // a new game's
                 if (def.ID == Workshop.Area || def.ID == Workshop.Chamber || def.ID == GlassRoom.Area || def.ID == Bedroom.Area) continue; // the player's own rooms have nothing of the campaign's
                 var room = game.Areas.Room(def.ID);
                 foreach (var item in room.GetComponentsInChildren<WorldInteractable>(true)) Destroy(item.gameObject);
@@ -59,7 +61,7 @@ namespace ChemistryGame
                     else if (def.ID == "hallway" && child.name == "განცხადებების დაფა") Destroy(child);
                 }
             }
-            if (ConnectedLab.Compact) { Lights(game.Areas.Room("hallway")); foreach (var id in People) game.Classmates.Add(SchoolNPC.Spawn(game, Person(id))); Show(); return; }
+
             Transform hall = game.Areas.Room("hallway"), storage = game.Areas.Room("storage"), nook = game.Personal.Nook, greenhouse = game.Areas.Room("greenhouse"), fair = game.Areas.Room("exhibition");
             lamp = SchoolAreas.Prop(hall, "ნიკას ნათურა", LampAt, OutcomeArt.Lamp(false), new Vector2(1.4f, 0.4f));
             halo = LaboratoryArt.Draw(hall, "ნათურის შუქი", LampAt + new Vector2(0.6f, 0.9f), DecorArt.Soft(), 9);
@@ -108,11 +110,7 @@ namespace ChemistryGame
         private static ClassmateDef Person(string id)
         {
             var known = Classmates.Get(id);
-            // Until the school is made over (Phase 9.5), everyone stands where a new game can walk.
-            (string, Vector2) at = !ConnectedLab.Compact ? Place(id) : id switch
-            {
-                "ana" => ("hallway", new Vector2(2.6f, 1.6f)), "elene" => (SaltRooms.Upstairs, new Vector2(-3.4f, 1.6f)), "lasha" => (SaltRooms.Upstairs, new Vector2(3.4f, 1.6f)), _ => Place(id),
-            };
+            var at = ConnectedLab.Compact ? SchoolHouse.Place(id) : Place(id);
             return new ClassmateDef
             {
                 ID = id, Name = known.Name, Genitive = known.Genitive, Role = known.Role, Skin = known.Skin, Hair = known.Hair, Shirt = known.Shirt, Voice = known.Voice,
@@ -162,7 +160,7 @@ namespace ChemistryGame
         {
             string id = npc.Def.ID;
             var dialogue = game.Dialogue;
-            if (ConnectedLab.Compact) { dialogue.Converse(npc, npc.Def.Name, () => { if (id == "nika") Chat(npc); else dialogue.Line(dialogue.End, Small(id)); }); return; }
+            if (ConnectedLab.Compact) { dialogue.Converse(npc, npc.Def.Name, () => { if (id == "nika") Chat(npc); else dialogue.Line(dialogue.End, SchoolHouse.Says(id)); }); return; }
             dialogue.Converse(npc, npc.Def.Name, () =>
             {
                 if ((School.met & Bit(id)) == 0) { School.met |= Bit(id); GameSaveManager.Instance.Commit(); }
@@ -213,18 +211,6 @@ namespace ChemistryGame
                 "დავხატოთ?", "დავხატოთ", School.pictures == 0 ? SaltSchool.FirstPicturePay : SaltSchool.PicturePay, () => School.Paint(Lab),
                 "ახლა გაქვს: " + Lab.SaltJars + " ქილა, " + School.flowers + " ყვავილი.");
         }
-
-        /// <summary>A word in passing: the errands of a new game come to the lab by themselves.</summary>
-        private static string[] Small(string id) => id switch
-        {
-            "mariam" => new[] { "ჩემი მცენარე ბუზებს იჭერს! ნიადაგიდან საკვები არ ჰყოფნის და ასე შოულობს." },
-            "giorgi" => new[] { "ზამთარში კიბე სულ მოყინულია. ფრთხილად იარე!" },
-            "ketevan" => new[] { "აკვარიუმს დილის მზე რომ მიადგება, მცენარეებს პაწაწინა ბუშტები უჩნდებათ." },
-            "ana" => new[] { "ერთ წვეთ ტბის წყალში მთელი ქალაქია. მიკროსკოპში ჩანს!" },
-            "elene" => new[] { "დღეს ფიფქებს ვხატავ. ყველას ექვსი სხივი აქვს." },
-            "lasha" => new[] { "ბუშტი მრგვალია, რადგან საპნის აპკი სულ იკუმშება." },
-            _ => new[] { "ამ დარბაზში მალე ახალი გამოფენა იქნება!" },
-        };
 
         /// <summary>Nika's wall of lights first; the lamp by the bench when the player asks about it.</summary>
         private void Chat(SchoolNPC npc)

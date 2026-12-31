@@ -46,7 +46,7 @@ namespace ChemistryGame
         public void Initialize(LabGame lab)
         {
             game = lab;
-            BuildProps();
+            if (ConnectedLab.Compact) enabled = false; else BuildProps(); // a new game's school has things of its own
         }
 
         /// <summary>The props open with chapter 2, in any order, and stay open.</summary>

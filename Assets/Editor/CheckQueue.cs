@@ -18,7 +18,10 @@ public static class CheckQueue
     {
         string left = SessionState.GetString(Key, ""), now = SessionState.GetString(Now, ""); if (left == "" && now == "") return;
         if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating) { ready = EditorApplication.timeSinceStartup + 1; return; } if (EditorApplication.timeSinceStartup < ready) return;
-        if (now != "") { File.AppendAllText(Log, now + ": " + (File.Exists(Result) ? File.ReadAllText(Result).Trim() : "no result") + "\n"); SessionState.SetString(Now, ""); if (left == "") File.AppendAllText(Log, "ALL DONE\n"); return; }
+        if (now != "")
+        {
+            string said = File.Exists(Result) ? File.ReadAllText(Result).Trim() : "no result"; if (!said.StartsWith("PASS") && left != "") { Stop(); File.AppendAllText(Log, now + ": " + said + "\nstopped, not run: " + left + "\n"); return; } // scripts are edited after a failure, and that must not meet Play mode
+            File.AppendAllText(Log, now + ": " + said + "\n"); SessionState.SetString(Now, ""); if (left == "") File.AppendAllText(Log, "ALL DONE\n"); return; }
         var names = left.Split(','); SessionState.SetString(Key, string.Join(",", names.Skip(1))); SessionState.SetString(Now, names[0]); ready = EditorApplication.timeSinceStartup + 3; if (File.Exists(Result)) File.Delete(Result);
         try { typeof(ConnectedLabChecks).GetMethod(names[0]).Invoke(null, null); } catch (Exception e) { File.WriteAllText(Result, "FAIL to start: " + e.Message); }
     }

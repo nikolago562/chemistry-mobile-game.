@@ -70,12 +70,13 @@ namespace ChemistryGame
         public const int HallHalfWidth = 8;
         public const float HallFront = -3.2f;
         /// <summary>Doors on the hallway's back wall, left to right.</summary>
-        public static (string to, float x)[] HallDoors => ConnectedLab.Active ? LabHallDoors : DemoHallDoors;
+        public static (string to, float x)[] HallDoors => ConnectedLab.Compact ? NewHallDoors : ConnectedLab.Active ? LabHallDoors : DemoHallDoors;
         private static readonly (string to, float x)[] DemoHallDoors =
             { ("classroom", -6.7f), ("storage", -4.3f), ("reading", -0.2f), ("greenhouse", 2.2f), ("exhibition", 6.6f) };
         /// <summary>In the connected lab the player's own door is in the middle, opposite the way out to the courtyard; the school's lab, with Ana's corner in it, is the next one to its left. The demo's reading room has no door here.</summary>
         private static readonly (string to, float x)[] LabHallDoors =
             { ("storage", -6.9f), ("classroom", -4.4f), (Bedroom.Area, 0), ("greenhouse", 4.2f), (SaltRooms.Upstairs, StairsX) };
+        private static readonly (string to, float x)[] NewHallDoors = { (SchoolHouse.Area, -4.6f), (Bedroom.Area, 0) };
         public const float StairsX = 6.6f;
         /// <summary>The second floor's corridor; its stairs are right above the hall's.</summary>
         private static readonly (string to, float x)[] UpperDoors =
@@ -88,7 +89,7 @@ namespace ChemistryGame
         {
             "hallway" => HallDoors, SaltRooms.Upstairs => UpperDoors,
             Bedroom.Area => new[] { (ConnectedLab.Compact ? GlassRoom.Area : Workshop.Area, -6.4f), ("hallway", 6.4f) },
-            "greenhouse" => new[] { ("hallway", 0f), (SchoolAreas.Courtyard, GreenhouseYardDoor) }, SchoolAreas.Courtyard => new[] { ("hallway", 0f), ("greenhouse", YardGreenhouseDoor) },
+            "greenhouse" => new[] { ("hallway", 0f), (SchoolAreas.Courtyard, GreenhouseYardDoor) }, SchoolAreas.Courtyard => ConnectedLab.Compact ? new[] { ("hallway", 0f) } : new[] { ("hallway", 0f), ("greenhouse", YardGreenhouseDoor) },
             _ => new[] { (Corridor(room), 0f) },
         };
         public static float DoorX(string room, string to) => System.Array.Find(Doors(room), d => d.to == to).x;

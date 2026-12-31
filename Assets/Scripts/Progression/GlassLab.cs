@@ -47,12 +47,15 @@ namespace ChemistryGame
         /// <summary>The waiting visitor's order, counted from 1; 0: nobody. The turn is where the search for the next one starts.</summary>
         public int guest, turn;
         public bool heard, bought, moved;
+        /// <summary>Phase 9.5: what is found out and done at school.</summary>
+        public SchoolWork school = new SchoolWork();
         public float wait;
 
         // ------------------------------------------------------------ the save
 
         public void Settle()
         {
+            (school ??= new SchoolWork()).Settle();
             stands ??= new List<Stand>(); stands.RemoveAll(s => s == null); if (stands.Count > MaxTables) stands.RemoveRange(MaxTables, stands.Count - MaxTables);
             Array.Resize(ref owned, GlassTable.Pieces); Array.Resize(ref stock, GlassTable.Recipes); Array.Resize(ref sold, GlassTable.Recipes); Array.Resize(ref open, GlassTable.Recipes); Array.Resize(ref points, GlassTable.Recipes); Array.Resize(ref box, GlassTable.Recipes);
             Array.Resize(ref supplies, GlassTable.Stuffs); Array.Resize(ref grades, Upgrades); Array.Resize(ref jobs, Board); for (int i = 0; i < Board; i++) if (jobs[i] < 0 || jobs[i] > Jobs.Length) jobs[i] = 0; jobTurn = Mathf.Clamp(jobTurn, 0, Jobs.Length - 1);
@@ -110,7 +113,7 @@ namespace ChemistryGame
         public bool Better(Upgrade what) => Grade(what) > 0;
         public bool Buy(Upgrade what, ref int coins) { int price = Price(what); if (price == 0 || coins < price) return false; coins -= price; grades[(int)what]++; return bought = true; }
         /// <summary>One sack lasts for good; 0: it is always there.</summary>
-        public static int Price(Stuff stuff) => stuff switch { Stuff.Cabbage => 15, Stuff.Soda => 20, Stuff.Lime => 35, Stuff.Copper => 60, Stuff.Zinc => 30, Stuff.Key => 35, _ => 0 };
+        public static int Price(Stuff stuff) => stuff switch { Stuff.Cabbage => 15, Stuff.Soda => 20, Stuff.Lime => 35, Stuff.Copper => 60, Stuff.Zinc => 30, Stuff.Key => 35, Stuff.Peroxide => 40, Stuff.Yeast => 25, _ => 0 };
         public bool Has(Stuff stuff) => GlassTable.From(stuff) is var from && from != Recipe.None ? stock[(int)from] > 0 || open[(int)from] > 0.05f : Price(stuff) == 0 ? stuff is Stuff.Brine or Stuff.Tap || Has(Piece.Jar) : supplies[(int)stuff];
         public bool Buy(Stuff stuff, ref int coins) { if (Price(stuff) == 0 || supplies[(int)stuff] || coins < Price(stuff)) return false; coins -= Price(stuff); return supplies[(int)stuff] = bought = true; }
         /// <summary>How much of a made thing the shelf holds for pouring.</summary>
@@ -132,10 +135,12 @@ namespace ChemistryGame
         {
             Recipe.Fizz => new[] { (Recipe.Gas, 1) }, Recipe.Purple => new[] { (Recipe.PureWater, 1), (Recipe.Crystals, 1) }, Recipe.Pink or Recipe.Blue => new[] { (Recipe.Purple, 1) },
             Recipe.White => new[] { (Recipe.Fizz, 1), (Recipe.Crystals, 1) }, Recipe.Vitriol => new[] { (Recipe.Crystals, 2) }, Recipe.Tower => new[] { (Recipe.Pink, 1), (Recipe.Blue, 1) },
-            Recipe.Metal => new[] { (Recipe.Crystals, 1), (Recipe.Fizz, 1) }, Recipe.Cell => new[] { (Recipe.Metal, 1) }, Recipe.Key => new[] { (Recipe.Cell, 1), (Recipe.Vitriol, 1) }, Recipe.Hydrogen => new[] { (Recipe.Cell, 1) }, _ => Array.Empty<(Recipe, int)>(),
+            Recipe.Metal => new[] { (Recipe.Crystals, 1), (Recipe.Fizz, 1) }, Recipe.Cell => new[] { (Recipe.Metal, 1) }, Recipe.Key => new[] { (Recipe.Cell, 1), (Recipe.Vitriol, 1) }, Recipe.Hydrogen => new[] { (Recipe.Cell, 1) }, Recipe.Oxygen => new[] { (Recipe.Gas, 1) }, Recipe.HotIce => new[] { (Recipe.Gas, 1), (Recipe.Crystals, 1) }, _ => Array.Empty<(Recipe, int)>(),
         };
         /// <summary>In the book: opened by what is mastered, or found out alone.</summary>
-        public bool Knows(Recipe recipe) => Made(recipe) > 0 || Array.TrueForAll(Opens(recipe), n => Met(n.what, n.stars));
+        public bool Knows(Recipe recipe) => Made(recipe) > 0 || Taught(recipe) && Array.TrueForAll(Opens(recipe), n => Met(n.what, n.stars));
+        /// <summary>Two recipes come from the school's atom table: whoever has seen the molecules there can make the thing here.</summary>
+        public bool Taught(Recipe recipe) => recipe == Recipe.Oxygen ? school.Done(SchoolWork.Line.Atoms, SchoolWork.OxygenStep) : recipe != Recipe.HotIce || school.Done(SchoolWork.Line.Atoms, SchoolWork.IceStep);
         /// <summary>One star is met by having made it at all, even messily.</summary>
         public bool Met(Recipe what, int stars) => Level(what) >= stars || stars == 1 && Made(what) > 0;
 
@@ -144,7 +149,7 @@ namespace ChemistryGame
             Recipe.PureWater or Recipe.Crystals => new[] { Stuff.Brine }, Recipe.Gas => new[] { Stuff.Chalk, Stuff.Vinegar }, Recipe.Fizz => new[] { Stuff.Pure, Stuff.Chalk, Stuff.Vinegar }, Recipe.Purple => new[] { Stuff.Pure, Stuff.Cabbage },
             Recipe.Pink => new[] { Stuff.Purple, Stuff.Vinegar }, Recipe.Blue => new[] { Stuff.Purple, Stuff.Soda }, Recipe.White => new[] { Stuff.Lime, Stuff.Chalk, Stuff.Vinegar }, Recipe.Vitriol => new[] { Stuff.Pure, Stuff.Copper },
             Recipe.Tower => new[] { Stuff.Pink, Stuff.Salt, Stuff.Blue }, Recipe.Metal => new[] { Stuff.Pure, Stuff.Copper, Stuff.Zinc }, Recipe.Cell => new[] { Stuff.Zinc, Stuff.Plate, Stuff.Pure, Stuff.Salt },
-            Recipe.Key => new[] { Stuff.Key, Stuff.Plate, Stuff.Pure, Stuff.Gem }, Recipe.Hydrogen => new[] { Stuff.Pure, Stuff.Soda }, _ => Array.Empty<Stuff>(),
+            Recipe.Key => new[] { Stuff.Key, Stuff.Plate, Stuff.Pure, Stuff.Gem }, Recipe.Hydrogen => new[] { Stuff.Pure, Stuff.Soda }, Recipe.Oxygen => new[] { Stuff.Yeast, Stuff.Peroxide }, Recipe.HotIce => new[] { Stuff.Soda, Stuff.Vinegar }, _ => Array.Empty<Stuff>(),
         };
         /// <summary>Materials of a recipe that still have to be bought.</summary>
         public List<Stuff> Short(Recipe recipe) => new List<Stuff>(Array.FindAll(Stuffs(recipe), s => Price(s) > 0 && !Has(s)));
@@ -155,7 +160,7 @@ namespace ChemistryGame
             Recipe.White => new[] { Piece.Flask, Piece.Beaker, Piece.Filter, Piece.Beaker }, Recipe.Vitriol => new[] { Piece.Flask, Piece.Burner, Piece.Dish },
             Recipe.PureWater => new[] { Piece.Flask, Piece.Burner, Piece.Cooler, Piece.Beaker }, Recipe.Crystals => new[] { Piece.Beaker, Piece.Filter, Piece.Dish, Piece.Burner },
             Recipe.Gas => new[] { Piece.Flask, Piece.Jar }, Recipe.Metal => new[] { Piece.Beaker, Piece.Clips }, Recipe.Cell => new[] { Piece.Beaker, Piece.Clips, Piece.Lamp },
-            Recipe.Key => new[] { Piece.Battery, Piece.Lamp, Piece.Beaker, Piece.Clips }, Recipe.Hydrogen => new[] { Piece.Battery, Piece.Beaker, Piece.Clips, Piece.Jar }, _ => Array.Empty<Piece>(),
+            Recipe.Key => new[] { Piece.Battery, Piece.Lamp, Piece.Beaker, Piece.Clips }, Recipe.Hydrogen => new[] { Piece.Battery, Piece.Beaker, Piece.Clips, Piece.Jar }, Recipe.Oxygen => new[] { Piece.Flask, Piece.Jar }, Recipe.HotIce => new[] { Piece.Beaker, Piece.Dish, Piece.Burner }, _ => Array.Empty<Piece>(),
         };
         /// <summary>With what is owned, and with what can be made from it.</summary>
         public bool CanMake(Recipe recipe) => Knows(recipe) && Lacks(recipe).Count == 0 && Short(recipe).Count == 0 && Array.TrueForAll(Stuffs(recipe), s => GlassTable.From(s) == Recipe.None || CanMake(GlassTable.From(s)));
@@ -169,7 +174,7 @@ namespace ChemistryGame
         // ------------------------------------------------------------ the sale box and the board
 
         /// <summary>What one is worth in the sale box; a mastered thing is worth more.</summary>
-        public static int Worth(Recipe recipe) => recipe switch { Recipe.PureWater => 10, Recipe.Gas => 10, Recipe.Crystals => 13, Recipe.Fizz => 20, Recipe.Purple => 20, Recipe.Pink => 26, Recipe.Blue => 26, Recipe.White => 28, Recipe.Vitriol => 32, Recipe.Tower => 85, Recipe.Metal => 30, Recipe.Cell => 65, Recipe.Key => 120, Recipe.Hydrogen => 32, _ => 0 };
+        public static int Worth(Recipe recipe) => recipe switch { Recipe.PureWater => 10, Recipe.Gas => 10, Recipe.Crystals => 13, Recipe.Fizz => 20, Recipe.Purple => 20, Recipe.Pink => 26, Recipe.Blue => 26, Recipe.White => 28, Recipe.Vitriol => 32, Recipe.Tower => 85, Recipe.Metal => 30, Recipe.Cell => 65, Recipe.Key => 120, Recipe.Hydrogen => 32, Recipe.Oxygen => 38, Recipe.HotIce => 34, _ => 0 };
         /// <summary>More for the second and the third star.</summary>
         public int Skill(Recipe recipe) => 2 * Mathf.Max(0, Level(recipe) - 1);
         public int Value(Recipe recipe) => Worth(recipe) + Skill(recipe);
@@ -205,6 +210,8 @@ namespace ChemistryGame
             new Job { Who = "lasha", Wants = new[] { (Recipe.Hydrogen, 1), (Recipe.Gas, 1) }, Ask = "ორი ბუშტი მინდა: ერთი აფრინდეს, მეორე ჩამოვარდეს!", Thanks = "ერთი ჭერზეა, მეორე იატაკზე. ვერავინ მიხვდა, რატომ!" },
             new Job { Who = "luka", Wants = new[] { (Recipe.Key, 1), (Recipe.Vitriol, 1) }, Ask = "გამოფენაზე ლურჯ კრისტალს და მისგან გაკეთებულ სპილენძს ვაჩვენებ.", Thanks = "ლურჯიდან წითელი! ყველას უკვირს." },
             new Job { Who = "nika", Wants = new[] { (Recipe.Cell, 2) }, Ask = "ბებიას რადიოს ორი ბატარეა უნდა.", Thanks = "რადიო მღერის და ბებიაც!" },
+            new Job { Who = "ketevan", Wants = new[] { (Recipe.Oxygen, 1), (Recipe.Gas, 1) }, Ask = "ორ ქილას გვერდიგვერდ დავდგამ და სანთლით შევამოწმებთ.", Thanks = "ერთში ჩაქრა, მეორეში აენთო. ბავშვები ტაშს უკრავდნენ!" },
+            new Job { Who = "elene", Wants = new[] { (Recipe.HotIce, 1), (Recipe.Vitriol, 1) }, Ask = "თეთრი ნემსები და ლურჯი ქვები უნდა დავხატო.", Thanks = "ორივე კრისტალია, მაგრამ რა განსხვავებულია!" },
         };
         public Job Posted(int slot) => jobs[slot] > 0 ? Jobs[jobs[slot] - 1] : null;
         public bool CanFill(int slot) => Posted(slot) is Job job && Array.TrueForAll(job.Wants, w => stock[(int)w.what] >= w.n);
@@ -247,6 +254,9 @@ namespace ChemistryGame
             new Order { Who = "nika", Want = Recipe.Cell, Pay = 100, Ask = "ბებიას საათი გაჩერდა. ბატარეას გააკეთებ?", Why = "ბატარეაში ორი სხვადასხვა ლითონია და მათ შორის მარილწყალი.", Thanks = "ტიკ-ტაკ! ისევ დადის!" },
             new Order { Who = "mariam", Want = Recipe.Key, Pay = 175, Ask = "სათბურის გასაღები დაჟანგდა. სპილენძით დამიფარავ?", Why = "სპილენძის ფენა რკინას წყალს და ჰაერს აშორებს.", Thanks = "როგორ ბრწყინავს! ახლა აღარ დამეკარგება." },
             new Order { Who = "lasha", Want = Recipe.Hydrogen, Pay = 50, Ask = "საპნის ბუშტი ჭერამდე უნდა ავუშვა. ყველაზე მსუბუქი აირი მომცემ?", Why = "წყალბადი ჰაერზე ბევრად მსუბუქია. ცეცხლთან არ მივიტან!", Thanks = "აფრინდა! პირდაპირ ჭერს მიეკრა!" },
+            // Phase 9.5.
+            new Order { Who = "ketevan", Want = Recipe.Oxygen, Pay = 58, Ask = "აკვარიუმში თევზები ძლივს სუნთქავენ. ერთი ქილა ჟანგბადი გაქვს?", Why = "თევზები წყალში გახსნილ ჟანგბადს სუნთქავენ.", Thanks = "უკვე დაცურავენ! მადლობა." },
+            new Order { Who = "nika", Want = Recipe.HotIce, Pay = 52, Ask = "ბებიას ხელები სცივა. ხელის სათბურს გავუკეთებ. ცხელი ყინული გაქვს?", Why = "გახსნილი რომ კრისტალდება, სითბოს გასცემს.", Thanks = "დააჭირა და გათბა! ბებიამ ჯადოქარი დამიძახა." },
         };
         public Order Waiting => guest > 0 ? Orders[guest - 1] : null;
         public int Served { get { int all = 0; foreach (int n in sold) all += n; return all; } }
@@ -270,7 +280,7 @@ namespace ChemistryGame
         /// <summary>The cheapest missing piece that brings an open recipe nearer, or none.</summary>
         public Piece Wished()
         {
-            var best = Piece.None; foreach (var recipe in new[] { Recipe.Gas, Recipe.Crystals, Recipe.Fizz, Recipe.Purple, Recipe.Pink, Recipe.Blue, Recipe.White, Recipe.Vitriol, Recipe.Tower, Recipe.Metal, Recipe.Cell, Recipe.Key, Recipe.Hydrogen }) if (Knows(recipe)) foreach (var piece in Lacks(recipe)) if (best == Piece.None || Price(piece) < Price(best)) best = piece; return best;
+            var best = Piece.None; foreach (var recipe in new[] { Recipe.Gas, Recipe.Crystals, Recipe.Fizz, Recipe.Purple, Recipe.Pink, Recipe.Blue, Recipe.White, Recipe.Vitriol, Recipe.Tower, Recipe.Metal, Recipe.Cell, Recipe.Key, Recipe.Hydrogen, Recipe.Oxygen, Recipe.HotIce }) if (Knows(recipe)) foreach (var piece in Lacks(recipe)) if (best == Piece.None || Price(piece) < Price(best)) best = piece; return best;
         }
         /// <summary>The same for materials; Brine: nothing is missing.</summary>
         public Stuff WishedStuff()

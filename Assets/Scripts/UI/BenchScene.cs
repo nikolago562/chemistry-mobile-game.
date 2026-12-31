@@ -147,13 +147,14 @@ namespace ChemistryGame
         public float StripScale => Mathf.Clamp(Mathf.Min(Stage.rect.height / 260f, Stage.rect.width / 760f), 1.01f, 2f);
 
         /// <summary>A tool button in the top bar (e.g. Heat); <paramref name="on"/> paints it as switched on.</summary>
+        private static int Shown(Transform row) { int n = 0; foreach (Transform child in row) if (child.gameObject.activeSelf) n++; return n; }
         public Button Tool(string label, Action pressed, bool on)
         {
             var button = LabUI.Button(Tools, label, pressed, UiTokens.Icon);
             button.GetComponent<Image>().color = on ? UiTokens.Sage : UiTokens.Paper; LabUI.Pick(button, on);
             Ink(button, UiTokens.Minimum, UiTokens.Label);
             LabUI.Size(button.gameObject, UiTokens.Icon, 162, 0);
-            Tools.GetComponent<LayoutElement>().minWidth = Tools.childCount * 174 - 12; // the name gives way, never the buttons
+            Tools.GetComponent<LayoutElement>().minWidth = Shown(Tools) * 174 - 12; // the name gives way, never the buttons
             return button;
         }
 

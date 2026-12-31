@@ -117,6 +117,7 @@ namespace ChemistryGame
             var origin = SchoolAreas.Def(SaltLead.Area(at)).Origin;
             return at switch
             {
+                >= Spot.Tasks => (origin + SchoolHouse.Use(at), at is Spot.Quiz or Spot.Tasks ? 3.4f : 3.8f),
                 Spot.Sofa => (origin + Bedroom.BedUse, 3.6f),
                 Spot.Home => (origin + Bedroom.StandUse, 2.6f),
                 Spot.Workshop => ConnectedLab.Compact ? (origin + GlassRoom.TableUse, 3.2f) : (origin, 3),
