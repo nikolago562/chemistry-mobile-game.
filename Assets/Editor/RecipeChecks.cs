@@ -24,7 +24,7 @@ public static partial class ConnectedLabChecks
 
     private static void ShelfRules()
     {
-        var lab = new GlassLab(); lab.Settle(); int coins = 500;
+        var lab = new GlassLab(); lab.Settle(); int coins = 500; Ensure(GlassLab.Price(Piece.Clips) > 0, "The holder is sold");
         Ensure(lab.Knows(Recipe.Gas) && !lab.Knows(Recipe.Fizz) && !lab.Knows(Recipe.Purple) && !lab.Knows(Recipe.Tower), "Three recipes at first");
         lab.Learn(Recipe.PureWater, true); Ensure(lab.Level(Recipe.PureWater) == 0, "A messy one is half a star"); lab.Learn(Recipe.PureWater, true); Ensure(lab.Level(Recipe.PureWater) == 1, "Two make one"); lab.Learn(Recipe.Crystals, false); Ensure(lab.Knows(Recipe.Purple) && !lab.Knows(Recipe.Pink), "The dye opens");
         Ensure(lab.Lacks(Recipe.White).Count == 2 && lab.Short(Recipe.Purple).Single() == Stuff.Cabbage && !lab.CanMake(Recipe.Purple), "What is missing"); int before = coins; Ensure(lab.Buy(Stuff.Cabbage, ref coins) && !lab.Buy(Stuff.Cabbage, ref coins) && coins == before - GlassLab.Price(Stuff.Cabbage), "A sack once");
@@ -56,28 +56,29 @@ public static partial class ConnectedLabChecks
                 again = false; var piece = lab.Wished(); var sack = lab.WishedStuff(); int p = GlassLab.Price(piece), q = GlassLab.Price(sack);
                 if (p > 0 && (q == 0 || p <= q)) { if (lab.Buy(piece, ref coins)) { bought.Add($"{clock / 60:0} {piece}"); again = true; } } else if (q > 0) { if (lab.Buy(sack, ref coins)) { bought.Add($"{clock / 60:0} {sack}"); again = true; } }
                 else if (lab.stands.Count < 2) { if (lab.BuyTable(ref coins)) { bought.Add($"{clock / 60:0} table"); again = true; } }
+                else if (lab.Wides < 1 && lab.Made(Recipe.Cell) > 0) { if (lab.BuyWide(ref coins)) { bought.Add($"{clock / 60:0} double"); again = true; } }
                 else foreach (var up in ((Upgrade[])Enum.GetValues(typeof(Upgrade))).OrderBy(lab.Price)) if (lab.Buy(up, ref coins)) { bought.Add($"{clock / 60:0} {up}{lab.Grade(up)}"); again = true; break; }
             }
         }
         while (clock < 3 * 3600 && makes < 400)
         {
             Shop(); Deal(); var want = lab.Waiting != null && lab.CanMake(lab.Waiting.Want) && !lab.CanServe ? lab.Waiting.Want : Recipe.None;
-            for (var one = Recipe.Crystals; one <= Recipe.Tower && want == Recipe.None; one++) if (lab.Made(one) == 0 && lab.CanMake(one)) want = one;
+            for (var one = Recipe.Crystals; one <= GlassTable.Last && want == Recipe.None; one++) if (lab.Made(one) == 0 && lab.CanMake(one)) want = one;
             for (int i = 0; i < GlassLab.Board && want == Recipe.None; i++) if (lab.Posted(i) is GlassLab.Job job) foreach (var (what, n) in job.Wants) if (lab.stock[(int)what] < n) want = what;
-            for (int stars = 0; stars < 3 && want == Recipe.None; stars++) for (var one = Recipe.Crystals; one <= Recipe.Tower && want == Recipe.None; one++) if (lab.CanMake(one) && lab.Level(one) == stars) want = one;
-            if (want == Recipe.None) want = Recipe.Tower; bool first = lab.Made(want) == 0; float took = Obey(t, want, out string last, 900); Ensure(took >= 0, want + " in the lab's life: " + last + " " + Shown(t)); makes++; Pass(took * 1.8f + 14); if (first) firsts.Add($"{clock / 60:0} {want}");
-            if (clock > evening) { evening += 720; foreach (var one in new[] { Recipe.Tower, Recipe.Vitriol, Recipe.White, Recipe.Pink, Recipe.Blue, Recipe.Purple, Recipe.Fizz, Recipe.Crystals, Recipe.PureWater, Recipe.Gas }) while (lab.stock[(int)one] > 1 && lab.ToBox(one)) { } coins += lab.Sleep(); }
+            for (int stars = 0; stars < 3 && want == Recipe.None; stars++) for (var one = Recipe.Crystals; one <= GlassTable.Last && want == Recipe.None; one++) if (lab.CanMake(one) && lab.Level(one) == stars) want = one;
+            if (want == Recipe.None) want = Recipe.Key; bool first = lab.Made(want) == 0; float took = Obey(t, want, out string last, 900); Ensure(took >= 0, want + " in the lab's life: " + last + " " + Shown(t)); makes++; Pass(took * 1.8f + 14); if (first) firsts.Add($"{clock / 60:0} {want}");
+            if (clock > evening) { evening += 720; foreach (var one in new[] { Recipe.Key, Recipe.Tower, Recipe.Cell, Recipe.Hydrogen, Recipe.Metal, Recipe.Vitriol, Recipe.White, Recipe.Pink, Recipe.Blue, Recipe.Purple, Recipe.Fizz, Recipe.Crystals, Recipe.PureWater, Recipe.Gas }) while (lab.stock[(int)one] > 1 && lab.ToBox(one)) { } coins += lab.Sleep(); }
             if (lab.Wished() == Piece.None && lab.WishedStuff() == Stuff.Brine && Array.TrueForAll(lab.grades, g => g == GlassLab.Grades)) { idleRich++; if (idleRich == 1) rich = clock / 60; if (idleRich == 1) Note($"everything is bought after {clock / 60:0} min and {makes} makes"); }
         }
-        Note("first made, in minutes: " + string.Join(", ", firsts)); Note("bought, in minutes: " + string.Join(", ", bought)); Note($"after {clock / 60:0} min: {coins} coins, {makes} makes, {lab.jobsDone} board orders, stars " + string.Join("", Enumerable.Range(1, 10).Select(i => lab.Level((Recipe)i))));
-        Ensure(firsts.Count == 10, "Every recipe was reached: " + firsts.Count); Ensure(idleRich == 0 || rich > 75, "Coins are wanted for more than an hour of quick play: " + rich);
+        Note("first made, in minutes: " + string.Join(", ", firsts)); Note("bought, in minutes: " + string.Join(", ", bought)); Note($"after {clock / 60:0} min: {coins} coins, {makes} makes, {lab.jobsDone} board orders, stars " + string.Join("", Enumerable.Range(1, 14).Select(i => lab.Level((Recipe)i))));
+        Ensure(firsts.Count == 14, "Every recipe was reached: " + firsts.Count); Ensure(idleRich == 0 || rich > 75, "Coins are wanted for more than an hour of quick play: " + rich);
     }
 
     // ------------------------------------------------------------ with a finger
 
     private static IEnumerable<float> Known(string folder, string name)
     {
-        foreach (var w in Begin(folder, name)) yield return w; for (int i = 1; i < 8; i++) Compact.owned[i] = GlassTable.Stock((Piece)i); for (int i = 0; i < Compact.supplies.Length; i++) Compact.supplies[i] = true; for (int i = 1; i < Compact.points.Length; i++) Compact.points[i] = 2; Compact.wait = 9999; Compact.guest = 0;
+        foreach (var w in Begin(folder, name)) yield return w; for (int i = 1; i < GlassTable.Pieces; i++) Compact.owned[i] = GlassTable.Stock((Piece)i); for (int i = 0; i < Compact.supplies.Length; i++) Compact.supplies[i] = true; for (int i = 1; i < Compact.points.Length; i++) Compact.points[i] = 2; Compact.wait = 9999; Compact.guest = 0;
         foreach (var kind in new[] { Recipe.PureWater, Recipe.Crystals, Recipe.Gas }) Plain.made[(int)kind] = 1; Plain.seen = true;
     }
     private static float Amount(Piece kind, Func<GlassTable.Place, float> of) { float most = 0; foreach (var p in Plain.places) if (p.vessel == kind) most = Mathf.Max(most, of(p)); return most; }

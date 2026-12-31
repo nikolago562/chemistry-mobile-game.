@@ -8,7 +8,7 @@ namespace ChemistryGame
     /// Chapter 9's look, tried on one table: warm wood, a dark outline round everything, and glass whose inside is a shape of its own,
     /// so what is in it fills it properly. One painted pixel is <see cref="Scale"/> board units.
     /// </summary>
-    public static class GlassArt
+    public static partial class GlassArt
     {
         public const int Scale = 3, Wide = 640, High = 150, TableTop = 43;
         private static readonly Color32 Ink = new Color32(62, 38, 34, 255), Wall = new Color32(206, 232, 226, 255), Dim = new Color32(146, 190, 190, 255), Faint = new Color32(226, 244, 238, 46),
@@ -19,7 +19,7 @@ namespace ChemistryGame
         public static Vector2Int Size(Piece piece) => piece switch
         {
             Piece.Flask => new Vector2Int(36, 47), Piece.Beaker => new Vector2Int(32, 35), Piece.Dish => new Vector2Int(48, 16), Piece.Jar => new Vector2Int(30, 43),
-            Piece.Cooler => new Vector2Int(38, 82), Piece.Burner => new Vector2Int(40, 27), Piece.Filter => new Vector2Int(54, 76), _ => Vector2Int.one,
+            Piece.Cooler => new Vector2Int(38, 82), Piece.Burner => new Vector2Int(40, 27), Piece.Filter => new Vector2Int(54, 76), Piece.Clips => new Vector2Int(44, 51), Piece.Battery => new Vector2Int(40, 32), Piece.Lamp => new Vector2Int(30, 40), _ => Vector2Int.one,
         };
 
         /// <summary>The inside of a vessel, glass wall included.</summary>
@@ -48,6 +48,7 @@ namespace ChemistryGame
             var s = Size(piece);
             return DecorArt.Paint("glass_" + piece, s.x, s.y, p =>
             {
+                if (piece is Piece.Clips or Piece.Battery or Piece.Lamp) { Electric(p, piece); return; }
                 if (piece == Piece.Burner) { Burner(p); return; }
                 if (piece == Piece.Cooler) { Cooler(p); return; }
                 if (piece == Piece.Filter) // the iron stand behind the funnel
@@ -101,6 +102,7 @@ namespace ChemistryGame
         private static void Ware(Px p, GlassTable.Recipe recipe)
         {
             void Beaker(Color32 low, Color32 high) { p.Box(2, 0, 15, 15, Wall, Ink); p.Fill(3, 1, 14, 5, low); p.Fill(3, 6, 14, 10, high); p.Fill(4, 7, 4, 13, Color.white); }
+            if (WareMetal(p, recipe)) return;
             void InkPot(Color32 c) { p.Box(2, 0, 15, 11, c, Ink); p.Fill(3, 9, 14, 10, Wall); p.Box(6, 11, 11, 16, Copper, Ink); p.Fill(7, 14, 10, 15, Pale); p.Fill(4, 2, 4, 8, Color.white); p.Box(7, 3, 13, 7, Cream, Ink); }
             switch (recipe)
             {
@@ -132,7 +134,7 @@ namespace ChemistryGame
         /// <summary>The better pieces' and the bigger box's pictures: the piece with a gold star on it.</summary>
         public static Sprite Better(GlassLab.Upgrade what)
         {
-            if (what == GlassLab.Upgrade.Box) return SaleBox; var art = Sprite(what == GlassLab.Upgrade.Filter ? Piece.Filter : what == GlassLab.Upgrade.Burner ? Piece.Burner : Piece.Cooler); int w = (int)art.rect.width, h = (int)art.rect.height;
+            if (what == GlassLab.Upgrade.Box) return SaleBox; var art = Sprite(what == GlassLab.Upgrade.Filter ? Piece.Filter : what == GlassLab.Upgrade.Burner ? Piece.Burner : what == GlassLab.Upgrade.Battery ? Piece.Battery : Piece.Cooler); int w = (int)art.rect.width, h = (int)art.rect.height;
             return DecorArt.Paint("glass_better_" + what, w, h, p => { var from = art.texture.GetPixels32(); for (int x = 0; x < w; x++) for (int y = 0; y < h; y++) if (from[y * w + x].a > 0) p.Dot(x, y, from[y * w + x]); var star = Star(true).texture.GetPixels32(); for (int x = 0; x < 11; x++) for (int y = 0; y < 11; y++) if (star[y * 11 + x].a > 0) p.Dot(x + 1, y + h - 12, star[y * 11 + x]); }, 16, new Vector2(0.5f, 0.5f));
         }
         /// <summary>The box by the shelf whose things are sold at night, with a coin on its front.</summary>
@@ -165,6 +167,7 @@ namespace ChemistryGame
 
         public static Sprite Bottle(GlassTable.Stuff stuff) => DecorArt.Paint("glass_bottle_" + stuff, 24, 34, p =>
         {
+            if (BottleMetal(p, stuff)) return;
             if (stuff == GlassTable.Stuff.Chalk)
             {
                 p.Box(2, 0, 21, 14, Wood, Ink); p.Fill(3, 11, 20, 13, WoodLight); p.Fill(9, 4, 14, 8, Cream);
@@ -222,7 +225,7 @@ namespace ChemistryGame
 
         public static Sprite Cube => DecorArt.Paint("glass_cube", 9, 9, p => { p.Box(0, 0, 8, 8, new Color32(228, 240, 250, 255), new Color32(134, 158, 186, 255)); p.Fill(1, 5, 5, 7, Color.white); p.Fill(6, 1, 7, 4, new Color32(186, 208, 228, 255)); }, 16, new Vector2(0.5f, 0.5f));
         public static Sprite Lens => DecorArt.Paint("glass_lens", 64, 64, p => { p.Disc(31.5f, 31.5f, 31.6f, Ink); p.Disc(31.5f, 31.5f, 30.4f, Pale); p.Disc(31.5f, 31.5f, 28.6f, Copper); p.Disc(31.5f, 31.5f, 27.4f, Ink); p.Disc(31.5f, 31.5f, 26.4f, new Color32(44, 58, 82, 255)); }, 16, new Vector2(0.5f, 0.5f));
-        /// <summary>A seen particle: 0 water, 1 sodium, 2 chlorine, 3 sand, 4 carbon dioxide, 5 acid, 6 chalk, 7 to 9 the cabbage colour in purple, pink and blue, 10 calcium, 11 copper, 12 soda.</summary>
+        /// <summary>A seen particle: 0 water, 1 sodium, 2 chlorine, 3 sand, 4 carbon dioxide, 5 acid, 6 chalk, 7 to 9 the cabbage colour in purple, pink and blue, 10 calcium, 11 copper, 12 soda, 13 zinc, 14 hydrogen.</summary>
         public static Sprite Bit(int kind) => DecorArt.Paint("glass_bit_" + kind, 14, 10, p =>
         {
             Color32 red = new Color32(226, 82, 72, 255), white = new Color32(248, 246, 240, 255), grey = new Color32(96, 96, 108, 255);
@@ -238,6 +241,8 @@ namespace ChemistryGame
                 case 10: p.Disc(6.5f, 4.5f, 4.4f, new Color32(232, 176, 92, 255)); p.Fill(5, 4, 8, 5, white); p.Fill(6, 3, 7, 6, white); break;
                 case 11: p.Disc(6.5f, 4.5f, 4, Gem); p.Fill(5, 4, 8, 5, white); p.Fill(6, 3, 7, 6, white); break;
                 case 12: p.Disc(3, 4.5f, 2.6f, red); p.Disc(7, 4.5f, 2.8f, grey); p.Disc(10.6f, 6.6f, 2.2f, red); p.Disc(10.6f, 2.4f, 2.2f, red); p.Disc(1.6f, 7.6f, 1.6f, white); break;
+                case 13: p.Disc(6.5f, 4.5f, 4, ZincDark); p.Fill(5, 4, 8, 5, white); p.Fill(6, 3, 7, 6, white); break;
+                case 14: p.Disc(4.4f, 4.5f, 2.6f, white); p.Disc(8.6f, 4.5f, 2.6f, white); break;
                 default: p.Box(1, 1, 12, 8, white, new Color32(176, 172, 176, 255)); break;
             }
         }, 16, new Vector2(0.5f, 0.5f));
@@ -248,30 +253,32 @@ namespace ChemistryGame
         /// The corner behind the table: plaster and panels, a window, shelves, and the plain table along the front. The wall is out of focus and
         /// faded, the table is sharp. <paramref name="phase"/>: 0 day, 1 evening, 2 night, when only the lamp's circle is light.
         /// </summary>
-        public static Sprite Backdrop(int phase) => DecorArt.Paint("glass_backdrop_" + phase, Wide, High, p =>
+        public static Sprite Backdrop(int phase, bool two = false) => DecorArt.Paint("glass_backdrop_" + phase + two, two ? Wide + Second : Wide, High, p =>
         {
+            int w = p.W; var halves = two ? new[] { 0, Second } : new[] { 0 };
             const int edge = 49; // the table's back edge
             Color32 plaster = new Color32(236, 206, 158, 255), shade = new Color32(222, 188, 140, 255), panel = new Color32(140, 164, 142, 255), panelLight = new Color32(170, 190, 164, 255), panelDark = new Color32(104, 128, 112, 255);
-            p.Fill(0, 0, Wide - 1, High - 1, plaster); for (int x = 0; x < Wide; x += 40) p.Fill(x, 84, x + 19, High - 1, shade); // wide paper stripes
-            for (int x = 10; x < Wide; x += 20) for (int y = 92; y < High; y += 18) { int at = x + (y / 18 % 2) * 10; p.Fill(at, y, at + 1, y + 1, new Color32(206, 160, 112, 255)); p.Dot(at - 1, y + 2, new Color32(206, 160, 112, 255)); p.Dot(at + 2, y + 2, new Color32(206, 160, 112, 255)); }
-            p.Fill(0, 40, Wide - 1, 82, panel); for (int x = 0; x < Wide; x += 28) { p.Fill(x, 40, x, 80, panelDark); p.Fill(x + 1, 40, x + 1, 80, panelLight); } p.Box(0, 80, Wide - 1, 85, Wood, Ink); p.Fill(0, 83, Wide - 1, 83, WoodLight);
+            p.Fill(0, 0, w - 1, High - 1, plaster); for (int x = 0; x < w; x += 40) p.Fill(x, 84, x + 19, High - 1, shade); // wide paper stripes
+            for (int x = 10; x < w; x += 20) for (int y = 92; y < High; y += 18) { int at = x + (y / 18 % 2) * 10; p.Fill(at, y, at + 1, y + 1, new Color32(206, 160, 112, 255)); p.Dot(at - 1, y + 2, new Color32(206, 160, 112, 255)); p.Dot(at + 2, y + 2, new Color32(206, 160, 112, 255)); }
+            p.Fill(0, 40, w - 1, 82, panel); for (int x = 0; x < w; x += 28) { p.Fill(x, 40, x, 80, panelDark); p.Fill(x + 1, 40, x + 1, 80, panelLight); } p.Box(0, 80, w - 1, 85, Wood, Ink); p.Fill(0, 83, w - 1, 83, WoodLight);
             // Two shelves with things of the trade.
-            foreach (int from in new[] { 232, 336 }) { p.Box(from, 116, from + 80, 120, Wood, Ink); p.Fill(from + 1, 119, from + 79, 119, WoodLight); foreach (int x in new[] { from + 8, from + 68 }) p.Box(x, 110, x + 4, 116, WoodDark, Ink); }
+            foreach (int half in halves) foreach (int from in new[] { 232 + half, 336 + half }) { p.Box(from, 116, from + 80, 120, Wood, Ink); p.Fill(from + 1, 119, from + 79, 119, WoodLight); foreach (int x in new[] { from + 8, from + 68 }) p.Box(x, 110, x + 4, 116, WoodDark, Ink); }
             Color32[] books = { new Color32(168, 84, 70, 255), new Color32(92, 130, 118, 255), new Color32(214, 160, 84, 255), new Color32(112, 96, 148, 255), new Color32(150, 110, 78, 255) };
-            for (int i = 0; i < 7; i++) { int x = 238 + i * 6, h = 134 + i * 5 % 7; p.Box(x, 120, x + 6, h, books[i % 5], Ink); p.Fill(x + 2, h - 5, x + 4, h - 5, Cream); }
+            foreach (int half in halves) for (int i = 0; i < 7; i++) { int x = 238 + half + i * 6, h = 134 + (i + half) * 5 % 7; p.Box(x, 120, x + 6, h, books[i % 5], Ink); p.Fill(x + 2, h - 5, x + 4, h - 5, Cream); }
             foreach (var (x, c) in new[] { (284, new Color32(120, 178, 150, 255)), (298, new Color32(222, 138, 96, 255)), (344, new Color32(204, 172, 226, 255)), (358, new Color32(236, 200, 104, 255)), (372, new Color32(132, 190, 212, 255)) })
             { p.Box(x, 120, x + 10, 131, c, Ink); p.Fill(x + 1, 128, x + 9, 130, Wall); p.Fill(x + 2, 122, x + 2, 129, Shine); p.Box(x + 1, 131, x + 9, 134, Wood, Ink); }
             p.Box(390, 120, 404, 127, new Color32(196, 104, 76, 255), Ink); foreach (var (x, y) in new[] { (394, 129), (398, 132), (402, 129), (391, 132), (405, 133), (397, 137) }) { p.Disc(x, y, 3.4f, new Color32(70, 112, 74, 255)); p.Disc(x - 0.5f, y + 1, 2, new Color32(112, 158, 98, 255)); }
-            for (int x = 225; x < 425; x++) for (int y = 108; y < 142; y++) p.Mix(x, y, plaster, 0.25f);
-            Pane(p, phase); p.Blur(edge, 2); p.Blur(edge, 1);
+            if (two) foreach (var (x, c) in new[] { (630, new Color32(222, 138, 96, 255)), (644, new Color32(120, 178, 150, 255)), (690, new Color32(236, 200, 104, 255)), (704, new Color32(132, 190, 212, 255)), (718, new Color32(204, 172, 226, 255)), (736, new Color32(222, 138, 96, 255)) }) { p.Box(x, 120, x + 10, 131, c, Ink); p.Fill(x + 1, 128, x + 9, 130, Wall); p.Box(x + 1, 131, x + 9, 134, Wood, Ink); }
+            foreach (int half in halves) for (int x = 225 + half; x < 425 + half; x++) for (int y = 108; y < 142; y++) p.Mix(x, y, plaster, 0.25f);
+            foreach (int half in halves) Pane(p, phase, PaneX + half); p.Blur(edge, 2); p.Blur(edge, 1);
             // The plain table: a lit top, a rounded edge and a plank front.
-            p.Fill(0, 0, Wide - 1, 48, WoodDark); p.Fill(0, 36, Wide - 1, 48, WoodLight); p.Fill(0, 48, Wide - 1, 48, Ink); p.Fill(0, 47, Wide - 1, 47, new Color32(248, 204, 144, 255)); p.Fill(0, 33, Wide - 1, 36, Wood); p.Fill(0, 32, Wide - 1, 32, Ink);
-            for (int i = 0; i < 46; i++) { int x = i * 53 % Wide, y = 38 + i * 7 % 8; p.Fill(x, y, x + 9 + i % 9, y, new Color32(212, 152, 92, 255)); }
-            for (int y = 10; y < 32; y += 11) p.Fill(0, y, Wide - 1, y, WoodDeep); for (int i = 0; i < 40; i++) { int x = i * 71 % Wide, y = 3 + i * 5 % 27; p.Fill(x, y, x + 12 + i % 7, y, new Color32(126, 76, 48, 255)); }
+            p.Fill(0, 0, w - 1, 48, WoodDark); p.Fill(0, 36, w - 1, 48, WoodLight); p.Fill(0, 48, w - 1, 48, Ink); p.Fill(0, 47, w - 1, 47, new Color32(248, 204, 144, 255)); p.Fill(0, 33, w - 1, 36, Wood); p.Fill(0, 32, w - 1, 32, Ink);
+            for (int i = 0; i < 46 * w / Wide; i++) { int x = i * 53 % w, y = 38 + i * 7 % 8; p.Fill(x, y, x + 9 + i % 9, y, new Color32(212, 152, 92, 255)); }
+            for (int y = 10; y < 32; y += 11) p.Fill(0, y, w - 1, y, WoodDeep); for (int i = 0; i < 40 * w / Wide; i++) { int x = i * 71 % w, y = 3 + i * 5 % 27; p.Fill(x, y, x + 12 + i % 7, y, new Color32(126, 76, 48, 255)); }
             // The wall steps back, and the hour colours everything but the light under the lamp. The sky keeps its own colours.
-            for (int x = 0; x < Wide; x++) for (int y = 0; y < High; y++)
+            for (int x = 0; x < w; x++) for (int y = 0; y < High; y++)
             {
-                bool wall = y >= edge, sky = Mathf.Abs(x - PaneX) < 24 && Mathf.Abs(y - PaneY) < 23; float dx = (x - LampX) / 190f, dy = (y - 62) / 74f, lit = Mathf.Exp(-(dx * dx + dy * dy));
+                bool wall = y >= edge, sky = (Mathf.Abs(x - PaneX) < 24 || two && Mathf.Abs(x - PaneX - Second) < 24) && Mathf.Abs(y - PaneY) < 23; float dx = (two ? Mathf.Min(Mathf.Abs(x - LampX), Mathf.Abs(x - LampX - Second)) : x - LampX) / 190f, dy = (y - 62) / 74f, lit = Mathf.Exp(-(dx * dx + dy * dy));
                 if (phase == 0) { if (wall && !sky) p.Mix(x, y, new Color32(238, 220, 186, 255), 0.34f); }
                 else if (phase == 1) { if (!sky) p.Mix(x, y, new Color32(176, 104, 84, 255), (wall ? 0.5f : 0.3f) * (1 - 0.5f * lit)); }
                 else if (!sky) p.Mix(x, y, new Color32(38, 32, 66, 255), (wall ? 0.8f : 0.62f) * (1 - 0.52f * lit));
@@ -279,11 +286,13 @@ namespace ChemistryGame
         }, 16, new Vector2(0.5f, 0.5f));
         /// <summary>Where the lamp hangs, in the corner's pixels.</summary>
         public const int LampX = 354;
+        /// <summary>How far a double table's second half lies, in the corner's pixels.</summary>
+        public const int Second = 342;
 
         /// <summary>The window with the sky of the hour.</summary>
-        private static void Pane(Px p, int phase)
+        private static void Pane(Px p, int phase, int middle)
         {
-            const int left = PaneX - 29, low = PaneY - 29, x0 = left + 4, y0 = low + 6; p.Box(left, low, left + 57, low + 57, Wood, Ink);
+            const int low = PaneY - 29, y0 = low + 6; int left = middle - 29, x0 = left + 4; p.Box(left, low, left + 57, low + 57, Wood, Ink);
             Color32 down = phase == 0 ? new Color32(255, 214, 150, 255) : phase == 1 ? new Color32(255, 158, 92, 255) : new Color32(74, 66, 120, 255), up = phase == 0 ? new Color32(146, 200, 216, 255) : phase == 1 ? new Color32(150, 104, 158, 255) : new Color32(24, 28, 66, 255);
             Color32 hill = phase == 0 ? new Color32(118, 160, 98, 255) : phase == 1 ? new Color32(126, 100, 94, 255) : new Color32(34, 44, 64, 255), near = phase == 0 ? new Color32(86, 132, 84, 255) : phase == 1 ? new Color32(92, 74, 82, 255) : new Color32(22, 30, 46, 255);
             for (int x = 0; x < 50; x++) for (int y = 0; y < 48; y++)
@@ -293,21 +302,22 @@ namespace ChemistryGame
                 if ((x - 12) * (x - 12) + (y + 8) * (y + 8) < 441) c = hill; if ((x - 42) * (x - 42) + (y + 12) * (y + 12) < 576) c = near; p.Dot(x0 + x, y0 + y, c);
             }
             if (phase == 2) foreach (var (x, y) in new[] { (6, 40), (14, 30), (20, 43), (30, 26), (44, 24), (10, 22) }) p.Fill(x0 + x, y0 + y, x0 + x + 1, y0 + y + 1, new Color32(255, 250, 226, 255));
-            p.Box(PaneX - 2, low + 6, PaneX + 1, low + 53, Wood, Ink); p.Box(left + 4, PaneY - 1, left + 53, PaneY + 2, Wood, Ink); p.Box(left, low, left + 57, low + 5, WoodLight, Ink);
+            p.Box(middle - 2, low + 6, middle + 1, low + 53, Wood, Ink); p.Box(left + 4, PaneY - 1, left + 53, PaneY + 2, Wood, Ink); p.Box(left, low, left + 57, low + 5, WoodLight, Ink);
         }
 
         // ------------------------------------------------------------ in the room
 
         /// <summary>The table as it stands in the room, with what is on it in small.</summary>
-        public static Sprite Small => DecorArt.Paint("glass_room_table", 136, 34, p =>
+        public static Sprite Small => Room(false);
+        public static Sprite Room(bool two) => DecorArt.Paint("glass_room_table" + two, two ? 260 : 136, 34, p =>
         {
-            foreach (int x in new[] { 6, 122 }) { p.Box(x, 0, x + 7, 22, WoodDark, Ink); p.Fill(x + 2, 1, x + 2, 20, Wood); }
-            p.Box(12, 12, 123, 20, WoodDark, Ink); for (int x = 20; x < 116; x += 24) { p.Box(x, 13, x + 18, 19, Wood, Ink); p.Fill(x + 8, 15, x + 10, 16, Copper); }
-            p.Box(0, 20, 135, 33, WoodLight, Ink); p.Fill(1, 21, 134, 23, Wood); p.Fill(1, 32, 134, 32, new Color32(248, 204, 144, 255)); for (int i = 0; i < 14; i++) p.Fill(6 + i * 37 % 118, 25 + i % 6, 12 + i * 37 % 118, 25 + i % 6, new Color32(212, 152, 92, 255));
+            int w = p.W; foreach (int x in two ? new[] { 6, 126, 246 } : new[] { 6, 122 }) { p.Box(x, 0, x + 7, 22, WoodDark, Ink); p.Fill(x + 2, 1, x + 2, 20, Wood); }
+            p.Box(12, 12, w - 13, 20, WoodDark, Ink); for (int x = 20; x < w - 20; x += 24) { p.Box(x, 13, x + 18, 19, Wood, Ink); p.Fill(x + 8, 15, x + 10, 16, Copper); }
+            p.Box(0, 20, w - 1, 33, WoodLight, Ink); p.Fill(1, 21, w - 2, 23, Wood); p.Fill(1, 32, w - 2, 32, new Color32(248, 204, 144, 255)); for (int i = 0; i < w / 10; i++) p.Fill(6 + i * 37 % (w - 18), 25 + i % 6, 12 + i * 37 % (w - 18), 25 + i % 6, new Color32(212, 152, 92, 255)); if (two) p.Fill(129, 21, 129, 32, WoodDark);
         }, LabFixtures.PixelsPerUnit);
         public static Sprite Mini(Piece piece) => DecorArt.Paint("glass_mini_" + piece, 18, 34, p =>
         {
-            Color32 blue = new Color32(128, 198, 222, 255);
+            Color32 blue = new Color32(128, 198, 222, 255); if (MiniMetal(p, piece)) return;
             switch (piece)
             {
                 case Piece.Flask: p.Disc(8.5f, 6, 6.4f, Ink); p.Box(6, 10, 11, 18, Wall, Ink); p.Disc(8.5f, 6, 5.2f, Wall); p.Fill(4, 2, 13, 5, blue); p.Dot(5, 8, Color.white); break;

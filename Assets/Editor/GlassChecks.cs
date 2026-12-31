@@ -38,6 +38,7 @@ public static partial class ConnectedLabChecks
                 case GlassGuide.Act.Pour: if (!t.Pour(tip.Stuff, tip.To, GlassTable.Rate(tip.Stuff) * 0.05f)) return -1; break;
                 case GlassGuide.Act.Decant: if (!t.Decant(tip.From, tip.To, 0.7f)) return -1; break;
                 case GlassGuide.Act.Join: if (!t.Tube(tip.To)) return -1; break;
+                case GlassGuide.Act.Hang: if (!t.Hang(tip.Stuff, tip.To)) return -1; break; case GlassGuide.Act.Swap: if (!t.Swap(tip.To)) return -1; break;
                 case GlassGuide.Act.Flame: t.places[tip.To].flame = tip.Fire; break;
                 case GlassGuide.Act.Buy: Ensure(t.lab != null, "Something is short without a lab: " + tip.Words); return -2;
                 case GlassGuide.Act.Take: t.Take(tip.To); break;
@@ -53,11 +54,11 @@ public static partial class ConnectedLabChecks
     public static string GlassMesses(int from, int to)
     {
         var words = new System.Text.StringBuilder(); var random = new System.Random(from); int stuck = 0, longest = 0;
-        for (var recipe = Recipe.Crystals; recipe <= Recipe.Tower; recipe++) { var t = new GlassTable(); float time = Obey(t, recipe, out string last); words.Append($"{recipe} {time:0}s{(t.News.Count > 0 ? " " + t.News[0].what : "")}{(time < 0 ? " at " + last : "")}\n"); }
+        for (var recipe = Recipe.Crystals; recipe <= GlassTable.Last; recipe++) { var t = new GlassTable(); float time = Obey(t, recipe, out string last); words.Append($"{recipe} {time:0}s{(t.News.Count > 0 ? " " + t.News[0].what : "")}{(time < 0 ? " at " + last : "")}\n"); }
         for (int seed = from; seed < to; seed++)
         {
             var t = Mess(random, seed % 2 == 1);
-            foreach (var recipe in new[] { (Recipe)(1 + seed % 10), (Recipe)(1 + (seed / 10 * 3 + seed) % 10) })
+            foreach (var recipe in new[] { (Recipe)(1 + seed % 14), (Recipe)(1 + (seed / 14 * 3 + seed) % 14) })
             {
                 string mess = Shown(t); float time = Obey(t, recipe, out string last, 900); longest = Mathf.Max(longest, (int)time); if (time >= 0) continue;
                 if (stuck++ < 8) words.Append($"seed {seed} {recipe} {time}: '{last}' from {mess} NOW {Shown(t)}\n"); break;
@@ -65,22 +66,23 @@ public static partial class ConnectedLabChecks
         }
         return words + $"stuck {stuck} of {to - from}, longest {longest} s";
     }
-    private static string Shown(GlassTable t) { string mess = ""; foreach (var p in t.places) mess += (p.vessel == Piece.None ? "-" : p.vessel.ToString()) + (p.burner ? "+burner" : "") + (p.filter ? $"+filter[{p.funnel.Liquid:0.0},{p.paper:0.0},{p.caught:0.0}]" : "") + (p.mix.Empty ? " " : $"(w{p.mix.water:0} s{p.mix.salt:0.0} n{p.mix.sand:0.0} a{p.mix.acid:0.0} c{p.mix.chalk:0.0} f{p.mix.leaf:0.0} d{p.mix.dye:0.0} b{p.mix.soda:0.0} l{p.mix.lime:0.0} u{p.mix.copper:0.0} o{p.mix.ore:0.0} w{p.mix.white:0.0} r{p.mix.left:0.0} top{p.top.Liquid:0}) "); return mess; }
+    private static string Shown(GlassTable t) { string mess = ""; foreach (var p in t.places) mess += (p.vessel == Piece.None ? "-" : p.vessel.ToString()) + (p.burner ? "+burner" : "") + (p.filter ? $"+filter[{p.funnel.Liquid:0.0},{p.paper:0.0},{p.caught:0.0}]" : "") + (p.clips ? $"+clips[{p.minus},{p.plus},{p.coat:0.0},{p.lit:0.0},{p.flow:0.00}]" : "") + (p.gas + p.light > 0 ? $"[gas {p.gas:0} light {p.light:0}]" : "") + (p.mix.Empty ? " " : $"(w{p.mix.water:0} s{p.mix.salt:0.0} n{p.mix.sand:0.0} a{p.mix.acid:0.0} c{p.mix.chalk:0.0} f{p.mix.leaf:0.0} d{p.mix.dye:0.0} b{p.mix.soda:0.0} l{p.mix.lime:0.0} u{p.mix.copper:0.0} o{p.mix.ore:0.0} w{p.mix.white:0.0} r{p.mix.left:0.0} top{p.top.Liquid:0}) "); return mess + " tubes " + string.Join("", t.tubes.Select(on => on ? "1" : "0")); }
     /// <summary>What a careless player could leave behind; "one": with one of each piece and the lab's own shelf.</summary>
     private static GlassTable Mess(System.Random random, bool one)
     {
-        var t = new GlassTable(); if (one) { var lab = new GlassLab(); lab.Settle(); for (int i = 1; i < 8; i++) lab.owned[i] = i == (int)Piece.Beaker ? 2 : 1; for (int i = 0; i < lab.supplies.Length; i++) lab.supplies[i] = true; for (int i = 1; i < lab.stock.Length; i++) lab.stock[i] = random.Next(2); t = lab.stands[0].table; }
-        for (int k = 0; k < 24; k++)
+        var t = new GlassTable(); if (one) { var lab = new GlassLab(); lab.Settle(); for (int i = 1; i < lab.owned.Length; i++) lab.owned[i] = i == (int)Piece.Beaker ? 2 : 1; for (int i = 0; i < lab.supplies.Length; i++) lab.supplies[i] = true; for (int i = 1; i < lab.stock.Length; i++) lab.stock[i] = random.Next(2); t = lab.stands[0].table; }
+        if (random.Next(5) == 0) t.Widen(); int size = t.places.Length;
+        for (int k = 0; k < 28 * size / 5; k++)
         {
-            int a = random.Next(5), b = random.Next(5); var piece = (Piece)random.Next(1, 8);
-            switch (random.Next(6)) { case 0: case 1: t.Put(piece, a); break; case 2: t.Pour((Stuff)random.Next(13), a, random.Next(5, 60)); break; case 3: t.Decant(a, b, 40); break; case 4: t.Tube(random.Next(4)); break; default: if (t.places[a].burner) t.places[a].flame = (float)random.NextDouble(); Pass(t, 4); break; }
+            int a = random.Next(size), b = random.Next(size); var piece = (Piece)random.Next(1, GlassTable.Pieces);
+            switch (random.Next(7)) { case 6: t.Hang((Stuff)random.Next(13, 16), a); if (random.Next(3) == 0) t.Swap(a); break; case 0: case 1: t.Put(piece, a); break; case 2: t.Pour((Stuff)random.Next(GlassTable.Stuffs), a, random.Next(5, 60)); break; case 3: t.Decant(a, b, 40); break; case 4: t.Tube(random.Next(size - 1)); break; default: if (t.places[a].burner) t.places[a].flame = (float)random.NextDouble(); Pass(t, 4); break; }
         }
         return t;
     }
 
     private static void GlassRules()
     {
-        for (var recipe = Recipe.Crystals; recipe <= Recipe.Tower; recipe++)
+        for (var recipe = Recipe.Crystals; recipe <= GlassTable.Last; recipe++)
         {
             var t = new GlassTable(); float time = Obey(t, recipe, out string last); Note($"rules: {recipe} by the guide in {time:0} s of table time, mishaps {t.News.Count}");
             Ensure(time > 0 && time < 90, recipe + " by the guide: " + time + " at " + last); Ensure(t.News.Count == 0, recipe + " by the guide has no mishap: " + (t.News.Count > 0 ? t.News[0].what.ToString() : ""));
@@ -103,9 +105,9 @@ public static partial class ConnectedLabChecks
         var move = new GlassTable(); move.Put(Piece.Beaker, 0); move.Pour(Stuff.Tap, 0, 30); Ensure(!move.Store(Piece.Beaker, 0) && move.Move(Piece.Beaker, 0, 4) && move.places[4].mix.water == 30 && move.places[0].Bare, "A full beaker moves, and is not stored"); Ensure(!move.Fits(Piece.Burner, 4) && move.Fits(Piece.Filter, 4), "A filter fits over a beaker, a burner under it does not");
         // From any mess the guide leads to every recipe.
         // With just one of each ingredient on the shelf nothing has to be made again halfway, and nothing goes wrong.
-        string wasteful = ""; for (var recipe = Recipe.Fizz; recipe <= Recipe.Tower; recipe++)
+        string wasteful = ""; for (var recipe = Recipe.Fizz; recipe <= GlassTable.Last; recipe++)
         {
-            var lab = new GlassLab(); lab.Settle(); for (int i = 1; i < 8; i++) lab.owned[i] = GlassTable.Stock((Piece)i); for (int i = 0; i < lab.supplies.Length; i++) lab.supplies[i] = true; foreach (var stuff in GlassLab.Stuffs(recipe)) if (GlassTable.From(stuff) != Recipe.None) lab.stock[(int)GlassTable.From(stuff)] = 1;
+            var lab = new GlassLab(); lab.Settle(); for (int i = 1; i < lab.owned.Length; i++) lab.owned[i] = GlassTable.Stock((Piece)i); for (int i = 0; i < lab.supplies.Length; i++) lab.supplies[i] = true; foreach (var stuff in GlassLab.Stuffs(recipe)) if (GlassTable.From(stuff) != Recipe.None) lab.stock[(int)GlassTable.From(stuff)] = 1;
             var one = lab.stands[0].table; float took = Obey(one, recipe, out string end); int all = 0; foreach (int n in one.made) all += n; if (took < 0 || all != 1 || one.messy) wasteful += $"{recipe} from one of each: {took:0} s, {all} makes, messy {one.messy}, at {end} {Shown(one)}\n";
         }
         Ensure(wasteful == "", wasteful);
@@ -162,22 +164,23 @@ public static partial class ConnectedLabChecks
     /// <summary>Plays the chosen recipe by the guide through the real screen. A picture is taken the first time each asked-for moment comes.</summary>
     private static IEnumerable<float> Play(Recipe recipe, float flame, string name, Func<bool> moment)
     {
-        int before = Plain.made[(int)recipe]; bool candle = recipe == Recipe.Gas && before == 0; float from = Time.time; bool shot = false; int moves = 0; string said = "";
+        int before = Plain.made[(int)recipe]; bool candle = recipe is Recipe.Gas or Recipe.Hydrogen && before == 0; float from = Time.time; bool shot = false; int moves = 0; string said = "";
         while (Plain.made[(int)recipe] == before)
         {
             // A recipe that is made on the way is explained too.
             if (CompletionCard.IsOpen) { var close = UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None).First(b => b.GetComponentInChildren<TMP_Text>()?.text is "გასაგებია" or "მერე"); close.onClick.Invoke(); yield return 0.4f; continue; }
             Ensure(Time.time - from < 150, $"{recipe} is done in time: {GlassGuide.Next(Plain).Words}");
             if (!shot && moment()) { shot = true; foreach (var _ in Phone("glass-" + name)) yield return 0.05f; bool fits = false; foreach (var _ in Phone("glass-" + name + "-16x9", 1280)) { fits = SinkShown(); yield return 0.05f; } Ensure(fits, "The sink is within the tray at 16:9"); }
-            var tip = GlassGuide.Next(Plain); if (tip.Words != said) { said = tip.Words; Note("  " + said); } if (tip.Act != GlassGuide.Act.Wait) moves++;
+            var tip = GlassGuide.Next(Plain); if (tip.Words != said) { said = tip.Words; Note("  " + said); } if (tip.Act != GlassGuide.Act.Wait) moves++; if (Plain.wide && tip.Act is not (GlassGuide.Act.Wait or GlassGuide.Act.Buy)) { Plates.Show(tip.From, tip.To); yield return 0.05f; foreach (var w in Until("the table has slid", () => !Plates.Sliding, 4)) yield return w; }
             switch (tip.Act)
             {
                 case GlassGuide.Act.Put: foreach (var w in Carry(Middle(tip.From >= 0 ? Plates.Pad(tip.Piece, tip.From) : Plates.Tile(tip.Piece.ToString())), Plates.Spot(tip.To))) yield return w; break;
                 case GlassGuide.Act.Pour: foreach (var w in Carry(Middle(Plates.Tile(tip.Stuff.ToString())), Plates.Spot(tip.To), () => GlassGuide.Next(Plain) is var now && now.Act == GlassGuide.Act.Pour && now.Stuff == tip.Stuff)) yield return w; break;
                 case GlassGuide.Act.Decant: foreach (var w in Carry(Middle(Plates.Pad(Plain.places[tip.From].vessel, tip.From)), Plates.Spot(tip.To), () => GlassGuide.Next(Plain).Act == GlassGuide.Act.Decant)) yield return w; break;
+                case GlassGuide.Act.Hang: foreach (var w in Carry(Middle(Plates.Tile(tip.Stuff.ToString())), Plates.Pad(Piece.Clips, tip.To))) yield return w; break; case GlassGuide.Act.Swap: Tap(Plates.Pad(Piece.Clips, tip.To)); break;
                 case GlassGuide.Act.Join: Tap((RectTransform)Plates.JoinButton(tip.To).transform); break;
                 case GlassGuide.Act.Flame: foreach (var w in Drawn(tip.To)) yield return w; Flame(tip.To, tip.Fire > 0 && tip.Of == Recipe.PureWater ? 0.6f : tip.Fire); break;
-                case GlassGuide.Act.Take: yield return 0.3f; Tap((RectTransform)Plates.TakeButton(tip.To).transform); if (candle) { yield return 1.5f; foreach (var _ in Phone("glass-candle")) yield return 0.05f; foreach (var w in Until("the candle test", () => Plain.made[(int)recipe] > before, 6)) yield return w; } break;
+                case GlassGuide.Act.Take: yield return 0.3f; Tap((RectTransform)Plates.TakeButton(tip.To).transform); if (candle && tip.Of == recipe) { yield return recipe == Recipe.Gas ? 1.5f : 1.35f; foreach (var _ in Phone("glass-candle")) yield return 0.05f; foreach (var w in Until("the candle test", () => Plain.made[(int)recipe] > before, 6)) yield return w; } break;
                 case GlassGuide.Act.Empty: foreach (var w in Carry(Middle(Plates.Pad(Plain.places[tip.To].vessel, tip.To)), Plates.Sink)) yield return w; break;
                 case GlassGuide.Act.Clear: foreach (var w in Carry(Middle(Plates.Pad(tip.Piece, tip.To)), Plates.Tile(tip.Piece.ToString()))) yield return w; break;
             }

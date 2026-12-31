@@ -3,7 +3,7 @@
 As of 31 December 2026, commit `385a08e` (Phase 7.5). Checked against the code and `HANDOFF.md`; the game was not played for this document.
 
 - **Part A** describes what is built for saves made before Phase 9.2. A **new game** no longer has the workshop: it plays in the compact lab of the [9.2 record](#phase-92-record-31-december-2026).
-- **Part B** is the new plan from the owner's play-through: one compact lab, plain tables and glassware, real recipes. Phases 9.1 (one table) and 9.2 (a new game starts in the one compact lab) and 9.3 (ten recipes, orders and the sale box) are built; the owner plays them after all changes.
+- **Part B** is the new plan from the owner's play-through: one compact lab, plain tables and glassware, real recipes. Phases 9.1 (one table), 9.2 (a new game starts in the one compact lab), 9.3 (ten recipes, orders and the sale box) and 9.4 (electricity, metals and the double table) are built; the owner plays them after all changes.
 - **Part C** is the earlier Chapter 8, with the records of phases 8.1 to 8.3.
 - [HANDOFF.md](../HANDOFF.md) keeps the full history: plans, phase records and checks. If its older chapters disagree with this file, this file is newer.
 - `README.md`, `GAMEPLAY_EXPANSION.md`, `Docs/progression-design.md` and `Docs/redesign/` describe the old school campaign, not this game.
@@ -328,6 +328,40 @@ The 9.2 routes were rerun and pass, and so do these with an old save: workshop o
 Pictures: `Docs/connected-lab/phase-9.3/`.
 
 **Not checked:** on a phone, with a person, and by a chemistry teacher.
+
+### Phase 9.4 record (31 December 2026)
+
+Built. The owner plays after all changes.
+
+**How to try it.** In the Editor press Play, then **DEV: ტესტი**. The first two entries open a separate test game: **9.4: დენი და ლითონები** (everything but the battery, which the player makes) and **9.4: ორმაგი მაგიდა** (the double table with everything).
+
+**Four recipes**, on the book's second page.
+
+| Recipe | Made from | What the player sees |
+|---|---|---|
+| Copper | pure water, copper sulfate, a zinc strip | copper grows on the zinc while the blue fades |
+| Beaker battery | zinc, copper, salt water, a lamp | pure water stays dark; salt goes in and the lamp lights |
+| Copper-plated key | battery, lamp, copper, blue crystals, an old key | copper moves through the water onto the key |
+| Hydrogen | battery, pure water, baking soda | water bubbles apart; the light gas fills the jar from the top and pops at a candle |
+
+- **New pieces.** A holder stands over a beaker and two strips hang in it; an empty clip is a carbon rod. A lamp, and a battery. The first battery is made by the player and stays as a piece; it drives the key and the hydrogen.
+- **Wires.** Neighbours are joined with + like tubes. A second wire runs back along the table, so the circle is visible, and electrons run round it from minus to plus. A gap anywhere, or pure water, and the lamp is dark.
+- **Free mixing** works for all of it: which liquids light the lamp, or several cells in a row for a brighter lamp. Several cells are taken as several batteries.
+- **New mishaps.** Without a lamp between, the key turns black; the wrong way round it is eaten away until the holder is turned with a tap; salt instead of soda smells of a swimming pool. The key is never lost.
+- **Safety.** Copper sulfate and hydrogen each say not to try it at home.
+- **Double table.** 180 coins turn a plain table into one with ten places. The view slides: by arrows, by carrying something to the edge, and to where the guide points. The room allows more beakers and holders then.
+- **What coins buy.** Holder 25, lamp 20, zinc 30, old key 35, a second battery 70, three levels of a stronger battery (90 to 520) and the double table, on the catalogue's third page. Four new customers and four new board orders.
+- **Also changed.** A recipe made once now opens what follows it even if the first try was messy; before, the hint said "make it first" although it had been made. If a hot flask still drips into a beaker that has to be emptied, the guide first has the flame put out.
+
+**Left out.** Flame colours and slowing rust, both named in section 12, are not built. A tube or wire from one table to another is not either; the double table does that job.
+
+**In the code.** `GlassCircuit` has the current and the strips, `GlassGuideMetal` the steps, `GlassBenchCurrent` the wires, light and sliding, `GlassArtMetal` the pictures. A table's places are counted by `places.Length`; `GlassTable.Places` is only a plain one's five.
+
+**Checks.** `RunCurrent` and `RunDouble` (`Assets/Editor/MetalChecks.cs`) play it on the real screen; `MetalRulesOnly` checks the current without Play mode. `RunGlass` leads 600 random messes, some on double tables, to all fourteen recipes. In a simulated game of quick play the battery comes after 22 minutes, all recipes after 32 and everything is bought after 119 (97 before this phase); **then coins still pile up**. A person will be slower. `CheckQueue.Start(names)` runs several routes one after another and writes to `Logs/check-queue.txt`.
+Rerun with this code and passing: `RunNewStart`, `RunShelf`, `RunNewTables`, `RunInks`, `RunPigment`, `RunNewSchool`, `RunGlass`, `RunDevTests`, and the older `RunWorkshopOpening`, `RunOneLab`, `RunMotion` and `RunCorner`.
+Pictures: `Docs/connected-lab/phase-9.4/`.
+
+**Not checked:** on a phone, with a person, and by a chemistry teacher. Whether the owner can explain a battery after playing, which is this phase's goal, only their play can tell.
 
 ### Added to Phase 9.2 by the owner (31 December 2026)
 

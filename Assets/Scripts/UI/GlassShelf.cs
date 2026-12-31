@@ -42,9 +42,9 @@ namespace ChemistryGame
 
             for (int row = 0; row < 2; row++)
             {
-                var line = Line(body, "ნივთები", 100); for (int k = 1; k <= 5; k++)
+                var line = Line(body, "ნივთები", 100); for (int k = 1; k <= 7; k++)
                 {
-                    var what = Order[row * 5 + k - 1]; int has = Lab.stock[(int)what]; bool known = Lab.Knows(what); var cell = LabUI.Button(line, "", () => Put(what), 100); cell.name = GlassGuide.Name(what); LabUI.Size(cell.gameObject, 100, 0, 1); cell.GetComponent<Image>().color = has > 0 ? UiTokens.Paper : new Color32(226, 216, 196, 255);
+                    var what = Order[row * 7 + k - 1]; int has = Lab.stock[(int)what]; bool known = Lab.Knows(what); var cell = LabUI.Button(line, "", () => Put(what), 100); cell.name = GlassGuide.Name(what); LabUI.Size(cell.gameObject, 100, 0, 1); cell.GetComponent<Image>().color = has > 0 ? UiTokens.Paper : new Color32(226, 216, 196, 255);
                     var text = Words(cell, 14, 19); text.alignment = TextAlignmentOptions.Bottom; text.rectTransform.offsetMin = new Vector2(6, 8); text.rectTransform.offsetMax = new Vector2(-6, -60); text.text = known ? GlassGuide.Name(what) : "?"; var area = (RectTransform)cell.transform; if (!known) continue;
                     GlassBench.Pin(area, "ნივთი", new Vector2(0.5f, 1), new Vector2(-46, -34), Fit(GlassArt.Good(what), 48), GlassArt.Good(what), has > 0 ? 1 : 0.4f); var count = Label(area, "×" + has + "  <size=80%>+" + Lab.Value(what) + "</size>", Vector2.zero, 120, 23); count.rectTransform.anchorMin = count.rectTransform.anchorMax = new Vector2(0.5f, 1); count.rectTransform.anchoredPosition = new Vector2(40, -34);
                 }
@@ -74,7 +74,7 @@ namespace ChemistryGame
             void Say(string words) => top.text = Said = words;
         }
 
-        private static readonly Recipe[] Order = { Recipe.PureWater, Recipe.Crystals, Recipe.Gas, Recipe.Fizz, Recipe.Purple, Recipe.Pink, Recipe.Blue, Recipe.White, Recipe.Vitriol, Recipe.Tower };
+        private static readonly Recipe[] Order = { Recipe.PureWater, Recipe.Crystals, Recipe.Gas, Recipe.Fizz, Recipe.Purple, Recipe.Pink, Recipe.Blue, Recipe.White, Recipe.Vitriol, Recipe.Tower, Recipe.Metal, Recipe.Cell, Recipe.Key, Recipe.Hydrogen };
         private static void Sound(float pitch) { if (!Data.effectsOff) AmbientAudio.Instance?.SetDown(pitch); }
         private static Transform Line(RectTransform body, string name, float high) { var row = LabUI.Row(body, name, 10); row.childForceExpandWidth = true; LabUI.Size(row.gameObject, high); return row.transform; }
         private static Vector2 Fit(Sprite sprite, float most) => sprite.rect.size * (most / Mathf.Max(sprite.rect.width, sprite.rect.height));

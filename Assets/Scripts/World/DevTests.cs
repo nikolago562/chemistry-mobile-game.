@@ -16,6 +16,8 @@ namespace ChemistryGame
 
         public static readonly Test[] All =
         {
+            new Test { Compact = true, Name = "9.4: დენი და ლითონები", Room = GlassRoom.Area, At = () => new Vector2(0, -1), Set = (data, shop) => { Learnt(data); Stocked(data); data.plain.owned[(int)GlassTable.Piece.Battery] = 0; data.plain.stands[0].table.recipe = GlassTable.Recipe.Metal; } },
+            new Test { Compact = true, Name = "9.4: ორმაგი მაგიდა", Room = GlassRoom.Area, At = () => new Vector2(0, -1), Set = (data, shop) => { Learnt(data); Stocked(data); var lab = data.plain; int coins = 1000; lab.BuyWide(ref coins); for (int i = 1; i < lab.owned.Length; i++) lab.owned[i] = lab.Most((GlassTable.Piece)i); lab.stands[0].table.recipe = GlassTable.Recipe.Key; } },
             new Test { Compact = true, Name = "9.3: ათივე რეცეპტი", Room = GlassRoom.Area, At = () => new Vector2(0, -1), Set = (data, shop) => Learnt(data) },
             new Test { Compact = true, Name = "9.3: შეკვეთები და ყუთი", Room = GlassRoom.Area, At = () => GlassLab.GoodsUse, Set = (data, shop) => { Learnt(data); var lab = data.plain; for (int i = 1; i < lab.stock.Length; i++) lab.stock[i] = 2; lab.sold[2] = 3; for (int i = 0; i < GlassLab.Board; i++) { lab.jobWait = 0; lab.Post(0); } } },
             new Test { Compact = true, Name = "9.3: წიგნი იხსნება", Room = GlassRoom.Area, At = () => new Vector2(0, -1), Set = (data, shop) => { Everything(data); var lab = data.plain; lab.Learn(GlassTable.Recipe.PureWater, false); lab.Learn(GlassTable.Recipe.Crystals, false); } },
@@ -48,6 +50,7 @@ namespace ChemistryGame
         {
             var lab = data.plain; for (int i = 1; i < lab.owned.Length; i++) lab.owned[i] = GlassTable.Stock((GlassTable.Piece)i); lab.bought = true; data.chemCoins = 200;
         }
+        private static void Stocked(GameSaveData data) { for (int i = 1; i < data.plain.stock.Length; i++) data.plain.stock[i] = 2; }
         /// <summary>And every recipe open, with one star.</summary>
         private static void Learnt(GameSaveData data) { Everything(data); var lab = data.plain; lab.Settle(); for (int i = 0; i < lab.supplies.Length; i++) lab.supplies[i] = true; for (int i = 1; i < lab.points.Length; i++) lab.points[i] = i == 1 ? 6 : 2; }
         private static Vector2 Table(Kind kind) => WorkshopRoom.Foot(GameSaveManager.Instance.Data.saltLab.workshop.tables.Find(t => t.kind == kind)) + new Vector2(0, -0.6f);

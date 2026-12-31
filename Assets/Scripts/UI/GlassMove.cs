@@ -47,7 +47,7 @@ namespace ChemistryGame
         private static Vector2 Finger(PointerEventData e) => Room.Local(Camera.main.ScreenToWorldPoint(e.position));
         public void OnPointerDown(PointerEventData e)
         {
-            var p = Finger(e); held = -1; for (int i = 0; i < Lab.stands.Count; i++) { var d = p - new Vector2(Lab.stands[i].x, Lab.stands[i].y); if (Mathf.Abs(d.x) < GlassLab.Wide / 2 + 0.3f && d.y > -0.4f && d.y < 2.2f) held = i; }
+            var p = Finger(e); held = -1; for (int i = 0; i < Lab.stands.Count; i++) { var d = p - new Vector2(Lab.stands[i].x, Lab.stands[i].y); if (Mathf.Abs(d.x) < Lab.Span(i) / 2 + 0.3f && d.y > -0.4f && d.y < 2.2f) held = i; }
             if (held < 0) return; at = new Vector2(Lab.stands[held].x, Lab.stands[held].y); grip = at - p;
         }
         public void OnDrag(PointerEventData e)
