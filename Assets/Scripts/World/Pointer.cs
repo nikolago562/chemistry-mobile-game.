@@ -33,7 +33,8 @@ namespace ChemistryGame
             Look();
             Missions.Guide = Where;
         }
-        private Vector3? Where() => Target;
+        /// <summary>Nothing glows while the player is already where the work is: there the teacher and the plan note lead.</summary>
+        private Vector3? Where() => At == Spot.Workshop && (WorkshopRoom.Inside || MoleculeRoom.Inside && Lab.workshop.Next == Workshop.Hint.Chamber) ? null : Target;
         private void OnDestroy() { if (Instance != this) return; Instance = null; Missions.Guide = null; }
 
         private void Look()
@@ -48,7 +49,7 @@ namespace ChemistryGame
         private void Update()
         {
             if (Time.unscaledTime >= next) Look();
-            bool busy = LabUI.AnyOpen || game.Dialogue.IsOpen || ScreenFade.Busy || Lab.Making && game.Personal.Inside && !Lab.workshop.PlanterLeads || FirstProject.Leading || WorkshopRoom.Inside || MoleculeRoom.Inside || !GameSaveManager.Instance.Data.profileCompleted;
+            bool busy = LabUI.AnyOpen || game.Dialogue.IsOpen || ScreenFade.Busy || Lab.LineStarted && Lab.Making && game.Personal.Inside && !Lab.workshop.PlanterLeads || FirstProject.Leading || WorkshopRoom.Inside || MoleculeRoom.Inside || !GameSaveManager.Instance.Data.profileCompleted;
             quiet = busy ? 0 : quiet + Time.unscaledDeltaTime;
             bool show = quiet > Patience;
             // The words come once for each new thing; the arrow comes back whenever the player pauses.

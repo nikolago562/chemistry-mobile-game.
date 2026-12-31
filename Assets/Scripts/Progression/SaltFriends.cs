@@ -14,9 +14,9 @@ namespace ChemistryGame
         public static readonly string[] Ids = { "nika", "ana", "giorgi", "ketevan", "luka", "mariam", "elene", "lasha" };
         /// <summary>Hearts each moment needs, in all.</summary>
         private static readonly int[] Need = { 2, 5, 9 };
-        private static readonly string[] Gifts = { "charm", "cloth", "vitriol", "alum", "egg", "stalactite", "flake", "soap", "paper", "chalk", "bomb" };
+        private static readonly string[] Gifts = { "charm", "cloth", "vitriol", "alum", "egg", "stalactite", "flake", "soap", "paper", "chalk", "bomb", "star", "gas", "crystal", "loofah" };
         /// <summary>By person: what they like best (for the four with a recipe, the easiest first), and what their moments give.</summary>
-        private static readonly string[][] Likes = { new[] { "bomb", "charm" }, new[] { "paper", "cloth" }, new[] { "soap", "charm" }, new[] { "bomb", "alum" }, new[] { "flake", "vitriol", "egg" }, new[] { "soap", "cloth" }, new[] { "chalk", "paper", "cloth" }, new[] { "soap", "stalactite" } };
+        private static readonly string[][] Likes = { new[] { "bomb", "charm", "gas" }, new[] { "paper", "cloth", "star" }, new[] { "soap", "charm", "gas" }, new[] { "bomb", "alum", "crystal" }, new[] { "flake", "vitriol", "egg", "crystal" }, new[] { "soap", "cloth", "loofah" }, new[] { "chalk", "paper", "cloth", "star" }, new[] { "soap", "stalactite", "loofah" } };
         private static readonly string[][] Rewards =
         {
             new[] { "decor:lava_lamp", "lit", "photo" }, new[] { "dye", "decor:lamp", "photo" }, new[] { "charm", "wear:goggles_gold", "photo" }, new[] { "alum", "decor:radio", "photo" },
@@ -56,7 +56,8 @@ namespace ChemistryGame
             string reward = Rewards[Of(who)][seen[Of(who)]++];
             if (reward == "dye") lab.makes.Teach(SaltMakes.Kind.Dye); else if (reward == "charm") lab.makes.Teach(SaltMakes.Kind.Charm);
             else if (reward == "alum") lab.grow.alum = true; else if (reward == "vitriol") lab.grow.vitriol = true; else if (reward == "lit") lab.rooms.lit = true;
-            return reward;
+            // Without the growing shelf a recipe for it is no gift by itself; it waits there in case the player begins the line.
+            return lab.LineStarted ? reward : reward == "alum" ? "decor:plasma" : reward == "vitriol" ? "decor:poster_table" : reward;
         }
 
         /// <summary>Whom to think of today, and the thing they would like: first those with an untold recipe, then once a lab day whoever is nearest to their next story.</summary>

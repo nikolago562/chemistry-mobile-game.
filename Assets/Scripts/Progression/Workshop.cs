@@ -26,7 +26,7 @@ namespace ChemistryGame
         private const float GrowRate = 0.5f, DissolveRate = 0.25f;
         public const int ValveParts = 2;
         /// <summary>What the player has seen come out so far, as bits in <see cref="found"/>.</summary>
-        public const int CleanSalt = 1, MixedSalt = 2, PureWater = 4, BigCrystal = 8, Fitted = 16, Gas = 32, Candle = 64, Lime = 128;
+        public const int CleanSalt = 1, MixedSalt = 2, PureWater = 4, BigCrystal = 8, Fitted = 16, Gas = 32, Candle = 64, Lime = 128, Sponge = 512, Star = 1024;
 
         [Serializable]
         public sealed partial class Table

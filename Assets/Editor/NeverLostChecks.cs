@@ -22,7 +22,8 @@ public static partial class ConnectedLabChecks
     public static void RunLeadRules()
     {
         trace = new System.Text.StringBuilder(); string outcome = "PASS";
-        try { Start("never lost, rules"); FollowRules(Idea.Tube); FollowRules(Idea.Fan); } catch (System.Exception e) { outcome = "FAIL: " + e.Message; }
+        ConnectedLab.StartInLab = true; // the salt line's guide, which older games keep
+        try { Start("never lost, rules"); FollowRules(Idea.Tube); FollowRules(Idea.Fan); } catch (System.Exception e) { outcome = "FAIL: " + e.Message; } finally { ConnectedLab.StartInLab = false; }
         File.WriteAllText("Logs/rework-trace-lead-rules.txt", trace + outcome); if (outcome != "PASS") Debug.LogError("LEAD RULES " + outcome);
     }
 

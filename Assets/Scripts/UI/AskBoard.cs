@@ -38,6 +38,7 @@ namespace ChemistryGame
             "bomb" => ProductBench.BombSprite(0, false), "jar" => LabSchool.JarSprite,
             "paper" => ProductBench.PieceSprite(SaltMakes.Kind.Paper, -1), "soap" => ProductBench.PieceSprite(SaltMakes.Kind.Soap, -1), "chalk" => ProductBench.PieceSprite(SaltMakes.Kind.Chalk, 1),
             "cloth" => ProductBench.PieceSprite(SaltMakes.Kind.Dye, 0), "charm" => ProductBench.PieceSprite(SaltMakes.Kind.Charm, 0),
+            "star" => WorkshopTable.StarSprite, "crystal" => WorkshopTable.CrystalSprite(3, false), "gas" => WorkshopTable.JarSprite, "loofah" => WorkshopTable.CropSprite(Workshop.Loofah),
             "flake" => GrowShelf.Crystal(SaltGrow.Kind.Flake), "stalactite" => GrowShelf.Crystal(SaltGrow.Kind.Stalactite), _ => GrowShelf.Crystal(SaltGrow.Kind.Egg),
         };
 

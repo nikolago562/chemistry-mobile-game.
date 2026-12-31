@@ -57,7 +57,8 @@ namespace ChemistryGame
         /// <summary>Help on request, however often: what to do now, and the drawing.</summary>
         private void Talk() => game.Dialogue.Converse(teacher, Teacher, () =>
         {
-            if (Lab.Making) game.Dialogue.Line(End, "შუშხუნების მაგიდასთან მიდი. იქ გაჩვენებ!");
+            if (!Lab.LineStarted) game.Dialogue.Line(End, "შენი სახელოსნო ქვემოთაა, შენი ოთახის ქვეშ.", "აქ რაც გინდა, თავისუფლად სცადე!");
+            else if (Lab.Making) game.Dialogue.Line(End, "შუშხუნების მაგიდასთან მიდი. იქ გაჩვენებ!");
             else if (Trying) game.Dialogue.Line(End, "ნიკამ თავისი ნათურა გვათხოვა. შენი მარილწყალი დენს ატარებს თუ არა, აქვე ვნახოთ!", Words());
             else if (Lab.Next == SaltLab.Goal.None) game.Dialogue.Line(End, "შენ უკვე თვითონ აუმჯობესებ ლაბორატორიას. განაგრძე!");
             else if (Lab.sawCrystals) game.Dialogue.Line(End, "ეს კრისტალები შენი გაკეთებულია!", "დაფაზე ორი იდეაა: ერთი წყლის ტარებას მოგაშორებს, მეორე ლოდინს შეამოკლებს. აირჩიე.");
@@ -84,6 +85,7 @@ namespace ChemistryGame
 
         private void Update()
         {
+            if (!Lab.LineStarted) { Leading = arrow.enabled = false; if (bubble.activeSelf) bubble.SetActive(false); return; } // the workshop leads
             var next = Lab.Next;
             if (!greeting && !Lab.products.saltOffered && !Lab.Making && Lab.products.sold > 0 && next == SaltLab.Goal.Filter && Lab.portions == 0 && game.Personal.Inside && !LabUI.AnyOpen) StartCoroutine(Greet());
             bool making = Lab.Making && !Lab.workshop.PlanterLeads && game.Personal.Inside && GameSaveManager.Instance.Data.profileCompleted; // there the guide speaks for her

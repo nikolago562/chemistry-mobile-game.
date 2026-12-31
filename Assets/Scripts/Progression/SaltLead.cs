@@ -8,7 +8,7 @@ namespace ChemistryGame
 {
     /// <summary>
     /// Where the player is useful now (HANDOFF, Phase 4.2). Read off the lab and never stored, so it is right after any detour,
-    /// night or relaunch, and there is always an answer: when everything else waits, another bomb can be made.
+    /// night or relaunch, and there is always an answer. The workshop leads; whoever has begun the school lab's salt line keeps its guide too.
     /// </summary>
     public static class SaltLead
     {
@@ -57,9 +57,10 @@ namespace ChemistryGame
             }
             bool rubber = shop.plan == Workshop.Aim.Rubber && shop.StepOf(shop.plan) != Workshop.Hint.None;
             if (rubber) yield return (Spot.Workshop, shop.StepOf(shop.plan) == Workshop.Hint.Chamber ? "რეზინის ზოლები მოლეკულების ოთახში გამოსცადე!" : "ქვემოთ, სახელოსნოში, რეზინის ცდა გელოდება.");
-            if (shop.PlanterLeads && !rubber && shop.plan != Workshop.Aim.Hub) yield return shop.planter == 0 ? (Spot.Planter, "სათბურში ნერგები ჭკნება. ნახე, რა სჭირდებათ!") : shop.planter == Workshop.Asked ? (Spot.Workshop, "ქვემოთ, სახელოსნოში, ზოლები შეადარე.") : (Spot.Planter, shop.planter == Workshop.WickReady ? "ქოთანი მზადაა. სათბურში დადგი!" : shop.sown == 0 ? "ქოთანი მუშაობს! აირჩიე, რა დათესო." : "სათბურში მოსავალი მწიფეა. აიღე!");
+            if (shop.PlanterLeads && !rubber && !(shop.plan == Workshop.Aim.Hub && shop.Lead == Workshop.Aim.Hub)) yield return shop.planter == 0 ? (Spot.Planter, "სათბურში ნერგები ჭკნება. ნახე, რა სჭირდებათ!") : shop.planter == Workshop.Asked ? (Spot.Workshop, "ქვემოთ, სახელოსნოში, ზოლები შეადარე.") : (Spot.Planter, shop.planter == Workshop.WickReady ? "ქოთანი მზადაა. სათბურში დადგი!" : shop.sown == 0 ? "ქოთანი მუშაობს! აირჩიე, რა დათესო." : "სათბურში მოსავალი მწიფეა. აიღე!");
             if (shop.Invites) yield return (Spot.Stage, "სანამ მოსავალი იზრდება, ქოთანი გამოფენაზე აჩვენე, თუ გინდა!");
             if (shop.CornerCalls) yield return (Spot.Corner, "ეზოს კუთხეში გაბზარული ჯამი დევს. ნახე, რას გააკეთებ!");
+            if (!lab.LineStarted) { foreach (var way in Shop(lab, coins)) yield return way; yield break; }
             if (lab.Making) { yield return (Spot.Product, "შუშხუნების მაგიდასთან მოდი."); yield break; }
             if (!lab.sawCrystals)
             {
@@ -182,6 +183,45 @@ namespace ChemistryGame
             }
             if (school.visited) foreach (var way in Treats(lab, coins, false)) yield return way;
             yield return (Spot.Product, "სანამ მარილი შრება, რამე გავაკეთოთ!");
+        }
+
+        /// <summary>
+        /// The workshop's own guide: its next step, and what is ready for someone. The school's free breaks are suggested only while the
+        /// workshop has nothing to do but wait. The benches of the school lab are never named.
+        /// </summary>
+        private static IEnumerable<(Spot, string)> Shop(SaltLab lab, int coins)
+        {
+            var shop = lab.workshop; var school = lab.school; var garden = school.garden; var step = shop.Next;
+            if (step is Workshop.Hint.Greenhouse or Workshop.Hint.Install or Workshop.Hint.Sow) yield return (Spot.Planter, "სათბურში ქოთანი გელოდება!");
+            else if (step == Workshop.Hint.Harvest) yield return (Spot.Planter, "სათბურში მოსავალი მწიფეა. აიღე!");
+            else if (step == Workshop.Hint.Door) yield return (Spot.Workshop, "სახელოსნო გაიზარდა. ჩადი და ნახე!");
+            else if (step != Workshop.Hint.None) yield return (Spot.Workshop, "ქვემოთ, სახელოსნოში, შენი საქმე გელოდება!");
+            // On an errand to the greenhouse nothing else glows on the way there.
+            if (step is Workshop.Hint.Greenhouse or Workshop.Hint.Install or Workshop.Hint.Sow or Workshop.Hint.Harvest || shop.KitOut && shop.StepOf(Workshop.Aim.Soil) == Workshop.Hint.Dig) yield break;
+            if (shop.cornerSeen && shop.CornerReady) yield return (Spot.Corner, "ეზოს კუთხისთვის მასალა უკვე გაქვს!");
+            if (school.visited)
+            {
+                if (school.CanLight(lab)) yield return (Spot.Nika, "ნიკას ნათურისთვის ერთი ქილა მარილი სჭირდება!");
+                if (school.CanMelt(lab)) yield return (Spot.Giorgi, "გიორგის ორი ქილა მარილი სჭირდება!");
+                if (school.CanPaint(lab)) yield return (Spot.Ana, "ქილა და ყვავილი ანას წაუღე!");
+                foreach (var ask in lab.asks.list) if (ask.Open && lab.asks.CanGive(lab, ask.who)) yield return (Who(ask.who), Classmates.Get(ask.who).Name + " ამას ელოდება: " + SaltAsks.Name(ask.item) + ". წაუღე!");
+                foreach (string who in SaltFriends.Ids) if (lab.friends.Ready(who)) yield return (Who(who), Classmates.Get(who).Name + " შენთან საუბარს ელოდება!");
+                if (!lab.asks.seen && lab.asks.day != "") yield return (Spot.Notices, "დერეფანში ახალი დაფაა. ნახე, ვის რა უნდა!");
+                for (int i = 0; i < 3; i++) if (lab.rooms.used[i] == 0 && lab.rooms.Waits(lab, (SaltRooms.Room)i)) yield return (Spot.Paint + i, i == 0 ? "მეორე სართულზე სამხატვრო გაიღო!" : i == 1 ? "მეორე სართულზე აბაზანა გაიღო!" : "მეორე სართულზე ქიმიის კლასი გაიღო!");
+            }
+            else if (step == Workshop.Hint.None && SaltSchool.Calls(lab)) yield return (Spot.Nika, "დერეფანში ნიკა გელოდება. გავიდეთ!");
+            if (step == Workshop.Hint.None && school.visited)
+            {
+                var (friend, gift) = lab.friends.Want(lab);
+                if (friend != null && SaltAsks.Stock(lab, gift) > 0) yield return (Who(friend), "საჩუქარი " + Classmates.Get(friend).Genitive + "თვის: " + SaltAsks.Name(gift) + ". მიუტანე!");
+                foreach (var ask in lab.asks.list) if (ask.Open && ask.item is "jar" or "star" or "crystal" or "gas" && SaltAsks.Stock(lab, ask.item) == 0) { yield return (Spot.Workshop, Classmates.Get(ask.who).Name + " ამას ელოდება: " + SaltAsks.Name(ask.item) + ". სახელოსნოში გააკეთე!"); break; }
+                if (school.lightsDay != lab.day) yield return (Spot.Lights, "ნიკასთან ახალი სანათი აანთე!");
+                if (garden.day != lab.day && garden.wet != 0) yield return (Spot.Beds, "ეზოში ყვავილები გაიზარდა!");
+                if (garden.wet == 0 && Array.IndexOf(garden.stage, SaltGarden.Bloom) < 0) yield return (Spot.Gate, "ეზოში კვალი მორწყე!");
+            }
+            if (step == Workshop.Hint.None && !lab.homeSeen && coins >= 60) yield return (Spot.Home, "შენი ოთახი გაალამაზე! ქიმქოინები გაქვს.");
+            if (step == Workshop.Hint.None && lab.dayTime >= SaltLab.DaySeconds) yield return (Spot.Sofa, "დაღამდა. დაისვენე, ხვალ ახალი დღეა!");
+            yield return (Spot.Workshop, "სახელოსნოში სხვა გზაც სცადე: მილები სხვანაირად შეაერთე!");
         }
 
         /// <summary>A gift for whoever knows the next recipe, and bare places at school: where to take the thing, or where to get it.</summary>

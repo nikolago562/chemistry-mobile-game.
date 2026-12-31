@@ -20,8 +20,11 @@ namespace ChemistryGame
         public static bool StartInLab;
         /// <summary>Checks of the demo only: a launch starts in the campaign.</summary>
         public static bool ForceDemo;
+        /// <summary>The checks that start beside those benches also keep the guide that leads through them.</summary>
+        public static bool OldGuide => StartInLab;
 #else
         private const bool ForceDemo = false;
+        public const bool OldGuide = false;
 #endif
 
         // Static state outlives Play mode when domain reload is off.

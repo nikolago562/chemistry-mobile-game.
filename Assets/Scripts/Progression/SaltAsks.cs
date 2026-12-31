@@ -23,7 +23,7 @@ namespace ChemistryGame
         /// <summary>A new date brings new requests only after this many real seconds, so moving the phone's clock does not pay twice.</summary>
         public const int DaySeconds = 4 * 3600;
         private static readonly string[] People = { "nika", "ana", "giorgi", "ketevan", "luka", "mariam" };
-        private static readonly (string id, int price)[] Items = { ("bomb", 4), ("jar", 10), ("paper", 4), ("soap", 8), ("chalk", 4), ("cloth", 10), ("charm", 8), ("flake", 6), ("stalactite", 14), ("egg", 30) };
+        private static readonly (string id, int price)[] Items = { ("bomb", 4), ("jar", 10), ("paper", 4), ("soap", 8), ("chalk", 4), ("cloth", 10), ("charm", 8), ("flake", 6), ("stalactite", 14), ("egg", 30), ("star", 12), ("crystal", 10), ("gas", 8), ("loofah", 10) };
 
         /// <summary>The day's three, then the week's.</summary>
         public Ask[] list = Enumerable.Range(0, Daily + 1).Select(_ => new Ask()).ToArray();
@@ -33,7 +33,7 @@ namespace ChemistryGame
         /// <summary>The player has looked at the board.</summary>
         public bool seen;
 
-        public static bool Open(SaltLab lab) => lab.school.visited && lab.sold > 0;
+        public static bool Open(SaltLab lab) => lab.school.visited && (lab.sold > 0 || Items.Any(i => (i.id == "jar" || Workshop.IsGood(i.id)) && Known(lab, i.id)));
 
         /// <param name="total">Real seconds counted so far.</param>
         public bool Refresh(SaltLab lab, double total, DateTime today)
@@ -76,21 +76,22 @@ namespace ChemistryGame
 
         public static int Make(string id) => id == "paper" ? 1 : id == "soap" ? 2 : id == "chalk" ? 4 : id == "cloth" ? 5 : id == "charm" ? 6 : 0;
         private static int Grown(string id) => id == "flake" ? 0 : id == "stalactite" ? 1 : id == "egg" ? 2 : id == "alum" ? 3 : id == "vitriol" ? 4 : -1;
-        internal static bool Known(SaltLab lab, string id) => id == "bomb" ? lab.products.sold > 0 : id == "jar" ? lab.sold > 0
+        internal static bool Known(SaltLab lab, string id) => Workshop.IsGood(id) ? lab.workshop.Knows(id) : id == "bomb" ? lab.products.sold > 0 : id == "jar" ? lab.sold > 0 || !lab.LineStarted && (lab.workshop.found & Workshop.CleanSalt) != 0
             : Grown(id) >= 0 ? lab.grow.taken[Grown(id)] > 0 : lab.makes.Taught((SaltMakes.Kind)Make(id));
         /// <summary>The bench or shelf where it is made.</summary>
         public static bool AtBench(string id) => id == "bomb" || Make(id) > 0;
-        public static int Stock(SaltLab lab, string id) => id == "bomb" ? lab.products.gas > 0 ? lab.products.pieces : 0 : id == "jar" ? lab.jars
+        public static int Stock(SaltLab lab, string id) => Workshop.IsGood(id) ? lab.workshop.Spare(id) : id == "bomb" ? lab.products.gas > 0 ? lab.products.pieces : 0 : id == "jar" ? lab.SaltJars
             : Grown(id) >= 0 ? lab.grow.stock[Grown(id)] : id == "soap" && !lab.makes.Hard ? 0 : lab.makes.pieces[Make(id)];
         internal static void Remove(SaltLab lab, string id, int n)
         {
-            if (id == "bomb") lab.products.pieces -= n; else if (id == "jar") lab.jars -= n;
+            if (Workshop.IsGood(id)) lab.workshop.Give(id, n); else if (id == "bomb") lab.products.pieces -= n; else if (id == "jar") lab.TakeJars(n);
             else if (Grown(id) >= 0) lab.grow.stock[Grown(id)] -= n; else lab.makes.pieces[Make(id)] -= n;
         }
         public static string Name(string id) => id switch
         {
             "bomb" => "შუშხუნა", "jar" => "მარილის ქილა", "paper" => "ფერმცვლელი ქაღალდი", "soap" => "საპონი", "chalk" => "ფერადი ცარცი", "cloth" => "შეღებილი ქსოვილი", "charm" => "სპილენძის სამკაული",
-            "flake" => "მარილის ფიფქი", "stalactite" => "სტალაქტიტი", "alum" => "შაბის კრისტალი", "vitriol" => "ლურჯი კრისტალი", _ => "კრისტალის კვერცხი",
+            "flake" => "მარილის ფიფქი", "stalactite" => "სტალაქტიტი", "alum" => "შაბის კრისტალი", "vitriol" => "ლურჯი კრისტალი",
+            "star" => "თაბაშირის ვარსკვლავი", "crystal" => "ძაფზე გაზრდილი კრისტალი", "gas" => "გაზის ქილა", "loofah" => "ლუფა", _ => "კრისტალის კვერცხი",
         };
     }
 }

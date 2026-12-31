@@ -44,10 +44,10 @@ public static partial class ConnectedLabChecks
 
     private static IEnumerable<float> RewardsRoute(string folder)
     {
-        Start("rewards"); RewardRules(); Note("rules hold"); GameSaveManager.TestDirectory = Path.Combine(folder, "rewards"); Relaunch(); yield return 1.5f; Greeted(); yield return 0.3f;
+        Start("rewards"); RewardRules(); Note("rules hold"); GameSaveManager.TestDirectory = Path.Combine(folder, "rewards"); Relaunch(); yield return 1.5f; foreach (var wait in Until("the character card", () => Save.Data.profileCompleted || UnityEngine.Object.FindAnyObjectByType<CharacterCreationUI>()?.IsOpen == true, 10)) yield return wait; Greeted(); yield return 0.3f;
         Lab.packed = Lab.supplied.salt = 60; Lab.jars = Lab.shelf = Lab.sold = 1; Lab.walked = Lab.paper = Lab.sawCrystals = Lab.planPinned = Lab.tube = Lab.tubeBuilt = true; Lab.products.sold = Lab.products.tried = Lab.products.saltedMade = 1;
         for (int i = 1; i < 5; i++) Lab.makes.used[i] = Lab.makes.sold[i] = 1; Lab.makes.jars = true; Lab.makes.pieces[1] = Lab.makes.pieces[4] = 2; Lab.makes.look[4] = 2; for (int i = 0; i < 3; i++) { Lab.rooms.used[i] = 1; Lab.rooms.day[i] = Lab.day; Lab.grow.taken[i] = 1; }
-        Lab.asks = new SaltAsks { day = "-", seen = true, since = Lab.grow.total }; Lab.jars = 0; LabSchool.GoOut(Game); yield return 1.2f;
+        Ensure(Lab.At(0) != null || Lab.PlaceDish(Lab.narrow, 0), "A bowl under the tube"); Lab.asks = new SaltAsks { day = "-", seen = true, since = Lab.grow.total }; Lab.jars = 0; LabSchool.GoOut(Game); yield return 1.2f;
         // A gift, the moment it opens, and the recipe.
         Game.Areas.Move("classroom"); yield return 1.2f; Ensure(Lead == SaltLead.Spot.Ana, "Ana would like something: " + Lead + " " + Pointer.Instance.Text); foreach (var wait in Talk("ana", "საჩუქარი", "gift-ask")) yield return wait;
         yield return 0.3f; foreach (var _ in Phone("gift-choose")) yield return 0.1f; foreach (var wait in Choose("ფერმცვლელი")) yield return wait; foreach (var _ in Phone("gift-thanks")) yield return 0.1f; foreach (var wait in Told("ana", "gift-recipe")) yield return wait; Ensure(Lab.makes.sets[5] == 1 && Lab.makes.pieces[1] == 1, "The first set");
@@ -67,13 +67,15 @@ public static partial class ConnectedLabChecks
         Game.Areas.Move(SaltRooms.Upstairs); yield return 1.2f; foreach (var _ in Phone("school-lit")) yield return 0.1f; foreach (var _ in Phone("school-lit-16x9", 1280)) yield return 0.1f;
         Game.Areas.Move(SchoolAreas.Courtyard); yield return 1.2f; foreach (int place in new[] { 1, 2 }) foreach (var wait in Use(SchoolAreas.Courtyard, LabRewards.Places[place])) yield return wait; Ensure(Lab.rooms.banners[1] == 1 && Lab.rooms.chalks == 1, "The yard is dressed"); Tidy(SchoolAreas.Courtyard); yield return 0.4f; foreach (var _ in Phone("school-yard")) yield return 0.1f; foreach (var _ in Phone("school-yard-16x9", 1280)) yield return 0.1f;
         Save.Data.ownedLabItems.Add("lamp"); int had = Save.Data.chemCoins, worth = PersonalLab.Catalog.First(c => c.ID == "lamp").Price;
+        string paid = ""; var sets = LabProgress.FurnitureSets.Where(set => !Save.Data.collection.Contains("set:" + set.id)).ToArray();
         // Every other moment, one talk each, and what it all looks like at home.
         foreach (string id in SaltFriends.Ids)
         {
             var npc = Game.Classmates.Find(n => n.Def.ID == id); Lab.friends.Add(id, 9);
-            while (Lab.friends.Ready(id)) { Game.Dialogue.Converse(npc, npc.Def.Name, () => Game.GetComponent<LabRewards>().Moment(npc)); yield return 0.3f; foreach (var wait in Told(id, "gift-last")) yield return wait; }
+            while (Lab.friends.Ready(id)) { Game.Dialogue.Converse(npc, npc.Def.Name, () => Game.GetComponent<LabRewards>().Moment(npc)); int purse = Save.Data.chemCoins; yield return 0.3f; foreach (var wait in Told(id, "gift-last")) yield return wait; if (Save.Data.chemCoins != purse) paid += " " + id + " " + Lab.friends.Seen(id) + ": +" + (Save.Data.chemCoins - purse); }
         }
-        Ensure(Save.Data.chemCoins == had + worth, "A lamp already bought is worth its price: " + (Save.Data.chemCoins - had));
+        worth += sets.Where(set => Save.Data.collection.Contains("set:" + set.id)).Sum(set => set.coins); // their gifts can complete a furniture set, which pays once
+        Ensure(Save.Data.chemCoins == had + worth, "A lamp already bought is worth its price: " + (Save.Data.chemCoins - had) + " of" + paid);
         Game.Personal.Move(false); yield return 1.4f; Ensure(Save.Data.unlockedCosmeticIDs.Contains("hat_violet"), "Something to wear"); body.position = (Vector2)Game.Personal.RoomOrigin + new Vector2(2, 0.4f); yield return 0.6f; foreach (var _ in Phone("reward-home")) yield return 0.1f; foreach (var _ in Phone("reward-home-16x9", 1280)) yield return 0.1f;
         Game.Profile.OpenIdCard(null); yield return 0.6f; foreach (var _ in Phone("reward-mirror")) yield return 0.1f; foreach (var _ in Phone("reward-mirror-16x9", 1280)) yield return 0.1f; Ensure(Game.Profile.Dyed, "The coat shows in the mirror"); Game.Profile.Worn = "hat_violet"; Game.Profile.Confirm(); yield return 1.6f; Ensure(Save.Data.equippedHatOrGogglesID == "hat_violet" && Save.Data.equippedLabCoatID == SaltMakes.Coat, "Both stay on"); foreach (var _ in Phone("reward-hat")) yield return 0.1f;
         Game.Profile.OpenIdCard(null); yield return 0.4f; Game.Profile.Dyed = false; Game.Profile.Worn = ""; Game.Profile.Confirm(); yield return 1.4f; Ensure(Save.Data.equippedLabCoatID == "" && Save.Data.equippedHatOrGogglesID == "", "And both come off");

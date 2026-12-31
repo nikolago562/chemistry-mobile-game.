@@ -20,7 +20,7 @@ public static partial class ConnectedLabChecks
     public static void RunWorkshopRules()
     {   // every group, so one run shows all that is wrong
         var failed = new List<string>();
-        foreach (System.Action rules in new System.Action[] { HubRules, WorkshopRules, StarterRules, HallRules, FloorRules, FairRules, StandRules, PlanterRules, CropRules, CornerRules, SoilRules, RubberRules, HubShowRules })
+        foreach (System.Action rules in new System.Action[] { HubRules, WorkshopRules, StarterRules, HallRules, FloorRules, FairRules, StandRules, PlanterRules, CropRules, CornerRules, SoilRules, RubberRules, HubShowRules, GuideRules, PeopleRules, OneLabRules })
             try { rules(); } catch (System.Exception e) { failed.Add(rules.Method.Name + ": " + e.Message + " " + string.Join(" ", e.StackTrace.Split('\n').Skip(1).Take(2))); }
         if (failed.Count > 0) throw new System.Exception("WORKSHOP_RULES_FAILED\n" + string.Join("\n", failed));
         Debug.Log("WORKSHOP_RULES_PASSED");
@@ -283,7 +283,7 @@ public static partial class ConnectedLabChecks
     {
         Start("new game"); ConnectedLab.StartInLab = false; GameSaveManager.TestDirectory = Path.Combine(folder, "workshop-new"); Relaunch(); yield return 1.5f;
         foreach (var wait in Until("the character card", () => Object.FindAnyObjectByType<CharacterCreationUI>()?.IsOpen == true, 10)) yield return wait;
-        Ensure(Card().Confirm(), "The card prints"); foreach (var wait in Until("the first choice", () => WorkshopRoom.Inside && LabUI.AnyOpen, 8)) yield return wait; yield return 0.5f; Note("CHOICE"); foreach (var _ in Phone("start-choice")) yield return 0.1f;
+        Ensure(Card().Confirm(), "The card prints"); foreach (var wait in Until("the first choice", () => WorkshopRoom.Inside && LabUI.AnyOpen, 8)) yield return wait; yield return 0.5f; Ensure(Missions.Target == null, "Nothing glows away from the workshop"); Note("CHOICE"); foreach (var _ in Phone("start-choice")) yield return 0.1f;
         var shop = Lab.workshop; Named(WorkshopRoom.Name(Kind.Seed)).onClick.Invoke(); yield return 1; Ensure(shop.tables.Count == 3 && !LabUI.AnyOpen, "The third table stands"); foreach (var _ in Phone("start-room")) yield return 0.1f; foreach (var _ in Phone("start-room-16x9", 1280)) yield return 0.1f;
         Table source = shop.tables[0], filter = shop.tables[1], seed = shop.tables[2]; shop.Connect(source, filter); shop.Connect(filter, seed);
 
@@ -300,7 +300,7 @@ public static partial class ConnectedLabChecks
         WorkshopTable.Open(cooler); bench = WorkshopTable.Current; yield return 0.5f; foreach (var _ in Phone("bench-cooler")) yield return 0.1f; Ensure(bench.Do("drop"), "One drop"); yield return 2.8f; Ensure(bench.Headline.Contains("არაფერი"), "Pure water leaves nothing: " + bench.Headline); foreach (var _ in Phone("bench-drop")) yield return 0.1f; LabUI.CloseTop(); yield return 0.4f;
 
         // The school lab goes on as it always has, and the way back is on foot.
-        Game.Areas.Move("classroom"); yield return 1.2f; Ensure(Game.Personal.Inside && Lab.Making && !LabUI.AnyOpen, "In the school lab the first bench waits"); foreach (var _ in Phone("start-upstairs")) yield return 0.1f;
+        Game.Areas.Move("classroom"); yield return 1.2f; Ensure(Game.Personal.Inside && Lab.Making && !LabUI.AnyOpen && Lead == SaltLead.Spot.Workshop && !FirstProject.Leading, "In the school lab nothing leads but the way back to the workshop: " + Lead); yield return 9; Ensure(Pointer.Instance.Arrow && Pointer.Instance.Words == Pointer.Instance.Text, "And the teacher says so"); foreach (var _ in Phone("start-upstairs")) yield return 0.1f;
         foreach (var wait in Walk("the hall", Game.Personal.ExitPosition)) yield return wait; yield return 0.6f; Ensure(Game.Areas.Current == "hallway" && !Lab.school.visited, "The hall, with no errands yet");
         foreach (string to in new[] { Bedroom.Area, Workshop.Area }) foreach (var wait in Through(to)) yield return wait;
         yield return 0.6f; Ensure(WorkshopRoom.Inside && !LabUI.AnyOpen, "And down again"); Note("OPENING DONE");

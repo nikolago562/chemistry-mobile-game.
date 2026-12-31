@@ -17,7 +17,8 @@ public static partial class ConnectedLabChecks
     public static void RunPace()
     {
         trace = new System.Text.StringBuilder(); string outcome = "PASS";
-        try { Start("pacing"); foreach (var first in new[] { Idea.Tube, Idea.Fan }) Week(first); } catch (System.Exception e) { outcome = "FAIL: " + e.Message; }
+        ConnectedLab.StartInLab = true; // the salt line's guide, which older games keep
+        try { Start("pacing"); foreach (var first in new[] { Idea.Tube, Idea.Fan }) Week(first); } catch (System.Exception e) { outcome = "FAIL: " + e.Message; } finally { ConnectedLab.StartInLab = false; }
         File.WriteAllText("Logs/rework-trace-pace.txt", trace + outcome);
     }
 

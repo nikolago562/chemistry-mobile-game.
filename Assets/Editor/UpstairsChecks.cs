@@ -40,7 +40,7 @@ public static partial class ConnectedLabChecks
 
     private static IEnumerable<float> UpstairsRoute(string folder)
     {
-        Start("second floor"); GameSaveManager.TestDirectory = Path.Combine(folder, "upstairs"); Relaunch(); yield return 1.5f; RoomRules(); Note("rules hold"); Greeted(); yield return 0.3f;
+        Start("second floor"); GameSaveManager.TestDirectory = Path.Combine(folder, "upstairs"); Relaunch(); yield return 1.5f; RoomRules(); Note("rules hold"); foreach (var wait in Until("the character card", () => Save.Data.profileCompleted || UnityEngine.Object.FindAnyObjectByType<CharacterCreationUI>()?.IsOpen == true, 10)) yield return wait; Greeted(); yield return 0.3f;
         Lab.packed = Lab.supplied.salt = 30; Lab.jars = Lab.shelf = Lab.sold = 1; Lab.walked = Lab.paper = Lab.sawCrystals = Lab.planPinned = Lab.tube = Lab.tubeBuilt = true; Lab.products.sold = Lab.products.tried = 1;
         Lab.asks = new SaltAsks { day = "-", seen = true, since = Lab.grow.total }; // random requests have their own check
         LabSchool.GoOut(Game); yield return 1.2f; Lab.jars = 0; foreach (var _ in Phone("up-hall")) yield return 0.1f;

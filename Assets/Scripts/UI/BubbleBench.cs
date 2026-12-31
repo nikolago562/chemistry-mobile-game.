@@ -57,7 +57,7 @@ namespace ChemistryGame
         private void Hint()
         {
             if (Rooms.breaths > 0) Say("დააჭირე და ბერე!", "აუშვი, სანამ გასკდება.");
-            else Say(Rooms.CanUse(Lab, SaltRooms.Room.Wash) ? "საპონი წყალში ჩააგდე!" : "საპონი გათავდა", Rooms.CanUse(Lab, SaltRooms.Room.Wash) ? "" : "კიდევ ერთი ნაჭერი გააკეთე და მოიტანე.");
+            else Say(Rooms.CanUse(Lab, SaltRooms.Room.Wash) ? "საპონი წყალში ჩააგდე!" : "საპონი გათავდა", Rooms.CanUse(Lab, SaltRooms.Room.Wash) ? "" : Lab.makes.Taught(SaltMakes.Kind.Soap) ? "კიდევ ერთი ნაჭერი გააკეთე და მოიტანე." : "ლაშას ერთი ლუფა მოუტანე, საპონს ის მოგცემს.");
         }
 
         private void Tray()

@@ -7,6 +7,8 @@ namespace ChemistryGame
     {
         public static bool Inside => LabGame.Instance != null && LabGame.Instance.Areas != null && LabGame.Instance.Areas.Current == Workshop.Chamber;
         public static readonly Vector2 At = new Vector2(2.9f, 0.9f), Use = At + new Vector2(0, -0.7f);
+        /// <summary>The model tables of a new game, left of the way in.</summary>
+        public static readonly Vector2 AtomsAt = new Vector2(-5.2f, 0.4f), MoleculesAt = new Vector2(-2.6f, 0.4f);
         private static Workshop Shop => GameSaveManager.Instance.Data.saltLab.workshop;
         private readonly SpriteRenderer[] bands = new SpriteRenderer[2];
 

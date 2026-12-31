@@ -93,13 +93,14 @@ namespace ChemistryGame
             if (!Rooms.CanUse(Lab, room)) { dialogue.Line(dialogue.End, Missing(room)); return; }
             dialogue.Line(null, room switch
             {
-                Room.Art => first ? "შენი ქაღალდი ფერს იცვლის? მაშინ საღებავი არც გვჭირდება! პირველი ფურცელი ჩემგან." : "კედელზე შენი ნახატისთვის ადგილი მაქვს!",
-                Room.Wash => first ? "ნახე, რა ჭუჭყიანი სარკეებია! შენი საპონი უშველის. ჯერ ბუშტი გავბეროთ!" : Rooms.record + " სმ! ამაზე დიდს გაბერავ?",
-                _ => first ? "ეს დაფა დიდხანს ცარიელი იყო. შენი ცარცით პირველი შენ დახატე!" : "ლამაზია! ახალს დახატავ?",
+                Room.Art => first && !Lab.makes.Taught(SaltMakes.Kind.Paper) ? "რა ლამაზი ვარსკვლავია! ქაღალდი მე მაქვს, ფერსაც იცვლის." : first ? "შენი ქაღალდი ფერს იცვლის? მაშინ საღებავი არც გვჭირდება! პირველი ფურცელი ჩემგან." : "კედელზე შენი ნახატისთვის ადგილი მაქვს!",
+                Room.Wash => first && !Lab.makes.Taught(SaltMakes.Kind.Soap) ? "ნახე, რა ჭუჭყიანი სარკეებია! შენი ლუფა უშველის. ჯერ ბუშტი გავბეროთ!" : first ? "ნახე, რა ჭუჭყიანი სარკეებია! შენი საპონი უშველის. ჯერ ბუშტი გავბეროთ!" : Rooms.record + " სმ! ამაზე დიდს გაბერავ?",
+                _ => first && !Lab.makes.Taught(SaltMakes.Kind.Chalk) ? "შენმა გაზმა კირიან წყალში ცარცი გააჩინა! დაფაზე პირველი შენ დახატე." : first ? "ეს დაფა დიდხანს ცარიელი იყო. შენი ცარცით პირველი შენ დახატე!" : "ლამაზია! ახალს დახატავ?",
             });
             dialogue.Offer(room == Room.Wash ? "გავბეროთ?" : "დავხატოთ?", ("კი!", () => { dialogue.End(); Do(room); }), ("მერე", dialogue.End));
         }
-        private static string Missing(Room room) => room == Room.Art ? "ქაღალდი გათავდა. კიდევ ერთი ფერმცვლელი ფურცელი მომიტანე!" : room == Room.Wash ? "საპონი გათავდა. ერთი ნაჭერი მომიტანე!" : "ცარცი დაილია. ერთი ნაჭერი მოიტანე!";
+        private static string Missing(Room room) => !Lab.makes.Taught(SaltRooms.Key(room)) ? room == Room.Art ? "ახალი ნახატისთვის კიდევ ერთი ვარსკვლავი მომიტანე!" : room == Room.Wash ? "სარკეებს კიდევ ერთი ლუფა სჭირდება. მომიტანე!" : "ცარცი დაილია. ერთი ქილა გაზი მოიტანე, კირიანი წყლით ახალს მივიღებთ!"
+            : room == Room.Art ? "ქაღალდი გათავდა. კიდევ ერთი ფერმცვლელი ფურცელი მომიტანე!" : room == Room.Wash ? "საპონი გათავდა. ერთი ნაჭერი მომიტანე!" : "ცარცი დაილია. ერთი ნაჭერი მოიტანე!";
 
         private void Do(Room room)
         {
@@ -124,6 +125,9 @@ namespace ChemistryGame
             bubbles.SetActive(clean); dish.sprite = BubbleBench.DishSprite(Rooms.breaths > 0);
             record.text = Rooms.record > 0 ? "რეკორდი: " + Rooms.record + " სმ" : "რეკორდი: ?";
         }
+
+        /// <summary>The same picture held by its middle, for signs.</summary>
+        internal static Sprite Centred(Sprite art) => Sprite.Create(art.texture, art.rect, new Vector2(0.5f, 0.5f), art.pixelsPerUnit, 0, SpriteMeshType.FullRect);
 
         private static Sprite JarsSprite => DecorArt.Paint("art_jars", 44, 14, p =>
         {

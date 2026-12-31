@@ -47,7 +47,7 @@ namespace ChemistryGame
                 if (Lab.Making && !Lab.workshop.seen) { game.Areas.Move(Workshop.Area); yield break; }
             }
             while (!game.Personal.Inside) yield return null;
-            if (!Lab.Making) yield break;
+            if (!Lab.Making || !Lab.LineStarted) yield break; // the table is a free break: nobody is led to it
             var look = new GameObject("საით").transform; look.SetParent(root, false); look.localPosition = At;
             var camera = Camera.main.GetComponent<ClassroomCamera>();
             camera.Focus(look, new Vector2(0, 0.8f), 4.8f);
@@ -58,7 +58,7 @@ namespace ChemistryGame
         private void Update()
         {
             Show();
-            bool lead = Lab.Making && !Lab.workshop.PlanterLeads && game.Personal.Inside && !LabUI.AnyOpen && GameSaveManager.Instance.Data.profileCompleted && !game.Dialogue.IsOpen;
+            bool lead = Lab.LineStarted && Lab.Making && !Lab.workshop.PlanterLeads && game.Personal.Inside && !LabUI.AnyOpen && GameSaveManager.Instance.Data.profileCompleted && !game.Dialogue.IsOpen;
             guide.Say(!lead ? null : Made.made > 0 || Made.Powder ? "შუშხუნა მაგიდაზე გელოდება!" : Lab.walked ? "აი ამ მაგიდასთან მოდი." : "გამარჯობა! მოდი, რაღაც შუშხუნა გავაკეთოთ.");
         }
 

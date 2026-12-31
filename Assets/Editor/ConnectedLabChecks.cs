@@ -589,7 +589,7 @@ public static partial class ConnectedLabChecks
         if (!school && !rooms) yield break;
         // A lab whose line and lamp have been built, in its own profile.
         GameSaveManager.TestDirectory = Path.Combine(folder, "school"); Relaunch(); yield return 1.5f; Greeted();
-        Ensure(ConnectedLab.Active && !LabSchool.Open && Game.Classmates.Count == 0, "The school waits for the first jar");
+        Ensure(ConnectedLab.Active && !LabSchool.Open && !Lab.school.visited, "The school waits for the first jar");
         Lab.sawCrystals = Lab.walked = Lab.planPinned = Lab.tubeBuilt = Lab.tankPinned = Lab.tankBuilt = Lab.tank = Lab.tube = Lab.lampPinned = Lab.battery.worked = true;
         Lab.portions = 3; Lab.shelf = 1; Lab.sold = 1; Lab.PlacePaper(); Lab.PlaceDish(Lab.narrow, 0); Lab.PlaceDish(Lab.wide, 1);
         Lab.battery.designs.Add(new SaltDesign { name = "სქემა 1", metals = "ZCZCZC", volts = 2.1f });
@@ -695,7 +695,7 @@ public static partial class ConnectedLabChecks
         Ensure(ConnectedLab.Active && Opening.Instance == null && Game.Personal.Inside, "The trial opens in the lab without the campaign");
         Ensure(Path.GetFullPath(Save.SavePath) == trialFile && Save.Data.chemCoins == 0, "The trial has its own fresh save");
         Ensure(Save.Data.reduceMotion && Save.Data.hairColor == 2, "Comfort settings and looks carry over");
-        Ensure(!Opening.ShowBanner && !Opening.ShowCoins && !Opening.ShowJournal && Game.Classmates.Count == 0, "No goal, economy or visitors");
+        Ensure(!Opening.ShowBanner && !Opening.ShowCoins && !Opening.ShowJournal && !Lab.school.visited, "No goal, economy or errands");
         Game.OpenMenu(2);
         Ensure(!LabUI.AnyOpen, "Demo menus stay shut");
 

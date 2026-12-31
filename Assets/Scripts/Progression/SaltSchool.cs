@@ -11,8 +11,10 @@ namespace ChemistryGame
     {
         public enum Ware { Pleated, Warm }
         public enum Piece { Salt, Line, Lamp }
-        public const int IceJars = 2, IcePay = 45, LampPay = 50, FirstPicturePay = 40, PicturePay = 20, WiresOff = 15, MaxRocks = 9, MaxFlowers = 6;
+        public const int IceJars = 2, IcePay = 45, LampPay = 50, FirstPicturePay = 40, PicturePay = 20, WiresOff = 15, LampJars = 1, MaxRocks = 9, MaxFlowers = 6;
 
+        /// <summary>There is something to bring to school: a jar, the greenhouse's call, or a second result from the workshop.</summary>
+        public static bool Calls(SaltLab lab) => lab.packed > 0 || lab.workshop.Calls || !lab.LineStarted && lab.workshop.rooms > 1;
         public bool visited, iceGone, lampLit, wires, pleated, warm;
         /// <summary>One bit per person the player has already heard out.</summary>
         public int met;
@@ -82,17 +84,18 @@ namespace ChemistryGame
 
         // ------------------------------------------------------------ people; each returns the coins it pays, 0 when nothing happened
 
-        public bool CanPaint(SaltLab lab) => lab.jars > 0 && flowers > 0 && pictureDay != lab.day;
+        public bool CanPaint(SaltLab lab) => lab.SaltJars > 0 && flowers > 0 && pictureDay != lab.day;
         public int Paint(SaltLab lab)
         {
             if (!CanPaint(lab)) return 0;
-            lab.jars--; flowers--; pictureDay = lab.day;
+            lab.TakeJars(1); flowers--; pictureDay = lab.day;
             return ++pictures == 1 ? FirstPicturePay : PicturePay;
         }
-        public bool CanMelt(SaltLab lab) => !iceGone && lab.jars >= IceJars;
-        public int Melt(SaltLab lab) { if (!CanMelt(lab)) return 0; lab.jars -= IceJars; iceGone = true; return IcePay; }
-        public bool CanLight(SaltLab lab) => !lampLit && lab.lampPinned && lab.battery.worked; // the lent set goes back, so it cannot stay in the hall
-        public int Light(SaltLab lab) { if (!CanLight(lab)) return 0; lampLit = true; return LampPay; }
+        public bool CanMelt(SaltLab lab) => !iceGone && lab.SaltJars >= IceJars;
+        public int Melt(SaltLab lab) { if (!CanMelt(lab)) return 0; lab.TakeJars(IceJars); iceGone = true; return IcePay; }
+        /// <summary>With the lamp bench's own battery (the lent set goes back, so it cannot stay in the hall), or with salt for the one Nika has built.</summary>
+        public bool CanLight(SaltLab lab) => !lampLit && (lab.LineStarted ? lab.lampPinned && lab.battery.worked : lab.SaltJars >= LampJars);
+        public int Light(SaltLab lab) { if (!CanLight(lab)) return 0; if (!lab.LineStarted) lab.TakeJars(LampJars); lampLit = true; return LampPay; }
 
         // ------------------------------------------------------------ shop and hall
 
@@ -104,11 +107,11 @@ namespace ChemistryGame
             return true;
         }
         public bool CanShow(Piece exhibit, SaltLab lab) => !shown[(int)exhibit] &&
-            (exhibit == Piece.Salt ? lab.jars > 0 : exhibit == Piece.Line ? lab.tubeBuilt && lab.tankBuilt : lab.battery.designs.Count > 0);
+            (exhibit == Piece.Salt ? lab.SaltJars > 0 : exhibit == Piece.Line ? lab.tubeBuilt && lab.tankBuilt : lab.battery.designs.Count > 0);
         public int Show(Piece exhibit, SaltLab lab)
         {
             if (!CanShow(exhibit, lab)) return 0;
-            if (exhibit == Piece.Salt) lab.jars--;
+            if (exhibit == Piece.Salt) lab.TakeJars(1);
             shown[(int)exhibit] = true;
             return Prize(exhibit);
         }

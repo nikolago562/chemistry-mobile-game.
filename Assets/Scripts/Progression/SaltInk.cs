@@ -83,7 +83,7 @@ namespace ChemistryGame
         /// <summary>The request Ana is on.</summary>
         public ref Stage Now => ref (Home ? ref help : ref bench);
         /// <summary>First her picture hangs and needs its title; the second request waits until the player has used the bench at home.</summary>
-        public bool Open(SaltLab lab) => lab.school.pictures > 0 && Now != Stage.Claimed && (!Home || matched >= 2);
+        public bool Open(SaltLab lab) => lab.OldLab && lab.school.pictures > 0 && Now != Stage.Claimed && (!Home || matched >= 2);
 
         public void Offer() { if (Now == Stage.None) Now = Stage.Offered; }
         public bool Accept(SaltLab lab) { if (!Open(lab) || Now > Stage.Offered) return false; Now = Stage.Accepted; return true; }

@@ -252,7 +252,7 @@ namespace ChemistryGame
             if (mix.water > 0.5f && !Craft) now.Add("drop");
             TrayCraft(now);
             if (table.kind == Kind.Source && !table.mix.Empty && table.Room >= 50) now.Add("water");
-            string key = string.Join(",", now) + table.valve + table.shape + Shop.doses + Shop.hand + tilting; if (key == offered) return;
+            string key = string.Join(",", now) + table.valve + table.shape + "/" + Shop.stars + "/" + Shop.doses + Shop.hand + tilting; if (key == offered) return;
             offered = key; tiles.Clear(); Ui.Clear(scene.Tray);
             foreach (string id in now)
                 switch (id)

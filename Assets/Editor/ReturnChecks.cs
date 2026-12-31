@@ -72,7 +72,7 @@ public static partial class ConnectedLabChecks
     private static IEnumerable<float> ReturnRoute(string folder)
     {
         Start("reasons to return"); ReturnRules(); Note("rules hold");
-        SaltLabRoom.ClockShift = 0; GameSaveManager.TestDirectory = Path.Combine(folder, "return"); Relaunch(); yield return 1.5f; Greeted(); yield return 0.5f;
+        SaltLabRoom.ClockShift = (long)(DateTime.Today.AddHours(21) - DateTime.Now).TotalSeconds; GameSaveManager.TestDirectory = Path.Combine(folder, "return"); Relaunch(); yield return 1.5f; foreach (var wait in Until("the character card", () => Save.Data.profileCompleted || UnityEngine.Object.FindAnyObjectByType<CharacterCreationUI>()?.IsOpen == true, 10)) yield return wait; Greeted(); yield return 0.5f;
         var set = Running(false); set.walked = set.fanPinned = set.fanBuilt = set.fan = true; set.portions = 3; set.pours = 1; set.products.tried = 1; set.products.saltedMade = 1; set.products.saltOffered = true; set.shelf = 1; set.jar = 29; set.supplied.salt += 29; set.known = 7; set.wide.spot = 1;
         for (int i = 1; i < SaltMakes.Kinds; i++) set.makes.used[i] = set.makes.sold[i] = 1; set.makes.jars = set.lampPinned = set.battery.worked = set.school.lampLit = true; Save.Data.saltLab = set; Return(0); yield return 1.6f;
 
@@ -89,7 +89,7 @@ public static partial class ConnectedLabChecks
         // Four hours, and the egg for the night.
         Lab.jar += 10; Lab.supplied.salt += 10; Lab.FillTank(); Return(4 * Hour); yield return 1.8f; Ensure(Lab.grow.Ready(Glass.Stalactite), "Four hours: the stalactite"); window = GrowShelf.Open(); yield return 0.5f; page = window.GetComponent<GrowShelf.Page>(); page.Act(Glass.Stalactite).onClick.Invoke(); yield return 0.4f; page.Act(Glass.Egg).onClick.Invoke(); yield return 0.4f; Ensure(Lab.grow.growing[2], "The egg grows"); foreach (var _ in Phone("return-egg")) yield return 0.2f; window.Close(); yield return 0.3f;
         // A clock turned back a day.
-        float left = Lab.grow.left[2]; string asked = JsonUtility.ToJson(Lab.asks); int coins = Save.Data.chemCoins; Return(-Day); yield return 1.8f; Ensure(Mathf.Abs(Lab.grow.left[2] - left) < 10 && Lab.grow.stock[0] == 1 && Lab.grow.stock[1] == 1 && Save.Data.chemCoins == coins && asked == JsonUtility.ToJson(Lab.asks), "The clock turned back changes nothing");
+        float left = Lab.grow.left[2]; string asked = JsonUtility.ToJson(Lab.asks); int coins = Save.Data.chemCoins; Return(-Day); yield return 1.8f; Ensure(Mathf.Abs(Lab.grow.left[2] - left) < 10 && Lab.grow.stock[0] == 1 && Lab.grow.stock[1] == 1 && Save.Data.chemCoins == coins, "The clock turned back takes and pays nothing: " + left + " / " + Lab.grow.left[2]); Ensure(asked == JsonUtility.ToJson(Lab.asks), "The clock turned back brings no new requests: " + asked + " / " + JsonUtility.ToJson(Lab.asks));
         // Three days.
         Return(3 * Day); yield return 1.8f; Ensure(Lab.grow.Ready(Glass.Egg) && Lab.Imbalance() < 0.1f && Lab.asks.list.All(a => a.who != ""), "Three days: the egg waits, with new requests"); foreach (var _ in Phone("return-3days")) yield return 0.2f; Lab.grow.Take(Glass.Egg);
 

@@ -1,5 +1,7 @@
 # 01 — New game vision
 
+**Superseded.** This describes the old school campaign. The current game is in [Docs/GAME.md](../GAME.md).
+
 Status: planning document, 2026-12-02. This is a proposal for approval, not a description of the current build.
 
 ---

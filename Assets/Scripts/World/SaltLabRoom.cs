@@ -24,7 +24,7 @@ namespace ChemistryGame
         /// <summary>From the funnel's stem to over the left dish.</summary>
         private static readonly int TubePixels = Mathf.RoundToInt((DishBench.x - 0.95f - FilterBench.x - StemX) * 24);
         private LabGame game;
-        private Transform root;
+        private Transform root; // what is being built: the room's own things, or the old line
         private SpriteRenderer stand, tube, puddle, carried, plan, jar;
         private readonly SpriteRenderer[] dishes = new SpriteRenderer[2];
         private readonly SpriteRenderer[] ready = new SpriteRenderer[2];
@@ -50,8 +50,8 @@ namespace ChemistryGame
             PhoneAlert.Back(Lab.grow);
             Lab.shelf = Mathf.Min(Lab.shelf, ShelfSpots.Length); // the third place is the mirror's now
             CrystalsAt = -1; Spilling = MovingShelf = false;
-            root = new GameObject("ორი მაგიდა").transform;
-            root.position = game.Personal.RoomOrigin;
+            Transform Part(string name) { var part = new GameObject(name).transform; part.position = game.Personal.RoomOrigin; return part; }
+            Transform floor = Part("ლაბორატორიის ნივთები"), line = Part("ორი მაგიდა"); root = line;
             LaboratoryArt.Draw(root, "სამუშაო ხალიჩა", new Vector2(0.9f, 0.45f), WorkRug, -299);
             Bench(FilterBench, "საფილტრავი მაგიდა", LabWorktop.Storage, () => SaltBench.Open(true));
             Bench(DishBench, "კრისტალების მაგიდა", LabWorktop.Models, () => SaltBench.Open(false));
@@ -61,7 +61,7 @@ namespace ChemistryGame
             tank = Draw("ავზი", FilterBench, new Vector2(-0.38f, Top + 1.42f), 2);
             for (int i = 0; i < ShelfSpots.Length; i++) Shelf(i);
             foreach (var lamp in new[] { FilterBench, DishBench }) LabAtmosphere.Instance?.AddGlow(root, lamp + new Vector2(0, 1.2f), new Color(1f, 0.76f, 0.44f), 6, true);
-            clock = LaboratoryArt.Draw(root, "კედლის საათი", new Vector2(2.2f, game.Personal.BackWallY + 3), null, -285);
+            clock = LaboratoryArt.Draw(floor, "კედლის საათი", new Vector2(2.2f, game.Personal.BackWallY + 3), null, -285);
             stand = Draw("ძაბრი და ჭიქა", FilterBench, new Vector2(0, Top), 1);
             for (int i = 0; i < 2; i++) dishes[i] = Draw("ჯამი", DishBench, new Vector2(-0.95f + i * 1.0f, Top), 1);
             jar = Draw("მარილის ქილა", DishBench, new Vector2(1.1f, Top + 0.05f), 1);
@@ -79,9 +79,9 @@ namespace ChemistryGame
             carried = LaboratoryArt.Draw(game.player.transform, "ჭიქა ხელში", new Vector2(0.45f, 0.1f), null, 8);
             gameObject.AddComponent<LabWing>().Initialize(this, game, root);
             gameObject.AddComponent<InkTable>().Initialize(this, root);
-            gameObject.AddComponent<ProductTable>().Initialize(this, game, root);
+            root = floor; gameObject.AddComponent<ProductTable>().Initialize(this, game, floor); root = line;
             gameObject.AddComponent<GrowShelf>().Initialize(this, root);
-            gameObject.AddComponent<FirstProject>().Initialize(game, root);
+            gameObject.AddComponent<FirstProject>().Initialize(game, floor);
             gameObject.AddComponent<Pointer>().Initialize(game);
             var note = PersonalLab.Label(root, "", DishBench + new Vector2(0, 3.4f), UiTokens.Ink); // over the dishes it is about
             note.sizeDelta = new Vector2(230, 44); note.name = "ღამის შედეგი";
@@ -89,6 +89,18 @@ namespace ChemistryGame
             morning = LabUI.Text(note, "", 20, UiTokens.Ink); morning.alignment = TMPro.TextAlignmentOptions.Center; morning.fontStyle = TMPro.FontStyles.Bold;
             LabUI.Fill(morning.rectTransform, 4);
             Show();
+            line.gameObject.SetActive(Lab.OldLab); // a new game has one lab, and it is downstairs
+            if (!Lab.OldLab) Furnish(floor);
+        }
+
+        /// <summary>Where the old line would stand: a school room to pass through, with nothing to use.</summary>
+        private void Furnish(Transform floor)
+        {
+            float wall = game.Personal.BackWallY - 0.5f;
+            var rug = LaboratoryArt.Draw(floor, "ხალიჩა", new Vector2(5.6f, -1.1f), RoomArt.Runner, -299); rug.color = new Color(0.62f, 0.76f, 0.68f); rug.drawMode = SpriteDrawMode.Tiled; rug.size = new Vector2(5.4f, 1.8f);
+            void Stand(string name, Vector2 at, Sprite sprite, float width) { SchoolAreas.Prop(floor, name, at, sprite, new Vector2(width, 0.6f)); AcademyArt.ContactShadow(floor, at, width + 0.4f, -298); }
+            Stand("ჭურჭლის კარადა", new Vector2(2, wall), RoomArt.Cabinet(0), 1.9f); Stand("ჭურჭლის კარადა", new Vector2(4.1f, wall), RoomArt.Cabinet(2), 1.9f);
+            Stand("სავარძელი", new Vector2(5.6f, -0.3f), RoomArt.Sofa, 2.2f); Stand("დიდი მცენარე", new Vector2(9.2f, wall - 0.2f), RoomArt.Plant(1), 0.8f);
         }
 
         /// <summary>Sleeping is always allowed and never required; the card says what the night does.</summary>
@@ -216,7 +228,7 @@ namespace ChemistryGame
             if (!Lab.walked && Vector2.Distance(from, feet) > 1) { Lab.walked = true; if (hand != null) Destroy(hand.gameObject); }
             if (LabUI.AnyOpen || TouchControls.Instance == null) { atBench = 0; if (hand != null) Destroy(hand.gameObject); return; }
             if (!Lab.walked) { if (hand == null && still > 2) hand = GhostHand.Circle(TouchControls.Instance.Pad, "გადაადგილდი"); return; }
-            if (Lab.solo && !Lab.Making) return;
+            if (!Lab.LineStarted || Lab.solo && !Lab.Making) return;
             bool near = Vector2.Distance(feet, (Vector2)game.Personal.RoomOrigin + (Lab.Making ? ProductTable.At : FilterBench)) < 2.6f && TouchControls.Instance.Action != null;
             atBench = near ? atBench + Time.unscaledDeltaTime : 0;
             if (atBench < 2.5f || hand != null) return;

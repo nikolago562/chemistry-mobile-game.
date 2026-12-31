@@ -127,8 +127,9 @@ namespace ChemistryGame
                     else if (table.shape == Workshop.OutletForm) Say("გასასვლელი გამოვიდა!", "მაგიდაზე დევს. აიღე და გამანაწილებელთან წაიღე.");
                     else if (table.shape == 3) Say("მილის ნაწილი მზადაა!", "გაზის მაგიდაზე ნახე, ჟონავს თუ არა.");
                     else if (table.shape == 2) Say(Shop.PerCast > 1 ? "ოთხი სუფთა ფირფიტა!" : "ორი სუფთა ფირფიტა!", "საცდელ სადგამზე ნანახს ზედ აღბეჭდავ.");
-                    else { GameSaveManager.Instance.Data.chemCoins += Workshop.StarPay * Shop.PerCast; Say("ვარსკვლავი გაიყიდა: +" + Workshop.StarPay * Shop.PerCast + " ქიმქოინი", "მაღაზიას კიდევ უნდა."); }
+                    else Say("ვარსკვლავი მზადაა!", "გაყიდე: +" + Workshop.StarPay + " ქიმქოინი. ან ვინმეს აჩუქე.");
                     Juice.Sparkle((RectTransform)piece.transform, 12); if (Audible) AmbientAudio.Instance?.Sparkle(); break;
+                case "star": { int paid = Shop.SellStar(); done = paid > 0; if (done) { GameSaveManager.Instance.Data.chemCoins += paid; Say("ვარსკვლავი გაიყიდა: +" + paid + " ქიმქოინი", "მაღაზიას კიდევ უნდა."); AudioManager.Instance?.Coin(); } break; }
                 case "vinegar": done = Shop.AddAcid(table); if (done) Splash(); break;
                 case "jar": done = Shop.TakeJar(table); if (done) { Say("ერთი ქილა გაზი", "თაროზე დევს. ნახე, რას შვება!"); Win(); } break;
                 case "candle": done = Shop.Try(Workshop.Candle); if (done) { snuffed = Time.unscaledTime; Say("სანთელი ჩაქრა!", "ეს გაზი ჰაერზე მძიმეა: ალს დაეფარა და ჟანგბადი მოაშორა."); if (Audible) AmbientAudio.Instance?.Drop(0.6f); } break;
@@ -150,6 +151,7 @@ namespace ChemistryGame
             else if (table.kind == Kind.Mold)
             {
                 if (table.made > 0) now.Insert(0, "pick");
+                if (Shop.stars > 0 && !table.cast && table.shape == 1) now.Insert(0, "star"); // before the forms, which can run off the tray
                 if (table.cast) now.Insert(0, "release"); else if (Workshop.Enough(table)) now.Insert(0, "pour");
                 if (table.powder + Workshop.Scoop <= Workshop.MostPlaster) now.Add("powder");
                 if (!table.cast && Shop.HasForm(1)) for (int i = 0; i < Workshop.Forms; i++) if (Shop.HasForm(i)) now.Add("form" + i);
@@ -174,7 +176,7 @@ namespace ChemistryGame
             {
                 "holder" => ("სადგამი", HolderSprite), "powder" => ("თაბაშირი", BagSprite), "pour" => ("ჩამოსხმა", FormSprite(table.shape, 1)), "release" => ("ფორმის გახსნა", FormSprite(table.shape, 2)),
                 "form0" => ("სადგამი", ShapeSprite(0)), "form1" => ("ვარსკვლავი", ShapeSprite(1)), "form2" => ("ფირფიტები", ShapeSprite(2)), "form3" => ("მილის ნაწილი", ShapeSprite(3)), "form4" or "outlet" => ("გასასვლელი", OutletSprite), "gasket" => ("შუასადები", RubberOven.GasketSprite(Shop.gasket)), "pick" => ("აღება", OutletSprite), "flip" => ("გადართვა", SwitchSprite(1 - table.shape)), "chalk" => ("ცარცი", ChalkSprite), "vinegar" => ("ძმარი", VinegarSprite),
-                "jar" => ("ქილის გადადგმა", JarSprite), "candle" => ("ქილა სანთელს", FlameSprite), "float" => ("ქილა აუზში", BubbleBench.BubbleSprite), _ => ("ქილა კირიან წყალს", JarSprite),
+                "star" => ("გაყიდე" + (Shop.stars > 1 ? " ×" + Shop.stars : ""), StarSprite), "jar" => ("ქილის გადადგმა", JarSprite), "candle" => ("ქილა სანთელს", FlameSprite), "float" => ("ქილა აუზში", BubbleBench.BubbleSprite), _ => ("ქილა კირიან წყალს", JarSprite),
             };
             Put(id, name, sprite, Color.white);
             if (id == "form" + table.shape) tiles[id].GetComponent<Image>().color = UiTokens.Sage; // the one in place
@@ -268,7 +270,7 @@ namespace ChemistryGame
             else { Star(p, 35.5f, 20, 21, Ink); Star(p, 35.5f, 20, 18, inside); }
         });
         internal static Sprite HolderSprite => DecorArt.Paint("shop_holder", 40, 32, p => { p.Box(1, 2, 38, 20, Plaster, Ink); p.Fill(2, 17, 37, 19, Color.white); p.Fill(2, 3, 37, 5, WetPlaster); foreach (int x in new[] { 11, 28 }) { p.Box(x - 6, 16, x + 6, 26, Plaster, Ink); p.Fill(x - 4, 22, x + 4, 24, new Color32(92, 88, 82, 255)); } });
-        private static Sprite StarSprite => DecorArt.Paint("shop_star", 40, 32, p => { Star(p, 19.5f, 14, 17, Ink); Star(p, 19.5f, 14, 14.5f, Plaster); Star(p, 18.5f, 15, 8, Color.white); });
+        internal static Sprite StarSprite => DecorArt.Paint("shop_star", 40, 32, p => { Star(p, 19.5f, 14, 17, Ink); Star(p, 19.5f, 14, 14.5f, Plaster); Star(p, 18.5f, 15, 8, Color.white); });
         private static Sprite BrokenSprite => DecorArt.Paint("shop_broken", 40, 32, p => { p.Box(2, 2, 15, 13, WetPlaster, Ink); p.Box(19, 2, 28, 9, WetPlaster, Ink); p.Box(31, 2, 37, 6, WetPlaster, Ink); p.Box(11, 15, 18, 20, WetPlaster, Ink); });
         private static Sprite BagSprite => DecorArt.Paint("shop_bag", 30, 32, p => { p.Box(3, 0, 26, 23, new Color32(214, 190, 146, 255), Ink); p.Fill(4, 1, 25, 4, new Color32(182, 154, 110, 255)); p.Box(7, 23, 22, 27, Plaster, Ink); p.Disc(14.5f, 26, 5, Plaster); p.Box(9, 8, 20, 16, Plaster, Ink); });
         private static Sprite ChalkSprite => DecorArt.Paint("shop_chalk", 30, 26, p => { p.Box(1, 1, 14, 10, RoomArt.Cream, Ink); p.Box(14, 1, 28, 8, Color.white, Ink); p.Box(7, 10, 21, 20, Color.white, Ink); p.Fill(8, 11, 20, 12, new Color32(210, 206, 192, 255)); });

@@ -32,6 +32,8 @@ namespace ChemistryGame
 
         /// <summary>The shelf comes once the player has salt of their own to spare.</summary>
         public static bool Open(SaltLab lab) => lab.sawCrystals && !lab.FirstChoice && lab.sold > 0;
+        /// <summary>Something has been grown here, or is growing.</summary>
+        public bool AnyGrown => Array.IndexOf(growing, true) >= 0 || Array.Exists(taken, n => n > 0) || Array.Exists(stock, n => n > 0);
         public static int Salt(Kind k) => Grams[(int)k];
         public static int Price(Kind k) => Prices[(int)k];
         public static int Time(Kind k) => Seconds[(int)k];

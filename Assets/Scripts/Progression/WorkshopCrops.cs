@@ -39,7 +39,7 @@ namespace ChemistryGame
         public bool Harvest()
         {
             if (!Ripe) return false;
-            int pieces = PerHarvest; if (crop == Loofah) loofah += pieces; else rubber += pieces;
+            int pieces = PerHarvest; if (crop == Loofah) { loofah += pieces; found |= Sponge; } else rubber += pieces;
             crop = 0; grown = 0; harvests++;
             return true;
         }
@@ -114,6 +114,7 @@ namespace ChemistryGame
         {
             crop = crop is Loofah or Rubber ? crop : 0; grown = Mathf.Clamp01(grown); if (crop != 0) sown = Mathf.Max(1, sown);
             loofah = Mathf.Max(0, loofah); rubber = Mathf.Max(0, rubber); fittings = Mathf.Max(0, fittings); switches = Mathf.Clamp(switches, Count(Kind.Switch), Stock);
+            if (loofah > 0 || Mended(Cushion) || wick.what == Loofah) found |= Sponge; // grown before it was noted
             seal = seal is Wool or Loofah or Rubber ? seal : 0; turns = Mathf.Clamp(turns, 0, MostTurns); pressing = seal == 0 ? 0 : Mathf.Clamp01(pressing);
             foreach (var table in tables) if (table.kind == Kind.Switch) table.shape = Mathf.Clamp(table.shape, 0, 1);
         }

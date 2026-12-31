@@ -234,7 +234,8 @@ namespace ChemistryGame
             if (Time.unscaledTime < travelAfter || LabUI.AnyOpen || !GameSaveManager.Instance.Data.profileCompleted) return false;
             if (!Unlocked(to))
             {
-                if (SaltRooms.Of(to) is SaltRooms.Room room) game.HUD.Notify(room == SaltRooms.Room.Art ? "ამ კარს ფერმცვლელი ქაღალდი გახსნის. გააკეთე და გაყიდე!" : room == SaltRooms.Room.Wash ? "ამ კარს საპონი გახსნის. გააკეთე და გაყიდე!" : "ამ კარს ფერადი ცარცი გახსნის. გააკეთე და გაყიდე!");
+                if (SaltRooms.Of(to) is SaltRooms.Room room) game.HUD.Notify(!GameSaveManager.Instance.Data.saltLab.LineStarted ? room == SaltRooms.Room.Art ? "ამ კარს თაბაშირის ვარსკვლავი გახსნის. სახელოსნოში ჩამოასხი!" : room == SaltRooms.Room.Wash ? "ამ კარს ლუფა გახსნის. სათბურში მოიყვანე!" : "ამ კარს გაზის ქილა გახსნის. კირიან წყალს დააფარე!"
+                    : room == SaltRooms.Room.Art ? "ამ კარს ფერმცვლელი ქაღალდი გახსნის. გააკეთე და გაყიდე!" : room == SaltRooms.Room.Wash ? "ამ კარს საპონი გახსნის. გააკეთე და გაყიდე!" : "ამ კარს ფერადი ცარცი გახსნის. გააკეთე და გაყიდე!");
                 else game.HUD.Notify(NameOf(to) + " ჯერ დაკეტილია. საჭიროა რეპუტაციის დონე: " + LabProgress.ReputationTitles[Def(to).Reputation] + ".");
                 travelAfter = Time.unscaledTime + 1.5f; return false;
             }
@@ -347,7 +348,7 @@ namespace ChemistryGame
                 {
                     // What the door is waiting for.
                     LaboratoryArt.Draw(room, "რა გახსნის", new Vector2(x, BackWall + 2.1f), LabSchool.BubbleSprite, -285).gameObject.AddComponent<UnlockWatcher>().Initialize(to);
-                    LaboratoryArt.Draw(room, "რა გახსნის", new Vector2(x, BackWall + 2.1f), ProductBench.Centred(SaltRooms.Key(opens)), -284).gameObject.AddComponent<UnlockWatcher>().Initialize(to);
+                    LaboratoryArt.Draw(room, "რა გახსნის", new Vector2(x, BackWall + 2.1f), GameSaveManager.Instance.Data.saltLab.LineStarted ? ProductBench.Centred(SaltRooms.Key(opens)) : LabUpstairs.Centred(AskBoard.Picture(SaltRooms.Good(opens))), -284).gameObject.AddComponent<UnlockWatcher>().Initialize(to);
                 }
                 var lockSign = LaboratoryArt.Draw(room, "საკეტი", new Vector2(x + 0.61f, BackWall + 1.8f), PixelArt.Make(9, 11, (px, py) =>
                 {

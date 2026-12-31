@@ -28,7 +28,7 @@ namespace ChemistryGame
         private static SaltLab Lab => Data.saltLab;
         private static SaltSchool School => Lab.school;
         /// <summary>The first jar is the first thing worth taking to anyone; the workshop's planter has its place out there too.</summary>
-        public static bool Open => Lab.packed > 0 || Lab.workshop.Calls;
+        public static bool Open => SaltSchool.Calls(Lab);
 
         /// <summary>Every way into the school comes through here. Its errands start with something to bring; before that it is only the way to the lab.</summary>
         public static void Arrive(LabGame game)
@@ -65,9 +65,9 @@ namespace ChemistryGame
             halo.transform.localScale = Vector3.one * 5; halo.color = new Color(1f, 0.5f, 0.34f, 0.5f);
             ice = LaboratoryArt.Draw(storage, "ყინული", IceAt, IceSprite, -290);
             picture = LaboratoryArt.Draw(nook, "ანას ნახატი", new Vector2(LabInks.PictureX, SchoolAreas.BackWall + 1.5f), null, -286);
-            WorldInteractable.Create(storage, CratesAt, new Vector2(2.6f, 1.4f), 2.6f, () => Lab.makes.crateDay == Lab.day && School.rocksDay == Lab.day ? "ყუთებში ახალი ხვალ იქნება" : Lab.makes.crateDay == Lab.day && School.rocks >= SaltSchool.MaxRocks ? "ქვამარილი საკმარისი გაქვს" : "[E] ყუთების ნახვა", () =>
+            WorldInteractable.Create(storage, CratesAt, new Vector2(2.6f, 1.4f), 2.6f, () => Lab.makes.crateDay == Lab.day && (!Lab.OldLab || School.rocksDay == Lab.day) ? "ყუთებში ახალი ხვალ იქნება" : Lab.makes.crateDay == Lab.day && School.rocks >= SaltSchool.MaxRocks ? "ქვამარილი საკმარისი გაქვს" : "[E] ყუთების ნახვა", () =>
             {
-                bool dug = School.Dig(Lab), found = Lab.makes.Crate(Lab);
+                bool dug = Lab.OldLab && School.Dig(Lab), found = Lab.makes.Crate(Lab);
                 if (found) foreach (string id in new[] { "vinegar", "soda", "sugar", "peroxide", "yeast" }) LabProgress.Give(id);
                 if (dug || found) Got((dug ? "+3 ქვამარილი: " + School.rocks + " ულუფა უფრო მარილიანი იქნება. " : "") + (found ? "+ ზეჟანგი და საფუარი შენი მაგიდისთვის." : ""));
             });
@@ -82,13 +82,15 @@ namespace ChemistryGame
             });
             GreenhousePlanter.Build(game, greenhouse);
             GreenhouseSoil.Build(game, greenhouse);
-            for (int i = 0; i < Stands.Length; i++) Stand(fair, (Piece)i);
+            if (Lab.OldLab) for (int i = 0; i < Stands.Length; i++) Stand(fair, (Piece)i);
             gameObject.AddComponent<WorkshopFair>().Build(fair);
             Lights(hall);
             Board(hall);
             Corner(nook);
-            ModelTable(nook, AtomsAt, Kits.Atoms, IonSprite, "[E] ატომების მოდელი");
-            ModelTable(nook, MoleculesAt, Kits.Molecules, WaterSprite, "[E] მოლეკულების მოდელი");
+            // The models stand by the instrument that shows real molecules; an older lab keeps them where they were.
+            var models = Lab.OldLab ? nook : game.Areas.Room(Workshop.Chamber);
+            ModelTable(models, Lab.OldLab ? AtomsAt : MoleculeRoom.AtomsAt, Kits.Atoms, IonSprite, "[E] ატომების მოდელი");
+            ModelTable(models, Lab.OldLab ? MoleculesAt : MoleculeRoom.MoleculesAt, Kits.Molecules, WaterSprite, "[E] მოლეკულების მოდელი");
             waterCard = LaboratoryArt.Draw(nook, "წყლის მოლეკულის ბარათი", new Vector2(2.15f, SchoolAreas.BackWall + 1.5f), WaterSprite, -286);
             foreach (var id in People) game.Classmates.Add(SchoolNPC.Spawn(game, Person(id)));
             gameObject.AddComponent<LabGarden>().Build(game, game.Areas.Room(SchoolAreas.Courtyard), game.Classmates.Find(n => n.Def.ID == "mariam"));
@@ -137,8 +139,8 @@ namespace ChemistryGame
             "giorgi" => School.iceGone ? null : JarSprite,
             "mariam" => School.valve.Open(Lab) && School.valve.stage < SaltValve.Stage.Complete ? ValveBench.FloatSprite : null,
             "ana" => LabInks.Asks(SaltValve.Stage.None) ? LabInks.StripSprite(0, 0, 1, SaltInk.Mark) : School.CanPaint(Lab) ? JarSprite : null,
-            "elene" => Lab.rooms.CanUse(Lab, SaltRooms.Room.Art) ? null : ProductBench.PieceSprite(SaltMakes.Kind.Paper, -1),
-            "lasha" => Lab.rooms.CanUse(Lab, SaltRooms.Room.Wash) ? null : ProductBench.PieceSprite(SaltMakes.Kind.Soap, -1),
+            "elene" => Lab.rooms.CanUse(Lab, SaltRooms.Room.Art) ? null : Lab.makes.Taught(SaltMakes.Kind.Paper) ? ProductBench.PieceSprite(SaltMakes.Kind.Paper, -1) : AskBoard.Picture(SaltRooms.Good(SaltRooms.Room.Art)),
+            "lasha" => Lab.rooms.CanUse(Lab, SaltRooms.Room.Wash) ? null : Lab.makes.Taught(SaltMakes.Kind.Soap) ? ProductBench.PieceSprite(SaltMakes.Kind.Soap, -1) : AskBoard.Picture(SaltRooms.Good(SaltRooms.Room.Wash)),
             "ketevan" => Pointer.Instance != null && Pointer.Instance.At == SaltLead.Spot.Ketevan ? ProductBench.PieceSprite(Pointer.Instance.Text.Contains("საპნ") ? SaltMakes.Kind.Soap : Pointer.Instance.Text.Contains("ცარც") ? SaltMakes.Kind.Chalk : Pointer.Instance.Text.Contains("საღებ") ? SaltMakes.Kind.Dye : SaltMakes.Kind.Charm, -1) : null,
             _ => null,
         };
@@ -167,20 +169,22 @@ namespace ChemistryGame
                 switch (id)
                 {
                     case "nika":
-                        if (Ready(id)) Offer(npc, new[] { "შენი ბატარეა ნათურას მართლა ანთებს?" }, "აქაც ავაწყოთ?", "ავაწყოთ", SaltSchool.LampPay, () => School.Light(Lab));
+                        if (Ready(id) && !Lab.LineStarted) Offer(npc, new[] { "ლიმონებით ეს ნათურა არ აინთო. მარილწყალი დენს უკეთ ატარებს.", "ბატარეა ავაწყვე, მხოლოდ მარილი აკლია." }, "ერთ ქილას მომცემ?", "აიღე ერთი ქილა", SaltSchool.LampPay, () => School.Light(Lab));
+                        else if (Ready(id)) Offer(npc, new[] { "შენი ბატარეა ნათურას მართლა ანთებს?" }, "აქაც ავაწყოთ?", "ავაწყოთ", SaltSchool.LampPay, () => School.Light(Lab));
                         else Chat(npc);
                         break;
                     case "giorgi":
                         if (School.iceGone) dialogue.Line(dialogue.End, "ყინული აღარ არის, ახლა აქ თამამად დავდივარ. მადლობა!");
                         else Offer(npc, new[] { "ფრთხილად! მილიდან წყალმა ჩამოწვეთა და აქ გაიყინა.", "მარილი ყინულს ადნობს. ორი ქილა ეყოფა." }, "მარილს მოაყრი?", "მოვაყრი 2 ქილას", SaltSchool.IcePay, () => School.Melt(Lab),
-                            "თაროზე " + Lab.jars + " ქილა გაქვს. ორი რომ დაგიგროვდება, მოდი.");
+                            (Lab.LineStarted ? "თაროზე " + Lab.jars : "ახლა " + Lab.SaltJars) + " ქილა გაქვს. ორი რომ დაგიგროვდება, მოდი.");
                         break;
                     case "ana": if (!GetComponent<LabInks>().Talk(() => Pictures(npc))) Pictures(npc); break;
                     case "mariam": GetComponent<LabGarden>().Talk(); break;
                     case "elene": case "lasha": GetComponent<LabUpstairs>().Talk(npc); break;
-                    case "ketevan": Shop(npc, "იქით ყუთებში ქვამარილია, ყოველდღე შეგიძლია აიღო. ხელსაწყოებიც მაქვს."); break;
+                    case "ketevan": Shop(npc, !Lab.LineStarted ? "აქ ნაკრებებს ვყიდი. სკოლის ლაბორატორიაში, მაგიდასთან გამოცდი." : "იქით ყუთებში ქვამარილია, ყოველდღე შეგიძლია აიღო. ხელსაწყოებიც მაქვს."); break;
                     default:
                         if (Lab.workshop.medal == 1 || Lab.workshop.NewShow) dialogue.Line(dialogue.End, Lab.workshop.medal == 1 ? "შენი პრიზი სცენასთან გელოდება. აირჩიე!" : "სახელოსნოში გაკეთებული რამე სცენაზე აჩვენე! რომელი, შენ აირჩიე.", "თუ რამე დაიღვარა ან შეგეშალა, თავიდან აჩვენებ. ეს სულ არ ითვლება.");
+                        else if (!Lab.LineStarted) dialogue.Line(dialogue.End, Lab.workshop.showed != 0 ? "შენი ნამუშევარი ყველას მოეწონა! ახალს რომ გააკეთებ, ისიც მოიტანე." : "სახელოსნოში რამეს რომ დაასრულებ, აქ, სცენაზე აჩვენე!");
                         else dialogue.Line(dialogue.End, School.Shown == Stands.Length ? "დარბაზი შენი ნამუშევრებით არის სავსე!"
                             : "აქ სამი მაგიდაა. რაც გააკეთე, გამოფინე და პრიზს მიიღებ.", "თუ არ გინდა, ნუ გამოფენ. ლაბორატორია უამისოდაც გაიზრდება.");
                         break;
@@ -191,10 +195,10 @@ namespace ChemistryGame
         private void Pictures(SchoolNPC npc)
         {
             var dialogue = game.Dialogue;
-            if (School.pictureDay == Lab.day) { dialogue.Line(dialogue.End, "ნახე, მარილის ირგვლივ საღებავი როგორ გაიფანტა! ხვალ სხვა ფერს ვცდი.", School.waterModel ? "შენი წყლის მოლეკულა კი ნახატის გვერდით ჩამოვკიდე." : "ნამდვილი ფიფქის ექვსი სხივი წყლის მოლეკულების წყობიდან მოდის. ერთს ააწყობ? მოდელები აქვე დგას."); return; }
+            if (School.pictureDay == Lab.day) { dialogue.Line(dialogue.End, "ნახე, მარილის ირგვლივ საღებავი როგორ გაიფანტა! ხვალ სხვა ფერს ვცდი.", School.waterModel ? "შენი წყლის მოლეკულა კი ნახატის გვერდით ჩამოვკიდე." : "ნამდვილი ფიფქის ექვსი სხივი წყლის მოლეკულების წყობიდან მოდის. " + (Lab.OldLab ? "ერთს ააწყობ? მოდელები აქვე დგას." : Lab.workshop.chamberSeen ? "ერთს ააწყობ? მოდელები შენს მოლეკულების ოთახში დგას." : "")); return; }
             Offer(npc, School.pictures == 0 ? new[] { "სველ აკვარელზე მარილს თუ მოაყრი, ფიფქები გაჩნდება.", "ერთი ქილა მარილი მინდა და ერთი ყვავილი საღებავისთვის. ყვავილები სათბურშია." } : new[] { "ახალი ნახატისთვის ისევ ერთი ქილა და ერთი ყვავილი მინდა." },
                 "დავხატოთ?", "დავხატოთ", School.pictures == 0 ? SaltSchool.FirstPicturePay : SaltSchool.PicturePay, () => School.Paint(Lab),
-                "ახლა გაქვს: " + Lab.jars + " ქილა, " + School.flowers + " ყვავილი.");
+                "ახლა გაქვს: " + Lab.SaltJars + " ქილა, " + School.flowers + " ყვავილი.");
         }
 
         /// <summary>Nika's wall of lights first; the lamp by the bench when the player asks about it.</summary>
@@ -203,10 +207,11 @@ namespace ChemistryGame
             var dialogue = game.Dialogue;
             dialogue.Line(null, School.lights == 0 ? "კედელს სანათებით ვრთავ, მაგრამ ყველა ჩამქრალია. ოთხი სითხე მაქვს და არ ვიცი, რომელი ატარებს დენს."
                 : School.lightsDay < Lab.day ? "ნახე, ბოლო სანათები შევღებე! ახალი მინები უკვე მაგიდაზეა."
-                : !School.ionModel ? "ლამაზია! ნეტავ მარილწყალში დენს რა ატარებს? სკოლის ლაბორატორიაში ატომების მოდელი დგას." : "ლამაზია! ხვალამდე ამათაც შევღებავ.");
+                : !School.ionModel && (Lab.OldLab || Lab.workshop.chamberSeen) ? "ლამაზია! ნეტავ მარილწყალში დენს რა ატარებს? " + (Lab.OldLab ? "სკოლის ლაბორატორიაში" : "შენს მოლეკულების ოთახში") + " ატომების მოდელი დგას." : "ლამაზია! ხვალამდე ამათაც შევღებავ.");
             var options = new List<(string, Action)> { ("გამოვცადოთ", () => { dialogue.End(); Test(); }) };
             if (!School.lampLit) options.Add(("დიდი ნათურა", () =>
             {
+                if (!Lab.LineStarted) { dialogue.Line(dialogue.End, "ლიმონებით ეს ნათურა არ აინთო. მარილწყალი დენს უკეთ ატარებს.", "ერთი ქილა მარილი მომიტანე და ერთად ავანთებთ!"); return; }
                 if (Lab.lampPinned) { dialogue.Line(dialogue.End, "ჯერ შენთან აანთე ნათურა. მერე აქაც ზუსტად ისე ავაწყობთ."); return; }
                 if (!School.wires) { School.wires = true; GameSaveManager.Instance.Commit(); }
                 dialogue.Line(dialogue.End, "ლიმონებით ეს ნათურა არ აინთო. მარილწყალი დენს უკეთ ატარებს, შენ კი მარილი გაქვს.",
@@ -309,9 +314,9 @@ namespace ChemistryGame
                 foreach (var jar in MixBenchUI.Empty.ToArray()) LabProgress.Give(jar.ID, 3);
                 return true;
             });
-            Add(Ware.Pleated, "ნაოჭიანი ფილტრი", "მეტი ნაოჭი, მეტი ადგილი: წყალი ორჯერ სწრაფად გადის.");
-            Add(Ware.Warm, "თბილი ფირფიტა", "ჯამებს ქვემოდან ათბობს, წყალი უფრო სწრაფად ორთქლდება.");
-            if (options.Count == 0) { dialogue.Line(dialogue.End, "ყველაფერი უკვე შენთან არის. ქვამარილისთვის კი ყოველდღე შემოიარე."); return; }
+            if (Lab.LineStarted) Add(Ware.Pleated, "ნაოჭიანი ფილტრი", "მეტი ნაოჭი, მეტი ადგილი: წყალი ორჯერ სწრაფად გადის.");
+            if (Lab.LineStarted) Add(Ware.Warm, "თბილი ფირფიტა", "ჯამებს ქვემოდან ათბობს, წყალი უფრო სწრაფად ორთქლდება.");
+            if (options.Count == 0) { dialogue.Line(dialogue.End, Lab.LineStarted ? "ყველაფერი უკვე შენთან არის. ქვამარილისთვის კი ყოველდღე შემოიარე." : "ყველაფერი უკვე შენთან არის!"); return; }
             options.Add(("არაფერი, მადლობა", dialogue.End));
             dialogue.Line(null, line);
             dialogue.Offer("რამე გინდა?", options.ToArray());
@@ -415,7 +420,7 @@ namespace ChemistryGame
             halo.enabled = School.lampLit;
             ice.enabled = !School.iceGone;
             picture.sprite = PictureSprite(School.pictures == 0 ? 0 : 1 + (School.pictures - 1) % 3);
-            for (int i = 0; i < exhibits.Length; i++) exhibits[i].enabled = School.shown[i];
+            for (int i = 0; i < exhibits.Length; i++) if (exhibits[i] != null) exhibits[i].enabled = School.shown[i];
             // The newest light of each place: after a full wall the next round replaces them in another colour.
             int count = School.lights, painted = School.Painted(Lab);
             for (int i = 0; i < lights.Length; i++)

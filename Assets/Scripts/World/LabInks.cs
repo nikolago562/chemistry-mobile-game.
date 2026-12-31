@@ -143,7 +143,7 @@ namespace ChemistryGame
             light.enabled = Exhibition.Hangs || Exhibition.stage == Stage.Accepted; light.color = new Color(1, 1, 1, ready ? 1 : 0.4f);
             light.sprite = LabSchool.LightSprite((SaltSchool.Wish)((ready ? Mathf.Max(0, lit - 1) : lit) % 3), Exhibition.Hangs ? 1 : 0, 0);
             glow.enabled = Exhibition.Hangs; foreach (var flags in garlands) flags.enabled = Exhibition.Hangs;
-            table.SetActive(Lab.school.pictures > 0);
+            table.SetActive(Lab.OldLab && Lab.school.pictures > 0);
             board.gameObject.SetActive(Ink.matched > 0); title.enabled = Ink.matched > 0;
             for (int i = 0; i < Shown; i++)
             {

@@ -30,6 +30,8 @@ namespace ChemistryGame
         public bool bigFlask;
         /// <summary>Cast holders not yet on a tank, and jars of gas on the shelf.</summary>
         public int holders, jars;
+        /// <summary>Cast stars not yet sold or given away.</summary>
+        public int stars;
 
         public const int FlaskPrice = 60, StarPay = 12, MostJars = 4;
         public const float Scoop = 40, MostPlaster = 240, ChalkScoop = 2, MostChalk = 6, AcidPour = 50, MostAcid = 100, FormGrams = 100;
@@ -100,7 +102,7 @@ namespace ChemistryGame
         private void SettleRooms()
         {
             rooms = Mathf.Clamp(rooms, 1, Rooms); SettleHub(); holders = Mathf.Max(0, holders); jars = Mathf.Clamp(jars, 0, MostJars);
-            SettlePlanter(); SettleCrops(); SettleShow(); SettleCorner(); SettleCase(); SettleSoil(); SettleRubber(); plates = Mathf.Max(0, plates); doses = Mathf.Max(0, doses);
+            SettlePlanter(); SettleCrops(); SettleShow(); SettleCorner(); SettleCase(); SettleSoil(); SettleRubber(); stars = Mathf.Max(0, stars); if (stars > 0) found |= Star; plates = Mathf.Max(0, plates); doses = Mathf.Max(0, doses);
             foreach (var table in tables)
             {
                 table.left ??= new Tube(); table.right ??= new Tube(); if (table.kind == Kind.Stand) built = true;
@@ -133,6 +135,26 @@ namespace ChemistryGame
         {
             shownThings ??= new int[ShownPlaces]; if (shownThings.Length != ShownPlaces) Array.Resize(ref shownThings, ShownPlaces);
             for (int i = 0; i < ShownPlaces; i++) if (!CanExhibit(shownThings[i])) shownThings[i] = 0;
+        }
+
+        // ------------------------------------------------------------ things for other people (Docs/GAME.md, Phase 8.2)
+
+        /// <summary>What others ask for and are glad of. Salt goes by the jar and is counted by <see cref="SaltLab.SaltJars"/>.</summary>
+        public static bool IsGood(string id) => id is "star" or "crystal" or "gas" or "loofah";
+        /// <summary>The player has made it at least once.</summary>
+        public bool Knows(string id) => id switch { "star" => (found & Star) != 0, "crystal" => kept.Count > 0 || (found & BigCrystal) != 0, "gas" => (found & (Candle | Lime)) != 0, "loofah" => (found & Sponge) != 0, _ => false };
+        /// <summary>What can be given away: the testing stand's first jar and the loofah for the cushion and the planter are left alone.</summary>
+        public int Spare(string id) => id switch
+        {
+            "star" => stars, "crystal" => kept.Count, "gas" => Knows(id) ? Mathf.Max(0, jars - (built ? 0 : 1)) : 0,
+            "loofah" => Mathf.Max(0, loofah - (Mended(Cushion) ? 0 : CornerNeeds(Cushion)) - (wick.what == Loofah ? 0 : 1)), _ => 0,
+        };
+        /// <summary>The smallest crystals go first.</summary>
+        public void Give(string id, int n)
+        {
+            n = Mathf.Min(n, Spare(id));
+            if (id == "star") stars -= n; else if (id == "gas") jars -= n; else if (id == "loofah") loofah -= n;
+            else if (id == "crystal") for (int i = 0; i < n; i++) kept.Remove(kept.OrderBy(c => c.grams).First());
         }
 
         // ------------------------------------------------------------ coins
@@ -182,12 +204,15 @@ namespace ChemistryGame
             var result = table.hard < 1 ? Cast.Early : table.wet > Thin ? Cast.Thin : table.wet < Thick ? Cast.Thick : table.lumpy ? Cast.Lumpy : Cast.Good;
             table.cast = false; table.hard = 0;
             if (result == Cast.Good && table.shape == 0) holders += PerCast;
+            if (result == Cast.Good && table.shape == 1) { stars += PerCast; found |= Star; }
             if (result == Cast.Good && table.shape == 2) plates += PlatesInForm * PerCast;
             if (result == Cast.Good && table.shape == 3) fittings += PerCast;
             if (result == Cast.Good && table.shape == OutletForm) table.made++;
             return result;
         }
-        /// <summary>Forms to choose from: a star to sell once the holder is in use, plates for notes once the stand is built, a pipe part once the planter works, and the hub's third outlet until it is fitted.</summary>
+        /// <summary>Sells one star. Returns the coins it brings.</summary>
+        public int SellStar() { if (stars == 0) return 0; stars--; return StarPay; }
+        /// <summary>Forms to choose from: a star to sell or give once the holder is in use, plates for notes once the stand is built, a pipe part once the planter works, and the hub's third outlet until it is fitted.</summary>
         public const int Forms = 5;
         public bool HasForm(int shape) => shape switch { 0 => true, 1 => (found & Fitted) != 0, 2 => built, 3 => planter == Works, OutletForm => HubCalls && !mounted, _ => false };
         public bool ChangeForm(Table table, int shape) { if (table.kind != Kind.Mold || table.cast || shape == table.shape || !HasForm(shape)) return false; table.shape = shape; return true; }

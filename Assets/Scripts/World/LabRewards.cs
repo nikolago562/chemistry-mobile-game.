@@ -88,7 +88,7 @@ namespace ChemistryGame
                 var (title, text) = HandOver(id, reward);
                 GameSaveManager.Instance.Commit(); Show(); Emotes.Show(npc.transform, EmoteKind.Heart, 0.4f);
                 CompletionCard.Show(title, text, "მადლობა!", null);
-            }, Stories[System.Array.IndexOf(SaltFriends.Ids, id)][Lab.friends.Seen(id)]);
+            }, !Lab.LineStarted && id is "ketevan" or "luka" && Lab.friends.Seen(id) == 0 ? Shelfless[id == "luka" ? 1 : 0] : Stories[System.Array.IndexOf(SaltFriends.Ids, id)][Lab.friends.Seen(id)]);
         }
 
         private (string, string) HandOver(string id, string reward)
@@ -118,6 +118,12 @@ namespace ChemistryGame
             return ("საჩუქარი: " + item.Name, stands ? "უკვე შენს ოთახში დგას." : "ლაბორატორიაში ადგილი აურჩიე: დეკორაციების სიაშია.");
         }
 
+        /// <summary>Ketevan's and Luka's first moments for a player without the growing shelf.</summary>
+        private static readonly string[][] Shelfless =
+        {
+            new[] { "ამ სათავსოში ერთი საიდუმლო მაქვს: პლაზმური სფერო.", "შიგნით იისფერი ელვები ცოცხლობს. შენს ოთახს მოუხდება!" },
+            new[] { "ეს პერიოდული ცხრილი ჩემს პირველ გამოფენაზე ეკიდა.", "ახლა შენს კედელზე ჩამოკიდე. ყველა ელემენტი აქაა!" },
+        };
         /// <summary>By person and moment, in SaltFriends' order.</summary>
         private static readonly string[][][] Stories =
         {

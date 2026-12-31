@@ -4,7 +4,7 @@ using Kind = ChemistryGame.SaltMakes.Kind;
 namespace ChemistryGame
 {
     /// <summary>
-    /// The three rooms upstairs (HANDOFF, Phase 4.5). Each opens when its product has been made, used and sold, and its activity spends
+    /// The three rooms upstairs (HANDOFF, Phase 4.5). Each opens when its product has been made, used and sold, or its thing from the workshop made, and its activity spends
     /// that product; the first time is a gift, so an open room always has something to do. Nothing is spent until something is finished.
     /// </summary>
     [Serializable]
@@ -48,9 +48,13 @@ namespace ChemistryGame
         public static string Id(Room room) => Ids[(int)room];
         /// <summary>The product that opens the room and is used in it.</summary>
         public static Kind Key(Room room) => Keys[(int)room];
-        public static bool Open(SaltLab lab, Room room) => lab.makes.Taught(Key(room));
+        /// <summary>What the workshop makes that opens it and is used there just as well: a star to draw, loofah for the mirrors, and gas that turns limewater to chalk.</summary>
+        public static string Good(Room room) => room == Room.Art ? "star" : room == Room.Wash ? "loofah" : "gas";
+        private static bool Made(SaltLab lab, Room room) => room == Room.Lessons ? (lab.workshop.found & Workshop.Lime) != 0 : lab.workshop.Knows(Good(room));
+        public static bool Open(SaltLab lab, Room room) => lab.makes.Taught(Key(room)) || Made(lab, room);
 
-        private static bool Stock(SaltLab lab, Room room) => lab.makes.pieces[(int)Key(room)] > 0 && (room != Room.Wash || lab.makes.Hard);
+        private static bool Piece(SaltLab lab, Room room) => lab.makes.pieces[(int)Key(room)] > 0 && (room != Room.Wash || lab.makes.Hard);
+        private static bool Stock(SaltLab lab, Room room) => Piece(lab, room) || lab.workshop.Spare(Good(room)) > 0;
         public bool CanUse(SaltLab lab, Room room) => Open(lab, room) && (used[(int)room] == 0 || room == Room.Wash && breaths > 0 || Stock(lab, room));
         /// <summary>Worth a visit: never tried, or not yet today.</summary>
         public bool Waits(SaltLab lab, Room room) => CanUse(lab, room) && (used[(int)room] == 0 || day[(int)room] != lab.day);
@@ -84,7 +88,7 @@ namespace ChemistryGame
         public bool Blow() { if (breaths == 0) return false; breaths--; return true; }
         public int Free(SaltLab lab, int size) { record = Math.Max(record, size); return Done(lab, Room.Wash); }
 
-        private void Spend(SaltLab lab, Room room) { if (used[(int)room] > 0) lab.makes.pieces[(int)Key(room)]--; }
+        private void Spend(SaltLab lab, Room room) { if (used[(int)room] == 0) return; if (Piece(lab, room)) lab.makes.pieces[(int)Key(room)]--; else lab.workshop.Give(Good(room), 1); }
         private int Done(SaltLab lab, Room room)
         {
             int i = (int)room, coins = used[i]++ == 0 ? FirstPay : day[i] != lab.day ? Pay : 0;

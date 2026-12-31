@@ -108,6 +108,14 @@ namespace ChemistryGame
         public Workshop workshop = new Workshop();
         /// <summary>A new game starts at the product bench, and its first sale leads on to the salt. A player who has begun the salt already is not held back.</summary>
         public bool Making => products.sold == 0 && !sawCrystals && portions == 0 && !paper;
+        /// <summary>The player has begun the school lab's salt line, so its guide stays with them. For everyone else the workshop leads (Docs/GAME.md, Phase 8.1).</summary>
+        public bool LineStarted => sawCrystals || portions > 0 || paper || ConnectedLab.OldGuide;
+        /// <summary>
+        /// The school lab's old production line stands only for those who have used any of it: the salt line, lamp, inks, growing shelf, Mariam's barrel,
+        /// Luka's tables and Ana's exhibition (Docs/GAME.md, Phase 8.3). Read off the save, so nothing in an older one is lost; a new game never has them.
+        /// </summary>
+        public bool OldLab => LineStarted || sold > 0 || jars > 0 || lampPinned || battery.worked || wing.packer || school.ink.bench > SaltValve.Stage.Offered || school.ink.matched > 0
+            || school.valve.stage > SaltValve.Stage.Offered || school.show.opened > 0 || grow.AnyGrown;
         // What the player has already done; guidance fades with it.
         public int portions, pours;
         public bool sawCrystals, walked;
@@ -325,6 +333,13 @@ namespace ChemistryGame
             float grams = Mathf.Min(jar, count * JarGrams);
             jar -= grams; packed += grams; jars += count;
             return count;
+        }
+        /// <summary>Jars of salt to give away. Without the school lab's shelf the workshop's loose salt is counted in whole jars.</summary>
+        public int SaltJars => LineStarted ? jars : jars + Mathf.FloorToInt((jar + 0.5f) / JarGrams);
+        public void TakeJars(int count)
+        {
+            count = Mathf.Min(count, SaltJars); int more = Mathf.Max(0, count - jars);
+            float grams = Mathf.Min(jar, more * JarGrams); jar -= grams; packed += grams; jars += more - count;
         }
         /// <summary>Takes jars off the shelf and returns the coins they bring.</summary>
         public int Sell(int count) { count = Mathf.Clamp(count, 0, jars); jars -= count; sold += count; return count * JarPrice; }
