@@ -119,12 +119,23 @@ public static partial class ConnectedLabChecks
     {
         var lab = new GlassLab(); lab.Settle(); int coins = 0; var table = lab.stands[0].table;
         Ensure(lab.CanMake(Recipe.PureWater) && !lab.CanMake(Recipe.Crystals) && !lab.CanMake(Recipe.Gas) && lab.Left(Piece.Beaker) == 1 && table.recipe == Recipe.PureWater, "It begins with pure water only");
-        Ensure(lab.Visit(0.1f) && lab.Waiting.Who == "mariam" && !lab.Give(ref coins) && coins == 0, "The first customer waits, and nothing is given that is not made");
+        Ensure(lab.Visit(0.1f) && lab.Waiting.Want == Recipe.PureWater && !lab.Give(ref coins) && coins == 0, "The first customer waits, and nothing is given that is not made");
         Ensure(Obey(table, Recipe.PureWater, out string last) > 0 && lab.stock[2] == 1, "Pure water with the first pieces: " + last); Ensure(lab.Give(ref coins) && coins == 20 && lab.guest == 0 && lab.stock[2] == 0 && !lab.Visit(1), "It is sold, and the next one takes a while");
         table.recipe = Recipe.Gas; var ask = GlassGuide.Next(table); for (int i = 0; i < 9 && ask.Act != GlassGuide.Act.Buy; i++) { if (ask.Act == GlassGuide.Act.Clear) table.Store(ask.Piece, ask.To); else if (ask.Act == GlassGuide.Act.Empty) table.Empty(ask.To); ask = GlassGuide.Next(table); }
         Ensure(ask.Act == GlassGuide.Act.Buy && ask.Piece == Piece.Jar, "The guide asks to buy the jar: " + ask.Act + " " + ask.Words);
         Ensure(lab.Wished() == Piece.Jar && !lab.Buy(Piece.Burner, ref coins) && lab.Buy(Piece.Jar, ref coins) && coins == 5 && !lab.Buy(Piece.Jar, ref coins) && lab.CanMake(Recipe.Gas), "The first sale buys a new recipe");
         // Every customer wants what can be made, and never two in a row the same.
+        // At the start only water can be made: one person asks for it, not the same one in every game, and nobody else until something new can be made.
+        var starts = new HashSet<string>(); for (int game = 1; game <= 40; game++)
+        {
+            var fresh = new GlassLab { luck = game * 7919 }; fresh.Settle(); int purse = 0; Ensure(fresh.Visit(0.1f) && fresh.Waiting.Want == Recipe.PureWater, "Water is asked for"); starts.Add(fresh.Waiting.Who); int first = fresh.guest; fresh.Keep(Recipe.PureWater, false); fresh.Give(ref purse);
+            for (int i = 0; i < 50; i++) Ensure(!fresh.Visit(60), "Nobody asks for water again");
+            var poor = JsonUtility.FromJson<GlassLab>(JsonUtility.ToJson(fresh)); poor.jobs[0] = 1; poor.Settle(); int none = 0; Ensure(poor.Starting && poor.jobs[0] == 0 && poor.lately.Count == 1 && !poor.Visit(60) && poor.Buy(Piece.Jar, ref none) && none == 0 && !poor.Starting, "Who spent all on something else still gets the jar");
+            Ensure(poor.stands[0].table.recipe == Recipe.Gas && poor.Visit(1.1f) && poor.Waiting.Want == Recipe.Gas, "The table is set to the new recipe, and somebody wants it at once"); for (int i = 0; i < 300; i++) poor.Post(1); Ensure(!poor.jobs.Contains(1), "No board order for water yet");
+            fresh.guest = first; fresh.Settle(); Ensure(fresh.guest == 0, "An older save's second water visitor is gone");
+            fresh.owned[(int)Piece.Jar] = 1; for (int i = 0; i < 12; i++) { Ensure(fresh.Visit(60) && fresh.Waiting.Want == Recipe.Gas, "The new thing is asked for"); fresh.Keep(Recipe.Gas, false); fresh.Give(ref purse); }
+        }
+        Ensure(starts.Count > 4, "Games begin differently: " + starts.Count); Note("40 new games, " + starts.Count + " different first visitors, one glass of water each");
         string before = ""; for (int i = 0; i < 20; i++) { lab.wait = 0; Ensure(lab.Visit(0.1f) && lab.CanMake(lab.Waiting.Want) && lab.Waiting.Who != before, "Customer " + i); before = lab.Waiting.Who; lab.Keep(lab.Waiting.Want, false); Ensure(lab.Give(ref coins), "Served " + i); }
         coins = 100; Ensure(lab.Buy(Piece.Filter, ref coins) && lab.Buy(Piece.Dish, ref coins) && lab.BuyTable(ref coins) && coins == 5 && !lab.BuyTable(ref coins), "A second table, and no third"); Ensure(lab.stands[1].table.Left(Piece.Dish) == 1, "Both tables share the shelf"); lab.stands[1].table.Put(Piece.Dish, 2); Ensure(table.Left(Piece.Dish) == 0, "What stands on one is not on the other");
         var here = new Vector2(lab.stands[0].x, lab.stands[0].y); Ensure(lab.Free(0, here) && !lab.Free(1, here) && !lab.Free(1, new Vector2(6, 0)) && !lab.Free(1, new Vector2(0, 3)) && !lab.Free(1, new Vector2(4, -2.5f)), "Tables stand on nothing and in nobody's way");

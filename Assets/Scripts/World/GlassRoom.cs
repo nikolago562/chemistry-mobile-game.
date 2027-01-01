@@ -43,7 +43,7 @@ namespace ChemistryGame
 
         /// <summary>Where the first table is used from, in the room.</summary>
         public static Vector2 TableUse { get { var s = Lab.stands[Lead(Data.chemCoins).at == Spot.Workshop ? Useful() : 0]; return GlassLab.Front(new Vector2(s.x, s.y)); } }
-        private static int Useful() { for (int i = 0; i < Lab.stands.Count; i++) { var t = Lab.stands[i].table; for (int p = 0; p < t.places.Length; p++) if (t.Ready(p) != Recipe.None) return i; } return 0; }
+        private static int Useful() { for (int i = 0; i < Lab.stands.Count; i++) { var t = Lab.stands[i].table; for (int p = 0; p < t.places.Length; p++) if (t.Ready(p) != Recipe.None) return i; } if (Lab.Waiting is GlassLab.Order order) for (int i = 0; i < Lab.stands.Count; i++) if (Lab.stands[i].table.recipe == order.Want) return i; return 0; }
 
         public static string Who(GlassLab.Order order) => Classmates.Get(order.Who).Name;
 
@@ -53,6 +53,7 @@ namespace ChemistryGame
             var order = Lab.Waiting; var wish = Lab.Wished();
             if (order != null && !Lab.heard && !Lab.CanServe) return (Spot.Guest, Who(order) + " გელოდება. ჰკითხე, რა უნდა!");
             if (Lab.CanServe) return (Spot.Guest, "მზადაა! " + Who(order) + " გელოდება. მიუტანე!");
+            if (order == null && Lab.Served > 0 && Lab.Starting) return (Spot.Store, "კატალოგში ქილა იყიდე: ახალ რეცეპტს გახსნის!");
             if (Lab.AnyFilled) return (Spot.Goods, "დაფის შეკვეთა მზადაა! თაროსთან მიდი და გააგზავნე.");
             if (LabAtmosphere.Night && Lab.Served > 0) return Lab.Boxed == 0 && Spare() ? (Spot.Goods, "ძილის წინ ზედმეტი ნივთები ყუთში ჩადე: ღამით გაიყიდება!") : (Spot.Sofa, Lab.AnyToday && !Lab.dreamt[(int)Lab.Pillow] ? "დაღამდა. დაიძინე: ახალი სიზმარი გელოდება!" : "დაღამდა. დაისვენე, ხვალ ახალი დღეა!");
             if (Lab.WishPrice > 0 && Lab.Served > 0 && coins >= Lab.WishPrice) return (Spot.Store, !Lab.bought ? "შენი პირველი ქიმქოინებია! კატალოგში ახალი ჭურჭელი აირჩიე." : wish != Piece.None && GlassLab.Price(wish) == Lab.WishPrice ? "კატალოგში ახალ ჭურჭელზე უკვე გეყოფა!" : "კატალოგში ახალი მასალა გელოდება: " + GlassGuide.Name(Lab.WishedStuff()) + ".");
@@ -169,7 +170,7 @@ namespace ChemistryGame
             if (leaving || Lab.Waiting == null) return; var order = Lab.Waiting; var dialogue = game.Dialogue;
             dialogue.Converse(npc, npc.Def.Name, () =>
             {
-                bool heard = Lab.heard; if (!heard) { Lab.heard = true; GameSaveManager.Instance.Commit(); }
+                bool heard = Lab.heard; if (!heard) { Lab.heard = true; Lab.Suit(order.Want); GameSaveManager.Instance.Commit(); }
                 if (!Lab.CanServe) { dialogue.Line(dialogue.End, heard ? new[] { order.Ask } : new[] { order.Ask, order.Why }); return; }
                 void Ready() => dialogue.Offer(GlassGuide.Name(order.Want) + ": მომცემ?", ("აიღე (+" + Lab.Pay + ")", () => Give(order)), ("მერე", dialogue.End));
                 if (heard) Ready(); else dialogue.Line(Ready, order.Ask, order.Why);

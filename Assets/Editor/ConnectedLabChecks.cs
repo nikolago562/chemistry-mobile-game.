@@ -39,7 +39,7 @@ public static partial class ConnectedLabChecks
         if (EditorApplication.isPlaying) throw new Exception("Stop Play mode first.");
         File.Delete(Result);
         previousOptions = EditorSettings.enterPlayModeOptions;
-        previousDirectory = GameSaveManager.TestDirectory;
+        Leftover(); previousDirectory = GameSaveManager.TestDirectory; running = true;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
         string folder = Path.GetFullPath("Logs/connected-lab-qa");
         if (Directory.Exists(folder)) Directory.Delete(folder, true);
@@ -792,8 +792,15 @@ public static partial class ConnectedLabChecks
         catch (Exception e) { Note("exception: " + e); Finish("FAIL " + e.Message); }
     }
 
+    private static bool running;
+    /// <summary>A check that was stopped halfway once left its folder behind, and the owner then played in it instead of in the real save.</summary>
+    private static void Leftover() { if (GameSaveManager.TestDirectory is string dir && Path.GetFullPath(dir).StartsWith(Path.GetFullPath("Logs/connected-lab-qa"))) GameSaveManager.TestDirectory = null; }
+    [InitializeOnLoadMethod]
+    private static void Guard() => EditorApplication.playModeStateChanged += change => { if (change == PlayModeStateChange.ExitingEditMode && !running) Leftover(); if (change == PlayModeStateChange.EnteredEditMode && running) Finish("FAIL stopped by hand"); };
+
     private static void Finish(string result)
     {
+        running = false;
         Application.logMessageReceived -= Observe;
         EditorApplication.update -= Tick;
         File.WriteAllText(Result, result);

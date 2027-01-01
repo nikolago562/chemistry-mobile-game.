@@ -262,14 +262,14 @@ namespace ChemistryGame
             if (Trying(at)) { if (trial < 0) { trial = 0; tested = at; looked = -1; } return; }
             Finish(at);
         }
-        /// <summary>The first jar of gas is used up on a candle: that is how it is found out what is in it.</summary>
+        /// <summary>The first jar of gas is tried on a candle: that is how it is found out what is in it. Carbon dioxide needs so little for it that the jar is kept: a customer waits for the first one.</summary>
         private static bool Trying(int at) => Table.Ready(at) is var ready && ready is Recipe.Gas or Recipe.Hydrogen or Recipe.Oxygen && Lab.Made(ready) == 0;
         private void Finish(int at)
         {
             bool test = Trying(at), own = Table.Ready(at) == Recipe.Cell && !Lab.Has(Piece.Battery), large = Table.BigOnes(at); int grams = Mathf.RoundToInt(Table.places[at].mix.salt + Table.places[at].mix.copper), count = Table.Count(at); var ready = Table.Ready(at); int stars = Lab.Level(ready); var closed = Closed();
-            var what = Table.Take(at, !test); if (what == Recipe.None) return; GameSaveManager.Instance.Commit(); page = 0; var opened = closed.FindAll(Lab.Knows); opened.Remove(what); bool better = Lab.Level(what) > stars;
+            var what = Table.Take(at, !test || ready == Recipe.Gas); if (what == Recipe.None) return; GameSaveManager.Instance.Commit(); page = 0; var opened = closed.FindAll(Lab.Knows); opened.Remove(what); bool better = Lab.Level(what) > stars;
             Juice.Sparkle(views[at].Spot, 14); if (what == Recipe.Bubbles) Float(new Vector2(X(at), Top + 110), 12); if (Audible) AmbientAudio.Instance?.Sparkle(); int times = Lab.Made(what);
-            if (own) Say("შენი პირველი ბატარეა!", "თაროზე რჩება: სხვა ცდებს დენს მისცემს."); else if (test && what == Recipe.Hydrogen) Say("ტკაც! წყალბადი აფეთქდა!", "ის ჰაერის ჟანგბადს შეუერთდა და ისევ წყალი გახდა."); else if (test && what == Recipe.Oxygen) Say("მბჟუტავი სანთელი აინთო!", "ეს ჟანგბადია: ცეცხლი მასში უკეთ იწვის."); else if (test) Say("სანთელი ჩაქრა!", "ამ ქილის აირი ცდას მოხმარდა. შემდეგს უკვე შეინახავ."); else Say("+" + count + " " + GlassGuide.Name(what) + (what is Recipe.Crystals or Recipe.Vitriol ? " (" + (large ? "დიდი" : "წვრილი") + ", " + grams + " გ)" : ""), (better && times > 1 ? "ახალი ვარსკვლავი! ახლა უფრო ძვირად იყიდება. " : "") + "თაროზე: " + Lab.stock[(int)what]);
+            if (own) Say("შენი პირველი ბატარეა!", "თაროზე რჩება: სხვა ცდებს დენს მისცემს."); else if (test && what == Recipe.Hydrogen) Say("ტკაც! წყალბადი აფეთქდა!", "ის ჰაერის ჟანგბადს შეუერთდა და ისევ წყალი გახდა."); else if (test && what == Recipe.Oxygen) Say("მბჟუტავი სანთელი აინთო!", "ეს ჟანგბადია: ცეცხლი მასში უკეთ იწვის."); else if (test) Say("სანთელი ჩაქრა!", "ალს ცოტა აირიც ეყო. ქილა თაროზეა!"); else Say("+" + count + " " + GlassGuide.Name(what) + (what is Recipe.Crystals or Recipe.Vitriol ? " (" + (large ? "დიდი" : "წვრილი") + ", " + grams + " გ)" : ""), (better && times > 1 ? "ახალი ვარსკვლავი! ახლა უფრო ძვირად იყიდება. " : "") + "თაროზე: " + Lab.stock[(int)what]);
             string fresh = opened.Count > 0 ? "წიგნში ახალია: " + string.Join(", ", opened.ConvertAll(GlassGuide.Name)) : null;
             if (times == 1) CompletionCard.Show(GlassGuide.Name(what) + " · " + GlassGuide.Formula(what), GlassGuide.Lesson(what, large) + (fresh != null ? "\n\n<b>" + fresh + "</b>" : ""), "გასაგებია", null);
             else if (fresh != null) CompletionCard.Show("ახალი რეცეპტი!", fresh, "ვნახოთ", Book, "მერე", null);

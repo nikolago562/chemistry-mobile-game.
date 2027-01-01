@@ -10,8 +10,10 @@ namespace ChemistryGame
     public sealed class Pointer : MonoBehaviour
     {
         private const float WordSeconds = 7;
-        /// <summary>The first customer is not kept waiting for a word.</summary>
-        private static float Patience => ConnectedLab.Compact && GameSaveManager.Instance.Data.plain.Served == 0 ? 1.2f : 8;
+        /// <summary>At the start nobody is kept waiting for a word.</summary>
+        private static float Patience => ConnectedLab.Compact && GameSaveManager.Instance.Data.plain.Learning ? 1.2f : 8;
+        /// <summary>At the start her words stay until the step is done; later they come once.</summary>
+        private static bool Stays => ConnectedLab.Compact && GameSaveManager.Instance.Data.plain.Learning;
         public static Pointer Instance { get; private set; }
         public Spot At { get; private set; }
         public string Text { get; private set; } = "";
@@ -55,7 +57,7 @@ namespace ChemistryGame
             quiet = busy ? 0 : quiet + Time.unscaledDeltaTime;
             bool show = quiet > Patience;
             // The words come once for each new thing; the arrow comes back whenever the player pauses.
-            bool speak = show && quiet < Patience + WordSeconds && said != Text;
+            bool speak = show && (Stays || quiet < Patience + WordSeconds && said != Text);
             if (quiet >= Patience + WordSeconds) said = Text;
             // From elsewhere, first of all where that bench is.
             guide.Say(!speak ? null : !game.Personal.Inside && SaltLead.Area(At) == "classroom" ? "სკოლის ლაბორატორიაში: " + Text : Text);

@@ -41,29 +41,30 @@ namespace ChemistryGame
             var window = LabUI.Window("კატალოგი", 1120, 690); var body = window.Body;
             void Again(string words) { window.Close(); Open(Piece.None, words, page); }
             var top = LabUI.Text(body, say ?? "შენ გაქვს " + Data.chemCoins + " ქიმქოინი", UiTokens.Body, UiTokens.Ink); top.name = "კატალოგის სიტყვა"; top.alignment = TextAlignmentOptions.Center; top.fontStyle = FontStyles.Bold; LabUI.Size(top.gameObject, 36);
-            HorizontalLayoutGroup row = null; int n = 0;
+            HorizontalLayoutGroup row = null; int n = 0; bool first = Lab.Starting; var wish = Lab.Wished();
             void Card(string name, string use, Sprite art, int price, int has, int most, bool open, Action buy, bool glow)
             {
                 if (n++ % (page == 1 ? 5 : 4) == 0) { row = LabUI.Row(body, "ჭურჭელი", 14); row.childForceExpandWidth = true; LabUI.Size(row.gameObject, 192); }
-                bool full = has >= most, can = !full && open && Data.chemCoins >= price;
+                bool full = has >= most, can = !full && open && !(first && name != GlassGuide.Name(Piece.Jar)) && Data.chemCoins >= price;
                 var card = LabUI.Button(row.transform, "", () =>
                 {
+                    if (first && name != GlassGuide.Name(Piece.Jar)) { top.text = "ჯერ ქილა აირჩიე: ის ახალ რეცეპტს გახსნის."; return; }
                     if (full) { top.text = has > 0 ? name + " უკვე გაქვს." : name + " ჯერ არ გჭირდება."; return; } if (!open) { top.text = page == 0 ? "ამას მეორე მაგიდა სჭირდება." : name == GlassGuide.Name(Piece.Battery) ? "პირველ ბატარეას თვითონ გააკეთებ მაგიდასთან." : name + " ჯერ არ გჭირდება: რეცეპტი წიგნში არ არის."; return; }
                     if (Data.chemCoins < price) { top.text = name + ": კიდევ " + (price - Data.chemCoins) + " ქიმქოინი გაკლია."; return; } buy();
                 }, 192); card.name = name; LabUI.Size(card.gameObject, 192, 0, 1); card.GetComponent<Image>().color = full ? UiTokens.Sage : glow ? UiTokens.Gold : UiTokens.Paper;
                 float k = Mathf.Min(110 / art.rect.width, 78 / art.rect.height); var picture = ReactionWorkbench.Rect(card.transform, "სურათი", new Vector2(0, 46), art.rect.size * k, new Color(1, 1, 1, can || full ? 1 : 0.55f), art); picture.raycastTarget = false;
                 var text = card.GetComponentInChildren<TMP_Text>(); text.color = UiTokens.Ink; text.alignment = TextAlignmentOptions.Bottom; text.richText = true; text.enableAutoSizing = true; text.fontSizeMin = 14; text.fontSizeMax = 23; text.textWrappingMode = TextWrappingModes.Normal; text.rectTransform.offsetMin = new Vector2(8, 14); text.rectTransform.offsetMax = new Vector2(-8, -102); text.lineSpacing = -14;
-                text.text = "<b>" + name + "</b>\n<size=78%>" + use + "</size>\n<b>" + (full ? "გაქვს" : price + " ქიმქოინი") + "</b>";
+                text.text = "<b>" + name + "</b>\n<size=78%>" + use + "</size>\n<b>" + (full ? "გაქვს" : price == 0 ? "უფასოდ" : price + " ქიმქოინი") + "</b>";
                 if (has > 0 && !full) { var badge = SaltBench.Label((name == Name(Upgrade.Filter) || name == Name(Upgrade.Burner) || name == Name(Upgrade.Cooler) || name == Name(Upgrade.Box) || name == Name(Upgrade.Battery) ? "დონე " : "გაქვს ") + has, new Vector2(0, 80), 17, (RectTransform)card.transform); badge.color = UiTokens.Ink; badge.rectTransform.sizeDelta = new Vector2(120, 24); picture.rectTransform.anchoredPosition = new Vector2(0, 28); }
             }
             void Glass(Piece one, bool open)
             {
                 int has = Lab.owned[(int)one], most = Mathf.Max(1, Lab.Most(one)); // what only a second table can use waits for it
-                Card(GlassGuide.Name(one), Use(one), GlassArt.Sprite(one), GlassLab.Price(one), has, one is Piece.Cooler ? 2 : most, open, () =>
+                Card(GlassGuide.Name(one), Use(one), GlassArt.Sprite(one), Lab.Cost(one, Data.chemCoins), has, one is Piece.Cooler ? 2 : most, open, () =>
                 {
                     var before = Makes(); if (!Lab.Buy(one, ref Data.chemCoins)) return; Paid();
                     Again(News(before) ?? GlassGuide.Name(one) + " უკვე შენს თაროზეა. დარჩა " + Data.chemCoins + " ქიმქოინი.");
-                }, one == wanted);
+                }, one == wanted || wanted == Piece.None && one == wish && Lab.Served > 0 && Data.chemCoins >= Lab.Cost(one, Data.chemCoins));
             }
             if (page > 0)
             {

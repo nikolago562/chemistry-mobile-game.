@@ -46,7 +46,7 @@ public static partial class ConnectedLabChecks
     /// <summary>A sensible player from the first coin on: serves people, fills orders, sells the rest at night, buys what is wanted next. Table time is real, from the guide.</summary>
     private static void Life()
     {
-        var lab = new GlassLab(); lab.Settle(); var t = lab.stands[0].table; int coins = 0, idleRich = 0, makes = 0; float clock = 0, evening = 720, rich = 0; var firsts = new List<string>(); var bought = new List<string>();
+        var lab = new GlassLab { luck = 5 }; lab.Settle(); var t = lab.stands[0].table; int coins = 0, idleRich = 0, makes = 0; float clock = 0, evening = 720, rich = 0; var firsts = new List<string>(); var bought = new List<string>();
         void Pass(float s) { clock += s; for (int i = 0; i < 40; i++) { lab.Visit(s / 40); lab.Post(s / 40); } }
         void Deal() { if (lab.CanServe) lab.Give(ref coins); for (int i = 0; i < GlassLab.Board; i++) if (lab.CanFill(i)) lab.Fill(i, ref coins); }
         void Shop()

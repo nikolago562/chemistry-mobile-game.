@@ -471,6 +471,10 @@ Pictures: `Docs/connected-lab/phase-9.8/`.
 
 **Not checked:** a real phone, a person who has not seen it, a chemistry teacher, and a native proofreader for the Georgian.
 
+**After the first look (owner, 1 January 2027).** The same people asked for water at every start. Visitors came in a fixed list, and with only water to make that left Mariam, Nika and Ana, always in that order. Now eight people can ask for water, each for a reason of their own, but only one of them comes (owner, same day: making water again and again was not fun). The next visitor is somebody with a wish that was never met yet, else whoever and whatever was here the longest ago, and chance decides among equals.
+
+**The opening, one thing at a time (owner, same evening: "messy").** The owner had bought a filter and a lamp with the first coins; neither made anything new, so water was asked for again. The steps are now: (1) one person asks for clean water; (2) it is made, given, and pays 20; (3) nobody comes, the teacher and the arrow stay on the catalogue, and only the jar can be bought; (4) somebody wants carbon dioxide at once, and the table is already set to it; (5) the first jar is tried on the candle and kept, so it can be given; (6) from there the catalogue is open and points at the next useful piece. The teacher's words stay on the screen until three different things were sold, and a board order for water alone waits until then. Whoever already spent the first coins gets the jar for what is left. In later play a customer's wish also sets an idle table to that recipe.
+
 ### Added to Phase 9.2 by the owner (31 December 2026)
 
 After seeing the 9.1 table: the room looks nice, but the experiment has to stand out from it.

@@ -19,6 +19,8 @@ public static partial class ConnectedLabChecks
         {
             if (!LabUI.AnyOpen) { DevTests.Open(); yield return 0.3f; }
             Named(test.Name).onClick.Invoke(); yield return 2.2f;
+            // A busy computer may load longer than that: wait for the arrival, and write down how late it was.
+            if (Game.Areas.Current != test.Room) { float from = UnityEngine.Time.realtimeSinceStartup; foreach (var wait in Until(test.Name + " is reached", () => Game != null && Game.Areas.Current == test.Room, 10)) yield return wait; Note($"{test.Name} came {UnityEngine.Time.realtimeSinceStartup - from:0.0} s late"); yield return 0.8f; }
             Ensure(ConnectedLab.Testing && Save.SavePath != mine && Game.Areas.Current == test.Room, test.Name + " is in " + Game.Areas.Current);
             Ensure(!LabUI.AnyOpen, test.Name + " opens onto nothing in the way"); int at = System.Array.IndexOf(DevTests.All, test);
             foreach (var _ in Phone("dev-" + at)) yield return 0.1f;

@@ -50,8 +50,8 @@ namespace ChemistryGame
         public bool sent;
         /// <summary>Big crystals among the ones in stock.</summary>
         public int big;
-        /// <summary>The waiting visitor's order, counted from 1; 0: nobody. The turn is where the search for the next one starts.</summary>
-        public int guest, turn;
+        /// <summary>The waiting visitor's order, counted from 1; 0: nobody. Then the last visitors' orders, newest first, and the dice for the next.</summary>
+        public int guest, luck; public List<int> lately = new List<int>();
         public bool heard, bought, moved;
         /// <summary>Phase 9.6, by <see cref="Recipe"/>: how many had been made by the last morning, and which were dreamt of.</summary>
         public int[] dawn = new int[GlassTable.Recipes]; public bool[] dreamt = new bool[GlassTable.Recipes];
@@ -68,13 +68,13 @@ namespace ChemistryGame
             (look ??= new GlassLook()).Settle(); (school ??= new SchoolWork()).Settle(); Array.Resize(ref dawn, GlassTable.Recipes); Array.Resize(ref dreamt, GlassTable.Recipes);
             stands ??= new List<Stand>(); stands.RemoveAll(s => s == null); if (stands.Count > MaxTables) stands.RemoveRange(MaxTables, stands.Count - MaxTables);
             Array.Resize(ref owned, GlassTable.Pieces); Array.Resize(ref stock, GlassTable.Recipes); Array.Resize(ref sold, GlassTable.Recipes); Array.Resize(ref open, GlassTable.Recipes); Array.Resize(ref points, GlassTable.Recipes); Array.Resize(ref box, GlassTable.Recipes);
-            Array.Resize(ref supplies, GlassTable.Stuffs); Array.Resize(ref grades, Upgrades); Array.Resize(ref jobs, Board); for (int i = 0; i < Board; i++) if (jobs[i] < 0 || jobs[i] > Jobs.Length) jobs[i] = 0; jobTurn = Mathf.Clamp(jobTurn, 0, Jobs.Length - 1);
+            Array.Resize(ref supplies, GlassTable.Stuffs); Array.Resize(ref grades, Upgrades); Array.Resize(ref jobs, Board); for (int i = 0; i < Board; i++) if (jobs[i] < 0 || jobs[i] > Jobs.Length || jobs[i] > 0 && Learning && OnlyWater(Jobs[jobs[i] - 1])) jobs[i] = 0; jobTurn = Mathf.Clamp(jobTurn, 0, Jobs.Length - 1);
             // The first table opens on pure water, and nobody has to choose anything first.
             if (stands.Count == 0) stands.Add(new Stand { x = First.x, y = First.y, table = new GlassTable { recipe = Recipe.PureWater, seen = true } });
             foreach (var piece in new[] { Piece.Flask, Piece.Beaker, Piece.Cooler, Piece.Burner }) owned[(int)piece] = Mathf.Max(1, owned[(int)piece]);
             foreach (var s in stands) { s.table ??= new GlassTable(); s.table.Settle(); s.table.lab = this; }
             Straighten();
-            if (guest < 0 || guest > Orders.Length) guest = 0; turn = Mathf.Clamp(turn, 0, Orders.Length - 1); big = Mathf.Clamp(big, 0, stock[(int)Recipe.Crystals]);
+            if (guest < 0 || guest > Orders.Length) guest = 0; if (guest > 0 && Waiting.Want == Recipe.PureWater && sold[(int)Recipe.PureWater] > 0 && !CanServe) guest = 0; lately ??= new List<int>(); lately.RemoveAll(i => i < 1 || i > Orders.Length); big = Mathf.Clamp(big, 0, stock[(int)Recipe.Crystals]);
         }
 
         // ------------------------------------------------------------ equipment
@@ -89,8 +89,20 @@ namespace ChemistryGame
         public bool Has(Piece piece) => owned[(int)piece] > 0;
         public bool Buy(Piece piece, ref int coins)
         {
-            if (piece == Piece.None || owned[(int)piece] >= Most(piece) || coins < Price(piece)) return false;
-            coins -= Price(piece); owned[(int)piece]++; bought = true; return true;
+            if (piece == Piece.None || owned[(int)piece] >= Most(piece) || coins < Cost(piece, coins)) return false; bool first = Starting;
+            coins -= Cost(piece, coins); owned[(int)piece]++; bought = true; if (first && !Starting) { wait = Mathf.Min(wait, 1); Suit(Recipe.Gas); } return true;
+        }
+        /// <summary>The opening: only water can be made, so the jar is the one thing worth buying. It ends with the first new recipe.</summary>
+        public bool Starting => !Array.Exists(Orders, o => o.Want != Recipe.PureWater && CanMake(o.Want));
+        /// <summary>Until three different things were sold, the teacher stays and says every step.</summary>
+        public bool Learning { get { int kinds = 0; foreach (int n in sold) if (n > 0) kinds++; return kinds < 3; } }
+        /// <summary>What a piece costs now. Whoever spent the first coins on something else still gets the jar, for whatever is left.</summary>
+        public int Cost(Piece piece, int coins) => piece == Piece.Jar && sold[(int)Recipe.PureWater] > 0 && Starting ? Mathf.Min(coins, Price(piece)) : Price(piece);
+        /// <summary>Sets a table to what somebody asked for, so nobody has to look for the recipe. Free mixing and, later on, work in progress are left alone.</summary>
+        public void Suit(Recipe want)
+        {
+            if (stock[(int)want] > 0 || stands.Exists(s => s.table.recipe == want)) return;
+            foreach (var s in stands) if (s.table.recipe != Recipe.None && (Learning || !s.table.Busy)) { s.table.recipe = want; s.table.seen = true; return; }
         }
         /// <summary>A table that stands where it may not, or in somebody's way, goes to the first free place.</summary>
         private void Straighten() { for (int i = 0; i < stands.Count; i++) if (!Free(i, new Vector2(stands[i].x, stands[i].y)) && Room(i) is Vector2 at) { stands[i].x = at.x; stands[i].y = at.y; } }
@@ -237,6 +249,8 @@ namespace ChemistryGame
             new Job { Who = "elene", Wants = new[] { (Recipe.Stick, 2) }, Ask = "ეზოში დიდი სურათი უნდა დავხატო. ორი ფერადი ცარცი მინდა.", Thanks = "სურათი მეორე სართულიდანაც ჩანს!" },
             new Job { Who = "mariam", Wants = new[] { (Recipe.Soap, 2) }, Ask = "სათბურის ონკანთან ორი საპონი უნდა დავდო.", Thanks = "ახლა ყველა სუფთა ხელებით მოდის!" },
         };
+        /// <summary>At the start water was just made for the first customer; an order for more of it comes later.</summary>
+        private static bool OnlyWater(Job job) => Array.TrueForAll(job.Wants, w => w.what == Recipe.PureWater);
         public Job Posted(int slot) => jobs[slot] > 0 ? Jobs[jobs[slot] - 1] : null;
         public bool CanFill(int slot) => Posted(slot) is Job job && Array.TrueForAll(job.Wants, w => stock[(int)w.what] >= w.n);
         public bool AnyFilled { get { for (int i = 0; i < Board; i++) if (CanFill(i)) return true; return false; } }
@@ -244,7 +258,7 @@ namespace ChemistryGame
         public bool Post(float dt)
         {
             if (Served < 2 || (jobWait -= dt) > 0) return false; int slot = Array.IndexOf(jobs, 0); if (slot < 0) return false;
-            for (int k = 0; k < Jobs.Length; k++) { int i = (jobTurn + k) % Jobs.Length; if (Array.IndexOf(jobs, i + 1) >= 0 || !Array.TrueForAll(Jobs[i].Wants, w => CanMake(w.what))) continue; jobs[slot] = i + 1; jobTurn = (i + 1) % Jobs.Length; jobWait = JobGap; return true; }
+            for (int k = 0; k < Jobs.Length; k++) { int i = (jobTurn + k) % Jobs.Length; if (Array.IndexOf(jobs, i + 1) >= 0 || Learning && OnlyWater(Jobs[i]) || !Array.TrueForAll(Jobs[i].Wants, w => CanMake(w.what))) continue; jobs[slot] = i + 1; jobTurn = (i + 1) % Jobs.Length; jobWait = JobGap; return true; }
             jobWait = 5; return false;
         }
         public Job Fill(int slot, ref int coins)
@@ -286,6 +300,12 @@ namespace ChemistryGame
             new Order { Who = "lasha", Want = Recipe.Bubbles, Pay = 56, Ask = "ყველაზე დიდი ბუშტი უნდა გავბერო! საპნიანი წყალი გაქვს?", Why = "საპონი წყალს თხელ აპკად აქცევს და აპკი აღარ სკდება.", Thanks = "ჩემხელა ბუშტი გამოვიდა!" },
             new Order { Who = "nika", Want = Recipe.Bomb, Pay = 58, Ask = "ბებიას აბაზანაში რაღაც შუშხუნა უნდა ჩავუგდო. გამიკეთებ?", Why = "წყალში მჟავა სოდას ხვდება და აირის ბუშტები ჩნდება.", Thanks = "აბაზანა მღეროდა! ბებიაც აჰყვა." },
             new Order { Who = "ana", Want = Recipe.Stick, Pay = 60, Ask = "ეზოში კლასობანა უნდა დავხატო. ფერადი ცარცი გაქვს?", Why = "თაბაშირი წყალს იერთებს და მაგრდება.", Thanks = "ხვალ მოდი, ერთად ვითამაშოთ!" },
+            // More people who may want water: only one of them comes, and it should not be the same one in every game.
+            new Order { Who = "lasha", Want = Recipe.PureWater, Pay = 20, Ask = "საპნის ბუშტებისთვის სუფთა წყალი მინდა. ონკანის წყალში ცუდად გამოდის!", Why = "ონკანის წყალში კალციუმია და საპონს ფიფქებად აქცევს.", Thanks = "აი, ეს ბუშტია! ნახე, როგორ დაცურავს!" },
+            new Order { Who = "elene", Want = Recipe.PureWater, Pay = 20, Ask = "აკვარელით ვხატავ. საღებავისთვის სუფთა წყალი მომცემ?", Why = "ზოგ საღებავს ონკანის წყლის მარილები ფერს უცვლის.", Thanks = "რა სუფთა ფერია! ცა ნამდვილს ჰგავს." },
+            new Order { Who = "ketevan", Want = Recipe.PureWater, Pay = 20, Ask = "აკვარიუმში წყალმა იკლო. დასამატებლად სუფთა წყალი მინდა.", Why = "წყალი აორთქლდა, მარილები კი დარჩა. ამიტომ მხოლოდ წყალს ვამატებ.", Thanks = "თევზები ისევ მხიარულად დაცურავენ!" },
+            new Order { Who = "giorgi", Want = Recipe.PureWater, Pay = 20, Ask = "მანქანის აკუმულატორს წყალი აკლია. სუფთა წყალი გაქვს?", Why = "ონკანის წყლის მარილები აკუმულატორს აფუჭებს.", Thanks = "დაიქოქა! ახლა გზას გავუდგები." },
+            new Order { Who = "luka", Want = Recipe.PureWater, Pay = 20, Ask = "გამოფენისთვის გამჭვირვალე ყინული უნდა გავყინო. სუფთა წყალი მომცემ?", Why = "წყალში გახსნილი მარილები და ჰაერი ყინულს ამღვრევს.", Thanks = "ყინულში ყველაფერი ჩანს, როგორც ფანჯარაში!" },
         };
         public Order Waiting => guest > 0 ? Orders[guest - 1] : null;
         public int Served { get { int all = 0; foreach (int n in sold) all += n; return all; } }
@@ -297,13 +317,25 @@ namespace ChemistryGame
         public bool Visit(float dt)
         {
             if (guest > 0 || (wait -= dt) > 0) return false;
-            for (int k = 0; k < Orders.Length; k++) { int i = (turn + k) % Orders.Length; if (!CanMake(Orders[i].Want)) continue; guest = i + 1; heard = false; return true; }
-            return false;
+            guest = Next(); heard = false; if (guest == 0) wait = 1; return guest > 0;
         }
+        /// <summary>One visitor asks for water, the very first. Then somebody else with another wish: first what was never sold yet, then whatever and whoever was here the longest ago. Among equals chance decides, so no two games start alike.</summary>
+        private int Next()
+        {
+            bool water = sold[(int)Recipe.PureWater] == 0; int best = int.MaxValue; var wants = new List<Recipe>(); var fits = new List<int>();
+            for (int i = 0; i < Orders.Length; i++)
+            {
+                var o = Orders[i]; if (!CanMake(o.Want) || o.Want == Recipe.PureWater && !water) continue; int weight = sold[(int)o.Want] == 0 ? -50 : 0;
+                for (int k = 0; k < lately.Count; k++) { var was = Orders[lately[k] - 1]; if (lately[k] == i + 1) weight += 20 - k; if (was.Who == o.Who && k < 4) weight += 12 - 3 * k; if (was.Want == o.Want && k < 3) weight += 6 - 2 * k; }
+                if (weight < best) { best = weight; wants.Clear(); fits.Clear(); } if (weight > best) continue; fits.Add(i + 1); if (!wants.Contains(o.Want)) wants.Add(o.Want);
+            }
+            if (fits.Count == 0) return 0; var want = wants[Roll(wants.Count)]; fits.RemoveAll(i => Orders[i - 1].Want != want); return fits[Roll(fits.Count)];
+        }
+        private int Roll(int sides) { if (luck == 0) luck = Guid.NewGuid().GetHashCode() | 1; luck = unchecked(luck * 1103515245 + 12345); return (luck >> 16 & 0x7fff) % sides; }
         public bool Give(ref int coins)
         {
             if (!CanServe) return false; var o = Waiting; coins += Pay; stock[(int)o.Want]--; sold[(int)o.Want]++; if (o.Want == Recipe.Crystals && big > 0) big--;
-            turn = guest % Orders.Length; guest = 0; heard = false; wait = Gap; return true;
+            lately.Insert(0, guest); if (lately.Count > 8) lately.RemoveAt(8); guest = 0; heard = false; wait = Gap; return true;
         }
 
         /// <summary>The cheapest missing piece that brings an open recipe nearer, or none.</summary>
