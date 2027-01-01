@@ -56,7 +56,10 @@ namespace ChemistryGame
         public RectTransform Pad => pad;
         public RectTransform Action => actionGroup != null && actionGroup.alpha > 0.5f ? action : null;
         private CanvasGroup padGroup, actionGroup;
-        private int pointer = int.MinValue;
+        private int pointer = int.MinValue; private Vector2 landed; private float landedAt; private bool dragged;
+        /// <summary>A short tap in the stick's area, as a screen point: it means the thing under it, like a tap anywhere else.</summary>
+        private static Vector2? tapped;
+        public static bool Tapped(out Vector2 screen) { screen = tapped ?? default; bool any = tapped != null; tapped = null; return any; }
 
         public static TouchControls Create()
         {
@@ -139,7 +142,7 @@ namespace ChemistryGame
         public void OnPointerDown(PointerEventData e)
         {
             if (pointer != int.MinValue) return;
-            pointer = e.pointerId;
+            pointer = e.pointerId; landed = e.position; landedAt = Time.unscaledTime; dragged = false;
             // Floating stick: it jumps to where the thumb lands.
             RectTransformUtility.ScreenPointToLocalPointInRectangle(zone, e.position, e.pressEventCamera, out var local);
             pad.anchoredPosition = local - zone.rect.min;
@@ -152,12 +155,13 @@ namespace ChemistryGame
             RectTransformUtility.ScreenPointToLocalPointInRectangle(pad, e.position, e.pressEventCamera, out var local);
             var offset = Vector2.ClampMagnitude(local, Radius);
             knob.anchoredPosition = offset;
-            Move = Snap(offset / Radius);
+            Move = Snap(offset / Radius); dragged |= Move != Vector2.zero;
         }
 
         public void OnPointerUp(PointerEventData e)
         {
             if (e.pointerId != pointer) return;
+            if (!dragged && Time.unscaledTime - landedAt < 0.35f && !LabUI.AnyOpen) tapped = landed;
             pointer = int.MinValue;
             Move = Vector2.zero;
             knob.anchoredPosition = Vector2.zero;

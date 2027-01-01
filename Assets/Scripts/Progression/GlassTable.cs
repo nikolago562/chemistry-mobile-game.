@@ -270,7 +270,7 @@ namespace ChemistryGame
         /// <summary>Peroxide that yeast is taking apart, a second. The yeast stays.</summary>
         public static float Splitting(Place p) => p.mix.perox < 0.02f || p.mix.yeast < 0.05f ? 0 : 0.4f * Mathf.Min(p.mix.perox, p.mix.yeast * 1.6f);
         /// <summary>Steam a second at this heat.</summary>
-        public float Speed(int at) => Next(at, Piece.Cooler) >= 0 ? 1 + 0.4f * Grade(GlassLab.Upgrade.Cooler) : 1;
+        public float Speed(int at) => Next(at, Piece.Cooler) >= 0 ? 1.4f * (1 + 0.4f * Grade(GlassLab.Upgrade.Cooler)) : 1;
         public static float Steam(Place p) => p.vessel != Piece.Flask || p.mix.Liquid < 0.5f || p.mix.Thick ? 0 : Mathf.Clamp01((p.heat - BoilsAt) / (1 - BoilsAt)) * 5;
 
         public void Step(float dt)
@@ -372,8 +372,8 @@ namespace ChemistryGame
             return m.Sour ? Recipe.Pink : m.Basic ? Recipe.Blue : m.acid < 0.02f * m.Liquid && m.soda < 0.015f * m.Liquid ? Recipe.Purple : Recipe.None;
         }
         public static int Gases(Place p) => (p.gas > 1 ? 1 : 0) + (p.light > 1 ? 1 : 0) + (p.oxy > 1 ? 1 : 0);
-        /// <summary>A vessel with twice as much liquid gives two.</summary>
-        public int Count(int at) { var m = places[at].mix; return Ready(at) switch { Recipe.PureWater => m.water >= 80 ? 2 : 1, Recipe.Purple or Recipe.Pink or Recipe.Blue => m.Liquid >= 56 ? 2 : 1, Recipe.Fizz => m.water >= 76 ? 2 : 1, Recipe.Cell => Cells(at), _ => 1 }; }
+        /// <summary>One boiling fills two bottles of what other recipes begin with; a vessel with twice as much liquid gives one more.</summary>
+        public int Count(int at) { var m = places[at].mix; return Ready(at) switch { Recipe.PureWater => m.water >= 80 ? 3 : 2, Recipe.Purple => m.Liquid >= 56 ? 3 : 2, Recipe.Pink or Recipe.Blue => m.Liquid >= 56 ? 2 : 1, Recipe.Fizz => m.water >= 76 ? 2 : 1, Recipe.Cell => Cells(at), _ => 1 }; }
         /// <summary>Takes it to the lab's shelf, unless it was used up in a test; the vessel is clean again.</summary>
         public Recipe Take(int at, bool keep = true)
         {

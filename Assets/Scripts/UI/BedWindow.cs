@@ -23,14 +23,16 @@ namespace ChemistryGame
         private static GlassLab Lab => Data.plain;
         private static SaltLabRoom Room => Object.FindAnyObjectByType<SaltLabRoom>();
 
+        /// <summary>The sale box is emptied by evening people: whoever goes to bed at noon finds it as it was.</summary>
+        public static bool Evening => LabAtmosphere.Night || SchoolCalendar.Part == DayPart.Evening;
         public static void Open() { Chosen = Lab.Pillow; Show(); }
 
         private static void Show()
         {
             var window = LabUI.Window("ძილის წინ • დღე " + Data.saltLab.day, 1100, 632); var body = window.Body; body.GetComponent<VerticalLayoutGroup>().spacing = 10;
-            string box = Lab.BoxPay > 0 ? "ყუთში " + Lab.Boxed + " ნივთია. ღამით: <b>+" + Lab.BoxPay + "</b>" : "გასაყიდი ყუთი ცარიელია."; if (Lab.Drying) box += "   ჯამში წყალი ნელა შრება: დილით დიდი კრისტალი დაგხვდება!";
+            string box = Lab.BoxPay > 0 && !Evening ? "ჯერ დღეა: ყუთთან მყიდველები მხოლოდ საღამოს მოდიან." : Lab.BoxPay > 0 ? "ყუთში " + Lab.Boxed + " ნივთია. ღამით: <b>+" + Lab.BoxPay + "</b>" : "გასაყიდი ყუთი ცარიელია."; if (Lab.Drying) box += "   ჯამში წყალი ნელა შრება: დილით დიდი კრისტალი დაგხვდება!";
             Words(body, box, 34, 22, false);
-            Words(body, Lab.AnyToday ? "რა დავდოთ ბალიშის ქვეშ? ის დაგესიზმრება!" : "დღეს არაფერი გაგიკეთებია. ეს ღამე მშვიდი იქნება.", 36, 27, true);
+            Words(body, Lab.AnyToday ? "რა დავდოთ ბალიშის ქვეშ? ის დაგესიზმრება!" : Lab.Memory(0) != Recipe.None ? "დღეს სხვა საქმეები გქონდა. ძველი ცდა დაგესიზმრება!" : "ეს ღამე მშვიდი იქნება.", 36, 27, true);
             var row = LabUI.Row(body, "ბალიშის ქვეშ", 12); row.childForceExpandWidth = false; row.childAlignment = TextAnchor.MiddleCenter; LabUI.Size(row.gameObject, 150);
             var today = new List<Recipe>(); for (var one = Recipe.Crystals; one <= GlassTable.Last; one++) if (Lab.Today(one) > 0) today.Add(one); today.Sort((a, b) => Lab.dreamt[(int)a] != Lab.dreamt[(int)b] ? Lab.dreamt[(int)a] ? 1 : -1 : GlassLab.Worth(b) - GlassLab.Worth(a)); if (today.Count > 7) today.RemoveRange(7, today.Count - 7);
             if (today.Count == 0) Art(row.transform, DreamArt.FloatingBed(Data.skinTone, Data.hairColor), 230, 148);
@@ -70,7 +72,7 @@ namespace ChemistryGame
         public static IEnumerator Night(LabGame game, Recipe pillow)
         {
             yield return ScreenFade.To(1); for (int i = 0; i < 6 && LabUI.AnyOpen; i++) LabUI.CloseTop();
-            var report = new Report { Sold = (int[])Lab.box.Clone(), Dreamt = Lab.Today(pillow) > 0 ? pillow : Recipe.None }; int ready = Lab.Ready; Data.saltLab.Sleep(); Data.saltLab.wing.Ship(); report.Coins = Lab.Sleep(); Data.chemCoins += report.Coins; report.First = Lab.Dreamed(report.Dreamt); report.Ready = Lab.Ready - ready; report.Day = Data.saltLab.day;
+            bool evening = Evening; var report = new Report { Sold = evening ? (int[])Lab.box.Clone() : new int[Lab.box.Length], Dreamt = Lab.Today(pillow) > 0 ? pillow : Lab.AnyToday ? Recipe.None : Lab.Memory(Data.saltLab.day) }; bool rested = !Lab.AnyToday; int ready = Lab.Ready; Data.saltLab.Sleep(); Data.saltLab.wing.Ship(); report.Coins = Lab.Sleep(evening); Data.chemCoins += report.Coins; report.First = !rested && Lab.Dreamed(report.Dreamt); report.Ready = Lab.Ready - ready; report.Day = Data.saltLab.day;
             for (int i = 0; i < GlassLab.Board; i++) if (Lab.Posted(i) != null) report.Orders++; Last = report;
             // Wherever the player fell asleep, the morning begins in bed.
             if (!Bedroom.Inside) game.Areas.Move(Bedroom.Area); var body = game.player.GetComponent<Rigidbody2D>(); body.linearVelocity = Vector2.zero; body.position = Bedroom.Root.TransformPoint(Bedroom.BedUse + new Vector2(0, -0.5f)); game.player.StopWalk();
@@ -84,7 +86,8 @@ namespace ChemistryGame
         public static LabWindow Morning(Report report)
         {
             var kinds = new List<Recipe>(); for (int i = 1; i < report.Sold.Length; i++) if (report.Sold[i] > 0) kinds.Add((Recipe)i); kinds.Sort((a, b) => GlassLab.Worth(b) - GlassLab.Worth(a)); int buyers = Mathf.Min(3, kinds.Count);
-            bool dream = report.Dreamt != Recipe.None; float high = 88 + 48 + 96 + 36 + (buyers > 0 ? 62 + buyers * 62 + 20 : 0) + (dream ? 112 : 0) + 4; var window = LabUI.Window("დილა მშვიდობისა! დღე " + report.Day, 900, Mathf.Clamp(high, 272, 690)); var body = window.Body; body.GetComponent<VerticalLayoutGroup>().spacing = 10;
+            var thanks = Lab.lately.Count > 0 ? GlassLab.Orders[Lab.lately[report.Day % Lab.lately.Count] - 1] : null;
+            bool dream = report.Dreamt != Recipe.None; if (buyers > 2 && dream) thanks = null; float high = 88 + 48 + 96 + 36 + (buyers > 0 ? 62 + buyers * 62 + 20 : 0) + (dream ? 112 : 0) + (thanks != null ? 78 : 0) + 4; var window = LabUI.Window("დილა მშვიდობისა! დღე " + report.Day, 900, Mathf.Clamp(high, 272, 690)); var body = window.Body; body.GetComponent<VerticalLayoutGroup>().spacing = high > 690 ? 4 : 10;
             void Strip(Sprite art, string words, Color color, float tall, string end = null)
             {
                 var card = LabUI.Panel(body, "ამბავი", color); LabUI.Size(card.gameObject, tall); var area = card.rectTransform; GlassBench.Pin(area, "სურათი", new Vector2(0, 0.5f), new Vector2(54, 0), SchoolPick.Fit(art, tall - 14), art, 1); var text = LabUI.Text(area, words, 23, UiTokens.Ink); SchoolPick.Style(text, 16, 23); text.alignment = TextAlignmentOptions.MidlineLeft; LabUI.Fill(text.rectTransform); text.rectTransform.offsetMin = new Vector2(112, 4); text.rectTransform.offsetMax = new Vector2(end != null ? -120 : -18, -4);
@@ -97,8 +100,11 @@ namespace ChemistryGame
                 Words(body, "<b>სულ: +" + report.Coins + " ქიმქოინი</b>" + (kinds.Count > buyers ? " (კიდევ " + (kinds.Count - buyers) + " სახის ნივთი გაიყიდა)" : ""), 34, 25, false); AudioManager.Instance?.Coin();
             }
             if (dream) Strip(GlassArt.Good(report.Dreamt), (report.First ? "<b>ახალი სიზმარი!</b> " + Lab.Dreams + " / " + (int)GlassTable.Last + "\nახლა უკეთ იცი: " + GlassGuide.Name(report.Dreamt) + ". ვარსკვლავიც აენთო საწოლის თავზე." : "<b>ნაცნობი სიზმარი.</b>\n" + Dream.Words(report.Dreamt)), new Color32(206, 200, 234, 255), 92);
+            if (thanks != null) Strip(GlassArt.Good(thanks.Want), "<b>" + Classmates.Get(thanks.Who).Name + ":</b> " + GlassLab.After(thanks), UiTokens.LightSage, 68);
             var more = new List<string>(); if (report.Ready > 0) more.Add("ჯამში რაღაც გაიზარდა: მაგიდასთან ნახე!"); if (report.Orders > 0) more.Add("დაფაზე " + report.Orders + " შეკვეთაა."); if (more.Count == 0) more.Add("ახალი დღე, ახალი ცდები!"); Words(body, string.Join("   ", more), 32, 22, false);
-            var go = LabUI.Button(body, "ავდგეთ!", window.Close, 84); BenchScene.Ink(go, 22, 30); go.GetComponent<Image>().color = UiTokens.Gold; LabUI.Size(go.gameObject, 84); return window;
+            var go = LabUI.Button(body, "ავდგეთ!", window.Close, 84); BenchScene.Ink(go, 22, 30); go.GetComponent<Image>().color = UiTokens.Gold; LabUI.Size(go.gameObject, 84); window.StartCoroutine(Awake(go)); return window;
         }
+        /// <summary>A tap that was still meant for the dream does not close the morning unread.</summary>
+        private static IEnumerator Awake(Button go) { go.interactable = false; yield return new WaitForSecondsRealtime(1); if (go != null) go.interactable = true; }
     }
 }

@@ -18,6 +18,8 @@ namespace ChemistryGame
 
         private bool Usable => Available == null || Available();
 
+        /// <summary>A tap this far above the zone still means this thing.</summary>
+        public float Tall { set => focus.Tall = value; }
         public static WorldInteractable Create(Transform parent, Vector2 local, Vector2 size, float promptHeight, Func<string> text, Action use, Func<bool> available = null, Glow glow = Glow.Equipment, Func<bool> objective = null)
         {
             var go = new GameObject("ურთიერთქმედება", typeof(BoxCollider2D), typeof(WorldInteractable));

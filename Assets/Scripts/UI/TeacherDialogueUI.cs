@@ -365,7 +365,7 @@ namespace ChemistryGame
             acceptInputAfter = Mathf.Max(acceptInputAfter, Time.unscaledTime + 0.12f);
             bool last = page >= pages.Length - 1;
             if (last && choices != null) { ShowChoices(choices); hint.text = ""; }
-            else hint.text = Application.isMobilePlatform ? "შეეხე — შემდეგი" : "შეეხე / Space — შემდეგი";
+            else hint.text = "შეეხე — შემდეგი";
         }
 
         private void Speak()

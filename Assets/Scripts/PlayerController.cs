@@ -132,11 +132,15 @@ namespace ChemistryGame
             return path;
         }
 
+        private static float closedAt = -1;
         private static bool TappedWorld(out Vector2 point)
         {
             point = default;
-            var camera = Camera.main;
-            if (!Input.GetMouseButtonDown(0) || camera == null) return false;
+            var camera = Camera.main; if (camera == null) return false; var talk = LabGame.Instance != null ? LabGame.Instance.Dialogue : null;
+            // The tap that closed a talk or a window is not a walk as well.
+            if (LabUI.AnyOpen || talk != null && talk.IsOpen) closedAt = Time.unscaledTime; bool early = Time.unscaledTime - closedAt < 0.4f;
+            if (TouchControls.Tapped(out var short_)) { if (early) return false; point = camera.ScreenToWorldPoint(short_); return true; }
+            if (!Input.GetMouseButtonDown(0) || early) return false;
             var events = EventSystem.current;
             if (events != null && (events.IsPointerOverGameObject() || Input.touchCount > 0 && events.IsPointerOverGameObject(Input.GetTouch(0).fingerId))) return false;
             point = camera.ScreenToWorldPoint(Input.mousePosition);

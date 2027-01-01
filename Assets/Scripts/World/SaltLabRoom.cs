@@ -202,7 +202,8 @@ namespace ChemistryGame
             if (Time.unscaledTime >= nextPace) { nextPace = Time.unscaledTime + 1; Lab.pace.Look(Lab, LabGame.Instance.Personal.Level, GameSaveManager.Instance.Data.playSeconds); }
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             Lab.Step(dt);
-            Lab.dayTime = Mathf.Min(Lab.dayTime + dt, SaltLab.DaySeconds);
+            // The day stands still in a dream, at the morning's news and while the screen is dark.
+            if (DreamScreen.Current == null && !ScreenFade.Busy) Lab.dayTime = Mathf.Min(Lab.dayTime + dt, SaltLab.DaySeconds);
             Spilling = Lab.SpillingNow;
             if (Lab.FirstCrystalsNow)
             {

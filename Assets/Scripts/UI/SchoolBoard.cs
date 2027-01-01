@@ -30,7 +30,7 @@ namespace ChemistryGame
                 var button = LabUI.Button(area, ready ? line == Line.Bring ? "მიეცი" : "ჩააბარე" : line == Line.Bring ? "ჯერ არ მაქვს" : "დავიწყოთ", () =>
                 {
                     if (!ready) { if (line == Line.Bring) { top.text = "ეს შენს ლაბორატორიაში გააკეთე: " + GlassGuide.Name(task.Want) + "."; return; } window.Close(); if (line == Line.Atoms) AtomBench.Open(); else FlameBench.Open(); return; }
-                    if (Work.Finish(line, Lab, ref Data.chemCoins) == null) return; SchoolHouse.Kept(task.Pay); window.Close(); Open("+" + task.Pay + "!  " + task.Thanks);
+                    if (Work.Finish(line, Lab, ref Data.chemCoins) == null) return; Work.Worked(line, Data.saltLab.day); SchoolHouse.Kept(task.Pay); window.Close(); Open("+" + task.Pay + "!  " + task.Thanks);
                 }, 72); button.name = ButtonName(line); button.GetComponent<Image>().color = ready ? UiTokens.Gold : UiTokens.LightSage; BenchScene.Ink(button, 18, 26); var r = (RectTransform)button.transform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0); r.pivot = new Vector2(0.5f, 0); r.sizeDelta = new Vector2(250, 68); r.anchoredPosition = new Vector2(0, 16);
             }
         }

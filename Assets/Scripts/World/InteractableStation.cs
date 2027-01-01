@@ -28,7 +28,7 @@ namespace ChemistryGame
         {
             game = lab;
             var zone = GetComponent<BoxCollider2D>();
-            focus = Focus.Attach(gameObject, zone.size, zone.offset, Kind, Objective, GetComponentsInChildren<SpriteRenderer>());
+            focus = Focus.Attach(gameObject, zone.size, zone.offset, Kind, Objective, GetComponentsInChildren<SpriteRenderer>()); focus.Person = stationType == StationType.Classmate;
             var root = new GameObject("მინიშნება", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
             root.transform.SetParent(transform, false);
             root.transform.localPosition = new Vector3(0, promptHeight >= 0 ? promptHeight : supplyCloset ? 3.35f : 2.6f);

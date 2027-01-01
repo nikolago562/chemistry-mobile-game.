@@ -22,6 +22,12 @@ namespace ChemistryGame
         /// <summary>The days on which each daily thing was last done.</summary>
         public int sampleDay, askDay, tipDay, caseDay, balloonDay, bushDay, nailDay;
         public int sampled, asked, flown;
+        /// <summary>The last day each table's tasks were worked on, and how many atom tasks were done on it.</summary>
+        public int atomDay, atomToday, flameDay;
+        public const int AtomsADay = 2;
+        /// <summary>Enough for one visit: nobody is sent on, but whoever wants to goes on.</summary>
+        public bool Tired(int day) => atomDay == day && atomToday >= AtomsADay;
+        public void Worked(Line line, int day) { if (line == Line.Flames) flameDay = day; else if (line == Line.Atoms) { if (atomDay != day) atomToday = 0; atomDay = day; atomToday++; } }
         /// <summary>By <see cref="Recipe"/>, 0: an empty place.</summary>
         public int[] shown = new int[Places];
         /// <summary>What the bush was watered with (0: nothing yet), and how often a bunch was given.</summary>
@@ -42,6 +48,8 @@ namespace ChemistryGame
         public sealed class Task
         {
             public string Name, Ask, Thanks; public int Pay;
+            /// <summary>What is new in it, on the card beside the picture.</summary>
+            public string Tip;
             /// <summary>What has to be on the atom table, and what lies there at the start when nothing may be added.</summary>
             public Mol[] Goal, Given;
             /// <summary>Colours seen, samples named, molecules found.</summary>
@@ -54,8 +62,8 @@ namespace ChemistryGame
         {
             new[]
             {
-                new Task { Name = "წყალი", Goal = new[] { Mol.Water }, Pay = 10, Ask = "შენ სუფთა წყალი გამოხადე. ახლა ნახე, რისგან არის!", Thanks = "ერთი ჟანგბადი და ორი წყალბადი: H<sub>2</sub>O. ჭიქაში ასეთი უამრავია." },
-                new Task { Name = "ნახშირორჟანგი", Goal = new[] { Mol.CarbonDioxide }, Pay = 12, Ask = "სანთელს ეს მოლეკულა აქრობს. ააწყვე!", Thanks = "ნახშირბადს ოთხი ხელი აქვს, ამიტომ ორივე ჟანგბადს ორ-ორი ხელით იჭერს." },
+                new Task { Name = "წყალი", Goal = new[] { Mol.Water }, Pay = 10, Ask = "სუფთა წყალი ყველგან გვჭირდება. ახლა ნახე, რისგან არის!", Thanks = "ერთი ჟანგბადი და ორი წყალბადი: H<sub>2</sub>O. ჭიქაში ასეთი უამრავია." },
+                new Task { Name = "ნახშირორჟანგი", Goal = new[] { Mol.CarbonDioxide }, Pay = 12, Tip = "ხელები: ნახშირბადს 4, ჟანგბადს 2. <b>ორმაგი კავშირი:</b> ატომებს შორის „+“-ს შეეხე!", Ask = "სანთელს ეს მოლეკულა აქრობს. ააწყვე!", Thanks = "ნახშირბადს ოთხი ხელი აქვს, ამიტომ ორივე ჟანგბადს ორ-ორი ხელით იჭერს." },
                 new Task { Name = "გაყავი წყალი", Given = new[] { Mol.Water, Mol.Water }, Goal = new[] { Mol.Hydrogen, Mol.Hydrogen, Mol.Oxygen }, Pay = 18, Ask = "ორი წყალი დაშალე და ორ აირად ააწყვე. სხვა ატომი არ გჭირდება!", Thanks = "ატომები იგივეა, მხოლოდ სხვანაირად შეერთდნენ. ბატარეა ზუსტად ამას აკეთებს." },
                 new Task { Name = "ზეჟანგი", Goal = new[] { Mol.Peroxide }, Pay = 14, Ask = "წყალს კიდევ ერთი ჟანგბადი დაუმატე. რა გამოვა?", Thanks = "H<sub>2</sub>O<sub>2</sub>: ერთი ატომი მეტია და უკვე სულ სხვა სითხეა!" },
                 new Task { Name = "დაშალე ზეჟანგი", Given = new[] { Mol.Peroxide, Mol.Peroxide }, Goal = new[] { Mol.Water, Mol.Water, Mol.Oxygen }, Pay = 20, Ask = "ორი ზეჟანგი წყლად და ჟანგბადად აქციე.", Thanks = "ჟანგბადი გათავისუფლდა! სახლში ამას საფუარი გააკეთებს." },
@@ -65,7 +73,7 @@ namespace ChemistryGame
             },
             new[]
             {
-                new Task { Name = "სამი ფერი", Colours = 3, Pay = 14, Ask = "მარილები ალში ჩაყავი. სამი სხვადასხვა ფერი ნახე!", Thanks = "ყოველ ლითონს თავისი ფერი აქვს. ფეიერვერკიც ასე კეთდება." },
+                new Task { Name = "სამი ფერი", Colours = 3, Pay = 14, Ask = "ქილებში სხვადასხვა ლითონია დამალული. ალი ფერით გვეტყვის, რომელია. სამი ფერი იპოვე!", Thanks = "ყოველ ლითონს თავისი ფერი აქვს. ფეიერვერკიც ასე კეთდება." },
                 new Task { Name = "ყველა ქილა", Colours = 7, Pay = 26, Ask = "ყველა ქილა გამოსცადე და ხაზებს შეადარე.", Thanks = "მარილიც და სოდაც ყვითელია: ორივეში ნატრიუმია!" },
                 new Task { Name = "დეტექტივი", Samples = 2, Pay = 40, Ask = "უცნობი ნიმუში ხაზებით იცანი. ორჯერ, სხვადასხვა დღეს.", Thanks = "ასე იგებენ, რისგან არის ვარსკვლავები!" },
             },
@@ -136,7 +144,7 @@ namespace ChemistryGame
             new Salt { Name = "სკოლის № 2", Metal = "სტრონციუმი", Colour = "წითელი", Flame = new Color32(244, 62, 54, 255), Lines = new[] { 461, 606, 636, 662 } },
             new Salt { Name = "სკოლის № 3", Metal = "კალიუმი", Colour = "იისფერი", Flame = new Color32(196, 140, 246, 255), Lines = new[] { 404, 690 } },
         };
-        public const int SamplePay = 16;
+        public const int SamplePay = 24;
         /// <summary>Today's unknown powder: never the same metal two days running, and only one that has been seen.</summary>
         public int Sample(int day) { int from = (day * 3 + 2) % Salts.Length; for (int i = 0; i < Salts.Length; i++) { int k = (from + i) % Salts.Length; if (burnt[k]) return k; } return -1; }
         public bool SampleOpen(int day) => sampleDay != day && Sample(day) >= 0 && steps[1] >= 1;
@@ -158,7 +166,7 @@ namespace ChemistryGame
         public bool Unshow(int place, GlassLab lab) { if (shown[place] == 0) return false; lab.stock[shown[place]]++; shown[place] = 0; return true; }
 
         public sealed class Question { public string Ask, Why; public string[] Answers; public int Right; }
-        public const int AskPay = 8;
+        public const int AskPay = 14;
         public static readonly Question[] Questions =
         {
             new Question { Ask = "ჩაიდანში წყალი დუღს და ფანჯარა იორთქლება. რა დაჯდა მინაზე?", Answers = new[] { "წყალი", "მარილი", "ჰაერი" }, Right = 0, Why = "ორთქლი ცივ მინაზე ისევ წყლად იქცა. შენს გამაციებელშიც ასეა." },
@@ -214,9 +222,12 @@ namespace ChemistryGame
             (Spot, string) best = (Spot.None, ""); bool here = false;
             void Offer(bool open, Spot at, string text) { if (!open || here) return; bool near = Room(at) == area; if (best.Item1 != Spot.None && !near) return; best = (at, text); here = near; }
             if (!seen) return (Spot.Tasks, "სკოლის ლაბორატორია გაიხსნა! დაფაზე ნახე, რა გველოდება."); // the lab first, whatever stands nearer
-            Offer(Ready(Line.Bring, lab), Spot.Tasks, "დაფაზე რასაც გთხოვდნენ, უკვე გაქვს. მიუტანე!");
-            Offer(Now(Line.Atoms) is Task task && steps[0] < 7, Spot.Atoms, "ატომების მაგიდასთან: " + Now(Line.Atoms)?.Name + ".");
-            Offer(Now(Line.Flames) != null && steps[1] < 2, Spot.Flames, "ალის ხელსაწყოსთან: " + Now(Line.Flames)?.Name + ".");
+            Offer(Ready(Line.Bring, lab), Spot.Tasks, "დაფაზე რასაც გთხოვდნენ, უკვე გაქვს. დაფასთან ჩააბარე!");
+            // One of the two tables a day, in turn: two atom tasks, or a task at the flame. The rest of the visit belongs to the hall and the yard.
+            bool flames = Now(Line.Flames) != null && steps[1] < 2 && flameDay != day && atomDay != day, atoms = Now(Line.Atoms) != null && steps[0] < 7 && !Tired(day) && flameDay != day;
+            if (atoms && flames) { if (atomDay > flameDay) atoms = false; else flames = false; }
+            Offer(atoms, Spot.Atoms, "ატომების მაგიდასთან: " + Now(Line.Atoms)?.Name + ".");
+            Offer(flames, Spot.Flames, "ფერადი ალი: ნახე, რა ფერს აძლევს ალს თითო ქილა!");
             Offer(SampleOpen(day), Spot.Flames, "დღეს უცნობი ნიმუშია. ალში ნახე, რა არის!");
             Offer(TipsWait(day), Spot.Case, "ვიტრინასთან ვიღაცამ ქიმქოინები დაგიტოვა!");
             Offer(AskOpen(day), Spot.Quiz, "დაფაზე დღის კითხვაა.");
@@ -233,7 +244,7 @@ namespace ChemistryGame
         public (Spot at, string text) Call(GlassLab lab, int day)
         {
             if (lab.Served < 3) return default; if (!seen) return (Spot.Tasks, "სკოლის ლაბორატორია გაიხსნა! ატომების მაგიდა და ფერადი ალი გელოდება.");
-            if (Ready(Line.Bring, lab)) return (Spot.Tasks, "სკოლაში რასაც გთხოვდნენ, უკვე გაქვს. მიუტანე!"); if (steps[0] <= IceStep && lab.Made(Recipe.Gas) > 0) return (Spot.Atoms, "სკოლაში, ატომების მაგიდასთან, ახალი რეცეპტი იხსნება!");
+            if (Ready(Line.Bring, lab)) return (Spot.Tasks, "სკოლაში რასაც გთხოვდნენ, უკვე გაქვს. დაფასთან ჩააბარე!"); if (steps[0] <= IceStep && !Tired(day) && lab.Made(Recipe.Gas) > 0) return (Spot.Atoms, "სკოლაში, ატომების მაგიდასთან, ახალი რეცეპტი იხსნება!");
             return default;
         }
     }

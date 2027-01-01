@@ -1076,7 +1076,7 @@ namespace ChemistryGame
             return name + "ის";
         }
 
-        public static readonly string[] DiceNames = { "ნიკოლოზი", "ნინო", "დავითი", "ელენე", "საბა", "თამარი", "ილია", "სოფო", "გაბრიელი", "ბარბარე", "ლაშა", "ნუცა" };
+        public static readonly string[] DiceNames = { "ნიკოლოზი", "ნინო", "დავითი", "ელენე", "საბა", "თამარი", "ილია", "ქეთო", "გაბრიელი", "ბარბარე", "ანდრია", "ნუცა" };
     }
 
     /// <summary>

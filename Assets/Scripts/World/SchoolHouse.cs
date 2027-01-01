@@ -44,19 +44,33 @@ namespace ChemistryGame
         public static (Spot at, string text) Lead(int coins, bool inside, string room)
         {
             if (LabAtmosphere.Night && Lab.Served > 0) return GlassRoom.Lead(coins);
-            if (!inside && Work.Next(Lab, Day, room) is var near && near.at != Spot.None) return near;
+            if (!inside && Lab.Served > 0 && Work.Next(Lab, Day, room) is var near && near.at != Spot.None) return near;
             var home = GlassRoom.Lead(coins); if (home.at == Spot.Guest || !inside || Lab.guest > 0 && Work.seen) return home;
             var call = Work.Call(Lab, Day); return call.at != Spot.None ? call : home;
         }
 
         /// <summary>A word in passing that also says what is there to do.</summary>
-        public static string[] Says(string id) => id switch
+        public static string[] Says(string id) { var words = Talks(id); if (Lab.LastFor(id) is not GlassLab.Order order) return words; var all = new string[words.Length + 1]; all[0] = GlassLab.After(order); words.CopyTo(all, 1); return all; }
+        private static readonly System.Collections.Generic.Dictionary<string, int> told = new System.Collections.Generic.Dictionary<string, int>();
+        /// <summary>What they say when spoken to: first what is useful, and the next times something of their own, never the same twice in a row.</summary>
+        public static string[] Hears(string id) { told.TryGetValue(id, out int n); told[id] = n + 1; if (n == 0) return Says(id); var own = Chats(id); return new[] { own[(n - 1 + Day) % own.Length] }; }
+        public static string[] Chats(string id) => id switch
+        {
+            "ana" => new[] { "კატამ ჩემი რვეული დაინახა და ზედ დაიძინა. ახლა იქ ვერაფერს ვწერ!", "წვიმის შემდეგ ეზოში გუბეები ცას ირეკლავს. გინახავს?", "ჩემი საყვარელი კითხვაა: „და რა მოხდება, თუ...?“", Lab.look.seen ? "გავიგე, შენი ლაბორატორია მოგირთავს. სტუმრად მოვალ!" : "შენს ლაბორატორიას კედლის ფერი რომ შეუცვალო, რომელს აირჩევდი?" },
+            "luka" => new[] { "ერთი კრისტალი ჯიბით დამაქვს. იღბალი მოაქვს!", "დღეს ეზოში ბზინვარე ქვა ვიპოვე. ალბათ კვარცია.", "შენი ნაკეთიდან კრისტალები ყველაზე მეტად მომწონს." },
+            "ketevan" => new[] { "ჩემი პირველი ცდა მაგიდაზე დამეღვარა. მაინც საუკეთესო დღე იყო!", "დაისვენე, როცა გინდა. კარგი აზრი ხშირად დასვენებისას მოდის.", "ჩაის ვსვამ და წვიმას ვუსმენ. შენც სცადე ხოლმე!", "მიხარია, რომ აქ ხარ." },
+            "elene" => new[] { "დღეს ატომებს სახელები დავარქვი. ჟანგბადს ოთარი ჰქვია!", "ხატვა მიყვარს. ერთხელ შენს კატასაც დავხატავ.", "ხელებს რომ ვკიდებთ ერთმანეთს, ჩვენც მოლეკულა ვართ!", "სკოლის მერე ნაყინზე წავიდეთ?" },
+            "giorgi" => new[] { "ადრე ცეცხლის მეშინოდა. ახლა უბრალოდ ფრთხილად ვარ.", "სამი წყვილი სათვალე მაქვს. ყოველი შემთხვევისთვის!", "ფეიერვერკს შორიდან ვუყურებ. ლამაზია, როცა შორსაა.", "შენ რომ გვერდით ხარ, უფრო მამაცი ვარ." },
+            "mariam" => new[] { "ბუჩქს სახელი დავარქვი: ლურჯა. ვარდისფერი როცაა, მაშინაც!", "ფუტკარი მოფრინდა და ყვავილზე ჩაეძინა.", "ფოთლებს დილით ცვარი აქვს. პატარა ლინზებს ჰგავს!" },
+            _ => new[] { "ბუშტი ერთხელ სახურავზე გაიჭედა. ჩიტებმა ძალიან გაიკვირვეს!", "რომ შემეძლოს, ღრუბელზე დავიძინებდი.", "მე და კატა დღეს ვიჯიბრეთ. კატამ მოიგო.", "დიდი ბუშტის გაბერვას ვვარჯიშობ. ჯერ სკდება!" },
+        };
+        private static string[] Talks(string id) => id switch
         {
             "ana" => new[] { Work.AskOpen(Day) ? "დაფაზე ახალი კითხვაა! ჯერ თვითონ იფიქრე, მერე მე მკითხე." : "ხვალ ახალ კითხვას დავწერ. ერთი წვეთი ტბის წყალი მთელი ქალაქია: ამაზე ვიფიქრე!" },
             "luka" => new[] { Array.TrueForAll(Work.shown, s => s == 0) ? "ეს ვიტრინა ცარიელია. შენი ნაკეთი დადე და მნახველები ქიმქოინებს დაგიტოვებენ!" : "ყველა შენს ვიტრინასთან ჩერდება. სამი სხვადასხვა ნივთი უფრო მოსწონთ!" },
             "ketevan" => new[] { Work.Now(SchoolWork.Line.Bring) is SchoolWork.Task task ? "დაფაზე ნახე: " + task.Ask : "ზარი ისევ რეკავს. შენი დამსახურებაა!", "ატომების მაგიდასთან კი ახალი რეცეპტები იხსნება." },
             "elene" => new[] { "ატომებს ხელები აქვთ: წყალბადს ერთი, ჟანგბადს ორი, ნახშირბადს ოთხი.", "მოლეკულა მზადაა, როცა ყველა ხელი დაკავებულია!" },
-            "giorgi" => new[] { "ეს ხელსაწყო სინათლეს ფერებად შლის. ვარსკვლავებსაც ასე იკვლევენ!", "ცდებს შორის მარყუჟი გარეცხე, თორემ ყველაფერი გაყვითლდება." },
+            "giorgi" => new[] { "ეს ხელსაწყო სინათლეს ფერებად შლის. ვარსკვლავებსაც ასე იკვლევენ!", Work.steps[1] == 0 ? "ცდებს შორის მარყუჟი გარეცხე, თორემ ყველაფერი გაყვითლდება." : "შენი ფერები შორიდანაც ჩანდა. ძალიან ლამაზი იყო!" },
             "mariam" => new[] { "ამ ბუჩქის ყვავილის ფერი წყალზეა დამოკიდებული. მჟავეზე ლურჯდება, სოდაზე ვარდისფერდება.", "ახლა " + SchoolWork.Blooms[Work.Wanted] + " მინდა თაიგულისთვის!" },
             _ => new[] { Work.BalloonOpen(Day) ? "ქილით აირი მოიტანე და ბუშტი გავბეროთ! ნეტავ აფრინდება?" : "ხვალ კიდევ ერთი ბუშტი გავუშვათ!" },
         };
@@ -80,14 +94,14 @@ namespace ChemistryGame
             board = LaboratoryArt.Draw(house, "დავალებების დაფა", new Vector2(BoardX, wall + 0.95f), SchoolArt.TaskBoard(0), -288); Thing(house, Spot.Tasks, 3.4f, () => "[E] დავალებები", () => SchoolBoard.Open());
             Stand(house, "ატომების მაგიდა", AtomsAt, SchoolArt.AtomTable, new Vector2(3.9f, 0.7f)); Thing(house, Spot.Atoms, 3.6f, () => "[E] ატომების მაგიდა", () => AtomBench.Open());
             Stand(house, "ალის ხელსაწყო", FlamesAt, SchoolArt.FlameTable, new Vector2(4.2f, 0.7f)); Thing(house, Spot.Flames, 3.6f, () => "[E] ფერადი ალი", () => FlameBench.Open());
-            var burner = FlamesAt + new Vector2((16 - 52) / 24f, 34 / 24f); flame = LaboratoryArt.Draw(house, "ალი", burner, SchoolArt.Flame(0), Order(FlamesAt.y) + 1); flame.transform.localScale = Vector3.one * 0.3f; flameGlow = LaboratoryArt.Draw(house, "ალის შუქი", burner + new Vector2(0, 0.4f), DecorArt.Soft(), 10); flameGlow.transform.localScale = Vector3.one * 2.6f;
+            var burner = FlamesAt + new Vector2((16 - 52) / 24f, 34 / 24f); flame = LaboratoryArt.Draw(house, "ალი", burner, SchoolArt.Flame(0), Last(house, "ალის ხელსაწყო").sortingOrder + 1); flame.transform.localScale = Vector3.one * 0.3f; flameGlow = LaboratoryArt.Draw(house, "ალის შუქი", burner + new Vector2(0, 0.4f), DecorArt.Soft(), 10); flameGlow.transform.localScale = Vector3.one * 2.6f;
             Stand(house, "შუშების კარადა", new Vector2(3, 4), RoomArt.Cabinet(0), new Vector2(1.9f, 0.6f)); Stand(house, "შუშების კარადა", new Vector2(5.1f, 4), RoomArt.Cabinet(2), new Vector2(1.9f, 0.6f)); Stand(house, "წიგნების თარო", new Vector2(-7.9f, 4), RoomArt.Cabinet(1, books: true), new Vector2(1.9f, 0.6f));
             LaboratoryArt.Draw(house, "ელემენტების სურათი", new Vector2(4.05f, wall + 1.5f), SchoolArt.Poster, -288); LabAtmosphere.Instance?.AddWindow(house, new Vector2(7.4f, wall + 2.2f), new Vector2(1.9f, 1.6f)); Stand(house, "ქოთნის მცენარე", new Vector2(7.9f, 4.2f), RoomArt.Plant(1), new Vector2(0.7f, 0.4f)); Stand(house, "ქოთნის მცენარე", new Vector2(-8.3f, -2.9f), RoomArt.Plant(0), new Vector2(0.7f, 0.4f)); Stand(house, "ქოთნის მცენარე", new Vector2(8.3f, -2.9f), RoomArt.Plant(1), new Vector2(0.7f, 0.4f));
             foreach (float x in new[] { -7.9f, -1.5f, 1.5f }) Lamp(house, new Vector2(x, wall + 2.3f));
             // The hall.
             Stand(hall, "დღის კითხვა", EaselAt, SchoolArt.Easel(true), new Vector2(1.7f, 0.4f)); easel = Last(hall, "დღის კითხვა"); Thing(hall, Spot.Quiz, 2, () => Work.AskOpen(Day) ? "[E] დღის კითხვა" : "ახალი კითხვა ხვალ იქნება", Ask, () => true);
             Stand(hall, "ვიტრინა", CaseAt, SchoolArt.Case, new Vector2(3.4f, 0.5f)); Thing(hall, Spot.Case, 3.2f, () => Work.TipsWait(Day) ? "[E] მნახველების ქიმქოინები" : "[E] ჩემი ვიტრინა", () => Showcase());
-            for (int i = 0; i < shown.Length; i++) shown[i] = LaboratoryArt.Draw(hall, "ვიტრინის ნივთი", CaseAt + new Vector2((16 + i * 26 - 42) / 24f, 27 / 24f), null, Order(CaseAt.y) + 1);
+            for (int i = 0; i < shown.Length; i++) shown[i] = LaboratoryArt.Draw(hall, "ვიტრინის ნივთი", CaseAt + new Vector2((16 + i * 26 - 42) / 24f, 27 / 24f), null, Last(hall, "ვიტრინა").sortingOrder + 1);
             LabAtmosphere.Instance?.AddWindow(hall, new Vector2(7.2f, wall + 2.2f), new Vector2(1.9f, 1.6f)); Stand(hall, "წიგნების თარო", new Vector2(8.7f, 4), RoomArt.Cabinet(1, books: true), new Vector2(1.9f, 0.6f));
             foreach (float x in new[] { -4.4f, 5.2f }) Stand(hall, "სკამი", new Vector2(x, SchoolLayout.HallFront + 0.9f), RoomArt.Bench, new Vector2(1.6f, 0.5f));
             // The yard.
@@ -100,7 +114,7 @@ namespace ChemistryGame
         private static int Order(float y) => -50 - Mathf.RoundToInt(y * 10);
         private static void Stand(Transform room, string name, Vector2 at, Sprite sprite, Vector2 foot) => SchoolAreas.Prop(room, name, at, sprite, foot);
         private static void Lamp(Transform room, Vector2 at) { LaboratoryArt.Draw(room, "ლამპარი", at, RoomArt.Sconce, -287); LabAtmosphere.Instance?.AddGlow(room, at + new Vector2(0, -0.5f), new Color(1, 0.8f, 0.5f), 3.4f, false); }
-        private void Thing(Transform room, Spot at, float wide, Func<string> text, Action act, Func<bool> can = null) => WorldInteractable.Create(room, Use(at), new Vector2(wide, 1.3f), 2.9f, text, () => { if (!flying) act(); }, can, Glow.Equipment, () => Pointer.Instance != null && Pointer.Instance.At == at);
+        private void Thing(Transform room, Spot at, float wide, Func<string> text, Action act, Func<bool> can = null) => WorldInteractable.Create(room, Use(at), new Vector2(wide, 1.3f), 2.9f, text, () => { if (!flying) act(); }, can, Glow.Equipment, () => Pointer.Instance != null && Pointer.Instance.At == at).Tall = at == Spot.Quiz ? 2.9f : at == Spot.Flames ? 2.6f : 2;
 
         /// <summary>The rooms as they are now.</summary>
         public void Show()

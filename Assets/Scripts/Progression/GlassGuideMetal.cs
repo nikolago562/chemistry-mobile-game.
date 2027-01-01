@@ -17,14 +17,14 @@ namespace ChemistryGame
             tip = default; if (now == Recipe.None || System.Array.IndexOf(GlassLab.Needs(now), Piece.Clips) >= 0 || System.Array.IndexOf(GlassLab.Needs(now), Piece.Beaker) < 0) return false;
             int at = Seek(t, p => p.clips && p.vessel == Piece.Beaker); if (at < 0) return false;
             if (t.Ready(at) != Recipe.None) { tip = new Tip("ჯერ თაროზე შევინახოთ. აიღე!", Act.Take, at); return true; }
-            tip = Off(at, Piece.Clips, "აქ დამჭერი არ გვჭირდება. თაროზე დააბრუნე."); return true;
+            tip = Off(at, Piece.Clips, "აქ დამჭერი არ გვჭირდება. ქვემოთ, უჯრაში ჩადე."); return true;
         }
         /// <summary>The beaker of the experiment: the one under a holder first.</summary>
         private static int Vat(GlassTable t) { int at = Seek(t, p => p.clips && p.vessel == Piece.Beaker); return at >= 0 ? at : t.Find(Piece.Beaker); }
 
         private static bool Holder(GlassTable t, int at, out Tip tip)
         {
-            tip = default; if (t.places[at].clips) return false; if (t.places[at].filter) { tip = Off(at, Piece.Filter, "აქ ფილტრი არ გვჭირდება. თაროზე დააბრუნე."); return true; }
+            tip = default; if (t.places[at].clips) return false; if (t.places[at].filter) { tip = Off(at, Piece.Filter, "აქ ფილტრი არ გვჭირდება. ქვემოთ, უჯრაში ჩადე."); return true; }
             tip = new Tip("ჭიქის თავზე დამჭერი დადგი.", Act.Put, at, t.Left(Piece.Clips) > 0 ? -1 : t.Find(Piece.Clips), Piece.Clips); return true;
         }
         private static Stuff Of(Hung one) => one == Hung.Zinc ? Stuff.Zinc : one == Hung.Key ? Stuff.Key : Stuff.Plate;
@@ -34,7 +34,7 @@ namespace ChemistryGame
         {
             tip = default; var p = t.places[at]; Hung a = p.minus, b = p.plus; if (a == minus && b == plus || any && a == plus && b == minus) return false;
             bool Fine(Hung one) => one == Hung.None || one == minus || one == plus;
-            if (!Fine(a) || !Fine(b) || a == b && a != Hung.None) { tip = Off(at, Piece.Clips, "სხვა ფირფიტა ჰკიდია. დამჭერი თაროზე დააბრუნე."); return true; }
+            if (!Fine(a) || !Fine(b) || a == b && a != Hung.None) { tip = Off(at, Piece.Clips, "სხვა ფირფიტა ჰკიდია. დამჭერი ქვემოთ, უჯრაში ჩადე."); return true; }
             if (a == plus && b == minus) { tip = new Tip("გასაღები მინუსზე უნდა იყოს. დამჭერს შეეხე და გადაატრიალე!", Act.Swap, at); return true; }
             var next = minus != Hung.None && a != minus && b != minus ? minus : plus; var stuff = Of(next);
             tip = new Tip(next switch { Hung.Zinc => "დამჭერზე თუთიის ფირფიტა ჩამოკიდე.", Hung.Key => "დამჭერზე გასაღები ჩამოკიდე.", _ => "მეორე მხარეს სპილენძი ჩამოკიდე." }, Act.Hang, at, -1, Piece.None, stuff); return true;
@@ -57,11 +57,11 @@ namespace ChemistryGame
 
         private static Tip Metal(GlassTable t)
         {
-            int at = Seek(t, p => p.clips && p.coat >= GlassTable.CoatEnough); if (at >= 0 && t.Ready(at) == Recipe.Metal) return new Tip("წყალი გაუფერულდა: მთელი სპილენძი ფირფიტაზეა. აიღე!", Act.Take, at);
+            int at = Seek(t, p => p.clips && p.coat >= GlassTable.CoatEnough); if (at >= 0 && t.Ready(at) == Recipe.Metal) return new Tip("სპილენძი ფირფიტაზე დაჯდა. აიღე!", Act.Take, at);
             at = Vat(t); float grown = Hanging(t, at, Hung.Zinc) ? t.places[at].coat : 0, blue = at < 0 || !t.places[at].clips || Odd(t.places[at].mix, "ur") ? 0 : t.places[at].mix.copper + t.places[at].mix.ore, have = Water(t, at, "ur");
             Tip need; if (!Hanging(t, at, Hung.Zinc) && Missing(t, Stuff.Zinc, 1, out need) || Missing(t, Stuff.Copper, 10, out need) || have < (blue > 1 ? 20 : 35) && Missing(t, Stuff.Pure, 36 - have, out need)) return need;
             if (at < 0) return Put(t, Piece.Beaker, 2, "დადგი ჭიქა."); if (Holder(t, at, out need)) return need; var p = t.places[at];
-            if (p.minus is not (Hung.None or Hung.Zinc) || p.plus is not (Hung.None or Hung.Zinc)) return Off(at, Piece.Clips, "სხვა ფირფიტა ჰკიდია. დამჭერი თაროზე დააბრუნე."); if (Alone(t, at, at, out need)) return need;
+            if (p.minus is not (Hung.None or Hung.Zinc) || p.plus is not (Hung.None or Hung.Zinc)) return Off(at, Piece.Clips, "სხვა ფირფიტა ჰკიდია. დამჭერი ქვემოთ, უჯრაში ჩადე."); if (Alone(t, at, at, out need)) return need;
             if (Odd(p.mix, "ur") || p.mix.Liquid > 60 || blue > 1 && p.mix.water < 20 || blue <= 1 && grown < 0.2f && p.mix.left > 2 || p.mix.sand > 0.05f) return Dump(t, at);
             if (blue <= 1 && p.mix.water < 35) return Pour(Stuff.Pure, at, "ჭიქაში სუფთა წყალი ჩაასხი.");
             if (blue + 4 * grown < 9.9f) return Pour(Stuff.Copper, at, "ლურჯი ფხვნილი ჩაყარე. ხელით არ შეეხო!"); if (grown < 0.1f && p.mix.ore > 0.2f) return new Tip("ფხვნილი იხსნება და წყალი ლურჯდება.");

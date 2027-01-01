@@ -120,7 +120,7 @@ public static partial class ConnectedLabChecks
         var lab = new GlassLab(); lab.Settle(); int coins = 0; var table = lab.stands[0].table;
         Ensure(lab.CanMake(Recipe.PureWater) && !lab.CanMake(Recipe.Crystals) && !lab.CanMake(Recipe.Gas) && lab.Left(Piece.Beaker) == 1 && table.recipe == Recipe.PureWater, "It begins with pure water only");
         Ensure(lab.Visit(0.1f) && lab.Waiting.Want == Recipe.PureWater && !lab.Give(ref coins) && coins == 0, "The first customer waits, and nothing is given that is not made");
-        Ensure(Obey(table, Recipe.PureWater, out string last) > 0 && lab.stock[2] == 1, "Pure water with the first pieces: " + last); Ensure(lab.Give(ref coins) && coins == 20 && lab.guest == 0 && lab.stock[2] == 0 && !lab.Visit(1), "It is sold, and the next one takes a while");
+        Ensure(Obey(table, Recipe.PureWater, out string last) > 0 && lab.stock[2] == 2, "Pure water with the first pieces: " + last); Ensure(lab.Give(ref coins) && coins == 20 && lab.guest == 0 && lab.stock[2] == 1 && !lab.Visit(1), "It is sold, and the next one takes a while");
         table.recipe = Recipe.Gas; var ask = GlassGuide.Next(table); for (int i = 0; i < 9 && ask.Act != GlassGuide.Act.Buy; i++) { if (ask.Act == GlassGuide.Act.Clear) table.Store(ask.Piece, ask.To); else if (ask.Act == GlassGuide.Act.Empty) table.Empty(ask.To); ask = GlassGuide.Next(table); }
         Ensure(ask.Act == GlassGuide.Act.Buy && ask.Piece == Piece.Jar, "The guide asks to buy the jar: " + ask.Act + " " + ask.Words);
         Ensure(lab.Wished() == Piece.Jar && !lab.Buy(Piece.Burner, ref coins) && lab.Buy(Piece.Jar, ref coins) && coins == 5 && !lab.Buy(Piece.Jar, ref coins) && lab.CanMake(Recipe.Gas), "The first sale buys a new recipe");
@@ -206,7 +206,7 @@ public static partial class ConnectedLabChecks
             }
             yield return 0.1f;
         }
-        Ensure(shot, "The moment of " + name + " came"); yield return 0.6f; if (before > 0 && CompletionCard.IsOpen) { Ensure(CompletionCard.Title == "ახალი რეცეპტი!", "Only news later: " + CompletionCard.Title); CardButton("მერე").onClick.Invoke(); yield return 0.4f; } Ensure(CompletionCard.IsOpen == (before == 0), "The first one is explained once"); if (before == 0) { foreach (var _ in Phone("glass-done-" + name)) yield return 0.05f; CardButton("გასაგებია").onClick.Invoke(); yield return 0.4f; }
+        Ensure(shot, "The moment of " + name + " came"); yield return candle ? 2.6f : 0.6f; if (before > 0 && CompletionCard.IsOpen) { Ensure(CompletionCard.Title == "ახალი რეცეპტი!", "Only news later: " + CompletionCard.Title); CardButton("მერე").onClick.Invoke(); yield return 0.4f; } Ensure(CompletionCard.IsOpen == (before == 0), "The first one is explained once"); if (before == 0) { foreach (var _ in Phone("glass-done-" + name)) yield return 0.05f; CardButton("გასაგებია").onClick.Invoke(); yield return 0.4f; }
         Note($"{recipe}: {Time.time - from:0} s, {moves} moves");
     }
     private static bool SinkShown() { var a = new Vector3[4]; var b = new Vector3[4]; Plates.Sink.GetWorldCorners(a); ((RectTransform)Plates.Sink.parent.parent).GetWorldCorners(b); return a[2].x <= b[2].x + 0.001f; }
@@ -224,7 +224,7 @@ public static partial class ConnectedLabChecks
         foreach (var wait in Until("the compact lab", () => GlassRoom.Inside, 8)) yield return wait; yield return 1;
         DevTests.Open(); yield return 0.4f; Named("9.2: მთელი ჭურჭელი").onClick.Invoke(); yield return 2.2f; Ensure(ConnectedLab.Testing && Game.Areas.Current == GlassRoom.Area && !LabUI.AnyOpen, "The test room"); foreach (var _ in Phone("glass-room")) yield return 0.1f;
 
-        GlassBench.Open(0); yield return 0.6f; Ensure(Plates != null, "The table opens"); Named("წიგნი").onClick.Invoke(); yield return 0.5f; foreach (var _ in Phone("glass-book")) yield return 0.1f; Named(GlassGuide.Name(Recipe.PureWater)).onClick.Invoke(); yield return 0.5f; foreach (var _ in Phone("glass-empty")) yield return 0.1f;
+        GlassBench.Open(0); yield return 0.6f; Ensure(Plates != null, "The table opens"); Named("წიგნი").onClick.Invoke(); yield return 0.5f; foreach (var _ in Phone("glass-book")) yield return 0.1f; PickRecipe(GlassGuide.Name(Recipe.PureWater)); yield return 0.5f; foreach (var _ in Phone("glass-empty")) yield return 0.1f;
         foreach (var w in Play(Recipe.PureWater, 0.6f, "water", () => Plain.Find(Piece.Beaker) >= 0 && Plain.places[Plain.Find(Piece.Beaker)].mix.water > 12)) yield return w;
         // The lens on what stayed in the flask.
         int flask = Plain.Find(Piece.Flask); Flame(flask, 0); Tap(Plates.Pad(Piece.Flask, flask)); yield return 0.4f; foreach (var _ in Phone("glass-lens")) yield return 0.05f; Tidy();

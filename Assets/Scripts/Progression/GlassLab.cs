@@ -52,6 +52,8 @@ namespace ChemistryGame
         public int big;
         /// <summary>The waiting visitor's order, counted from 1; 0: nobody. Then the last visitors' orders, newest first, and the dice for the next.</summary>
         public int guest, luck; public List<int> lately = new List<int>();
+        /// <summary>By order: how often it was filled.</summary>
+        public int[] helped = Array.Empty<int>();
         public bool heard, bought, moved;
         /// <summary>Phase 9.6, by <see cref="Recipe"/>: how many had been made by the last morning, and which were dreamt of.</summary>
         public int[] dawn = new int[GlassTable.Recipes]; public bool[] dreamt = new bool[GlassTable.Recipes];
@@ -66,7 +68,7 @@ namespace ChemistryGame
         public void Settle()
         {
             (look ??= new GlassLook()).Settle(); (school ??= new SchoolWork()).Settle(); Array.Resize(ref dawn, GlassTable.Recipes); Array.Resize(ref dreamt, GlassTable.Recipes);
-            stands ??= new List<Stand>(); stands.RemoveAll(s => s == null); if (stands.Count > MaxTables) stands.RemoveRange(MaxTables, stands.Count - MaxTables);
+            helped ??= Array.Empty<int>(); Array.Resize(ref helped, Orders.Length); stands ??= new List<Stand>(); stands.RemoveAll(s => s == null); if (stands.Count > MaxTables) stands.RemoveRange(MaxTables, stands.Count - MaxTables);
             Array.Resize(ref owned, GlassTable.Pieces); Array.Resize(ref stock, GlassTable.Recipes); Array.Resize(ref sold, GlassTable.Recipes); Array.Resize(ref open, GlassTable.Recipes); Array.Resize(ref points, GlassTable.Recipes); Array.Resize(ref box, GlassTable.Recipes);
             Array.Resize(ref supplies, GlassTable.Stuffs); Array.Resize(ref grades, Upgrades); Array.Resize(ref jobs, Board); for (int i = 0; i < Board; i++) if (jobs[i] < 0 || jobs[i] > Jobs.Length || jobs[i] > 0 && Learning && OnlyWater(Jobs[jobs[i] - 1])) jobs[i] = 0; jobTurn = Mathf.Clamp(jobTurn, 0, Jobs.Length - 1);
             // The first table opens on pure water, and nobody has to choose anything first.
@@ -205,7 +207,7 @@ namespace ChemistryGame
         // ------------------------------------------------------------ the sale box and the board
 
         /// <summary>What one is worth in the sale box; a mastered thing is worth more.</summary>
-        public static int Worth(Recipe recipe) => recipe switch { Recipe.PureWater => 10, Recipe.Gas => 10, Recipe.Crystals => 13, Recipe.Fizz => 20, Recipe.Purple => 20, Recipe.Pink => 26, Recipe.Blue => 26, Recipe.White => 28, Recipe.Vitriol => 32, Recipe.Tower => 85, Recipe.Metal => 30, Recipe.Cell => 65, Recipe.Key => 120, Recipe.Hydrogen => 32, Recipe.Oxygen => 38, Recipe.HotIce => 34, Recipe.Soap => 42, Recipe.Bubbles => 36, Recipe.Bomb => 38, Recipe.Stick => 40, _ => 0 };
+        public static int Worth(Recipe recipe) => recipe switch { Recipe.PureWater => 10, Recipe.Gas => 10, Recipe.Crystals => 13, Recipe.Fizz => 20, Recipe.Purple => 20, Recipe.Pink => 26, Recipe.Blue => 26, Recipe.White => 28, Recipe.Vitriol => 32, Recipe.Tower => 125, Recipe.Metal => 30, Recipe.Cell => 65, Recipe.Key => 165, Recipe.Hydrogen => 32, Recipe.Oxygen => 38, Recipe.HotIce => 34, Recipe.Soap => 42, Recipe.Bubbles => 36, Recipe.Bomb => 38, Recipe.Stick => 40, _ => 0 };
         /// <summary>More for the second and the third star.</summary>
         public int Skill(Recipe recipe) => 2 * Mathf.Max(0, Level(recipe) - 1);
         public int Value(Recipe recipe) => Worth(recipe) + Skill(recipe);
@@ -286,11 +288,11 @@ namespace ChemistryGame
             new Order { Who = "nika", Want = Recipe.Blue, Pay = 42, Ask = "ზღვის რუკას ვხატავ. ლურჯი მელანი გაქვს?", Why = "ცოტა სოდა და იისფერი ლურჯდება.", Thanks = "ახლა ზღვა ნამდვილ ზღვას ჰგავს!" },
             new Order { Who = "elene", Want = Recipe.White, Pay = 45, Ask = "თოვლისთვის თეთრი საღებავი გამითავდა. გააკეთებ?", Why = "თეთრი ფხვნილი ცარცია, ოღონდ ძალიან წვრილი.", Thanks = "რა რბილი თეთრია! მთა უკვე თოვლიანია." },
             new Order { Who = "luka", Want = Recipe.Vitriol, Pay = 50, Ask = "ლურჯი კრისტალი უნდა ვაჩვენო გამოფენაზე. შეგიძლია?", Why = "ეს ფერი სპილენძისგან მოდის. ხელით არ შევეხები!", Thanks = "ძვირფას ქვას ჰგავს! მინის ქვეშ დავდებ." },
-            new Order { Who = "lasha", Want = Recipe.Tower, Pay = 130, Ask = "ფერადი კოშკი მინდა: ორი წყალი ერთ ჭიქაში, რომ არ აირიოს!", Why = "მარილიანი წყალი მძიმეა და ქვემოთ რჩება.", Thanks = "არ ირევა! მართლა ერთმანეთზე დგანან!" },
+            new Order { Who = "lasha", Want = Recipe.Tower, Pay = 180, Ask = "ფერადი კოშკი მინდა: ორი წყალი ერთ ჭიქაში, რომ არ აირიოს!", Why = "მარილიანი წყალი მძიმეა და ქვემოთ რჩება.", Thanks = "არ ირევა! მართლა ერთმანეთზე დგანან!" },
             // Phase 9.4.
             new Order { Who = "giorgi", Want = Recipe.Metal, Pay = 48, Ask = "გაწყვეტილი სადენი უნდა შევაკეთო. ცოტა სპილენძი გაქვს?", Why = "სპილენძი დენს ძალიან კარგად ატარებს.", Thanks = "ახლა სადენი ისევ მთელია!" },
             new Order { Who = "nika", Want = Recipe.Cell, Pay = 100, Ask = "ბებიას საათი გაჩერდა. ბატარეას გააკეთებ?", Why = "ბატარეაში ორი სხვადასხვა ლითონია და მათ შორის მარილწყალი.", Thanks = "ტიკ-ტაკ! ისევ დადის!" },
-            new Order { Who = "mariam", Want = Recipe.Key, Pay = 175, Ask = "სათბურის გასაღები დაჟანგდა. სპილენძით დამიფარავ?", Why = "სპილენძის ფენა რკინას წყალს და ჰაერს აშორებს.", Thanks = "როგორ ბრწყინავს! ახლა აღარ დამეკარგება." },
+            new Order { Who = "mariam", Want = Recipe.Key, Pay = 230, Ask = "სათბურის გასაღები დაჟანგდა. სპილენძით დამიფარავ?", Why = "სპილენძის ფენა რკინას წყალს და ჰაერს აშორებს.", Thanks = "როგორ ბრწყინავს! ახლა აღარ დამეკარგება." },
             new Order { Who = "lasha", Want = Recipe.Hydrogen, Pay = 50, Ask = "საპნის ბუშტი ჭერამდე უნდა ავუშვა. ყველაზე მსუბუქი აირი მომცემ?", Why = "წყალბადი ჰაერზე ბევრად მსუბუქია. ცეცხლთან არ მივიტან!", Thanks = "აფრინდა! პირდაპირ ჭერს მიეკრა!" },
             // Phase 9.5.
             new Order { Who = "ketevan", Want = Recipe.Oxygen, Pay = 58, Ask = "აკვარიუმში თევზები ძლივს სუნთქავენ. ერთი ქილა ჟანგბადი გაქვს?", Why = "თევზები წყალში გახსნილ ჟანგბადს სუნთქავენ.", Thanks = "უკვე დაცურავენ! მადლობა." },
@@ -307,9 +309,27 @@ namespace ChemistryGame
             new Order { Who = "giorgi", Want = Recipe.PureWater, Pay = 20, Ask = "მანქანის აკუმულატორს წყალი აკლია. სუფთა წყალი გაქვს?", Why = "ონკანის წყლის მარილები აკუმულატორს აფუჭებს.", Thanks = "დაიქოქა! ახლა გზას გავუდგები." },
             new Order { Who = "luka", Want = Recipe.PureWater, Pay = 20, Ask = "გამოფენისთვის გამჭვირვალე ყინული უნდა გავყინო. სუფთა წყალი მომცემ?", Why = "წყალში გახსნილი მარილები და ჰაერი ყინულს ამღვრევს.", Thanks = "ყინულში ყველაფერი ჩანს, როგორც ფანჯარაში!" },
         };
+        /// <summary>What came of each order, in the customer's own words; in the order of <see cref="Orders"/>.</summary>
+        private static readonly string[] Afters =
+        {
+            "იცი, ჩემმა მწერიჭამიამ ახალი ფოთოლი გაშალა! შენი წყლით.", "შენს აირზე ბუშტი დიდხანს ცურავდა. ყველას ვაჩვენე!", "შენმა მარილმა ჩემს ნახატზე ფიფქები გააჩინა. კედელზე მიკიდია!", "ბებიას უთო ისევ ორთქლს უშვებს. შენ დაგლოცა!",
+            "აკვარიუმის მცენარეებმა ახალი ყლორტები გამოიღეს. შენი აირი მოეწონათ!", "კიბეზე აღარავის უცურდება. შენმა მარილმა ყინული გაადნო!", "სუფთა მინაზე ინფუზორია ვნახე! შენი წყლის წყალობით.", "შენი კრისტალები გამოფენაზეა. ყველა კუთხეებს ითვლის!",
+            "ქიშმიშის ცეკვა კლასსაც ვაჩვენე. გამეორება მოითხოვეს!", "შენი საღებავით ლიმონიც გამოვიჭირე და სოდაც!", "ატმის ყვავილი დავხატე. მარიამს ნამდვილი ეგონა!", "ზღვის რუკა დავასრულე. ყველაზე ღრმა ადგილი შენი ფერისაა!",
+            "ჩემს მთაზე შენი თოვლი დევს. ზაფხულშიც არ დნება!", "შენს ლურჯ კრისტალთან რიგი დგას!", "შენი კოშკი მთელ კლასს ვაჩვენე. ვერავინ მიხვდა, როგორ დგას!", "შენი სპილენძით შეკეთებული ნათურა ისევ ანათებს!",
+            "ბებიას საათი შენი ბატარეით დადის. აღარ ვაგვიანებთ!", "გასაღები ისევ ბრწყინავს. წვიმაშიც არ დაჟანგდა!", "ბუშტი ჭერთან გავუშვი და ყველამ ზემოთ აიხედა!", "თევზები ისევ დაცურავენ. ერთს შენი სახელი დავარქვი!",
+            "ბებია გამათბობელს ჯიბით ატარებს. ხელები აღარ სცივა!", "შენმა საპონმა ბაღის ტალახიც კი მოაშორა!", "ისეთი ბუშტი გავბერე, შიგ კატა ჩაეტეოდა!", "ბებია ახლა ყოველ კვირას შუშხუნა აბაზანას ითხოვს!",
+            "კლასობანა ეზოში ისევ ხატია. ყველა თამაშობს!", "შენი წყლით ბუშტები უფრო დიდხანს ძლებს!", "შენი წყლით დახატული ცა გამოფენაზე წავიღე!", "აკვარიუმი სავსეა და მინაზე ლაქებიც აღარ არის!",
+            "მანქანა ყოველ დილით მაშინვე იქოქება!", "შენი წყლის ყინული ისეთი გამჭვირვალეა, შიგ ყვავილი ჩავყინე!",
+        };
+        public static string After(Order order) => Afters[Array.IndexOf(Orders, order)];
+        public static bool Told => Afters.Length == Orders.Length;
+        public bool Helped(Order order) => Array.IndexOf(Orders, order) is var i && i >= 0 && i < helped.Length && helped[i] > 0;
+        /// <summary>The last thing someone was helped with, or null.</summary>
+        public Order LastFor(string who) { foreach (int i in lately) if (Orders[i - 1].Who == who) return Orders[i - 1]; for (int i = 0; i < helped.Length; i++) if (helped[i] > 0 && Orders[i].Who == who) return Orders[i]; return null; }
         public Order Waiting => guest > 0 ? Orders[guest - 1] : null;
         public int Served { get { int all = 0; foreach (int n in sold) all += n; return all; } }
-        public bool CanServe => Waiting is Order o && stock[(int)o.Want] > 0;
+        /// <summary>What already lies in the sale box can still be given to somebody who asks for it, and pays more.</summary>
+        public bool CanServe => Waiting is Order o && stock[(int)o.Want] + box[(int)o.Want] > 0;
         /// <summary>What the waiting visitor pays; a big crystal is worth more to everyone.</summary>
         public int Pay => Waiting is Order o ? o.Pay + Skill(o.Want) + (o.Want == Recipe.Crystals && big > 0 ? BigBonus : 0) : 0;
 
@@ -334,8 +354,8 @@ namespace ChemistryGame
         private int Roll(int sides) { if (luck == 0) luck = Guid.NewGuid().GetHashCode() | 1; luck = unchecked(luck * 1103515245 + 12345); return (luck >> 16 & 0x7fff) % sides; }
         public bool Give(ref int coins)
         {
-            if (!CanServe) return false; var o = Waiting; coins += Pay; stock[(int)o.Want]--; sold[(int)o.Want]++; if (o.Want == Recipe.Crystals && big > 0) big--;
-            lately.Insert(0, guest); if (lately.Count > 8) lately.RemoveAt(8); guest = 0; heard = false; wait = Gap; return true;
+            if (!CanServe) return false; var o = Waiting; coins += Pay; if (stock[(int)o.Want] == 0) FromBox(o.Want); stock[(int)o.Want]--; sold[(int)o.Want]++; if (o.Want == Recipe.Crystals && big > 0) big--;
+            if (helped.Length < Orders.Length) Array.Resize(ref helped, Orders.Length); helped[guest - 1]++; lately.Insert(0, guest); if (lately.Count > 8) lately.RemoveAt(8); guest = 0; heard = false; wait = Gap; return true;
         }
 
         /// <summary>The cheapest missing piece that brings an open recipe nearer, or none.</summary>
@@ -351,15 +371,17 @@ namespace ChemistryGame
         /// <summary>The price of the cheapest thing that opens the way to a recipe, or 0.</summary>
         public int WishPrice { get { int a = Price(Wished()), b = Price(WishedStuff()); return a == 0 ? b : b == 0 ? a : Mathf.Min(a, b); } }
         /// <summary>The night: the sale box is paid, flames go out, what is left in a dish dries slowly, and the board is full by morning.</summary>
-        public int Sleep()
+        public int Sleep(bool evening = true)
         {
-            int paid = BoxPay; for (int i = 0; i < box.Length; i++) { sold[i] += box[i]; box[i] = 0; } for (int i = 0; i < Board; i++) { jobWait = 0; Post(0); }
+            int paid = evening ? BoxPay : 0; if (evening) for (int i = 0; i < box.Length; i++) { sold[i] += box[i]; box[i] = 0; } for (int i = 0; i < Board; i++) { jobWait = 0; Post(0); }
             foreach (var s in stands) { foreach (var p in s.table.places) { p.flame = p.heat = p.foam = p.rage = 0; } for (int i = 0; i < 900; i++) s.table.Step(0.2f); s.table.News.Clear(); }
             for (int i = 1; i < dawn.Length; i++) dawn[i] = Made((Recipe)i); return paid;
         }
         /// <summary>How many of it were made since the morning: what one can dream of.</summary>
         public int Today(Recipe recipe) => Mathf.Max(0, Made(recipe) - dawn[(int)recipe]);
         public bool AnyToday { get { for (var one = Recipe.Crystals; one <= GlassTable.Last; one++) if (Today(one) > 0) return true; return false; } }
+        /// <summary>On a day of rest an old thing comes back in a dream.</summary>
+        public Recipe Memory(int day) { var all = new List<Recipe>(); for (var one = Recipe.Crystals; one <= GlassTable.Last; one++) if (Made(one) > 0) all.Add(one); return all.Count == 0 ? Recipe.None : all[day % all.Count]; }
         public int Dreams { get { int n = 0; foreach (bool one in dreamt) if (one) n++; return n; } }
         /// <summary>What lies under the pillow unless the player chooses: something not dreamt of yet, else the rarest thing of the day.</summary>
         public Recipe Pillow

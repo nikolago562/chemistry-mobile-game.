@@ -36,6 +36,10 @@ namespace ChemistryGame
         public bool Near;
         /// <summary>Doors light up but never take the [E] prompt.</summary>
         public bool Selectable = true;
+        /// <summary>Somebody to talk to: a tap has to be on them, not only near them, so they never stand in the way of a table or a board.</summary>
+        public bool Person;
+        /// <summary>How far above its zone the furniture still reaches, for a tap on its upper part.</summary>
+        public float Tall = 1.5f;
         private SpriteRenderer ring;
         private SpriteRenderer[] tint = new SpriteRenderer[0];
         private Color[] baseColors = new Color[0];
@@ -89,7 +93,14 @@ namespace ChemistryGame
                 bounds.Expand(new Vector3(1.2f, 1.6f, 0)); // generous: thumbs are wide and props are drawn above their zone
                 if (!bounds.Contains(new Vector3(point.x, point.y, bounds.center.z))) continue;
                 float d = Vector2.Distance(point, bounds.center);
+                if (f.Person) { var body = (Vector2)bounds.center; if (Mathf.Abs(point.x - body.x) > 0.95f || point.y < body.y - 1.1f || point.y > body.y + 1.7f) continue; d = 0; }
                 if (d < bestDistance) { bestDistance = d; best = f; }
+            }
+            // A tap on the far edge of the furniture, which stands above its zone, means it too.
+            if (best == null) foreach (var f in all)
+            {
+                if (f.ring == null || !f.isActiveAndEnabled || f.cachedKind == Glow.Hidden) continue; var box = f.ring.bounds; if (point.x < box.min.x || point.x > box.max.x || point.y < box.max.y || point.y > box.max.y + f.Tall || f.Person) continue;
+                float d = Vector2.Distance(point, box.center); if (d < bestDistance) { bestDistance = d; best = f; }
             }
             return best;
         }

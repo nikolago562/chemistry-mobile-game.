@@ -33,10 +33,10 @@ namespace ChemistryGame
         private static Tip Bubbles(GlassTable t)
         {
             for (int i = 0; i < t.places.Length; i++) if (t.Ready(i) == Recipe.Bubbles) return new Tip("ბუშტები მზადაა! აიღე.", Act.Take, i);
-            bool Begun(GlassTable.Place p) => p.vessel == Piece.Beaker && !p.filter && !p.clips && p.top.Empty && p.mix.water is > 0.5f and <= 80 && !Odd(p.mix, "p") && p.mix.salt <= 0.0069f * p.mix.water && p.mix.sand < 0.01f && p.mix.soda + p.mix.dye + p.mix.acid < 0.2f && p.mix.fizz < 0.02f * p.mix.water;
+            bool Begun(GlassTable.Place p) => p.vessel == Piece.Beaker && !p.filter && !p.clips && p.top.Empty && p.mix.water is > 0.01f and <= 80 && !Odd(p.mix, "p") && p.mix.salt <= 0.0069f * p.mix.water && p.mix.sand < 0.01f && p.mix.soda + p.mix.dye + p.mix.acid < 0.2f && p.mix.fizz < 0.02f * p.mix.water;
             int cup = Seek(t, Begun); var c = cup < 0 ? null : t.places[cup]; float wet = c == null ? 0 : c.mix.water, soap = c == null ? 0 : c.mix.soap + c.mix.bar; Tip need;
             if (soap < 4 && Missing(t, Stuff.Soap, 4 - soap, out need) || wet < 27 && Missing(t, Stuff.Pure, 28 - wet, out need)) return need;
-            if (cup < 0) { cup = Seek(t, p => p.vessel == Piece.Beaker && !p.filter); if (cup < 0) cup = t.Find(Piece.Beaker); if (cup < 0) return Put(t, Piece.Beaker, 2, "დადგი ჭიქა."); c = t.places[cup]; if (c.filter) return new Tip("აქ ფილტრი არ გვჭირდება. თაროზე დააბრუნე.", Act.Clear, cup, cup, Piece.Filter); if (!c.mix.Empty || !c.top.Empty) return Dump(t, cup); }
+            if (cup < 0) { cup = Seek(t, p => p.vessel == Piece.Beaker && !p.filter); if (cup < 0) cup = t.Find(Piece.Beaker); if (cup < 0) return Put(t, Piece.Beaker, 2, "დადგი ჭიქა."); c = t.places[cup]; if (c.filter) return new Tip("აქ ფილტრი არ გვჭირდება. ქვემოთ, უჯრაში ჩადე.", Act.Clear, cup, cup, Piece.Filter); if (!c.mix.Empty || !c.top.Empty) return Dump(t, cup); }
             if (wet < 27) return Pour(Stuff.Pure, cup, "ჭიქაში სუფთა წყალი ჩაასხი. ონკანის არ გამოდგება!"); if (soap < 4) return Pour(Stuff.Soap, cup, "საპნის ნათალი ჩაყარე.");
             return new Tip("საპონი იხსნება...");
         }

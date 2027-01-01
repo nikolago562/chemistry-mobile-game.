@@ -160,7 +160,7 @@ namespace ChemistryGame
         {
             string id = npc.Def.ID;
             var dialogue = game.Dialogue;
-            if (ConnectedLab.Compact) { dialogue.Converse(npc, npc.Def.Name, () => { if (id == "nika") Chat(npc); else dialogue.Line(dialogue.End, SchoolHouse.Says(id)); }); return; }
+            if (ConnectedLab.Compact) { dialogue.Converse(npc, npc.Def.Name, () => { if (id == "nika") Chat(npc); else dialogue.Line(dialogue.End, SchoolHouse.Hears(id)); }); return; }
             dialogue.Converse(npc, npc.Def.Name, () =>
             {
                 if ((School.met & Bit(id)) == 0) { School.met |= Bit(id); GameSaveManager.Instance.Commit(); }

@@ -475,6 +475,35 @@ Pictures: `Docs/connected-lab/phase-9.8/`.
 
 **The opening, one thing at a time (owner, same evening: "messy").** The owner had bought a filter and a lamp with the first coins; neither made anything new, so water was asked for again. The steps are now: (1) one person asks for clean water; (2) it is made, given, and pays 20; (3) nobody comes, the teacher and the arrow stay on the catalogue, and only the jar can be bought; (4) somebody wants carbon dioxide at once, and the table is already set to it; (5) the first jar is tried on the candle and kept, so it can be given; (6) from there the catalogue is open and points at the next useful piece. The teacher's words stay on the screen until three different things were sold, and a board order for water alone waits until then. Whoever already spent the first coins gets the jar for what is left. In later play a customer's wish also sets an idle table to that recipe.
 
+### After the owner's first full play-through (1 January 2027)
+
+The owner played all of Chapter 9 and listed what was confusing. What changed:
+
+- **Hints.** They come within a second, stay nine seconds and come back after half a minute without progress. After six visitors only the arrow stays. When something is finished, the table says so and does not ask to begin again. While gas is collected it says how full the jar is and what to add.
+- **The next wish stays on the screen.** A card under the clock shows the next thing to buy with its price, or the stars still missing. A tap opens the catalogue on the right page, so yeast is found.
+- **Atoms.** Two free hands between joined atoms show a "+"; tapping one atom and then another joins them in any order. Two tasks a day, then the table says it is enough for today (going on is allowed). Atoms and flames take turns by the day.
+- **Flames.** The table says what it is for (every metal has its own colour, like a fingerprint) and lights the current one of three steps.
+- **The book** is a page of pictures with one chosen recipe beside it. **The shelf** shows only posted orders and things in stock.
+- **What you gave matters.** Each of the 30 orders has a line about what came of it; the person tells it at the next visit, at school, or in the morning card.
+- **Tapping** the far edge of a table or cabinet now uses it. Loading a save with another number of tables no longer throws errors.
+
+### After five test players (2 January 2027)
+
+Five agents with different characters played the same version one after another: a confused young beginner, an impatient player, an experienced gamer, a grinder and a casual player. What they met, and what changed:
+
+- **Pouring** starts only where the hand stops; what is carried past a glass no longer drips into it. Until a recipe was made once, a wrong pour cannot spoil a finished thing. Later it can, and the table says what happened.
+- **Less repetition.** One boiling gives two or three bottles of pure water, and runs faster; violet gives two or three as well. A red mark on the glass shows how much is enough.
+- **Failures speak.** Colour made with tap water is labelled salty, too little of it says "add water", and a need on another tray page opens that page.
+- **Taps.** A short tap in the joystick's area counts. A person has to be tapped on the body, so they no longer stand in the way of a table. The upper part of a tall thing uses it. The tap that ends a talk starts no walk.
+- **Seeing the result.** The candle test and a finished molecule stay in sight about two seconds before a card. The morning card and a dream's last line no longer close on a stray tap.
+- **The visitor's reminder** shows briefly during work; then only the way out stays gold. Visitors can be given what already lies in the sale box.
+- **Money.** The box is sold only after a night that began in the evening. Prices stand in the book and on the shelf, upgrades say what they add, the tower is worth 125 and the copper key 165. School pays a little more. The book counts recipes and stars found.
+- **The next card** says how many other things a recipe still needs, and sends to the atom table instead of only "school".
+- **Friends** have three or four words of their own each, after the useful one.
+- **Small things.** The cat by the table can be petted. The display case shows what stands in it (it was drawn behind the case). Its window fits all 20 goods. A day without experiments brings back an old one as a dream. The loop can be washed while the flame still burns. The day stands still in a dream.
+
+Left as it is: decorating the bedroom still uses the old shop, without the workshop's preview; Elene's hair differs between portrait and figure; there is no single very expensive thing to save for.
+
 ### Added to Phase 9.2 by the owner (31 December 2026)
 
 After seeing the 9.1 table: the room looks nice, but the experiment has to stand out from it.

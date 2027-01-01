@@ -22,16 +22,18 @@ namespace ChemistryGame
         public static void Open() => Open(null);
         private static void Open(string say)
         {
-            var window = LabUI.Window("თარო და შეკვეთები", 1180, 700); var body = window.Body; Said = say ?? (Lab.AnyFilled ? "შეკვეთა მზადაა: გააგზავნე!" : "შეეხე ნივთს და ყუთში ჩადე: ღამით გაიყიდება.");
+            var window = LabUI.Window("თარო და შეკვეთები", 1180, 700); var body = window.Body; body.GetComponent<VerticalLayoutGroup>().spacing = 8; Said = say ?? (Lab.AnyFilled ? "შეკვეთა მზადაა: გააგზავნე!" : "შეეხე ნივთს და ყუთში ჩადე: ღამით გაიყიდება.");
             var top = LabUI.Text(body, Said, 24, UiTokens.Ink); top.alignment = TextAlignmentOptions.Center; top.fontStyle = FontStyles.Bold; LabUI.Size(top.gameObject, 30);
             void Again(string words) { GameSaveManager.Instance.Commit(); window.Close(); Open(words); }
 
-            var orders = Line(body, "შეკვეთები", 174);
+            int posted = 0; for (int i = 0; i < GlassLab.Board; i++) if (Lab.Posted(i) != null) posted++;
+            if (posted == 0) { var none = LabUI.Text(body, Lab.Served < 2 ? "აქ შეკვეთები გაჩნდება, როცა ხალხი გაგიცნობს." : "მალე ახალი შეკვეთა მოვა.", 21, UiTokens.Ink); none.alignment = TextAlignmentOptions.Center; LabUI.Size(none.gameObject, 40); }
+            else Head(body, "შეკვეთები"); var orders = posted == 0 ? null : Line(body, "შეკვეთები", 168);
             for (int i = 0; i < GlassLab.Board; i++)
             {
-                int slot = i; var job = Lab.Posted(i); bool ready = Lab.CanFill(i); var card = LabUI.Button(orders, "", () => Send(slot), 174); card.name = FillName(i); LabUI.Size(card.gameObject, 174, 0, 1); card.GetComponent<Image>().color = job == null ? UiTokens.LightSage : ready ? UiTokens.Gold : UiTokens.Paper; card.interactable = job != null;
-                var text = Words(card, 17, 21); if (job == null) { text.text = Lab.Served < 2 ? "აქ შეკვეთები გაჩნდება,\nროცა ხალხი გაგიცნობს." : "მალე ახალი\nშეკვეთა მოვა."; continue; }
-                text.alignment = TextAlignmentOptions.Top; text.rectTransform.offsetMin = new Vector2(12, 84); text.rectTransform.offsetMax = new Vector2(-12, -10); text.text = "<b>" + Classmates.Get(job.Who).Name + ":</b> " + job.Ask;
+                int slot = i; var job = Lab.Posted(i); if (job == null) continue; bool ready = Lab.CanFill(i); var card = LabUI.Button(orders, "", () => Send(slot), 168); card.name = FillName(i); LabUI.Size(card.gameObject, 168, 0, 1); card.GetComponent<Image>().color = ready ? UiTokens.Gold : UiTokens.Paper;
+                var text = Words(card, 17, 21);
+                text.alignment = TextAlignmentOptions.Top; text.rectTransform.offsetMin = new Vector2(12, 82); text.rectTransform.offsetMax = new Vector2(-12, -10); text.text = "<b>" + Classmates.Get(job.Who).Name + ":</b> " + job.Ask;
                 var area = (RectTransform)card.transform; for (int k = 0; k < job.Wants.Length; k++)
                 {
                     var (what, n) = job.Wants[k]; int has = Mathf.Min(n, Lab.stock[(int)what]); var at = new Vector2(44 + k * 112, 48); GlassBench.Pin(area, "ნივთი", Vector2.zero, at, Fit(GlassArt.Good(what), 48), GlassArt.Good(what), has >= n ? 1 : 0.6f);
@@ -40,13 +42,16 @@ namespace ChemistryGame
                 var pay = Label(area, (ready ? "გაგზავნა\n" : "") + "+" + job.Pay, Vector2.zero, 120, ready ? 21 : 26); pay.rectTransform.anchorMin = pay.rectTransform.anchorMax = new Vector2(1, 0); pay.rectTransform.anchoredPosition = new Vector2(-62, 48);
             }
 
-            for (int row = 0; row < 2; row++)
+            // Only what is there: up to seven kinds in one row, more in two.
+            var there = Array.FindAll(Order, r => Lab.stock[(int)r] > 0); int rows = there.Length > 7 ? 2 : 1, across = Mathf.Max(5, Mathf.CeilToInt(there.Length / (float)rows)); float tall = rows == 2 ? 96 : 124; Head(body, "თაროზე");
+            if (there.Length == 0) { var none = LabUI.Text(body, "თარო ცარიელია. მაგიდასთან რამე გააკეთე!", 21, UiTokens.Ink); none.alignment = TextAlignmentOptions.Center; LabUI.Size(none.gameObject, tall); }
+            else for (int row = 0; row < rows; row++)
             {
-                var line = Line(body, "ნივთები", 100); for (int k = 1; k <= Order.Length / 2; k++)
+                var line = Line(body, "ნივთები", tall); for (int k = row * across; k < (row + 1) * across; k++)
                 {
-                    var what = Order[row * Order.Length / 2 + k - 1]; int has = Lab.stock[(int)what]; bool known = Lab.Knows(what); var cell = LabUI.Button(line, "", () => Put(what), 100); cell.name = GlassGuide.Name(what); LabUI.Size(cell.gameObject, 100, 0, 1); cell.GetComponent<Image>().color = has > 0 ? UiTokens.Paper : new Color32(226, 216, 196, 255);
-                    var text = Words(cell, 14, 19); text.alignment = TextAlignmentOptions.Bottom; text.rectTransform.offsetMin = new Vector2(6, 8); text.rectTransform.offsetMax = new Vector2(-6, -60); text.text = known ? GlassGuide.Name(what) : "?"; var area = (RectTransform)cell.transform; if (!known) continue;
-                    GlassBench.Pin(area, "ნივთი", new Vector2(0.5f, 1), new Vector2(-30, -34), Fit(GlassArt.Good(what), 44), GlassArt.Good(what), has > 0 ? 1 : 0.4f); var count = Label(area, "×" + has + "\n<size=80%>+" + Lab.Value(what) + "</size>", Vector2.zero, 72, 22); count.rectTransform.anchorMin = count.rectTransform.anchorMax = new Vector2(0.5f, 1); count.rectTransform.anchoredPosition = new Vector2(28, -34);
+                    if (k >= there.Length) { LabUI.Size(LabUI.Object(line, "ცარიელი"), tall, 0, 1); continue; } var what = there[k]; var cell = LabUI.Button(line, "", () => Put(what), tall); cell.name = GlassGuide.Name(what); LabUI.Size(cell.gameObject, tall, 0, 1); cell.GetComponent<Image>().color = UiTokens.Paper; var area = (RectTransform)cell.transform; float art = tall - 50;
+                    var text = Words(cell, 13, 19); text.alignment = TextAlignmentOptions.Bottom; text.rectTransform.offsetMin = new Vector2(4, 8); text.rectTransform.offsetMax = new Vector2(-4, -art - 6); text.text = GlassGuide.Name(what) + " <color=#2C6B4F><b>+" + Lab.Value(what) + "</b></color>";
+                    GlassBench.Pin(area, "ნივთი", new Vector2(0.5f, 1), new Vector2(-28, -art / 2 - 7), Fit(GlassArt.Good(what), art - 4), GlassArt.Good(what), 1); var count = Label(area, "×" + Lab.stock[(int)what], Vector2.zero, 70, 26); count.rectTransform.anchorMin = count.rectTransform.anchorMax = new Vector2(0.5f, 1); count.rectTransform.anchoredPosition = new Vector2(32, -art / 2 - 7);
                 }
             }
 
@@ -75,6 +80,7 @@ namespace ChemistryGame
         }
 
         private static readonly Recipe[] Order = { Recipe.PureWater, Recipe.Crystals, Recipe.Gas, Recipe.Fizz, Recipe.Purple, Recipe.Pink, Recipe.Blue, Recipe.White, Recipe.Vitriol, Recipe.Tower, Recipe.Metal, Recipe.Cell, Recipe.Key, Recipe.Hydrogen, Recipe.Oxygen, Recipe.HotIce, Recipe.Soap, Recipe.Bubbles, Recipe.Bomb, Recipe.Stick };
+        private static void Head(RectTransform body, string words) { var text = LabUI.Text(body, words, 19, UiTokens.Ink); text.alignment = TextAlignmentOptions.MidlineLeft; text.fontStyle = FontStyles.Bold; LabUI.Size(text.gameObject, 22); }
         private static void Sound(float pitch) { if (!Data.effectsOff) AmbientAudio.Instance?.SetDown(pitch); }
         private static Transform Line(RectTransform body, string name, float high) { var row = LabUI.Row(body, name, 10); row.childForceExpandWidth = true; LabUI.Size(row.gameObject, high); return row.transform; }
         private static Vector2 Fit(Sprite sprite, float most) => sprite.rect.size * (most / Mathf.Max(sprite.rect.width, sprite.rect.height));

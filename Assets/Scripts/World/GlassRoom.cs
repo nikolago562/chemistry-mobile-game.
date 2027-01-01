@@ -56,7 +56,7 @@ namespace ChemistryGame
             if (order == null && Lab.Served > 0 && Lab.Starting) return (Spot.Store, "კატალოგში ქილა იყიდე: ახალ რეცეპტს გახსნის!");
             if (Lab.AnyFilled) return (Spot.Goods, "დაფის შეკვეთა მზადაა! თაროსთან მიდი და გააგზავნე.");
             if (LabAtmosphere.Night && Lab.Served > 0) return Lab.Boxed == 0 && Spare() ? (Spot.Goods, "ძილის წინ ზედმეტი ნივთები ყუთში ჩადე: ღამით გაიყიდება!") : (Spot.Sofa, Lab.AnyToday && !Lab.dreamt[(int)Lab.Pillow] ? "დაღამდა. დაიძინე: ახალი სიზმარი გელოდება!" : "დაღამდა. დაისვენე, ხვალ ახალი დღეა!");
-            if (Lab.WishPrice > 0 && Lab.Served > 0 && coins >= Lab.WishPrice) return (Spot.Store, !Lab.bought ? "შენი პირველი ქიმქოინებია! კატალოგში ახალი ჭურჭელი აირჩიე." : wish != Piece.None && GlassLab.Price(wish) == Lab.WishPrice ? "კატალოგში ახალ ჭურჭელზე უკვე გეყოფა!" : "კატალოგში ახალი მასალა გელოდება: " + GlassGuide.Name(Lab.WishedStuff()) + ".");
+            if (Lab.WishPrice > 0 && Lab.Served > 0 && coins >= Lab.WishPrice) return (Spot.Store, !Lab.bought ? "შენი პირველი ქიმქოინებია! კატალოგში ახალი ჭურჭელი აირჩიე." : wish != Piece.None && GlassLab.Price(wish) == Lab.WishPrice ? "კატალოგში ახალ ჭურჭელზე უკვე გეყოფა!" : "კატალოგში „" + GlassStore.PageName(Lab.WishedStuff()) + "“ ნახე: " + GlassGuide.Name(Lab.WishedStuff()) + " უკვე შეგიძლია იყიდო!");
             if (Lab.WishPrice == 0 && System.Array.TrueForAll(Lab.grades, g => g == 0) && coins >= 60) return (Spot.Store, "კატალოგში უკეთესი ჭურჭელიც არის. ნახე!");
             if (!Lab.sent && Lab.Served > 2 && Spare()) return (Spot.Goods, "ზედმეტი ნივთი გაქვს. თაროსთან ყუთში ჩადე: ღამით გაიყიდება!");
             if (order == null) for (var one = Recipe.Crystals; one <= GlassTable.Last; one++) if (Lab.Made(one) == 0 && Lab.Served > 0 && Lab.CanMake(one)) return (Spot.Workshop, "ახალი რეცეპტი მაგიდასთან გელოდება: " + GlassGuide.Name(one) + "!");
@@ -77,8 +77,8 @@ namespace ChemistryGame
             self.Stand("მზა ნივთები", GoodsAt, GoodsSprite, new Vector2(2.3f, 0.5f));
             self.board = LaboratoryArt.Draw(room, "შეკვეთების დაფა", new Vector2(GoodsAt.x - 0.35f, wall + 1.75f), GlassArt.Notes(0), -288); self.Stand("გასაყიდი ყუთი", BoxAt, GlassArt.SaleBox, new Vector2(1, 0.35f));
             WorldInteractable.Create(room, GlassLab.GoodsUse, new Vector2(3, 1.3f), 2.9f, () => "[E] თარო და შეკვეთები", GlassShelf.Open, null, Glow.Equipment, () => Lead(Data.chemCoins).at == Spot.Goods);
-            for (int i = 0; i < self.goods.Length; i++) { self.goods[i] = LaboratoryArt.Draw(room, "მზა ნივთი", GoodsAt + (i < 5 ? new Vector2(-0.9f + i * 0.45f, 1.06f) : new Vector2(-0.675f + (i - 5) * 0.45f, 0.88f)), null, Order(GoodsAt.y) + (i < 5 ? 1 : 2)); }
-            LaboratoryArt.Draw(room, "კნუტის ლოგინი", new Vector2(-5.05f, -2.75f), Kitten.BedSprite(true), -290); self.cat = LaboratoryArt.Draw(room, "კნუტი", new Vector2(-5.05f, -2.6f), Kitten.Picture(1, 3), -289);
+            for (int i = 0; i < self.goods.Length; i++) { self.goods[i] = LaboratoryArt.Draw(room, "მზა ნივთი", GoodsAt + (i < 5 ? new Vector2(-0.94f + i * 0.47f, 1.06f) : new Vector2((i < 7 ? -0.56f : 0.52f) + (i % 2 == 1 ? -0.24f : 0.24f), 0.17f)), null, Order(GoodsAt.y) + 1); if (i >= 5) self.goods[i].transform.localScale = Vector3.one * 0.72f; }
+            LaboratoryArt.Draw(room, "კნუტის ლოგინი", new Vector2(-5.05f, -2.75f), Kitten.BedSprite(true), -290); self.cat = LaboratoryArt.Draw(room, "კნუტი", new Vector2(-5.05f, -2.6f), Kitten.Picture(1, 3), -289); var purr = self.cat.transform; WorldInteractable.Create(room, new Vector2(-5.05f, -2.7f), new Vector2(2.2f, 1.5f), 1.5f, () => "[E] მოფერება", () => { Emotes.Show(purr, EmoteKind.Heart); Juice.Sparkle(purr, 6); if (!Data.effectsOff) AmbientAudio.Instance?.Drop(1.5f); }, () => self.cat.enabled, Glow.Optional);
             LabAtmosphere.Instance?.AddWindow(room, new Vector2(-2.9f, wall + 2.4f), new Vector2(1.8f, 1.5f));
             self.Tables(); self.BuildLook(); self.Update();
         }
@@ -126,7 +126,7 @@ namespace ChemistryGame
         private void Update()
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f); bool night = LabAtmosphere.Night;
-            for (int i = 0; i < Lab.stands.Count; i++)
+            for (int i = 0; i < Lab.stands.Count && i < views.Count; i++) // for a moment another save may be loaded already
             {
                 var table = Lab.stands[i].table; if (GlassBench.Current == null || GlassBench.At != i) { table.Step(dt); table.News.Clear(); }
                 var v = views[i]; float fire = 0;
@@ -137,8 +137,8 @@ namespace ChemistryGame
                 }
                 v.Glow.color = new Color(1, 0.66f, 0.3f, fire * (night ? 0.5f : 0.2f));
             }
-            // One of every kind first, then more of the same, so the shelf shows all there is.
-            int shown = 0; for (int row = 0; row < 9 && shown < goods.Length; row++) for (int k = 1; k < Lab.stock.Length && shown < goods.Length; k++) if (Lab.stock[k] > row) goods[shown++].sprite = GlassArt.Good((Recipe)k); for (; shown < goods.Length; shown++) goods[shown].sprite = null;
+            // One of every kind and nothing twice, the newest kinds on top: the window tells how many there are.
+            int shown = 0; for (int k = Lab.stock.Length - 1; k > 0 && shown < goods.Length; k--) if (Lab.stock[k] > 0) goods[shown++].sprite = GlassArt.Good((Recipe)k); for (; shown < goods.Length; shown++) goods[shown].sprite = null;
             Looks(dt); cat.enabled = !night; if (Data.profileCompleted) Evening();
             if (Data.profileCompleted && !Calm && Lab.Post(dt)) { GameSaveManager.Instance.Commit(); if (Inside && !Data.effectsOff) AmbientAudio.Instance?.SetDown(1.4f); } int notes = 0; for (int i = 0; i < GlassLab.Board; i++) if (Lab.Posted(i) != null) notes++; board.sprite = GlassArt.Notes(notes);
             if (game != null && Data.profileCompleted) Guests();
@@ -171,9 +171,11 @@ namespace ChemistryGame
             dialogue.Converse(npc, npc.Def.Name, () =>
             {
                 bool heard = Lab.heard; if (!heard) { Lab.heard = true; Lab.Suit(order.Want); GameSaveManager.Instance.Commit(); }
-                if (!Lab.CanServe) { dialogue.Line(dialogue.End, heard ? new[] { order.Ask } : new[] { order.Ask, order.Why }); return; }
-                void Ready() => dialogue.Offer(GlassGuide.Name(order.Want) + ": მომცემ?", ("აიღე (+" + Lab.Pay + ")", () => Give(order)), ("მერე", dialogue.End));
-                if (heard) Ready(); else dialogue.Line(Ready, order.Ask, order.Why);
+                string back = Lab.Helped(order) ? GlassLab.After(order) : null; // whoever was helped before tells what came of it
+                var words = heard ? new[] { order.Ask } : back != null ? new[] { back, order.Ask } : new[] { order.Ask, order.Why };
+                if (!Lab.CanServe) { dialogue.Line(dialogue.End, words); return; }
+                void Ready() => dialogue.Offer(GlassGuide.Name(order.Want) + ": მომცემ?", ("მივცეთ (+" + Lab.Pay + ")", () => Give(order)), ("მერე", dialogue.End));
+                if (heard) Ready(); else dialogue.Line(Ready, words);
             });
         }
         private void Give(GlassLab.Order order)

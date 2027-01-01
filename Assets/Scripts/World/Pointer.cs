@@ -9,9 +9,12 @@ namespace ChemistryGame
     /// </summary>
     public sealed class Pointer : MonoBehaviour
     {
-        private const float WordSeconds = 7;
-        /// <summary>At the start nobody is kept waiting for a word.</summary>
-        private static float Patience => ConnectedLab.Compact && GameSaveManager.Instance.Data.plain.Learning ? 1.2f : 8;
+        /// <summary>How long something is said, what is left of it at least after an interruption, and when it is said again.</summary>
+        private const float WordSeconds = 9, LeastSeconds = 5, AgainSeconds = 30;
+        /// <summary>A new thing is said almost at once; what was said already waits for a pause.</summary>
+        private float Patience => !ConnectedLab.Compact ? 8 : spoken < WordSeconds || Stays ? 0.8f : 2.5f;
+        /// <summary>A customer at the door is an old story by now: the arrow is enough.</summary>
+        private bool Routine => ConnectedLab.Compact && At == Spot.Guest && GameSaveManager.Instance.Data.plain.Served >= 6;
         /// <summary>At the start her words stay until the step is done; later they come once.</summary>
         private static bool Stays => ConnectedLab.Compact && GameSaveManager.Instance.Data.plain.Learning;
         public static Pointer Instance { get; private set; }
@@ -25,8 +28,7 @@ namespace ChemistryGame
         private LabGame game;
         private Guide guide;
         private SpriteRenderer arrow;
-        private float quiet, next, height;
-        private string said = "";
+        private float quiet, next, height, spoken, silent;
         private static SaltLab Lab => GameSaveManager.Instance.Data.saltLab;
 
         public void Initialize(LabGame lab)
@@ -45,7 +47,7 @@ namespace ChemistryGame
         {
             next = Time.unscaledTime + 0.25f;
             var (at, text) = SaltLead.Next(Lab, GameSaveManager.Instance.Data.chemCoins, game.Personal.Level, game.Personal.Inside || Bedroom.Inside || WorkshopRoom.Inside || MoleculeRoom.Inside || GlassRoom.Inside, game.Areas.Current);
-            if (at != At || text != Text) quiet = 0;
+            if (at != At || text != Text) { spoken = silent = 0; if (!ConnectedLab.Compact) quiet = 0; }
             At = at; Text = text;
             (Target, height) = Find(at);
         }
@@ -54,11 +56,12 @@ namespace ChemistryGame
         {
             if (Time.unscaledTime >= next) Look();
             bool busy = LabUI.AnyOpen || game.Dialogue.IsOpen || ScreenFade.Busy || Lab.LineStarted && Lab.Making && game.Personal.Inside && !Lab.workshop.PlanterLeads || FirstProject.Leading || WorkshopRoom.Inside || MoleculeRoom.Inside || !GameSaveManager.Instance.Data.profileCompleted;
-            quiet = busy ? 0 : quiet + Time.unscaledDeltaTime;
+            float dt = Time.unscaledDeltaTime; quiet = busy ? 0 : quiet + dt;
             bool show = quiet > Patience;
-            // The words come once for each new thing; the arrow comes back whenever the player pauses.
-            bool speak = show && (Stays || quiet < Patience + WordSeconds && said != Text);
-            if (quiet >= Patience + WordSeconds) said = Text;
+            // The words stay long enough to be read, also when something came in between, and come again when nothing has happened for a while.
+            if (busy && spoken < WordSeconds) spoken = Mathf.Min(spoken, WordSeconds - LeastSeconds);
+            bool speak = show && !Routine && (Stays || spoken < WordSeconds);
+            if (speak) { spoken += dt; silent = 0; } else if (show && ConnectedLab.Compact && (silent += dt) > AgainSeconds) spoken = silent = 0;
             // From elsewhere, first of all where that bench is.
             guide.Say(!speak ? null : !game.Personal.Inside && SaltLead.Area(At) == "classroom" ? "სკოლის ლაბორატორიაში: " + Text : Text);
             arrow.enabled = show;

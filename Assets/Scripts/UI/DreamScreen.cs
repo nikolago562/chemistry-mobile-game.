@@ -27,7 +27,7 @@ namespace ChemistryGame
         public RectTransform Board { get; private set; }
         public Button Leave { get; private set; }
         public string Words => words.text;
-        private const float Scale = 1.75f, Rest = 3.4f;
+        private const float Scale = 1.75f, Rest = 6;
         private static bool Audible => !GameSaveManager.Instance.Data.effectsOff;
 
         private RectTransform root, bed; private TMP_Text words; private Image strip, glow, pool, second, wick; private Image[] bubbles; private CanvasGroup say; private RectTransform snore;
@@ -91,7 +91,7 @@ namespace ChemistryGame
 
         private void Touch(PointerEventData e)
         {
-            if (over > 0.6f) { Finished = true; return; } if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(Board, e.position, e.pressEventCamera, out var at)) return; if (Dream.Touch(at) is not Dream.Piece piece) return;
+            if (over > 2.5f) { Finished = true; return; } if (over >= 0) return; if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(Board, e.position, e.pressEventCamera, out var at)) return; if (Dream.Touch(at) is not Dream.Piece piece) return;
             hinted = true; if (Audible) AmbientAudio.Instance?.Drop(1.5f); if (views.TryGetValue(piece.Motes[0], out var art)) Juice.Sparkle(art.transform, 5);
         }
 

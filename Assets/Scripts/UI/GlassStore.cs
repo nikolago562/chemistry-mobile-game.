@@ -30,11 +30,20 @@ namespace ChemistryGame
         public static string Use(Upgrade what) => what switch { Upgrade.Filter => "სწრაფად წურავს", Upgrade.Burner => "ძლიერ ალსაც უძლებს", Upgrade.Cooler => "წყალს სწრაფად აგროვებს", Upgrade.Battery => "დენით სწრაფად მუშაობს", Upgrade.Stir => "სითხეში ყველაფერი სწრაფად იხსნება", Upgrade.Scoop => "რეცეპტის ზომაზე თვითონ ჩერდება", Upgrade.Fan => "ჯამში ყველაფერი სწრაფად შრება", _ => "+3 ნივთი ეტევა" };
         /// <summary>What a sack is for; only once the book has it.</summary>
         private static string Use(Stuff what) { for (var one = Recipe.Crystals; one <= GlassTable.Last; one++) if (Lab.Knows(one) && Array.IndexOf(GlassLab.Stuffs(one), what) >= 0) return GlassGuide.Name(one); return what is Stuff.Peroxide or Stuff.Yeast ? "სკოლა გახსნის" : "ჯერ წიგნში არ არის"; }
+        /// <summary>What the next step gives, in numbers.</summary>
+        private static string Gain(Upgrade what)
+        {
+            int next = Mathf.Min(GlassLab.Top(what), Lab.Grade(what) + 1); return Use(what) + what switch { Upgrade.Filter => ": +" + 42 * next + "%", Upgrade.Cooler or Upgrade.Battery => ": +" + 40 * next + "%", Upgrade.Burner => next >= 3 ? ": სულ არ გადმოდის" : ": " + next + "/3", Upgrade.Box => "", _ => "" };
+        }
         private static bool Useful(Stuff what) { for (var one = Recipe.Crystals; one <= GlassTable.Last; one++) if (Lab.Knows(one) && Array.IndexOf(GlassLab.Stuffs(one), what) >= 0) return true; return false; }
 
         public static void Open(Stuff wanted) => Open(Piece.None, null, PageOf(wanted), wanted);
         public static void Open(Piece wanted) => Open(wanted, null, PageOf(wanted));
-        public static void Open() => Open(Piece.None, null, 0);
+        /// <summary>Opens where the thing is that is wished for and can be paid.</summary>
+        public static void Open() => Open(Piece.None, null, Lab.Starting ? 0 : Mathf.Max(0, Wanted()));
+        /// <summary>Opens at the next wish, also when there is not enough for it yet.</summary>
+        public static void OpenWish() { var piece = Lab.Wished(); var stuff = Lab.WishedStuff(); int p = GlassLab.Price(piece), s = GlassLab.Price(stuff); if (p > 0 && (s == 0 || p <= s)) Open(piece); else if (s > 0) Open(stuff); else Open(); }
+        public static string PageName(Stuff stuff) => PageOf(stuff) == 2 ? Metals : Other;
         /// <param name="wanted">The card to point at, when a recipe asks for it.</param>
         private static void Open(Piece wanted, string say, int page, Stuff sack = Stuff.Brine)
         {
@@ -55,7 +64,7 @@ namespace ChemistryGame
                 float k = Mathf.Min(110 / art.rect.width, 78 / art.rect.height); var picture = ReactionWorkbench.Rect(card.transform, "სურათი", new Vector2(0, 46), art.rect.size * k, new Color(1, 1, 1, can || full ? 1 : 0.55f), art); picture.raycastTarget = false;
                 var text = card.GetComponentInChildren<TMP_Text>(); text.color = UiTokens.Ink; text.alignment = TextAlignmentOptions.Bottom; text.richText = true; text.enableAutoSizing = true; text.fontSizeMin = 14; text.fontSizeMax = 23; text.textWrappingMode = TextWrappingModes.Normal; text.rectTransform.offsetMin = new Vector2(8, 14); text.rectTransform.offsetMax = new Vector2(-8, -102); text.lineSpacing = -14;
                 text.text = "<b>" + name + "</b>\n<size=78%>" + use + "</size>\n<b>" + (full ? "გაქვს" : price == 0 ? "უფასოდ" : price + " ქიმქოინი") + "</b>";
-                if (has > 0 && !full) { var badge = SaltBench.Label((name == Name(Upgrade.Filter) || name == Name(Upgrade.Burner) || name == Name(Upgrade.Cooler) || name == Name(Upgrade.Box) || name == Name(Upgrade.Battery) ? "დონე " : "გაქვს ") + has, new Vector2(0, 80), 17, (RectTransform)card.transform); badge.color = UiTokens.Ink; badge.rectTransform.sizeDelta = new Vector2(120, 24); picture.rectTransform.anchoredPosition = new Vector2(0, 28); }
+                if (has > 0 && !full) { var badge = SaltBench.Label((name == Name(Upgrade.Filter) || name == Name(Upgrade.Burner) || name == Name(Upgrade.Cooler) || name == Name(Upgrade.Box) || name == Name(Upgrade.Battery) ? "დონე " + has + "/" + most : "გაქვს " + has), new Vector2(0, 80), 17, (RectTransform)card.transform); badge.color = UiTokens.Ink; badge.rectTransform.sizeDelta = new Vector2(120, 24); picture.rectTransform.anchoredPosition = new Vector2(0, 28); }
             }
             void Glass(Piece one, bool open)
             {
@@ -74,12 +83,12 @@ namespace ChemistryGame
                     var one = what; Card(GlassGuide.Name(one), Use(one), GlassArt.Bottle(one), GlassLab.Price(one), Lab.Has(one) ? 1 : 0, 1, Useful(one), () =>
                     {
                         var before = Makes(); if (!Lab.Buy(one, ref Data.chemCoins)) return; Paid(); Again(News(before) ?? GlassGuide.Name(one) + " უკვე შენს თაროზეა და აღარ გამოილევა.");
-                    }, one == sack);
+                    }, one == sack || sack == Stuff.Brine && one == Lab.WishedStuff() && Data.chemCoins >= GlassLab.Price(one));
                 }
                 foreach (Upgrade what in page == 1 ? Array.Empty<Upgrade>() : page == 3 ? new[] { Upgrade.Filter, Upgrade.Burner, Upgrade.Cooler, Upgrade.Box, Upgrade.Stir, Upgrade.Scoop, Upgrade.Fan } : new[] { Upgrade.Battery })
                 {
                     var one = what; bool has = what switch { Upgrade.Filter => Lab.Has(Piece.Filter), Upgrade.Burner => Lab.Has(Piece.Burner), Upgrade.Cooler => Lab.Has(Piece.Cooler), Upgrade.Battery => Lab.Has(Piece.Battery), _ => true };
-                    Card(Name(one), Use(one), GlassArt.Better(one), Lab.Price(one), Lab.Grade(one), GlassLab.Top(one), true, () => { if (!has) { top.text = one == Upgrade.Battery ? "ჯერ შენი პირველი ბატარეა გააკეთე." : "ჯერ უბრალო იყიდე."; return; } if (!Lab.Buy(one, ref Data.chemCoins)) return; Paid(); Again(Name(one) + (GlassLab.Helper(one) ? " უკვე შენს მაგიდაზეა. დარჩა " : ": დონე " + Lab.Grade(one) + "! დარჩა ") + Data.chemCoins + " ქიმქოინი."); }, false);
+                    Card(Name(one), Gain(one), GlassArt.Better(one), Lab.Price(one), Lab.Grade(one), GlassLab.Top(one), true, () => { if (!has) { top.text = one == Upgrade.Battery ? "ჯერ შენი პირველი ბატარეა გააკეთე." : "ჯერ უბრალო იყიდე."; return; } if (!Lab.Buy(one, ref Data.chemCoins)) return; Paid(); Again(Name(one) + (GlassLab.Helper(one) ? " უკვე შენს მაგიდაზეა. დარჩა " : ": დონე " + Lab.Grade(one) + "! დარჩა ") + Data.chemCoins + " ქიმქოინი."); }, false);
                 }
                 if (page == 2) Card(Double, "ათი ადგილი ერთ რიგში", GlassArt.Room(true), GlassLab.WidePrice, Lab.Wides, 1, true, () =>
                 {
@@ -98,7 +107,7 @@ namespace ChemistryGame
                 var last = LabUI.Row(body, "გვერდები", 14); last.childForceExpandWidth = true; LabUI.Size(last.gameObject, 60);
                 for (int k = 0; k < 4; k++)
                 {
-                    int to = k; if (to == page) continue; string name = to == 0 ? First : to == 1 ? Other : to == 3 ? Upgrades : Metals; var turn = LabUI.Secondary(last.transform, name, () => { window.Close(); Open(Piece.None, null, to); }, 60); turn.name = name; LabUI.Size(turn.gameObject, 60, 0, 1);
+                    int to = k; string name = to == 0 ? First : to == 1 ? Other : to == 3 ? Upgrades : Metals; var turn = LabUI.Secondary(last.transform, name, () => { if (to == page) return; window.Close(); Open(Piece.None, null, to); }, 60); turn.name = name; LabUI.Size(turn.gameObject, 60, 0, 1); if (to == page) turn.GetComponent<Image>().color = UiTokens.Sage; else
                     if (to == Wanted()) turn.GetComponent<Image>().color = UiTokens.Gold;
                 }
                 if (GlassBench.Current == null && GlassRoom.Inside) { var look = LabUI.Secondary(last.transform, Look, () => { window.Close(); GlassStyle.Open(); }, 60); look.name = Look; LabUI.Size(look.gameObject, 60, 0, 1); if (!Lab.look.seen && GlassRoom.Urge(Data.chemCoins)) look.GetComponent<Image>().color = UiTokens.Gold; var move = LabUI.Secondary(last.transform, "მაგიდის გადადგმა", () => { window.Close(); GlassMove.Open(); }, 60); LabUI.Size(move.gameObject, 60, 0, 1); }
