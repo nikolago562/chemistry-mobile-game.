@@ -1,9 +1,9 @@
 # Qimia Lab / ქიმიის ლაბორატორია — the game today, and where it goes next
 
-As of 1 January 2027, Phase 9.7; Part A as of commit `385a08e` (Phase 7.5). Checked against the code and `HANDOFF.md`; the game was not played for this document.
+As of 1 January 2027, Phase 9.8; Part A as of commit `385a08e` (Phase 7.5). Checked against the code and `HANDOFF.md`; the game was not played for this document.
 
 - **Part A** describes what is built for saves made before Phase 9.2. A **new game** no longer has the workshop: it plays in the compact lab of the [9.2 record](#phase-92-record-31-december-2026).
-- **Part B** is the new plan from the owner's play-through: one compact lab, plain tables and glassware, real recipes. Phases 9.1 (one table), 9.2 (a new game starts in the one compact lab), 9.3 (ten recipes, orders and the sale box), 9.4 (electricity, metals and the double table), 9.5 (the school: atoms, flames, tasks, and a hall and yard with something to do), 9.6 (a clock, changing light, night sales and dreams) and 9.7 (the player's own walls, floors, lights and things, and a second room) are built; the owner plays them after all changes.
+- **Part B** is the new plan from the owner's play-through: one compact lab, plain tables and glassware, real recipes. Phases 9.1 (one table), 9.2 (a new game starts in the one compact lab), 9.3 (ten recipes, orders and the sale box), 9.4 (electricity, metals and the double table), 9.5 (the school: atoms, flames, tasks, and a hall and yard with something to do), 9.6 (a clock, changing light, night sales and dreams), 9.7 (the player's own walls, floors, lights and things, and a second room) and 9.8 (soap, bubbles, a bath bomb, coloured chalk and three small helpers) are built; the owner plays them after all changes.
 - **Part C** is the earlier Chapter 8, with the records of phases 8.1 to 8.3.
 - [HANDOFF.md](../HANDOFF.md) keeps the full history: plans, phase records and checks. If its older chapters disagree with this file, this file is newer.
 - `README.md`, `GAMEPLAY_EXPANSION.md`, `Docs/progression-design.md` and `Docs/redesign/` describe the old school campaign, not this game.
@@ -448,6 +448,28 @@ Built. The owner plays after all changes.
 Pictures: `Docs/connected-lab/phase-9.7/`.
 
 **Not checked:** on a phone, and with a person who has not seen it.
+
+### Phase 9.8 record (1 January 2027)
+
+Built. The owner plays after all changes.
+
+**How to try it.** In the Editor press Play, then **DEV: ტესტი**. Two entries open a separate test game: **9.8: საპონი და ბუშტები** (everything bought, soap chosen) and **9.8: დამხმარეები** (the three helpers on the table, a bath bomb chosen). In a normal game the new recipes are on the book's third page, **სახლისთვის**, and their materials in the catalogue.
+
+- **Four everyday recipes, twenty in all.** Soap (warm olive oil, lye in small portions, then it sets in a dish). Soap bubbles (pure water and shavings of your own soap). A bath bomb (soda, citric acid and a few drops of oil, all dry). Coloured chalk (plaster and purple water; it warms by itself while it sets). They lean on earlier things: pure water, soda, the purple dye, the soap.
+- **Three new ways to go wrong.** Too hot, the soap climbs out as foam. In tap water the soap turns to grey flakes, which is why it is pure water that is asked for. A bath bomb that meets water goes off early. Nothing of value is lost. Too much lye is not a failure: the guide asks for a little more oil.
+- **Three helpers, late and small.** A magnetic stirrer (160), a measuring scoop that stops when the guide has what it asked for (120) and a fan over the dishes (200). They stand on the left of the table and move while they work. Measured by the rules: soap 29 → 19 s, crystals 35 → 26 s, purple dye 14 → 13 s. None of them makes anything by itself.
+- **Everything around them.** Four jobs, four board orders, four dreams and four night customers; the shelf, the bedside, the cabinet and the garland hold twenty. The lens shows soap with one end for water and one for oil.
+- **Coins.** In the simulated quick game all useful things are bought after about 2 hours and 100 makes, and by 3 hours about 2500 coins are left over. Looks cost 4215 coins, the second room 320, so there is something to save for after that.
+- **Georgian.** All texts of the new lab and the school were read through. Wrong words were corrected, among them the hand warmer, the cooler, one rude-sounding pop and a quiz answer that said "breathed in" for "breathed out".
+- **Lists for people.** [teacher-check.md](teacher-check.md) is in Georgian for a chemistry teacher, [phone-test.md](phone-test.md) is for a real phone.
+
+**In the code.** `GlassHome.cs` (rules), `GlassGuideHome.cs` (the next move), `GlassBenchHome.cs` (the table), `GlassArtHome.cs` (pictures). Old saves and saves from 9.7 get room for the new things when they load.
+
+**Checks.** `RunHome` (`Assets/Editor/HomeChecks.cs`) buys the materials and helpers in the catalogue, makes all four things with a finger on the real table, lets three of them go wrong, makes chalk and soap again with the helpers, and looks at the shelf, the bedside and the cabinet. `HomeRulesOnly` needs no Play mode. All seven rules-only checks pass, with 600 random messes that now lead to twenty recipes. All 21 routes pass with the final code: `RunHome` and the twenty named under Phase 9.7.
+
+Pictures: `Docs/connected-lab/phase-9.8/`.
+
+**Not checked:** a real phone, a person who has not seen it, a chemistry teacher, and a native proofreader for the Georgian.
 
 ### Added to Phase 9.2 by the owner (31 December 2026)
 

@@ -102,7 +102,7 @@ namespace ChemistryGame
         private static void Ware(Px p, GlassTable.Recipe recipe)
         {
             void Beaker(Color32 low, Color32 high) { p.Box(2, 0, 15, 15, Wall, Ink); p.Fill(3, 1, 14, 5, low); p.Fill(3, 6, 14, 10, high); p.Fill(4, 7, 4, 13, Color.white); }
-            if (WareMetal(p, recipe)) return;
+            if (WareMetal(p, recipe) || WareHome(p, recipe)) return;
             void InkPot(Color32 c) { p.Box(2, 0, 15, 11, c, Ink); p.Fill(3, 9, 14, 10, Wall); p.Box(6, 11, 11, 16, Copper, Ink); p.Fill(7, 14, 10, 15, Pale); p.Fill(4, 2, 4, 8, Color.white); p.Box(7, 3, 13, 7, Cream, Ink); }
             switch (recipe)
             {
@@ -136,7 +136,7 @@ namespace ChemistryGame
         /// <summary>The better pieces' and the bigger box's pictures: the piece with a gold star on it.</summary>
         public static Sprite Better(GlassLab.Upgrade what)
         {
-            if (what == GlassLab.Upgrade.Box) return SaleBox; var art = Sprite(what == GlassLab.Upgrade.Filter ? Piece.Filter : what == GlassLab.Upgrade.Burner ? Piece.Burner : what == GlassLab.Upgrade.Battery ? Piece.Battery : Piece.Cooler); int w = (int)art.rect.width, h = (int)art.rect.height;
+            if (what == GlassLab.Upgrade.Box) return SaleBox; if (GlassLab.Helper(what)) return HelperArt(what); var art = Sprite(what == GlassLab.Upgrade.Filter ? Piece.Filter : what == GlassLab.Upgrade.Burner ? Piece.Burner : what == GlassLab.Upgrade.Battery ? Piece.Battery : Piece.Cooler); int w = (int)art.rect.width, h = (int)art.rect.height;
             return DecorArt.Paint("glass_better_" + what, w, h, p => { var from = art.texture.GetPixels32(); for (int x = 0; x < w; x++) for (int y = 0; y < h; y++) if (from[y * w + x].a > 0) p.Dot(x, y, from[y * w + x]); var star = Star(true).texture.GetPixels32(); for (int x = 0; x < 11; x++) for (int y = 0; y < 11; y++) if (star[y * 11 + x].a > 0) p.Dot(x + 1, y + h - 12, star[y * 11 + x]); }, 16, new Vector2(0.5f, 0.5f));
         }
         /// <summary>The box by the shelf whose things are sold at night, with a coin on its front.</summary>
@@ -169,7 +169,7 @@ namespace ChemistryGame
 
         public static Sprite Bottle(GlassTable.Stuff stuff) => DecorArt.Paint("glass_bottle_" + stuff, 24, 34, p =>
         {
-            if (BottleMetal(p, stuff)) return;
+            if (BottleMetal(p, stuff) || BottleHome(p, stuff)) return;
             if (stuff == GlassTable.Stuff.Chalk)
             {
                 p.Box(2, 0, 21, 14, Wood, Ink); p.Fill(3, 11, 20, 13, WoodLight); p.Fill(9, 4, 14, 8, Cream);
@@ -232,7 +232,7 @@ namespace ChemistryGame
         /// <summary>A seen particle: 0 water, 1 sodium, 2 chlorine, 3 sand, 4 carbon dioxide, 5 acid, 6 chalk, 7 to 9 the cabbage colour in purple, pink and blue, 10 calcium, 11 copper, 12 soda, 13 zinc, 14 hydrogen, 15 oxygen, 16 peroxide.</summary>
         public static Sprite Bit(int kind) => DecorArt.Paint("glass_bit_" + kind, 14, 10, p =>
         {
-            Color32 red = new Color32(226, 82, 72, 255), white = new Color32(248, 246, 240, 255), grey = new Color32(96, 96, 108, 255);
+            Color32 red = new Color32(226, 82, 72, 255), white = new Color32(248, 246, 240, 255), grey = new Color32(96, 96, 108, 255); if (BitHome(p, kind)) return;
             switch (kind)
             {
                 case 0: p.Disc(6.5f, 4, 3.3f, red); p.Disc(2.5f, 6.5f, 2, white); p.Disc(10.5f, 6.5f, 2, white); break;

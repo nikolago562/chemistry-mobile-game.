@@ -16,6 +16,8 @@ namespace ChemistryGame
 
         public static readonly Test[] All =
         {
+            new Test { Compact = true, Name = "9.8: საპონი და ბუშტები", Room = GlassRoom.Area, At = () => GlassRoom.TableUse, Set = (data, shop) => { Learnt(data); data.plain.stock[2] = data.plain.stock[5] = 4; data.plain.stands[0].table.recipe = GlassTable.Recipe.Soap; } },
+            new Test { Compact = true, Name = "9.8: დამხმარეები", Room = GlassRoom.Area, At = () => GlassRoom.TableUse, Set = (data, shop) => { Learnt(data); Stocked(data); for (var one = GlassLab.Upgrade.Stir; one <= GlassLab.Upgrade.Fan; one++) data.plain.grades[(int)one] = 1; data.plain.stands[0].table.recipe = GlassTable.Recipe.Bomb; } },
             new Test { Compact = true, Name = "9.7: მორთე შენებურად", Room = GlassRoom.Area, At = () => GlassLab.StoreUse, Set = (data, shop) => { Learnt(data); Stocked(data); data.chemCoins = 3000; } },
             new Test { Compact = true, Name = "9.7: მეორე ოთახი", Room = GlassRoom.Area, At = () => GlassRoom.TableUse, Set = (data, shop) => { Learnt(data); Stocked(data); Dressed(data); } },
             new Test { Compact = true, Name = "9.6: საღამო და ძილი", Room = GlassRoom.Area, At = () => GlassLab.GoodsUse, Set = (data, shop) => { Learnt(data); Stocked(data); data.plain.sold[2] = 3; Dreamy(data); data.saltLab.dayTime = SaltLab.DaySeconds * 0.72f; } },

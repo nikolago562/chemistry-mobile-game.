@@ -24,10 +24,10 @@ namespace ChemistryGame
 
         private static string Use(Piece piece) => piece switch { Piece.Jar => "აირს დაიჭერს", Piece.Dish => "აქ კრისტალი იზრდება", Piece.Filter => "ქვიშას გააჩერებს", Piece.Beaker => "კიდევ ერთი ჭიქა", Piece.Flask => "კიდევ ერთი კოლბა", Piece.Burner => "ორი ალი ერთად", Piece.Clips => "ლითონს წყალში დაკიდებს", Piece.Lamp => "დენს გაჩვენებს", Piece.Battery => "კიდევ ერთი, უფრო დიდი წრისთვის", _ => "მეორე მაგიდისთვის" };
 
-        public static readonly Stuff[] Sacks = { Stuff.Cabbage, Stuff.Soda, Stuff.Lime, Stuff.Copper, Stuff.Yeast, Stuff.Peroxide };
-        public const string Other = "მასალები", Upgrades = "უკეთესი ჭურჭელი", First = "ჭურჭელი";
-        public static string Name(Upgrade what) => what switch { Upgrade.Filter => "დიდი ფილტრი", Upgrade.Burner => "მშვიდი სანთურა", Upgrade.Cooler => "ცივი გამაციებელი", Upgrade.Battery => "ძლიერი ბატარეა", _ => "დიდი ყუთი" };
-        private static string Use(Upgrade what) => what switch { Upgrade.Filter => "ჩქარა წურავს", Upgrade.Burner => "ძლიერ ალსაც უძლებს", Upgrade.Cooler => "წყალს ჩქარა აგროვებს", Upgrade.Battery => "დენით ჩქარა მუშაობს", _ => "+3 ნივთი ეტევა" };
+        public static readonly Stuff[] Sacks = { Stuff.Cabbage, Stuff.Soda, Stuff.Lime, Stuff.Copper, Stuff.Yeast, Stuff.Peroxide, Stuff.Oil, Stuff.Lye, Stuff.Citric, Stuff.Plaster };
+        public const string Other = "მასალები", Upgrades = "უკეთესი და დამხმარე", First = "ჭურჭელი";
+        public static string Name(Upgrade what) => what switch { Upgrade.Filter => "დიდი ფილტრი", Upgrade.Burner => "მშვიდი სანთურა", Upgrade.Cooler => "ცივი გამაციებელი", Upgrade.Battery => "ძლიერი ბატარეა", Upgrade.Stir => "მაგნიტური სარეველა", Upgrade.Scoop => "საზომი კოვზი", Upgrade.Fan => "ვენტილატორი", _ => "დიდი ყუთი" };
+        public static string Use(Upgrade what) => what switch { Upgrade.Filter => "სწრაფად წურავს", Upgrade.Burner => "ძლიერ ალსაც უძლებს", Upgrade.Cooler => "წყალს სწრაფად აგროვებს", Upgrade.Battery => "დენით სწრაფად მუშაობს", Upgrade.Stir => "სითხეში ყველაფერი სწრაფად იხსნება", Upgrade.Scoop => "რეცეპტის ზომაზე თვითონ ჩერდება", Upgrade.Fan => "ჯამში ყველაფერი სწრაფად შრება", _ => "+3 ნივთი ეტევა" };
         /// <summary>What a sack is for; only once the book has it.</summary>
         private static string Use(Stuff what) { for (var one = Recipe.Crystals; one <= GlassTable.Last; one++) if (Lab.Knows(one) && Array.IndexOf(GlassLab.Stuffs(one), what) >= 0) return GlassGuide.Name(one); return what is Stuff.Peroxide or Stuff.Yeast ? "სკოლა გახსნის" : "ჯერ წიგნში არ არის"; }
         private static bool Useful(Stuff what) { for (var one = Recipe.Crystals; one <= GlassTable.Last; one++) if (Lab.Knows(one) && Array.IndexOf(GlassLab.Stuffs(one), what) >= 0) return true; return false; }
@@ -44,7 +44,7 @@ namespace ChemistryGame
             HorizontalLayoutGroup row = null; int n = 0;
             void Card(string name, string use, Sprite art, int price, int has, int most, bool open, Action buy, bool glow)
             {
-                if (n++ % 4 == 0) { row = LabUI.Row(body, "ჭურჭელი", 14); row.childForceExpandWidth = true; LabUI.Size(row.gameObject, 192); }
+                if (n++ % (page == 1 ? 5 : 4) == 0) { row = LabUI.Row(body, "ჭურჭელი", 14); row.childForceExpandWidth = true; LabUI.Size(row.gameObject, 192); }
                 bool full = has >= most, can = !full && open && Data.chemCoins >= price;
                 var card = LabUI.Button(row.transform, "", () =>
                 {
@@ -75,10 +75,10 @@ namespace ChemistryGame
                         var before = Makes(); if (!Lab.Buy(one, ref Data.chemCoins)) return; Paid(); Again(News(before) ?? GlassGuide.Name(one) + " უკვე შენს თაროზეა და აღარ გამოილევა.");
                     }, one == sack);
                 }
-                foreach (Upgrade what in page == 1 ? Array.Empty<Upgrade>() : page == 3 ? new[] { Upgrade.Filter, Upgrade.Burner, Upgrade.Cooler, Upgrade.Box } : new[] { Upgrade.Battery })
+                foreach (Upgrade what in page == 1 ? Array.Empty<Upgrade>() : page == 3 ? new[] { Upgrade.Filter, Upgrade.Burner, Upgrade.Cooler, Upgrade.Box, Upgrade.Stir, Upgrade.Scoop, Upgrade.Fan } : new[] { Upgrade.Battery })
                 {
                     var one = what; bool has = what switch { Upgrade.Filter => Lab.Has(Piece.Filter), Upgrade.Burner => Lab.Has(Piece.Burner), Upgrade.Cooler => Lab.Has(Piece.Cooler), Upgrade.Battery => Lab.Has(Piece.Battery), _ => true };
-                    Card(Name(one), Use(one), GlassArt.Better(one), Lab.Price(one), Lab.Grade(one), GlassLab.Grades, true, () => { if (!has) { top.text = one == Upgrade.Battery ? "ჯერ შენი პირველი ბატარეა გააკეთე." : "ჯერ უბრალო იყიდე."; return; } if (!Lab.Buy(one, ref Data.chemCoins)) return; Paid(); Again(Name(one) + ": დონე " + Lab.Grade(one) + "! დარჩა " + Data.chemCoins + " ქიმქოინი."); }, false);
+                    Card(Name(one), Use(one), GlassArt.Better(one), Lab.Price(one), Lab.Grade(one), GlassLab.Top(one), true, () => { if (!has) { top.text = one == Upgrade.Battery ? "ჯერ შენი პირველი ბატარეა გააკეთე." : "ჯერ უბრალო იყიდე."; return; } if (!Lab.Buy(one, ref Data.chemCoins)) return; Paid(); Again(Name(one) + (GlassLab.Helper(one) ? " უკვე შენს მაგიდაზეა. დარჩა " : ": დონე " + Lab.Grade(one) + "! დარჩა ") + Data.chemCoins + " ქიმქოინი."); }, false);
                 }
                 if (page == 2) Card(Double, "ათი ადგილი ერთ რიგში", GlassArt.Room(true), GlassLab.WidePrice, Lab.Wides, 1, true, () =>
                 {

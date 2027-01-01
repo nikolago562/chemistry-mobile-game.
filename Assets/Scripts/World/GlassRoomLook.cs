@@ -71,7 +71,7 @@ namespace ChemistryGame
             SchoolAreas.Solid(room, new Vector2(Centre, Top + 0.15f), new Vector2(9, 0.3f)); SchoolAreas.Solid(room, new Vector2(Centre, front), new Vector2(9, 0.5f)); SchoolAreas.Solid(room, new Vector2(Right + 0.25f, 0), new Vector2(0.5f, 14));
             RoomArt.Edge(room, new Vector2(9, 0.5f), new Vector2(Centre, front)); RoomArt.Edge(room, new Vector2(0.5f, Top + 4 - front), new Vector2(Right + 0.25f, (Top + 4 + front) / 2));
             Shared(1, Centre, 8); LabAtmosphere.Instance?.AddWindow(room, new Vector2(12.45f, Top + 2.4f), new Vector2(1.5f, 1.5f));
-            Stand("კოლექცია", CabinetAt, LookArt.Cabinet, new Vector2(3.7f, 0.6f)); for (int i = 1; i < made.Length; i++) { made[i] = Paint("რაც გაკეთდა", CabinetAt + LookArt.Cell(i - 1), Order(CabinetAt.y) + 1, GlassArt.Good((Recipe)i)); made[i].transform.localScale = Vector3.one * 0.68f; }
+            Stand("კოლექცია", CabinetAt, LookArt.Cabinet, new Vector2(3.7f, 0.6f)); for (int i = 1; i < made.Length; i++) { made[i] = Paint("რაც გაკეთდა", CabinetAt + LookArt.Cell(i - 1), Order(CabinetAt.y) + 1, GlassArt.Good((Recipe)i)); made[i].transform.localScale = Vector3.one * 0.56f; }
             Stand("ღუმელი", StoveAt, LookArt.Stove, new Vector2(1.9f, 0.7f)); fire = Paint("ღუმელის ცეცხლი", StoveAt + new Vector2(0, 16f / LabFixtures.PixelsPerUnit), 12, LookArt.StoveFire(0)); fireGlow = Paint("ღუმელის შუქი", StoveAt + new Vector2(0, 0.8f), 12, DecorArt.Soft()); fireGlow.transform.localScale = new Vector3(3.4f, 2.6f, 1);
         }
 

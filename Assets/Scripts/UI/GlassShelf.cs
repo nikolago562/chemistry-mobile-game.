@@ -74,7 +74,7 @@ namespace ChemistryGame
             void Say(string words) => top.text = Said = words;
         }
 
-        private static readonly Recipe[] Order = { Recipe.PureWater, Recipe.Crystals, Recipe.Gas, Recipe.Fizz, Recipe.Purple, Recipe.Pink, Recipe.Blue, Recipe.White, Recipe.Vitriol, Recipe.Tower, Recipe.Metal, Recipe.Cell, Recipe.Key, Recipe.Hydrogen, Recipe.Oxygen, Recipe.HotIce };
+        private static readonly Recipe[] Order = { Recipe.PureWater, Recipe.Crystals, Recipe.Gas, Recipe.Fizz, Recipe.Purple, Recipe.Pink, Recipe.Blue, Recipe.White, Recipe.Vitriol, Recipe.Tower, Recipe.Metal, Recipe.Cell, Recipe.Key, Recipe.Hydrogen, Recipe.Oxygen, Recipe.HotIce, Recipe.Soap, Recipe.Bubbles, Recipe.Bomb, Recipe.Stick };
         private static void Sound(float pitch) { if (!Data.effectsOff) AmbientAudio.Instance?.SetDown(pitch); }
         private static Transform Line(RectTransform body, string name, float high) { var row = LabUI.Row(body, name, 10); row.childForceExpandWidth = true; LabUI.Size(row.gameObject, high); return row.transform; }
         private static Vector2 Fit(Sprite sprite, float most) => sprite.rect.size * (most / Mathf.Max(sprite.rect.width, sprite.rect.height));

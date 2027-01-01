@@ -18,16 +18,17 @@ namespace ChemistryGame
             public Tip(string words, Act act = Act.Wait, int to = -1, int from = -1, Piece piece = Piece.None, Stuff stuff = default) { Words = words; Act = act; To = to; From = from; Piece = piece; Stuff = stuff; Fire = 0.55f; Of = Recipe.None; }
         }
 
-        public static string Name(Recipe recipe) => recipe switch { Recipe.Crystals => "მარილის კრისტალები", Recipe.PureWater => "სუფთა წყალი", Recipe.Gas => "ნახშირორჟანგი", Recipe.Fizz => "გაზიანი წყალი", Recipe.Purple => "იისფერი საღებავი", Recipe.Pink => "ვარდისფერი მელანი", Recipe.Blue => "ლურჯი მელანი", Recipe.White => "თეთრი საღებავი", Recipe.Vitriol => "ლურჯი კრისტალები", Recipe.Tower => "ფერადი კოშკი", Recipe.Metal => "სპილენძი", Recipe.Cell => "ჭიქის ბატარეა", Recipe.Key => "სპილენძის გასაღები", Recipe.Hydrogen => "წყალბადი", Recipe.Oxygen => "ჟანგბადი", Recipe.HotIce => "ცხელი ყინული", _ => "თავისუფალი ცდა" };
-        public static string Formula(Recipe recipe) => recipe switch { Recipe.Crystals => "NaCl", Recipe.PureWater => "H<sub>2</sub>O", Recipe.Gas => "CO<sub>2</sub>", Recipe.Fizz => "H<sub>2</sub>O + CO<sub>2</sub>", Recipe.Purple => "ანთოციანი", Recipe.Pink => "ანთოციანი + მჟავა", Recipe.Blue => "ანთოციანი + NaHCO<sub>3</sub>", Recipe.White => "CaCO<sub>3</sub>", Recipe.Vitriol => "CuSO<sub>4</sub>·5H<sub>2</sub>O", Recipe.Tower => "H<sub>2</sub>O / H<sub>2</sub>O + NaCl", Recipe.Metal => "Cu", Recipe.Cell => "Zn + Cu + NaCl", Recipe.Key => "Cu + Fe", Recipe.Hydrogen => "H<sub>2</sub>", Recipe.Oxygen => "O<sub>2</sub>", Recipe.HotIce => "CH<sub>3</sub>COONa", _ => "" };
+        public static string Name(Recipe recipe) => recipe switch { Recipe.Crystals => "მარილის კრისტალები", Recipe.PureWater => "სუფთა წყალი", Recipe.Gas => "ნახშირორჟანგი", Recipe.Fizz => "გაზიანი წყალი", Recipe.Purple => "იისფერი საღებავი", Recipe.Pink => "ვარდისფერი მელანი", Recipe.Blue => "ლურჯი მელანი", Recipe.White => "თეთრი საღებავი", Recipe.Vitriol => "ლურჯი კრისტალები", Recipe.Tower => "ფერადი კოშკი", Recipe.Metal => "სპილენძი", Recipe.Cell => "ჭიქის ბატარეა", Recipe.Key => "სპილენძის გასაღები", Recipe.Hydrogen => "წყალბადი", Recipe.Oxygen => "ჟანგბადი", Recipe.HotIce => "ცხელი ყინული", Recipe.Soap => "საპონი", Recipe.Bubbles => "საპნის ბუშტები", Recipe.Bomb => "შუშხუნა ბურთი", Recipe.Stick => "ფერადი ცარცი", _ => "თავისუფალი ცდა" };
+        public static string Formula(Recipe recipe) => recipe switch { Recipe.Crystals => "NaCl", Recipe.PureWater => "H<sub>2</sub>O", Recipe.Gas => "CO<sub>2</sub>", Recipe.Fizz => "H<sub>2</sub>O + CO<sub>2</sub>", Recipe.Purple => "ანთოციანი", Recipe.Pink => "ანთოციანი + მჟავა", Recipe.Blue => "ანთოციანი + NaHCO<sub>3</sub>", Recipe.White => "CaCO<sub>3</sub>", Recipe.Vitriol => "CuSO<sub>4</sub>·5H<sub>2</sub>O", Recipe.Tower => "H<sub>2</sub>O / H<sub>2</sub>O + NaCl", Recipe.Metal => "Cu", Recipe.Cell => "Zn + Cu + NaCl", Recipe.Key => "Cu + Fe", Recipe.Hydrogen => "H<sub>2</sub>", Recipe.Oxygen => "O<sub>2</sub>", Recipe.HotIce => "CH<sub>3</sub>COONa", Recipe.Soap => "C<sub>17</sub>H<sub>33</sub>COONa", Recipe.Bubbles => "H<sub>2</sub>O + C<sub>17</sub>H<sub>33</sub>COONa", Recipe.Bomb => "C<sub>6</sub>H<sub>8</sub>O<sub>7</sub> + NaHCO<sub>3</sub>", Recipe.Stick => "CaSO<sub>4</sub>·2H<sub>2</sub>O", _ => "" };
         public static string Name(Piece piece) => piece switch { Piece.Flask => "კოლბა", Piece.Beaker => "ჭიქა", Piece.Dish => "ჯამი", Piece.Cooler => "გამაციებელი", Piece.Jar => "ქილა", Piece.Burner => "სანთურა", Piece.Filter => "ფილტრი", Piece.Clips => "დამჭერი", Piece.Battery => "ბატარეა", Piece.Lamp => "ნათურა", _ => "" };
-        public static string Name(Stuff stuff) => stuff switch { Stuff.Brine => "მღვრიე წყალი", Stuff.Tap => "ონკანის წყალი", Stuff.Vinegar => "ძმარი", Stuff.Chalk => "ცარცი", Stuff.Cabbage => "წითელი კომბოსტო", Stuff.Soda => "საჭმელი სოდა", Stuff.Lime => "კირიანი წყალი", Stuff.Copper => "ლურჯი ფხვნილი", Stuff.Zinc => "თუთიის ფირფიტა", Stuff.Key => "ძველი გასაღები", Stuff.Peroxide => "ზეჟანგი", Stuff.Yeast => "საფუარი", _ => Name(GlassTable.From(stuff)) };
+        public static string Name(Stuff stuff) => stuff switch { Stuff.Brine => "მღვრიე წყალი", Stuff.Tap => "ონკანის წყალი", Stuff.Vinegar => "ძმარი", Stuff.Chalk => "ცარცი", Stuff.Cabbage => "წითელი კომბოსტო", Stuff.Soda => "საჭმელი სოდა", Stuff.Lime => "კირიანი წყალი", Stuff.Copper => "ლურჯი ფხვნილი", Stuff.Zinc => "თუთიის ფირფიტა", Stuff.Key => "ძველი გასაღები", Stuff.Peroxide => "ზეჟანგი", Stuff.Yeast => "საფუარი", Stuff.Oil => "ზეითუნის ზეთი", Stuff.Lye => "ტუტე", Stuff.Citric => "ლიმონმჟავა", Stuff.Plaster => "თაბაშირი", _ => Name(GlassTable.From(stuff)) };
         /// <summary>What the book says a recipe is about.</summary>
         public static string About(Recipe recipe) => recipe switch
         {
             Recipe.PureWater => "ორთქლი ისევ წყლად აქციე.", Recipe.Crystals => "გაფილტრე და ააორთქლე.", Recipe.Gas => "ორი ნივთიერება აირს გააჩენს.", Recipe.Fizz => "აირი სუფთა წყალში გაუშვი.", Recipe.Purple => "ფოთლებს ფერი გამოართვი.",
             Recipe.Pink => "იისფერს ძმარი დაუმატე.", Recipe.Blue => "იისფერს სოდა დაუმატე.", Recipe.White => "აირით წყალი გაათეთრე.", Recipe.Vitriol => "გახსენი და ნელა გააშრე.", Recipe.Tower => "მძიმე ქვემოთ, მსუბუქი ზემოთ.",
-            Recipe.Metal => "ლურჯი წყლიდან ლითონი ამოიყვანე.", Recipe.Cell => "ორი ლითონი და მარილწყალი.", Recipe.Key => "დენით სპილენძი გადაიტანე.", Recipe.Hydrogen => "დენით წყალი გაყავი.", Recipe.Oxygen => "საფუარი ზეჟანგს დაშლის.", Recipe.HotIce => "ძმარი და სოდა, მერე ნელი ალი.", _ => "",
+            Recipe.Metal => "ლურჯი წყლიდან ლითონი ამოიყვანე.", Recipe.Cell => "ორი ლითონი და მარილწყალი.", Recipe.Key => "დენით სპილენძი გადაიტანე.", Recipe.Hydrogen => "დენით წყალი გაყავი.", Recipe.Oxygen => "საფუარი ზეჟანგს დაშლის.", Recipe.HotIce => "ძმარი და სოდა, მერე ნელი ალი.",
+            Recipe.Soap => "ზეთი საპნად აქციე.", Recipe.Bubbles => "სუფთა წყალი და საპონი.", Recipe.Bomb => "მშრალად შეურიე, წყლის გარეშე.", Recipe.Stick => "ფერადი წყალი გაამაგრე.", _ => "",
         };
 
         public static Tip Next(GlassTable t)
@@ -45,7 +46,7 @@ namespace ChemistryGame
             var tip = recipe switch
             {
                 Recipe.Crystals => Crystals(t), Recipe.PureWater => Water(t), Recipe.Gas => Gas(t), Recipe.Fizz => Fizz(t), Recipe.Purple => Purple(t), Recipe.Pink => Ink(t, true), Recipe.Blue => Ink(t, false),
-                Recipe.White => White(t), Recipe.Vitriol => Vitriol(t), Recipe.Tower => Tower(t), Recipe.Metal => Metal(t), Recipe.Cell => Cell(t), Recipe.Key => Key(t), Recipe.Hydrogen => Hydrogen(t), Recipe.Oxygen => Oxygen(t), Recipe.HotIce => HotIce(t), _ => default,
+                Recipe.White => White(t), Recipe.Vitriol => Vitriol(t), Recipe.Tower => Tower(t), Recipe.Metal => Metal(t), Recipe.Cell => Cell(t), Recipe.Key => Key(t), Recipe.Hydrogen => Hydrogen(t), Recipe.Oxygen => Oxygen(t), Recipe.HotIce => HotIce(t), Recipe.Soap => Soap(t), Recipe.Bubbles => Bubbles(t), Recipe.Bomb => Bomb(t), Recipe.Stick => Stick(t), _ => default,
             };
             if (tip.Of == Recipe.None) tip.Of = recipe; return tip;
         }
@@ -56,11 +57,12 @@ namespace ChemistryGame
             if (from != Recipe.None) { if (t.lab.Grams(stuff) >= grams - 0.1f) return false; tip = Solve(t, from); return true; }
             if (t.lab.Has(stuff)) return false; tip = new Tip(Name(stuff) + " გვჭირდება. შეეხე და იყიდე!", Act.Buy, -1, -1, Piece.None, stuff); return true;
         }
-        /// <summary>Something is in it that does not belong: s salt, n sand, a vinegar, c chalk, f cabbage, d colour, b soda, l lime, u copper, w white, r leftovers, x peroxide, y yeast, i hot ice.</summary>
+        /// <summary>Something is in it that does not belong: s salt, n sand, a vinegar, c chalk, f cabbage, d colour, b soda, l lime, u copper, w white, r leftovers, x peroxide, y yeast, i hot ice, o oil, e lye, p soap, m scum, t citric acid, g plaster.</summary>
         private static bool Odd(GlassMix m, string fine)
         {
             bool Bad(char kind, bool there) => there && fine.IndexOf(kind) < 0;
-            return Bad('s', m.salt > 1.2f) || Bad('n', m.sand > 0.3f) || Bad('a', m.acid > 0.3f) || Bad('c', m.chalk > 0.05f) || Bad('f', m.leaf > 0.3f) || Bad('d', m.dye > 0.3f) || Bad('b', m.soda > 0.2f) || Bad('l', m.lime > 0.1f) || Bad('u', m.copper + m.ore > 0.15f) || Bad('w', m.white > 0.1f) || Bad('r', m.left > 0.5f) || Bad('x', m.perox > 0.3f) || Bad('y', m.yeast > 0.3f) || Bad('i', m.ice > 0.5f);
+            return Bad('s', m.salt > 1.2f) || Bad('n', m.sand > 0.3f) || Bad('a', m.acid > 0.3f) || Bad('c', m.chalk > 0.05f) || Bad('f', m.leaf > 0.3f) || Bad('d', m.dye > 0.3f) || Bad('b', m.soda > 0.2f) || Bad('l', m.lime > 0.1f) || Bad('u', m.copper + m.ore > 0.15f) || Bad('w', m.white > 0.1f) || Bad('r', m.left > 0.5f) || Bad('x', m.perox > 0.3f) || Bad('y', m.yeast > 0.3f) || Bad('i', m.ice > 0.5f)
+                || Bad('o', m.oil > 0.05f) || Bad('e', m.lye > 0.02f) || Bad('p', m.soap + m.bar > 0.05f) || Bad('m', m.scum > 0.05f) || Bad('t', m.citric > 0.05f) || Bad('g', m.plaster + m.stone > 0.05f);
         }
         private static Tip Pour(Stuff stuff, int at, string words) => new Tip(words, Act.Pour, at, -1, Piece.None, stuff);
         /// <summary>A beaker that a hot flask still drips into would fill again at once: first the flame, then a moment.</summary>
@@ -222,7 +224,7 @@ namespace ChemistryGame
 
         /// <summary>Water poured into a hot flask would boil away while the rest is fetched.</summary>
         private static bool Hot(GlassTable.Place p, int at, out Tip tip) { tip = p.flame > 0 ? Off(at) : new Tip("კოლბა ცხელია. ცოტა გაცივდეს."); return p.flame > 0 || p.heat > 0.3f; }
-        private static Tip Loose(int cooler) => new Tip("აქ გამაგრილებელი არ გვჭირდება: წყალი გაგვეპარება. თაროზე დააბრუნე.", Act.Clear, cooler, cooler, Piece.Cooler);
+        private static Tip Loose(int cooler) => new Tip("აქ გამაციებელი არ გვჭირდება: წყალი გაგვეპარება. თაროზე დააბრუნე.", Act.Clear, cooler, cooler, Piece.Cooler);
         private static bool Fresh(GlassMix m) => GlassTable.Plain(m) && m.salt <= 0.007f * m.water && m.sand <= 0.01f;
 
         /// <summary>Pours a flask or beaker through paper into another beaker. The filter's paper has to be new.</summary>
@@ -348,7 +350,11 @@ namespace ChemistryGame
             Recipe.Key => "ბატარეამ ელექტრონები გასაღებისკენ გაგზავნა. იქ სპილენძის იონებმა ისინი აიღეს და ლითონად იქცნენ. ასე ფარავენ სამკაულებსაც.\n\nნათურა დენს ამცირებს, ამიტომ ფენა გლუვი გამოვიდა.",
             Recipe.Hydrogen => "დენმა წყალი ორ აირად გაყო: ჭიქაში ორჯერ მეტი წყალბადი გაჩნდა, ვიდრე ჟანგბადი. H<sub>2</sub>O-შიც ასეა: ორი წყალბადი და ერთი ჟანგბადი.\n\nწყალბადი ცეცხლთან ფეთქდება. სახლში ნუ სცდი!",
             Recipe.Oxygen => "საფუარმა ზეჟანგის მოლეკულები დაშალა: H<sub>2</sub>O<sub>2</sub>-ისგან წყალი და ჟანგბადი გამოვიდა. თვითონ საფუარი არ დახარჯულა. ჟანგბადში ცეცხლი ბევრად უკეთ იწვის.\n\nძლიერი ზეჟანგი კანს წვავს. სახლში ნუ სცდი.",
-            Recipe.HotIce => "ძმარმა და სოდამ ახალი მარილი შექმნა: ნატრიუმის აცეტატი. წყალი წავიდა და ის თეთრ ნემსებად დალაგდა.\n\nგახსნილი რომ სწრაფად კრისტალდება, თბება. ამიტომ დებენ ხელის სათბურებში. შეჭმა არ შეიძლება!",
+            Recipe.HotIce => "ძმარმა და სოდამ ახალი მარილი შექმნა: ნატრიუმის აცეტატი. წყალი წავიდა და ის თეთრ ნემსებად დალაგდა.\n\nგახსნილი რომ სწრაფად კრისტალდება, თბება. ამიტომ დებენ ხელის გამათბობლებში. შეჭმა არ შეიძლება!",
+            Recipe.Soap => "ტუტემ ზეთის მოლეკულები გაყო და საპნად აქცია. საპნის ერთი ბოლო ცხიმს ეკვრის, მეორე კი წყალს. ასე მიჰყვება ჭუჭყი წყალს.\n\nტუტე კანსა და თვალს წვავს. სახლში ნუ სცდი!",
+            Recipe.Bubbles => "ბუშტის კედელი წყლის თხელი აპკია, ორივე მხარეს საპნით. საპონი წყალს გაწყვეტისგან იცავს.\n\nონკანის წყალში კალციუმია: ის საპონს ფიფქებად აქცევს. სუფთა წყალში ეს არ ხდება.",
+            Recipe.Bomb => "ლიმონმჟავა და სოდა მშრალად ერთმანეთზე არ მოქმედებს. წყალში იხსნება, ერთმანეთს ხვდება და ნახშირორჟანგი ჩნდება. ამიტომ შუშხუნებს!\n\nზეთი მარცვლებს აწებებს, წყალი კი მაშინვე ააშუშხუნებდა.",
+            Recipe.Stick => "თაბაშირმა წყალი შეიერთა და კრისტალებად ჩაეწნა, ამიტომ გამაგრდა და გათბა. ფერი შიგნით დარჩა.\n\nთაბაშირში ხელს ნუ ჩადებ: ცხელდება და მაგრდება.",
             _ => "",
         };
     }

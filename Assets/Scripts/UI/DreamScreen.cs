@@ -46,7 +46,8 @@ namespace ChemistryGame
             Recipe.PureWater => (new Color32(26, 36, 92, 255), new Color32(70, 120, 176, 255)), Recipe.Crystals => (new Color32(38, 30, 84, 255), new Color32(120, 112, 186, 255)), Recipe.Gas => (new Color32(34, 30, 66, 255), new Color32(122, 90, 120, 255)), Recipe.Fizz => (new Color32(20, 52, 92, 255), new Color32(70, 156, 176, 255)),
             Recipe.Purple => (new Color32(48, 24, 78, 255), new Color32(132, 84, 156, 255)), Recipe.Pink => (new Color32(64, 28, 84, 255), new Color32(214, 120, 150, 255)), Recipe.Blue => (new Color32(20, 30, 84, 255), new Color32(72, 110, 196, 255)), Recipe.White => (new Color32(30, 42, 82, 255), new Color32(140, 160, 200, 255)),
             Recipe.Vitriol => (new Color32(16, 32, 86, 255), new Color32(50, 120, 190, 255)), Recipe.Tower => (new Color32(58, 32, 92, 255), new Color32(90, 100, 180, 255)), Recipe.Metal or Recipe.Key => (new Color32(44, 30, 62, 255), new Color32(168, 100, 92, 255)), Recipe.Cell => (new Color32(22, 24, 58, 255), new Color32(84, 82, 130, 255)),
-            Recipe.Hydrogen => (new Color32(24, 48, 104, 255), new Color32(120, 170, 206, 255)), Recipe.Oxygen => (new Color32(52, 26, 58, 255), new Color32(190, 104, 96, 255)), _ => (new Color32(28, 44, 92, 255), new Color32(196, 140, 130, 255)),
+            Recipe.Hydrogen => (new Color32(24, 48, 104, 255), new Color32(120, 170, 206, 255)), Recipe.Oxygen => (new Color32(52, 26, 58, 255), new Color32(190, 104, 96, 255)),
+            Recipe.Soap => (new Color32(46, 40, 84, 255), new Color32(206, 166, 120, 255)), Recipe.Bubbles => (new Color32(28, 44, 104, 255), new Color32(150, 170, 222, 255)), Recipe.Bomb => (new Color32(50, 34, 92, 255), new Color32(216, 140, 172, 255)), Recipe.Stick => (new Color32(42, 30, 76, 255), new Color32(150, 124, 178, 255)), _ => (new Color32(28, 44, 92, 255), new Color32(196, 140, 130, 255)),
         };
 
         private Image Box(Transform parent, string name, Vector2 at, Vector2 size, Color color, Sprite sprite = null) => ReactionWorkbench.Rect(parent, name, at, size, color, sprite);
@@ -82,6 +83,8 @@ namespace ChemistryGame
                     foreach (int side in new[] { -1, 1 }) { Box(Board, "სადენი", new Vector2(side * 360, 142), new Vector2(10, 34), new Color(0.3f, 0.2f, 0.25f)); Box(Board, "სადენი", new Vector2(side * 205, 155), new Vector2(320, 10), new Color(0.3f, 0.2f, 0.25f)); } second = Box(Board, "ნათურა", new Vector2(0, 156), GlassArt.Lamp(false).rect.size * 3, Color.white, GlassArt.Lamp(false)); break;
                 case Recipe.Key: Art("გასაღები", new Vector2(226, -8), DreamArt.Key, 2.5f); break;
                 case Recipe.Hydrogen: Water(-520, 520, -240, 30, new Color(0.5f, 0.78f, 0.96f, 0.5f)); Round((new Vector2(-280, 117), new Vector2(470, 190)), (new Vector2(282, 117), new Vector2(330, 190))); break;
+                case Recipe.Bubbles: Water(-520, 520, -240, -90, new Color(0.5f, 0.78f, 0.96f, 0.5f)); Round((new Vector2(0, 20), new Vector2(390, 330))); break;
+                case Recipe.Bomb: Water(-520, 520, -240, 30, new Color(0.96f, 0.68f, 0.82f, 0.45f)); break;
                 case Recipe.Oxygen: Water(-520, 170, -240, 130, new Color(0.7f, 0.75f, 0.95f, 0.45f)); Candle(); break;
             }
         }

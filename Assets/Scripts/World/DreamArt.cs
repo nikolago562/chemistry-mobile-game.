@@ -49,6 +49,10 @@ namespace ChemistryGame
                 case Kind.Hydrogen: Ball(p, 17, y, 7.5f, H); Ball(p, 30, y, 7.5f, H); Face(p, 23, 19, awake); break;
                 case Kind.Oxygen: Ball(p, 14, y, 10, O); Ball(p, 33, y, 10, O); Face(p, 23, 19, awake); break;
                 case Kind.Peroxide: Ball(p, 6, 27, 4.5f, H); Ball(p, 41, 12, 4.5f, H); Ball(p, 15, 20, 9, O); Ball(p, 32, 20, 9, O); Face(p, 23, 19, awake); break;
+                case Kind.Fat: Ball(p, 9, y, 8, C(120, 160, 120)); for (int k = 0; k < 3; k++) for (int i = 0; i < 8; i++) Ball(p, 18 + i * 3.6f, 7 + k * 12.5f + (i % 2) * 2, 2.6f, C(238, 196, 88)); Face(p, 9, 19, awake); break;
+                case Kind.Tail: for (int i = 0; i < 8; i++) Ball(p, 46 - i * 3.5f, 18 + (i % 2) * 3, 3, C(238, 196, 88)); Ball(p, 11, 29, 5, O); Ball(p, 11, y, 9.5f, O); Face(p, 11, 19, awake); break;
+                case Kind.Glycerol: foreach (int dx in new[] { -12, 0, 12 }) Ball(p, x + dx, 28, 4.5f, H); Ball(p, x, 17, 11, C(120, 160, 120)); Face(p, 23, 16, awake); break;
+                case Kind.Soda: Ball(p, 9, 11, 6.5f, O); Ball(p, 38, 11, 6.5f, O); Ball(p, x, 32, 6.5f, O); Ball(p, 34, 34, 4, H); Ball(p, x, 18, 9.5f, Coal); Face(p, 23, 17, awake, true); break;
                 default: Ball(p, 6, 27, 4, H); Ball(p, 5, 14, 4, H); Ball(p, 14, 30, 4, H); Ball(p, 14, 20, 8, Coal); Ball(p, 39, 29, 6, O); Ball(p, 39, 11, 6, O); Ball(p, 29, 20, 8.5f, Coal); Face(p, 21, 19, awake, true); break;
             }
         }, 16, Middle);
@@ -123,9 +127,9 @@ namespace ChemistryGame
         public static Sprite Garland(int lit) => DecorArt.Paint("dream_garland_" + lit, 118, 34, p =>
         {
             int Rope(int x) => 30 - Mathf.RoundToInt(9 * (1 - Mathf.Pow((x - 58.5f) / 58.5f, 2))); for (int x = 0; x < 118; x++) p.Dot(x, Rope(x), C(128, 88, 62)); p.Box(0, 28, 2, 31, Gold, Ink); p.Box(115, 28, 117, 31, Gold, Ink);
-            for (int i = 0; i < 16; i++)
+            const int all = (int)GlassTable.Last; for (int i = 0; i < all; i++)
             {
-                bool on = (lit >> i & 1) != 0; int x = 5 + i * 7 + 1, drop = i % 2 == 0 ? 5 : 11, y = Rope(x) - drop; p.Fill(x, y + 2, x, Rope(x) - 1, C(128, 88, 62)); Color32 c = !on ? C(150, 140, 136) : new[] { C(255, 220, 110), C(140, 214, 236), C(246, 164, 190), C(168, 226, 150) }[i % 4];
+                bool on = (lit >> i & 1) != 0; int x = 6 + i * 105 / (all - 1), drop = i % 2 == 0 ? 5 : 11, y = Rope(x) - drop; p.Fill(x, y + 2, x, Rope(x) - 1, C(128, 88, 62)); Color32 c = !on ? C(150, 140, 136) : new[] { C(255, 220, 110), C(140, 214, 236), C(246, 164, 190), C(168, 226, 150) }[i % 4];
                 p.Fill(x - 3, y - 1, x + 3, y + 1, Ink); p.Fill(x - 1, y - 3, x + 1, y + 3, Ink); p.Fill(x - 2, y, x + 2, y, c); p.Fill(x, y - 2, x, y + 2, c); p.Fill(x - 1, y - 1, x + 1, y + 1, c); if (on) p.Dot(x, y, Color.white);
             }
         }, Unit, Middle);

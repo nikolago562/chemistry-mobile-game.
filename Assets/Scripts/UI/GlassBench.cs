@@ -42,7 +42,7 @@ namespace ChemistryGame
             public RectTransform Slider, Knob, VesselPad, BurnerPad, FilterPad, StainPad, Spot;
             public Button Take;
         }
-        private sealed class Speck { public Image Art; public Vector2 At, Speed; public float Life; }
+        private sealed class Speck { public Image Art; public Vector2 At, Speed; public float Life; public bool Light; }
 
         private BenchScene scene;
         private RectTransform board, tubes, held, sink;
@@ -122,7 +122,7 @@ namespace ChemistryGame
             cat = Box("კატა", CatAt, new Vector2(24, 20) * 4, Color.white, Kitten.Picture(1, 0)); cat.rectTransform.pivot = new Vector2(0.5f, 0); cat.rectTransform.localScale = new Vector3(-1, 1, 1);
             var catPad = PadOf("მოფერება", new Vector2(120, 110)); catPad.anchoredPosition = CatAt + new Vector2(0, 40); GlassHandTap(catPad, () => { Juice.Sparkle(cat.transform, 6); if (Audible) AmbientAudio.Instance?.Drop(1.5f); warmFor = 0; });
 
-            for (int i = 0; i < views.Length; i++) views[i] = Place(i);
+            Helpers(); for (int i = 0; i < views.Length; i++) views[i] = Place(i);
             tubes = (RectTransform)LabUI.Object(board, "მილები").transform; tubes.anchorMin = tubes.anchorMax = new Vector2(0.5f, 0.5f); tubes.sizeDelta = Vector2.zero; tubes.anchoredPosition = Vector2.zero;
             for (int i = 0; i < joins.Length; i++)
             {
@@ -160,7 +160,7 @@ namespace ChemistryGame
             Holder(v, at, x); v.Mist = Filled(Art("აირი", Vector2.zero, GlassArt.Mask(Piece.Jar))); v.Upper = Filled(Art("ზედა ფენა", Vector2.zero, GlassArt.Mask(Piece.Beaker))); v.Fluid = Filled(Art("სითხე", Vector2.zero, GlassArt.Mask(Piece.Beaker)));
             v.Sand = Filled(Art("ფსკერი", Vector2.zero, GlassArt.Mask(Piece.Beaker))); v.Sand.color = new Color32(162, 114, 64, 255); v.Chalk = Filled(Art("ცარცი", Vector2.zero, GlassArt.Mask(Piece.Beaker))); v.Chalk.color = new Color32(250, 246, 238, 255);
             Strips(v, x); v.Cubes = Many(14, "კრისტალი", Vector2.one * 18, GlassArt.Cube, Color.white); v.Bubbles = Many(9, "ბუშტი", Vector2.one * 9, WorkshopTable.Round, new Color(1, 1, 1, 0.8f)); v.Foam = Many(9, "ქაფი", Vector2.one * 24, WorkshopTable.Round, new Color32(252, 250, 244, 255));
-            v.Art = Art("ჭურჭელი", Vector2.zero, GlassArt.Sprite(Piece.Beaker)); Shining(v, x); v.Wisps = Many(4, "ორთქლი", new Vector2(27, 33), SaltBench.Wisp, Color.white);
+            Inside(at); v.Art = Art("ჭურჭელი", Vector2.zero, GlassArt.Sprite(Piece.Beaker)); Shining(v, x); v.Wisps = Many(4, "ორთქლი", new Vector2(27, 33), SaltBench.Wisp, Color.white);
             v.Ghost = Art("აქ დადგი", Vector2.zero, GlassArt.Sprite(Piece.Beaker)); v.Ghost.enabled = false;
             v.Stain = Art("ლაქა", new Vector2(x + 30, Top - 16), GlassArt.Stain(at));
             v.StainPad = PadOf("ლაქის გაწმენდა", new Vector2(170, 44)); v.StainPad.anchoredPosition = new Vector2(x + 30, Top - 16);
@@ -205,7 +205,7 @@ namespace ChemistryGame
         private void Lift(PointerEventData e, Piece what, Stuff? bottle, int place)
         {
             if (carrying || trial >= 0 || what == Piece.None && bottle == null) return;
-            carrying = true; piece = what; stuff = bottle; from = place; finger = Board(e); measure = float.MaxValue; idle = 0;
+            carrying = true; scooped = false; piece = what; stuff = bottle; from = place; finger = Board(e); measure = float.MaxValue; idle = 0;
             // One lift pours one finished thing at most, so a second is never wasted by holding on.
             if (bottle is Stuff made && GlassTable.From(made) is var kind && kind != Recipe.None) { float open = Lab.open[(int)kind]; measure = Mathf.Min(Lab.Grams(made), open > 10 ? open : open + GlassTable.Portion(kind)); }
             var sprite = bottle != null ? GlassArt.Bottle(bottle.Value) : GlassArt.Sprite(what); held = Art("ხელში", finger, sprite).rectTransform; Clink(1.1f);
@@ -241,19 +241,19 @@ namespace ChemistryGame
         private float measure;
         private static Color Flow(Stuff one) => one switch
         {
-            Stuff.Brine => Cloudy, Stuff.Vinegar => new Color32(236, 204, 110, 255), Stuff.Cabbage => Violet, Stuff.Copper => Copper, Stuff.Purple => Violet, Stuff.Pink => Rose, Stuff.Blue => Azure, Stuff.Yeast => new Color32(206, 170, 118, 255), _ => GlassTable.Powder(one) ? Color.white : Clear,
+            Stuff.Oil => Oily, Stuff.Soap => Soapy, Stuff.Brine => Cloudy, Stuff.Vinegar => new Color32(236, 204, 110, 255), Stuff.Cabbage => Violet, Stuff.Copper => Copper, Stuff.Purple => Violet, Stuff.Pink => Rose, Stuff.Blue => Azure, Stuff.Yeast => new Color32(206, 170, 118, 255), _ => GlassTable.Powder(one) ? Color.white : Clear,
         };
         private void Pour(float dt)
         {
             Pouring = false; stream.enabled = false; if (!carrying) return;
             int to = Under(finger); bool liquid = from >= 0 && Table.places[from].mix.Liquid > 0.05f && piece is not (Piece.Burner or Piece.Filter or Piece.Clips), can = !(stuff is Stuff metal && GlassTable.Hangs(metal)) && to >= 0 && to != from && Table.Takes(to, stuff is Stuff solid && GlassTable.Powder(solid));
-            if (can && stuff is Stuff some && (Table.Heaped(some, to) || measure < 0.05f)) can = false;
+            if (can && stuff is Stuff some && (Table.Heaped(some, to) || measure < 0.05f || Enough(to))) can = false;
             if (!can || stuff == null && !liquid) { held.localRotation = Quaternion.identity; held.anchoredPosition = finger + new Vector2(0, 46); return; }
             float rate = stuff is Stuff one ? GlassTable.Rate(one) : GlassTable.Rate(Stuff.Brine);
             float grams = Mathf.Min(rate * dt, measure); Pouring = stuff is Stuff bottle ? Table.Pour(bottle, to, grams) : Table.Decant(from, to, grams); if (!Pouring) return; measure -= grams; bool dry = stuff is Stuff powder && GlassTable.Powder(powder);
             float rim = Rim(to), size = Mathf.Max(held.sizeDelta.x, held.sizeDelta.y) / 2; var mouth = new Vector2(X(to), Mathf.Min(rim + 46, 190)); held.localRotation = Quaternion.Euler(0, 0, 68); held.anchoredPosition = mouth + new Vector2(size * 0.92f, size * -0.2f);
             stream.enabled = true; stream.color = stuff is Stuff shown ? Flow(shown) : Tint(Table.places[from].mix);
-            stream.rectTransform.anchoredPosition = mouth + new Vector2(-4, 2); stream.rectTransform.sizeDelta = new Vector2(stuff is Stuff.Vinegar or Stuff.Soda or Stuff.Blue or Stuff.Peroxide or Stuff.Yeast ? 6 : 10, Mathf.Max(20, mouth.y - rim + 34));
+            stream.rectTransform.anchoredPosition = mouth + new Vector2(-4, 2); stream.rectTransform.sizeDelta = new Vector2(stuff is Stuff.Vinegar or Stuff.Soda or Stuff.Blue or Stuff.Peroxide or Stuff.Yeast or Stuff.Lye or Stuff.Citric or Stuff.Soap ? 6 : 10, Mathf.Max(20, mouth.y - rim + 34));
             if ((nextDrop -= dt) <= 0) { nextDrop = 0.17f; if (Audible) AmbientAudio.Instance?.Drop(dry ? 0.7f : Random.Range(0.95f, 1.15f)); }
         }
 
@@ -268,8 +268,8 @@ namespace ChemistryGame
         {
             bool test = Trying(at), own = Table.Ready(at) == Recipe.Cell && !Lab.Has(Piece.Battery), large = Table.BigOnes(at); int grams = Mathf.RoundToInt(Table.places[at].mix.salt + Table.places[at].mix.copper), count = Table.Count(at); var ready = Table.Ready(at); int stars = Lab.Level(ready); var closed = Closed();
             var what = Table.Take(at, !test); if (what == Recipe.None) return; GameSaveManager.Instance.Commit(); page = 0; var opened = closed.FindAll(Lab.Knows); opened.Remove(what); bool better = Lab.Level(what) > stars;
-            Juice.Sparkle(views[at].Spot, 14); if (Audible) AmbientAudio.Instance?.Sparkle(); int times = Lab.Made(what);
-            if (own) Say("შენი პირველი ბატარეა!", "თაროზე რჩება: სხვა ცდებს დენს მისცემს."); else if (test && what == Recipe.Hydrogen) Say("პუკ! წყალბადი აფეთქდა!", "ის ჰაერის ჟანგბადს შეუერთდა და ისევ წყალი გახდა."); else if (test && what == Recipe.Oxygen) Say("მბჟუტავი სანთელი აინთო!", "ეს ჟანგბადია: ცეცხლი მასში უკეთ იწვის."); else if (test) Say("სანთელი ჩაქრა!", "ამ ქილის აირი ცდას მოხმარდა. შემდეგს უკვე შეინახავ."); else Say("+" + count + " " + GlassGuide.Name(what) + (what is Recipe.Crystals or Recipe.Vitriol ? " (" + (large ? "დიდი" : "წვრილი") + ", " + grams + " გ)" : ""), (better && times > 1 ? "ახალი ვარსკვლავი! ახლა უფრო ძვირად იყიდება. " : "") + "თაროზე: " + Lab.stock[(int)what]);
+            Juice.Sparkle(views[at].Spot, 14); if (what == Recipe.Bubbles) Float(new Vector2(X(at), Top + 110), 12); if (Audible) AmbientAudio.Instance?.Sparkle(); int times = Lab.Made(what);
+            if (own) Say("შენი პირველი ბატარეა!", "თაროზე რჩება: სხვა ცდებს დენს მისცემს."); else if (test && what == Recipe.Hydrogen) Say("ტკაც! წყალბადი აფეთქდა!", "ის ჰაერის ჟანგბადს შეუერთდა და ისევ წყალი გახდა."); else if (test && what == Recipe.Oxygen) Say("მბჟუტავი სანთელი აინთო!", "ეს ჟანგბადია: ცეცხლი მასში უკეთ იწვის."); else if (test) Say("სანთელი ჩაქრა!", "ამ ქილის აირი ცდას მოხმარდა. შემდეგს უკვე შეინახავ."); else Say("+" + count + " " + GlassGuide.Name(what) + (what is Recipe.Crystals or Recipe.Vitriol ? " (" + (large ? "დიდი" : "წვრილი") + ", " + grams + " გ)" : ""), (better && times > 1 ? "ახალი ვარსკვლავი! ახლა უფრო ძვირად იყიდება. " : "") + "თაროზე: " + Lab.stock[(int)what]);
             string fresh = opened.Count > 0 ? "წიგნში ახალია: " + string.Join(", ", opened.ConvertAll(GlassGuide.Name)) : null;
             if (times == 1) CompletionCard.Show(GlassGuide.Name(what) + " · " + GlassGuide.Formula(what), GlassGuide.Lesson(what, large) + (fresh != null ? "\n\n<b>" + fresh + "</b>" : ""), "გასაგებია", null);
             else if (fresh != null) CompletionCard.Show("ახალი რეცეპტი!", fresh, "ვნახოთ", Book, "მერე", null);
@@ -281,13 +281,15 @@ namespace ChemistryGame
         private static readonly Recipe[][] Pages =
         {
             new[] { Recipe.PureWater, Recipe.Crystals, Recipe.Gas, Recipe.Fizz, Recipe.Purple, Recipe.Pink, Recipe.Blue, Recipe.White, Recipe.Vitriol, Recipe.Tower }, new[] { Recipe.Metal, Recipe.Cell, Recipe.Key, Recipe.Hydrogen, Recipe.Oxygen, Recipe.HotIce },
+            new[] { Recipe.Soap, Recipe.Bubbles, Recipe.Bomb, Recipe.Stick },
         };
-        public const string Current2 = "დენი და სკოლის რეცეპტები", Current1 = "წყალი, ფერი, აირი";
+        public const string Current3 = "სახლისთვის", Current2 = "დენი და სკოლის რეცეპტები", Current1 = "წყალი, ფერი, აირი";
+        private static readonly string[] Leaves = { Current1, Current2, Current3 };
         private static bool News(int leaf) => System.Array.Exists(Pages[leaf], r => Lab.Knows(r) && Lab.Made(r) == 0);
-        private void Book() => Book(System.Array.IndexOf(Pages[1], Table.recipe) >= 0 || !News(0) && News(1) ? 1 : 0);
+        private void Book() { for (int k = 1; k < Pages.Length; k++) if (System.Array.IndexOf(Pages[k], Table.recipe) >= 0) { Book(k); return; } Book(News(0) ? 0 : News(1) ? 1 : News(2) ? 2 : 0); }
         private void Book(int leaf)
         {
-            if (carrying) LetGo(); var window = LabUI.Window("რა გავაკეთოთ?", 1180, 700); var body = window.Body; HorizontalLayoutGroup row = null; int n = 0;
+            if (carrying) LetGo(); var window = LabUI.Window("რა გავაკეთოთ?", 1180, Pages[leaf].Length > 4 ? 700 : 540); var body = window.Body; HorizontalLayoutGroup row = null; int n = 0;
             float high = leaf == 0 ? 84 : 142; foreach (var one in Pages[leaf])
             {
                 if (n++ % 2 == 0) { row = LabUI.Row(body, "რეცეპტები", 10); row.childForceExpandWidth = true; LabUI.Size(row.gameObject, high); }
@@ -300,8 +302,9 @@ namespace ChemistryGame
                 var kinds = System.Array.FindAll(GlassLab.Needs(one), k => k != Piece.Burner); float wide = Mathf.Min(52, 150f / kinds.Length); for (int k = 0; k < kinds.Length; k++) Pin(area, "სურათი", new Vector2(0, 0.5f), new Vector2(14 + wide * (k + 0.5f), 0), Within(GlassArt.Sprite(kinds[k]), wide - 4, 74), GlassArt.Sprite(kinds[k]), open ? 1 : 0.4f);
                 if (!open) continue; Pin(area, "ნივთი", new Vector2(1, 0.5f), new Vector2(-42, 12), Within(GlassArt.Good(one), 48, 48), GlassArt.Good(one), 1); for (int k = 0; k < 3; k++) Pin(area, "ვარსკვლავი", new Vector2(1, 0), new Vector2(-64 + 22 * k, 16), Vector2.one * 20, GlassArt.Star(Lab.Level(one) > k), 1);
             }
-            var foot = LabUI.Row(body, "ბოლო", 10); foot.childForceExpandWidth = true; LabUI.Size(foot.gameObject, 50); var turn = LabUI.Button(foot.transform, leaf == 0 ? Current2 + " →" : "← " + Current1, () => { window.Close(); Book(1 - leaf); }, 50); turn.name = leaf == 0 ? Current2 : Current1; LabUI.Size(turn.gameObject, 50, 0, 1); turn.GetComponent<Image>().color = News(1 - leaf) ? UiTokens.Gold : UiTokens.LightSage; BenchScene.Ink(turn, 18, 24);
-            var free = LabUI.Button(foot.transform, "<b>თავისუფალი ცდა</b>  <size=80%>ააწყვე, რაც გინდა!</size>", () => { Table.recipe = Recipe.None; told = null; quiet = page = 0; window.Close(); }, 50); free.name = GlassGuide.Name(Recipe.None); LabUI.Size(free.gameObject, 50, 0, 1); free.GetComponent<Image>().color = Table.recipe == Recipe.None ? UiTokens.Sage : UiTokens.Paper;
+            var foot = LabUI.Row(body, "ბოლო", 10); foot.childForceExpandWidth = true; LabUI.Size(foot.gameObject, 50);
+            for (int k = 0; k < Pages.Length; k++) { if (k == leaf) continue; int to = k; var turn = LabUI.Button(foot.transform, to < leaf ? "← " + Leaves[to] : Leaves[to] + " →", () => { window.Close(); Book(to); }, 50); turn.name = Leaves[to]; LabUI.Size(turn.gameObject, 50, 0, 1); turn.GetComponent<Image>().color = News(to) ? UiTokens.Gold : UiTokens.LightSage; BenchScene.Ink(turn, 16, 22); }
+            var free = LabUI.Button(foot.transform, "<b>თავისუფალი ცდა</b>", () => { Table.recipe = Recipe.None; told = null; quiet = page = 0; window.Close(); }, 50); free.name = GlassGuide.Name(Recipe.None); LabUI.Size(free.gameObject, 50, 0, 1); free.GetComponent<Image>().color = Table.recipe == Recipe.None ? UiTokens.Sage : UiTokens.Paper;
             var words = free.GetComponentInChildren<TMP_Text>(); words.color = UiTokens.Ink; words.richText = true; words.fontSize = 24;
         }
         /// <summary>What opens a closed recipe, in one line.</summary>
@@ -333,7 +336,7 @@ namespace ChemistryGame
             shake = Mathf.Max(0, shake - dt * 2); float wobble = Juice.Calm || Data.shakeOff ? 0 : shake * 9 * Mathf.Sin(Time.unscaledTime * 50);
             float scale = Mathf.Min(area.height / High, area.width / 1400); Slide(dt, area.width / 2 / Mathf.Max(0.01f, scale)); board.localScale = Vector3.one * scale; board.anchoredPosition = new Vector2(wobble - pan * scale, 0);
             if (!still) { Pour(dt); Table.Step(dt); } foreach (var (what, at) in Table.News) Oops(what, at); Table.News.Clear();
-            Shape(); for (int i = 0; i < views.Length; i++) Draw(i, t, dt); Runs(t); Look(t); Corner(dt, t); Narrow(); Trial(dt); Fly(dt); Counts(); Advise(dt);
+            Shape(); for (int i = 0; i < views.Length; i++) Draw(i, t, dt); Home(t, dt); Runs(t); Look(t); Corner(dt, t); Narrow(); Trial(dt); Fly(dt); Counts(); Advise(dt);
         }
 
         /// <summary>Everything that changes only when a piece or a tube does.</summary>
@@ -390,7 +393,7 @@ namespace ChemistryGame
             }
         }
 
-        private static Color Tint(GlassMix mix) { var c = Murk(mix); if (mix.Liquid < 0.05f) return c; c = Color.Lerp(c, Copper, Mathf.Clamp01(mix.copper / mix.Liquid * 5)); c = Color.Lerp(c, mix.Sour ? Rose : mix.Basic ? Azure : Violet, Mathf.Clamp01(mix.dye / mix.Liquid * 7)); return Color.Lerp(c, new Color32(214, 226, 244, 255), Mathf.Clamp01(mix.white / mix.Liquid * 9)); }
+        private static Color Tint(GlassMix mix) { var c = Murk(mix); if (mix.Liquid < 0.05f) return c; c = Color.Lerp(c, Copper, Mathf.Clamp01(mix.copper / mix.Liquid * 5)); c = Color.Lerp(c, mix.Sour ? Rose : mix.Basic ? Azure : Violet, Mathf.Clamp01(mix.dye / mix.Liquid * 7)); return Everyday(Color.Lerp(c, new Color32(214, 226, 244, 255), Mathf.Clamp01(mix.white / mix.Liquid * 9)), mix); }
         private static Color Murk(GlassMix mix) { if (mix.Liquid < 0.05f) return Clear; var c = Color.Lerp(Clear, Cloudy, Mathf.Clamp01(mix.sand / mix.Liquid * 9)); if (mix.acid > 0) c = Color.Lerp(c, new Color32(236, 214, 140, 220), Mathf.Clamp01(mix.acid / mix.Liquid * 0.8f)); return Color.Lerp(c, Milky, Mathf.Clamp01(mix.chalk / mix.Liquid * 1.5f)); }
 
         private void Draw(int i, float t, float dt)
@@ -406,8 +409,8 @@ namespace ChemistryGame
             if (p.Open)
             {
                 var fill = GlassArt.Fill(p.vessel); v.Fluid.color = Tint(p.mix); v.Fluid.fillAmount = level = p.mix.Liquid < 0.05f ? 0 : Mathf.Lerp(fill.x, fill.y, p.mix.Liquid / p.Holds);
-                v.Upper.color = Tint(p.top); v.Upper.fillAmount = p.top.Empty ? 0 : level = Mathf.Lerp(fill.x, fill.y, (p.mix.Liquid + p.top.Liquid) / p.Holds); float heap = p.mix.chalk + p.mix.soda + p.mix.leaf + p.mix.ore + p.mix.yeast; v.Chalk.color = p.mix.yeast > heap / 2 ? new Color32(206, 170, 118, 255) : p.mix.leaf > heap / 2 ? new Color32(122, 58, 134, 255) : p.mix.ore > heap / 2 ? new Color32(74, 138, 226, 255) : new Color32(250, 246, 238, 255);
-                v.Sand.fillAmount = p.mix.sand < 0.2f ? 0 : fill.x + Mathf.Min(0.12f, p.mix.sand * 0.008f); v.Chalk.fillAmount = heap < 0.2f ? 0 : fill.x + Mathf.Min(0.2f, heap * 0.01f); v.Mist.fillAmount = 0;
+                v.Upper.color = Tint(p.top); v.Upper.fillAmount = p.top.Empty ? 0 : level = Mathf.Lerp(fill.x, fill.y, (p.mix.Liquid + p.top.Liquid) / p.Holds); float heap = p.mix.chalk + p.mix.soda + p.mix.leaf + p.mix.ore + p.mix.yeast, lump = p.mix.bar + p.mix.scum + p.mix.citric + p.mix.plaster + p.mix.stone; heap += lump; v.Chalk.color = lump > heap / 2 ? Lump(p.mix) : p.mix.yeast > heap / 2 ? new Color32(206, 170, 118, 255) : p.mix.leaf > heap / 2 ? new Color32(122, 58, 134, 255) : p.mix.ore > heap / 2 ? new Color32(74, 138, 226, 255) : new Color32(250, 246, 238, 255);
+                v.Sand.fillAmount = p.mix.sand < 0.2f ? 0 : fill.x + Mathf.Min(0.12f, p.mix.sand * 0.008f); v.Chalk.fillAmount = heap < 0.2f ? 0 : fill.x + (p.vessel == Piece.Dish && lump > 0.2f ? Mathf.Min(0.5f, heap * 0.022f) : Mathf.Min(0.2f, heap * 0.01f)); v.Mist.fillAmount = 0;
             }
             else if (any) { v.Upper.fillAmount = v.Fluid.fillAmount = v.Sand.fillAmount = v.Chalk.fillAmount = 0; var fill = GlassArt.Fill(Piece.Jar); bool light = p.light > p.gas; float gas = Mathf.Max(p.gas, p.light, p.oxy) / GlassTable.JarHolds; v.Mist.fillOrigin = light ? 1 : 0; v.Mist.fillAmount = p.vessel == Piece.Jar && gas > 0 ? light ? 0.05f + 0.93f * gas : Mathf.Lerp(fill.x, fill.y, gas) : 0; v.Mist.color = light ? new Color(0.72f, 0.86f, 1, 0.6f + 0.06f * Mathf.Sin(t * 3)) : p.oxy > p.gas ? new Color(1, 0.72f, 0.66f, 0.5f + 0.06f * Mathf.Sin(t * 3)) : new Color(1, 0.93f, 0.7f, 0.5f + 0.06f * Mathf.Sin(t * 3)); }
             float surface = foot + level * size.y, wide = p.vessel == Piece.Dish ? 100 : p.vessel == Piece.Flask ? 60 : 62;
@@ -430,8 +433,8 @@ namespace ChemistryGame
             if (p.vessel is Piece.Battery or Piece.Lamp) return p.flow > 0.02f ? Line("დენი გადის", "e<sup>−</sup> → e<sup>−</sup>") : ""; if (p.vessel == Piece.Jar && p.light > p.gas) return Line("წყალბადი", "H<sub>2</sub> · " + Mathf.RoundToInt(p.light) + "%");
             if (p.clips && p.coat > 1 && p.minus != GlassTable.Metal.Key && m.copper < 0.3f && m.Liquid > 1) return Line("უფერო ხსნარი", "ZnSO<sub>4</sub> + " + water);
             if (p.vessel == Piece.Jar && p.oxy > p.gas) return Line("ჟანგბადი", "O<sub>2</sub> · " + Mathf.RoundToInt(p.oxy) + "%");
-            if (p.vessel == Piece.Jar) return p.gas < 1 ? "" : Line("ნახშირორჟანგი", "CO<sub>2</sub> · " + Mathf.RoundToInt(p.gas) + "%"); if (p.vessel == Piece.Cooler || m.Liquid + m.salt + m.sand + m.chalk + m.leaf + m.soda + m.copper + m.ore + m.white + m.yeast + m.ice < 1) return "";
-            if (GlassTable.Splitting(p) > 0.02f) return Line("ქაფდება!", "H<sub>2</sub>O<sub>2</sub> → H<sub>2</sub>O + O<sub>2</sub>"); if (GlassTable.Reaction(p) > 0.02f) return Line("შუშხუნებს!", "CO<sub>2</sub>"); string much = " · " + Mathf.RoundToInt(m.Liquid) + " გ", salts = Mathf.RoundToInt(m.copper) + " გ";
+            if (p.vessel == Piece.Jar) return p.gas < 1 ? "" : Line("ნახშირორჟანგი", "CO<sub>2</sub> · " + Mathf.RoundToInt(p.gas) + "%"); if (p.vessel == Piece.Cooler || m.Liquid + m.salt + m.sand + m.chalk + m.leaf + m.soda + m.copper + m.ore + m.white + m.yeast + m.ice + m.Other < 1) return "";
+            if (GlassTable.Splitting(p) > 0.02f) return Line("ქაფდება!", "H<sub>2</sub>O<sub>2</sub> → H<sub>2</sub>O + O<sub>2</sub>"); if (GlassTable.Reaction(p) > 0.02f) return Line("შუშხუნებს!", "CO<sub>2</sub>"); if (Called(m) is string daily) return daily; string much = " · " + Mathf.RoundToInt(m.Liquid) + " გ", salts = Mathf.RoundToInt(m.copper) + " გ";
             if (!p.top.Empty) return Line("ორი ფენა", water + " / " + water + " + NaCl"); if (m.Dyed && m.Liquid > 0.05f) return Line(m.Sour ? "ვარდისფერი" : m.Basic ? "ლურჯი" : "იისფერი", "ანთოციანი" + much); if (m.leaf > 0.5f) return Line("წითელი კომბოსტო", "ანთოციანი");
             if (m.ore > 0.5f) return Line("ლურჯი ფხვნილი", "CuSO<sub>4</sub>·5" + water); if (m.copper > 0.3f) return m.Liquid < 0.05f ? Line("ლურჯი კრისტალები", "CuSO<sub>4</sub>·5" + water + " · " + salts) : Line("ლურჯი ხსნარი", "CuSO<sub>4</sub> + " + water + much);
             if (m.white > 0.5f) return Line("რძისფერი წყალი", "CaCO<sub>3</sub> + " + water); if (m.lime > 0.1f) return Line("კირიანი წყალი", "Ca(OH)<sub>2</sub> + " + water); if (m.soda > 0.3f) return m.Liquid > 5 ? Line("სოდიანი წყალი", "NaHCO<sub>3</sub> + " + water) : Line("საჭმელი სოდა", "NaHCO<sub>3</sub>"); if (m.chalk > 0.5f) return Line("ცარცი", "CaCO<sub>3</sub>"); if (m.perox > 0.5f) return Line("ზეჟანგი", "H<sub>2</sub>O<sub>2</sub> + " + water); if (m.yeast > 0.5f) return Line(m.Liquid > 0.5f ? "საფუარიანი წყალი" : "საფუარი", m.Liquid > 0.5f ? water + " + საფუარი" : "ცოცხალი უჯრედები"); if (m.ice > 0.5f) return m.Liquid < 0.05f ? Line("თეთრი ნემსები", "CH<sub>3</sub>COONa · " + Mathf.RoundToInt(m.ice) + " გ") : Line("ახალი მარილის ხსნარი", "CH<sub>3</sub>COONa + " + water); if (m.acid > 1) return Line("ძმარი", "CH<sub>3</sub>COOH + " + water);
@@ -452,7 +455,7 @@ namespace ChemistryGame
                 if (m.sand > 0.3f) { kinds.Add(3); kinds.Add(3); words += " + ქვიშა"; } if (m.acid > 0.5f) { kinds.Add(5); kinds.Add(5); words += " + ძმარმჟავა"; } if (m.chalk + m.white > 0.5f) { kinds.Add(6); kinds.Add(6); if (m.white > 0.5f) words += " + CaCO<sub>3</sub>"; }
                 if (m.dye > 0.3f) { int kind = m.Sour ? 8 : m.Basic ? 9 : 7; for (int i = 0; i < 3; i++) kinds.Add(kind); words += " + ანთოციანი"; } if (m.lime > 0.1f) { kinds.Add(10); kinds.Add(10); words += " + Ca<sup>2+</sup>"; } if (m.copper + m.ore > 0.3f) { for (int i = 0; i < (wet ? 3 : 8); i++) kinds.Add(11); words += (wet ? " + " : "") + "Cu<sup>2+</sup>"; } if (m.soda > 0.3f) { kinds.Add(12); kinds.Add(12); words += (wet ? " + " : "") + "სოდა"; } if (m.fizz > 0.02f * m.water && wet) { kinds.Add(4); kinds.Add(4); kinds.Add(4); words += " + CO<sub>2</sub>"; }
                 if (m.perox > 0.3f) { for (int i = 0; i < 3; i++) kinds.Add(16); words += " + H<sub>2</sub>O<sub>2</sub>"; } if (m.yeast > 0.5f) { kinds.Add(3); words += (wet ? " + " : "") + "საფუარი"; } if (m.ice > 0.3f) { int pairs = wet ? 2 : 6; for (int i = 0; i < pairs; i++) { kinds.Add(1); kinds.Add(5); } words += (wet ? " + " : "") + "Na<sup>+</sup> CH<sub>3</sub>COO<sup>−</sup>"; }
-                if (GlassTable.Splitting(p) > 0.02f) { kinds.Add(15); kinds.Add(15); words = "ახალი: O<sub>2</sub>"; } else if (GlassTable.Reaction(p) > 0.02f) { kinds.Add(4); kinds.Add(4); words = "ახალი: CO<sub>2</sub>"; }
+                if (m.Other > 0.3f) words = Seen(m, kinds, words); if (GlassTable.Splitting(p) > 0.02f) { kinds.Add(15); kinds.Add(15); words = "ახალი: O<sub>2</sub>"; } else if (GlassTable.Reaction(p) > 0.02f) { kinds.Add(4); kinds.Add(4); words = "ახალი: CO<sub>2</sub>"; }
                 if (p.clips && p.coat > 0.3f && p.minus != GlassTable.Metal.Key && wet) { kinds.Add(13); kinds.Add(13); words += " + Zn<sup>2+</sup>"; } if (Splits(looked) > 0) { kinds.Add(14); kinds.Add(14); words = m.salt > 1.2f ? "ახალი: H<sub>2</sub> + Cl<sub>2</sub>" : "ახალი: H<sub>2</sub> + O<sub>2</sub>"; }
             }
             lensWords.text = words; bool solid = p.vessel == Piece.Dish && !wet && m.salt > 0.3f; float speed = p.vessel == Piece.Jar ? 1.5f : 0.6f + p.heat * 1.6f;
@@ -505,21 +508,22 @@ namespace ChemistryGame
                 Mishap.SandThrough => ("ფილტრი გადაივსო!", "ქვიშა კიდეს გადაახტა და ჭიქაში ჩავიდა."), Mishap.BoilOver => ("ბუუმ! კოლბა გადმოვიდა!", "ძალიან ძლიერად დუღდა და მარილიანი ქაფი ამოხტა."), Mishap.Pop => ("პახ! კრისტალები ახტა!", "შიგნით ჩარჩენილი წყალი ორთქლად იქცა. ბოლოს ალი დაუწიე."),
                 Mishap.FoamOver => ("ქაფის ვულკანი!", "ბევრი ძმარი ერთად ძალიან სწრაფად შუშხუნებს."), Mishap.Drip => ("წვეთ-წვეთ... მაგიდაზე!", "გამაციებლის მეორე მხარეს ჭიქა დადგი და შეაერთე."),
                 Mishap.Mixed => ("უი! ფენები აირია.", "ძალიან სწრაფად დაესხა. შემდეგ ჯერზე ცოტ-ცოტა დაასხი."), Mishap.Vanish => ("სითეთრე გაქრა!", "ზედმეტმა აირმა ცარცი ისევ გახსნა. დროზე გაფილტრე."),
-                Mishap.Burnt => ("უი! გასაღები გაშავდა.", "დენი ძალიან ძლიერია. შუაში ნათურა ჩართე: ის შეარბილებს."), Mishap.Backward => ("პირიქით! გასაღები დნება!", "სპილენძი მინუსისკენ მიდის. დამჭერს შეეხე და გადაატრიალე."), Mishap.Pool => ("ფუ, აუზის სუნი!", "მარილიდან ქლორი გამოდის. სოდა უკეთესია."), _ => ("უი! გადმოიღვარა.", "ზედმეტი მაგიდაზეა. თითით გაწმინდე."),
+                Mishap.Burnt => ("უი! გასაღები გაშავდა.", "დენი ძალიან ძლიერია. შუაში ნათურა ჩართე: ის შეარბილებს."), Mishap.Backward => ("პირიქით! გასაღები დნება!", "სპილენძი მინუსისკენ მიდის. დამჭერს შეეხე და გადაატრიალე."), Mishap.Pool => ("ფუ, აუზის სუნი!", "მარილიდან ქლორი გამოდის. სოდა უკეთესია."),
+                Mishap.Lather => ("საპნის ვულკანი!", "ძალიან გაცხელდა და ქაფი ამოხტა. პატარა ალი ჯობია."), Mishap.Scum => ("უი! ფიფქები გაჩნდა.", "წყალში მარილებია და საპონი მათ ეკვრის. სუფთა წყალი ჯობია."), Mishap.Early => ("ადრე აშუშხუნდა!", "წყალი მოხვდა და მჟავა სოდას შეხვდა. ბურთი მშრალად კეთდება."), _ => ("უი! გადმოიღვარა.", "ზედმეტი მაგიდაზეა. თითით გაწმინდე."),
             };
             if (what == Mishap.Spill && quiet > 0 && scene.Headline.text != head) return; bool again = scene.Headline.text == head && quiet > 0; Say(head, why); if (again) return;
-            if (what is Mishap.Spill or Mishap.Drip or Mishap.SandThrough or Mishap.Mixed or Mishap.Vanish) { if (Audible) AmbientAudio.Instance?.Splash(); Burst(new Vector2(X(at), Top + 20), 6, Clear, 150); return; }
+            if (what is Mishap.Spill or Mishap.Drip or Mishap.SandThrough or Mishap.Mixed or Mishap.Vanish or Mishap.Scum) { if (Audible) AmbientAudio.Instance?.Splash(); Burst(new Vector2(X(at), Top + 20), 6, Clear, 150); return; }
             if (what is Mishap.Burnt or Mishap.Backward or Mishap.Pool) { shake = 0.5f; jump = 0.7f; Clink(0.5f); Burst(new Vector2(X(at), Top + 150), what == Mishap.Pool ? 8 : 14, what == Mishap.Pool ? new Color32(206, 226, 120, 230) : what == Mishap.Burnt ? new Color32(70, 62, 70, 255) : Spark, 240); return; }
             shake = 1; jump = 0.7f; warmFor = 0; if (Audible) { AmbientAudio.Instance?.Splash(); AmbientAudio.Instance?.Clink(0.5f); }
             Burst(new Vector2(X(at), Foot(at) + Height(Table.places[at].vessel)), 26, what == Mishap.Pop ? Color.white : new Color32(252, 250, 244, 255), 420, what == Mishap.Pop ? GlassArt.Cube : null);
         }
         private void Burst(Vector2 at, int count, Color color, float power, Sprite sprite = null)
         {
-            foreach (var one in specks) { if (count == 0) return; if (one.Life > 0) continue; count--; one.Life = Random.Range(0.6f, 1.1f); one.At = at; one.Speed = new Vector2(Random.Range(-0.7f, 0.7f), Random.Range(0.4f, 1)) * power; one.Art.sprite = sprite != null ? sprite : WorkshopTable.Round; one.Art.color = color; one.Art.rectTransform.sizeDelta = Vector2.one * Random.Range(12, 26); one.Art.transform.SetAsLastSibling(); }
+            foreach (var one in specks) { if (count == 0) return; if (one.Life > 0) continue; count--; one.Light = false; one.Life = Random.Range(0.6f, 1.1f); one.At = at; one.Speed = new Vector2(Random.Range(-0.7f, 0.7f), Random.Range(0.4f, 1)) * power; one.Art.sprite = sprite != null ? sprite : WorkshopTable.Round; one.Art.color = color; one.Art.rectTransform.sizeDelta = Vector2.one * Random.Range(12, 26); one.Art.transform.SetAsLastSibling(); }
         }
         private void Fly(float dt)
         {
-            foreach (var one in specks) { one.Life -= dt; one.Art.enabled = one.Life > 0 && !Juice.Calm; if (one.Life <= 0) continue; one.Speed += new Vector2(0, -620 * dt); one.At += one.Speed * dt; if (one.At.y < Top - 20) { one.At.y = Top - 20; one.Speed = Vector2.zero; } one.Art.rectTransform.anchoredPosition = one.At; }
+            foreach (var one in specks) { one.Life -= dt; one.Art.enabled = one.Life > 0 && !Juice.Calm; if (one.Life <= 0) continue; one.Speed += one.Light ? new Vector2(30 * Mathf.Sin(one.Life * 4) * dt, 0) : new Vector2(0, -620 * dt); one.At += one.Speed * dt; if (one.At.y < Top - 20) { one.At.y = Top - 20; one.Speed = Vector2.zero; } one.Art.rectTransform.anchoredPosition = one.At; }
         }
 
         /// <summary>Pieces that are all on the table are pale on the shelf.</summary>

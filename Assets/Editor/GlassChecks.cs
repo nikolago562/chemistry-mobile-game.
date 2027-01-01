@@ -58,7 +58,7 @@ public static partial class ConnectedLabChecks
         for (int seed = from; seed < to; seed++)
         {
             var t = Mess(random, seed % 2 == 1);
-            foreach (var recipe in new[] { (Recipe)(1 + seed % 16), (Recipe)(1 + (seed / 16 * 3 + seed) % 16) })
+            foreach (var recipe in new[] { (Recipe)(1 + seed % (int)GlassTable.Last), (Recipe)(1 + (seed / (int)GlassTable.Last * 3 + seed) % (int)GlassTable.Last) })
             {
                 string mess = Shown(t); float time = Obey(t, recipe, out string last, 900); longest = Mathf.Max(longest, (int)time); if (time >= 0) continue;
                 if (stuck++ < 8) words.Append($"seed {seed} {recipe} {time}: '{last}' from {mess} NOW {Shown(t)}\n"); break;
@@ -66,7 +66,7 @@ public static partial class ConnectedLabChecks
         }
         return words + $"stuck {stuck} of {to - from}, longest {longest} s";
     }
-    private static string Shown(GlassTable t) { string mess = ""; foreach (var p in t.places) mess += (p.vessel == Piece.None ? "-" : p.vessel.ToString()) + (p.burner ? "+burner" : "") + (p.filter ? $"+filter[{p.funnel.Liquid:0.0},{p.paper:0.0},{p.caught:0.0}]" : "") + (p.clips ? $"+clips[{p.minus},{p.plus},{p.coat:0.0},{p.lit:0.0},{p.flow:0.00}]" : "") + (p.gas + p.light > 0 ? $"[gas {p.gas:0} light {p.light:0}]" : "") + (p.mix.Empty ? " " : $"(w{p.mix.water:0} s{p.mix.salt:0.0} n{p.mix.sand:0.0} a{p.mix.acid:0.0} c{p.mix.chalk:0.0} f{p.mix.leaf:0.0} d{p.mix.dye:0.0} b{p.mix.soda:0.0} l{p.mix.lime:0.0} u{p.mix.copper:0.0} o{p.mix.ore:0.0} w{p.mix.white:0.0} r{p.mix.left:0.0} top{p.top.Liquid:0}) "); return mess + " tubes " + string.Join("", t.tubes.Select(on => on ? "1" : "0")); }
+    private static string Shown(GlassTable t) { string mess = ""; foreach (var p in t.places) mess += (p.vessel == Piece.None ? "-" : p.vessel.ToString()) + (p.burner ? "+burner" : "") + (p.filter ? $"+filter[{p.funnel.Liquid:0.0},{p.paper:0.0},{p.caught:0.0}]" : "") + (p.clips ? $"+clips[{p.minus},{p.plus},{p.coat:0.0},{p.lit:0.0},{p.flow:0.00}]" : "") + (p.gas + p.light > 0 ? $"[gas {p.gas:0} light {p.light:0}]" : "") + (p.mix.Empty ? " " : $"(w{p.mix.water:0} s{p.mix.salt:0.0} n{p.mix.sand:0.0} a{p.mix.acid:0.0} c{p.mix.chalk:0.0} f{p.mix.leaf:0.0} d{p.mix.dye:0.0} b{p.mix.soda:0.0} l{p.mix.lime:0.0} u{p.mix.copper:0.0} o{p.mix.ore:0.0} w{p.mix.white:0.0} r{p.mix.left:0.0} OIL{p.mix.oil:0.0} LYE{p.mix.lye:0.00} SOAP{p.mix.soap:0.0}/{p.mix.bar:0.0} SCUM{p.mix.scum:0.0} CIT{p.mix.citric:0.0} PL{p.mix.plaster:0.0}/{p.mix.stone:0.0} top{p.top.Liquid:0}) "); return mess + " tubes " + string.Join("", t.tubes.Select(on => on ? "1" : "0")); }
     /// <summary>What a careless player could leave behind; "one": with one of each piece and the lab's own shelf.</summary>
     private static GlassTable Mess(System.Random random, bool one)
     {

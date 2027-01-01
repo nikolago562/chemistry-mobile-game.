@@ -223,10 +223,10 @@ namespace ChemistryGame
         public static Sprite Cabinet => DecorArt.Paint("look_cabinet", 92, 66, p =>
         {
             p.Box(0, 0, 91, 60, Oak, Ink); p.Box(0, 58, 91, 65, OakLight, Ink); p.Fill(1, 63, 90, 63, C(246, 200, 138)); p.Box(3, 0, 88, 5, C(126, 78, 52), Ink);
-            for (int row = 0; row < 3; row++) { int y = 6 + row * 17; p.Box(3, y, 88, y + 16, C(96, 60, 46), Ink); p.Fill(4, y + 1, 87, y + 2, OakLight); for (int k = 1; k < 6; k++) p.Box(3 + k * 14, y, 5 + k * 14, y + 16, Oak, Ink); }
+            for (int row = 0; row < 3; row++) { int y = 6 + row * 17; p.Box(3, y, 88, y + 16, C(96, 60, 46), Ink); p.Fill(4, y + 1, 87, y + 2, OakLight); for (int k = 1; k < 7; k++) p.Fill(3 + k * 12, y + 1, 4 + k * 12, y + 15, Oak); }
         }, Unit);
         /// <summary>Where the foot of a thing in the cabinet stands.</summary>
-        public static Vector2 Cell(int i) => new Vector2((i % 6 * 14 + 11.5f - 46) / Unit, (9 + (2 - i / 6) * 17) / Unit);
+        public static Vector2 Cell(int i) => new Vector2((i % 7 * 12 + 9.5f - 46) / Unit, (9 + (2 - i / 7) * 17) / Unit);
         /// <summary>Where the wall ends beside the passage.</summary>
         public static Sprite Post => DecorArt.Paint("look_post", 16, 22, p => { p.Box(0, 0, 15, 21, Oak, Ink); p.Fill(2, 2, 3, 19, OakLight); p.Box(0, 17, 15, 21, OakLight, Ink); p.Box(0, 0, 15, 3, C(126, 78, 52), Ink); }, Unit);
         /// <summary>Marks a hook or a corner while the room is being changed.</summary>

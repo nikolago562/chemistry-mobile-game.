@@ -11,13 +11,15 @@ namespace ChemistryGame
     /// </summary>
     public sealed class Dream
     {
-        public enum Kind { Water, Sodium, Chloride, Carbon, Carbonate, Acid, Base, Calcium, Chalk, Purple, Pink, Blue, CopperIon, Copper, Sulfate, Zinc, ZincIon, Electron, Hydrogen, Oxygen, Peroxide, Acetate }
+        public enum Kind { Water, Sodium, Chloride, Carbon, Carbonate, Acid, Base, Calcium, Chalk, Purple, Pink, Blue, CopperIon, Copper, Sulfate, Zinc, ZincIon, Electron, Hydrogen, Oxygen, Peroxide, Acetate, Fat, Tail, Glycerol, Soda }
         /// <summary>What each is made of, and its charge: a dream may be silly, but nothing in it appears or is lost.</summary>
         public static (string Atoms, int Charge) Made(Kind kind) => kind switch
         {
             Kind.Water => ("HHO", 0), Kind.Sodium => ("N", 1), Kind.Chloride => ("L", -1), Kind.Carbon => ("COO", 0), Kind.Carbonate => ("COOO", -2), Kind.Acid => ("H", 1), Kind.Base => ("HO", -1), Kind.Calcium => ("A", 2), Kind.Chalk => ("ACOOO", 0),
             Kind.Purple => ("DH", 0), Kind.Pink => ("DHH", 1), Kind.Blue => ("D", -1), Kind.CopperIon => ("U", 2), Kind.Copper => ("U", 0), Kind.Sulfate => ("OOOOS", -2), Kind.Zinc => ("Z", 0), Kind.ZincIon => ("Z", 2), Kind.Electron => ("", -1),
-            Kind.Hydrogen => ("HH", 0), Kind.Oxygen => ("OO", 0), Kind.Peroxide => ("HHOO", 0), _ => ("CCHHHOO", -1),
+            Kind.Hydrogen => ("HH", 0), Kind.Oxygen => ("OO", 0), Kind.Peroxide => ("HHOO", 0),
+            // K: a long oily tail with its end, G: what three of them hang on.
+            Kind.Fat => ("GK", 0), Kind.Tail => ("KO", -1), Kind.Glycerol => ("GH", 0), Kind.Soda => ("CHOOO", -1), _ => ("CCHHHOO", -1),
         };
 
         public enum Stage { Asleep, Meeting, Going, Home }
@@ -98,7 +100,7 @@ namespace ChemistryGame
             for (int i = 0; i < p.To.Length; i++) { var m = Add(p.To[i].Kind, at + new Vector2((i - (p.To.Length - 1) / 2f) * 26, 0)); p.Motes.Add(m); Send(m, Stage.Going, p.To[i].Home, p.To[i].Via, 300); }
         }
 
-        // ------------------------------------------------------------ the sixteen dreams
+        // ------------------------------------------------------------ the twenty dreams
 
         private Mote Add(Kind kind, Vector2 at, bool still = false) { var m = new Mote { Kind = kind, At = at, Rest = at, Fixed = still, phase = (float)random.NextDouble() * 6.28f }; Motes.Add(m); return m; }
         private void Idle(Kind kind, params Vector2[] spots) { foreach (var at in spots) Add(kind, at).Idle = true; }
@@ -205,6 +207,26 @@ namespace ChemistryGame
                     var from = Scatter(6, -440, 60, -170, 110); var wet = Scatter(12, -460, 120, -190, 60); var up = Grid(3, 2, new Vector2(250, 60), new Vector2(86, 0), new Vector2(0, 76)); for (int i = 0; i < 6; i++) Will(new[] { Free(Kind.Peroxide, from[i]), Free(Kind.Peroxide, from[i] + new Vector2(70, 36)) }, Go(Kind.Oxygen, up[i]), Go(Kind.Water, wet[i * 2]), Go(Kind.Water, wet[i * 2 + 1]));
                     break;
                 }
+                case Recipe.Soap: // the lye cuts an oily tail loose, and the tails stand in rows
+                {
+                    Idle(Kind.Sodium, Scatter(5, -40, 460, -180, 180)); var from = Scatter(10, -440, -60, -150, 180); var rows = Grid(5, 2, new Vector2(70, -70), new Vector2(92, 0), new Vector2(0, 130)); var rest = Scatter(10, -450, -60, -190, -60); for (int i = 0; i < 10; i++) Will(new[] { Free(Kind.Fat, from[i]), Free(Kind.Base, from[i] + new Vector2(30, 52)) }, Go(Kind.Tail, rows[i]), Go(Kind.Glycerol, rest[i]));
+                    break;
+                }
+                case Recipe.Bubbles: // tails hold hands round a bubble
+                {
+                    Idle(Kind.Water, Scatter(8, -460, 460, -190, -110)); var from = Scatter(14, -450, 450, -190, 190); for (int i = 0; i < 14; i++) { float turn = i * Mathf.PI * 2 / 14; Will(new[] { Free(Kind.Tail, from[i]) }, Go(Kind.Tail, new Vector2(Mathf.Cos(turn) * 210, 20 + Mathf.Sin(turn) * 165))); }
+                    break;
+                }
+                case Recipe.Bomb: // what slept side by side meets in the water and flies up as gas
+                {
+                    var from = Scatter(10, -380, 380, -180, -40); var up = Grid(5, 2, new Vector2(-370, 90), new Vector2(178, 0), new Vector2(40, 76)); var wet = Scatter(10, -450, 450, -195, -90); for (int i = 0; i < 10; i++) Will(new[] { Free(Kind.Soda, from[i]), Free(Kind.Acid, from[i] + new Vector2(46, 26)) }, Go(Kind.Carbon, up[i]), Go(Kind.Water, wet[i]));
+                    break;
+                }
+                case Recipe.Stick: // plaster takes water by the hand and nobody moves any more
+                {
+                    Idle(Kind.Purple, Scatter(5, -460, 460, 60, 190)); var from = Scatter(8, -450, 400, -150, 170); var wall = Grid(4, 2, new Vector2(-250, -150), new Vector2(150, 0), new Vector2(38, 108)); for (int i = 0; i < 8; i++) Will(new[] { Free(Kind.Calcium, from[i]), Free(Kind.Sulfate, from[i] + new Vector2(54, 20)), Free(Kind.Water, from[i] + new Vector2(0, -44)) }, Go(Kind.Calcium, wall[i]), Go(Kind.Sulfate, wall[i] + new Vector2(66, 4)), Go(Kind.Water, wall[i] + new Vector2(34, 46)));
+                    break;
+                }
                 default: // hot ice: the first one wakes all the others, in needles from the middle
                 {
                     chain = true; var from = Scatter(14, -460, 460, -190, 190); for (int i = 0; i < 14; i++) { float turn = i % 7 * Mathf.PI * 2 / 7 + 0.3f, far = 70 + i / 7 * 92; var out_ = new Vector2(Mathf.Cos(turn) * 1.25f, Mathf.Sin(turn) * 0.95f); Will(new[] { Free(Kind.Sodium, from[i]), Free(Kind.Acetate, from[i] + new Vector2(52, 18)) }, Go(Kind.Sodium, out_ * far), Go(Kind.Acetate, out_ * (far + 42))); }
@@ -221,7 +243,8 @@ namespace ChemistryGame
             Recipe.PureWater => "წყალი აფრინდა, მარილი კი ვერ გაჰყვა.", Recipe.Crystals => "ერთი მწვანე, ერთი იისფერი... ასე იზრდება კუბი.", Recipe.Gas => "აირი მძიმეა: ძირს ჩამოცურდა და სანთელი დააძინა.", Recipe.Fizz => "აირი წყალში იმალებოდა. მერე ბუშტებად შეიკრიბა!",
             Recipe.Purple => "ფერი ფოთოლში ცხოვრობდა. თბილმა წყალმა გამოუშვა.", Recipe.Pink => "ერთი პაწაწინა სტუმარი და იისფერი გავარდისფრდა.", Recipe.Blue => "სტუმარი წავიდა და იისფერი გალურჯდა.", Recipe.White => "ორი ერთმანეთს შეხვდა და თოვლივით ჩამოთოვა.",
             Recipe.Vitriol => "ლურჯი და ყვითელი წყვილ-წყვილად დადგნენ, ოდნავ ირიბად.", Recipe.Tower => "მარილი ქვემოთ ჩაჯდა. მძიმე წყალი ზემოთ ვეღარ ავა.", Recipe.Metal => "თუთია წყალში წავიდა, სპილენძი კი მის ადგილას დაჯდა.", Recipe.Cell => "პაწაწინა ნაპერწკლებმა სადენში გაირბინეს და ნათურა აანთეს.",
-            Recipe.Key => "სპილენძმა გასაღები პერანგივით შემოსა.", Recipe.Hydrogen => "წყალი გაიყო: ორი წყალბადი და ერთი ჟანგბადი.", Recipe.Oxygen => "ზედმეტი ჟანგბადი გაფრინდა და სანთელი გააღვიძა.", Recipe.HotIce => "ერთი გაიღვიძა და ყველა დალაგდა. რა თბილა!", _ => "",
+            Recipe.Key => "სპილენძმა გასაღები პერანგივით შემოსა.", Recipe.Hydrogen => "წყალი გაიყო: ორი წყალბადი და ერთი ჟანგბადი.", Recipe.Oxygen => "ზედმეტი ჟანგბადი გაფრინდა და სანთელი გააღვიძა.", Recipe.HotIce => "ერთი გაიღვიძა და ყველა დალაგდა. რა თბილა!",
+            Recipe.Soap => "გრძელკუდები ზეთს გამოეყვნენ და მწკრივში დადგნენ.", Recipe.Bubbles => "ყველამ ხელი ჩაჰკიდა და შუაში ბუშტი გაჩნდა.", Recipe.Bomb => "მშრალად ეძინათ. წყალმა გააღვიძა და აფრინდნენ!", Recipe.Stick => "წყალი კედელში ჩადგა და აღარ განძრეულა.", _ => "",
         };
         /// <summary>Who came by at night and for what.</summary>
         public static string Buyer(Recipe recipe) => recipe switch
@@ -229,7 +252,8 @@ namespace ChemistryGame
             Recipe.PureWater => "მეთევზემ აკვარიუმისთვის სუფთა წყალი წაიღო.", Recipe.Crystals => "მცხობელმა პურისთვის მარილი იყიდა.", Recipe.Gas => "ლიმონათის ოსტატმა აირის ქილა წაიღო.", Recipe.Fizz => "ღამის დარაჯს გაზიანი წყალი მოუნდა.",
             Recipe.Purple => "მკერავმა იისფერით ძაფი შეღება.", Recipe.Pink => "ფოსტალიონმა ვარდისფერი მელანი იყიდა.", Recipe.Blue => "პოეტმა ლურჯი მელანი წაიღო.", Recipe.White => "მხატვარმა მთვარე თეთრი საღებავით დახატა.",
             Recipe.Vitriol => "მუზეუმმა ლურჯი კრისტალი იყიდა.", Recipe.Tower => "კაფემ ფერადი კოშკი ვიტრინაში დადგა.", Recipe.Metal => "მეზარემ სპილენძი წაიღო.", Recipe.Cell => "მეთევზემ ფარნისთვის ბატარეა იყიდა.",
-            Recipe.Key => "ციხე-სიმაგრის დარაჯმა გასაღები იყიდა.", Recipe.Hydrogen => "ასტრონომმა ბურთი ვარსკვლავებთან გაუშვა.", Recipe.Oxygen => "მყვინთავმა ჟანგბადი წაიღო.", Recipe.HotIce => "ღამის ავტობუსის მძღოლმა ხელები გაითბო.", _ => "",
+            Recipe.Key => "ციხე-სიმაგრის დარაჯმა გასაღები იყიდა.", Recipe.Hydrogen => "ასტრონომმა ბურთი ვარსკვლავებთან გაუშვა.", Recipe.Oxygen => "მყვინთავმა ჟანგბადი წაიღო.", Recipe.HotIce => "ღამის ავტობუსის მძღოლმა ხელები გაითბო.",
+            Recipe.Soap => "მეპურემ ცომიანი ხელებისთვის საპონი იყიდა.", Recipe.Bubbles => "ჯამბაზმა მთელი ქუჩა ბუშტებით აავსო.", Recipe.Bomb => "დაღლილმა მეზღვაურმა აბაზანა ააშუშხუნა.", Recipe.Stick => "ვიღაცამ ტროტუარზე იისფერი კატა დახატა.", _ => "",
         };
     }
 }
