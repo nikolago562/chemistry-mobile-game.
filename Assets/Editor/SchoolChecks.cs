@@ -78,7 +78,7 @@ public static partial class ConnectedLabChecks
     {
         if (Game.Areas.Current != room) { Game.Areas.Move(room); yield return 1.3f; } Game.player.GetComponent<Rigidbody2D>().position = Game.Areas.Room(room).TransformPoint(SchoolHouse.Use(at)); yield return 0.5f; Ensure(TouchControls.Instance.Action != null, "A button at " + at); TouchControls.Instance.Action.GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return 0.8f;
     }
-    private static IEnumerable<float> Both(string name) { foreach (var _ in Phone(name)) yield return 0.05f; foreach (var _ in Phone(name + "-16x9", 1280)) yield return 0.05f; }
+    private static IEnumerable<float> Both(string name) { foreach (var _ in Phone(name)) yield return 0.05f; foreach (var _ in Phone(name + "-16x9", 1280)) yield return 0.05f; yield return 0.25f; /* the layout settles after the screen changes its size */ }
     private static void PressText(string words) { var button = LabUI.Root.GetComponentsInChildren<UnityEngine.UI.Button>().LastOrDefault(b => b.GetComponentInChildren<TMP_Text>()?.text == words); Ensure(button != null, "A button saying " + words); button.onClick.Invoke(); }
 
     private static IEnumerable<float> AtomTable(string folder)

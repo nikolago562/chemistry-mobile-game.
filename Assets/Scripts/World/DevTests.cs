@@ -16,6 +16,9 @@ namespace ChemistryGame
 
         public static readonly Test[] All =
         {
+            new Test { Compact = true, Name = "9.6: საღამო და ძილი", Room = GlassRoom.Area, At = () => GlassLab.GoodsUse, Set = (data, shop) => { Learnt(data); Stocked(data); data.plain.sold[2] = 3; Dreamy(data); data.saltLab.dayTime = SaltLab.DaySeconds * 0.72f; } },
+            new Test { Compact = true, Name = "9.6: ღამე და სიზმარი", Room = Bedroom.Area, At = () => Bedroom.BedUse, Set = (data, shop) => { Learnt(data); Stocked(data); data.plain.sold[2] = 3; Dreamy(data); var lab = data.plain; foreach (int k in new[] { 1, 2, 3, 7 }) lab.ToBox((GlassTable.Recipe)k); data.saltLab.dayTime = SaltLab.DaySeconds * 0.94f; } },
+            new Test { Compact = true, Name = "9.6: ყველა სიზმარი", Room = Bedroom.Area, At = () => Bedroom.BedUse, Set = (data, shop) => { Learnt(data); Dreamy(data); for (int i = 1; i < data.plain.dreamt.Length; i++) data.plain.dreamt[i] = true; } },
             new Test { Compact = true, Name = "9.5: სკოლა თავიდან", Room = SchoolHouse.Area, At = () => SchoolHouse.Use(SaltLead.Spot.Tasks), Set = (data, shop) => { Learnt(data); Stocked(data); } },
             new Test { Compact = true, Name = "9.5: ყველა ატომი", Room = SchoolHouse.Area, At = () => SchoolHouse.Use(SaltLead.Spot.Atoms), Set = (data, shop) => { Learnt(data); Stocked(data); var work = data.plain.school; work.seen = true; work.steps[0] = 7; } },
             new Test { Compact = true, Name = "9.5: ვიტრინა და კითხვა", Room = "hallway", At = () => SchoolHouse.Use(SaltLead.Spot.Case), Set = (data, shop) => { Learnt(data); Stocked(data); data.plain.school.seen = true; } },
@@ -55,6 +58,8 @@ namespace ChemistryGame
         {
             var lab = data.plain; for (int i = 1; i < lab.owned.Length; i++) lab.owned[i] = GlassTable.Stock((GlassTable.Piece)i); lab.bought = true; data.chemCoins = 200;
         }
+        /// <summary>A few things made today, to dream of.</summary>
+        private static void Dreamy(GameSaveData data) { foreach (int k in new[] { 1, 2, 3, 5, 9, 12 }) data.plain.stands[0].table.made[k] = 1; }
         private static void Stocked(GameSaveData data) { for (int i = 1; i < data.plain.stock.Length; i++) data.plain.stock[i] = 2; }
         /// <summary>And every recipe open, with one star.</summary>
         private static void Learnt(GameSaveData data) { Everything(data); var lab = data.plain; lab.Settle(); for (int i = 0; i < lab.supplies.Length; i++) lab.supplies[i] = true; for (int i = 1; i < lab.points.Length; i++) lab.points[i] = i == 1 ? 6 : 2; }

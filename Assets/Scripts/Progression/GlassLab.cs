@@ -47,6 +47,8 @@ namespace ChemistryGame
         /// <summary>The waiting visitor's order, counted from 1; 0: nobody. The turn is where the search for the next one starts.</summary>
         public int guest, turn;
         public bool heard, bought, moved;
+        /// <summary>Phase 9.6, by <see cref="Recipe"/>: how many had been made by the last morning, and which were dreamt of.</summary>
+        public int[] dawn = new int[GlassTable.Recipes]; public bool[] dreamt = new bool[GlassTable.Recipes];
         /// <summary>Phase 9.5: what is found out and done at school.</summary>
         public SchoolWork school = new SchoolWork();
         public float wait;
@@ -55,7 +57,7 @@ namespace ChemistryGame
 
         public void Settle()
         {
-            (school ??= new SchoolWork()).Settle();
+            (school ??= new SchoolWork()).Settle(); Array.Resize(ref dawn, GlassTable.Recipes); Array.Resize(ref dreamt, GlassTable.Recipes);
             stands ??= new List<Stand>(); stands.RemoveAll(s => s == null); if (stands.Count > MaxTables) stands.RemoveRange(MaxTables, stands.Count - MaxTables);
             Array.Resize(ref owned, GlassTable.Pieces); Array.Resize(ref stock, GlassTable.Recipes); Array.Resize(ref sold, GlassTable.Recipes); Array.Resize(ref open, GlassTable.Recipes); Array.Resize(ref points, GlassTable.Recipes); Array.Resize(ref box, GlassTable.Recipes);
             Array.Resize(ref supplies, GlassTable.Stuffs); Array.Resize(ref grades, Upgrades); Array.Resize(ref jobs, Board); for (int i = 0; i < Board; i++) if (jobs[i] < 0 || jobs[i] > Jobs.Length) jobs[i] = 0; jobTurn = Mathf.Clamp(jobTurn, 0, Jobs.Length - 1);
@@ -294,8 +296,22 @@ namespace ChemistryGame
         {
             int paid = BoxPay; for (int i = 0; i < box.Length; i++) { sold[i] += box[i]; box[i] = 0; } for (int i = 0; i < Board; i++) { jobWait = 0; Post(0); }
             foreach (var s in stands) { foreach (var p in s.table.places) { p.flame = p.heat = p.foam = p.rage = 0; } for (int i = 0; i < 900; i++) s.table.Step(0.2f); s.table.News.Clear(); }
-            return paid;
+            for (int i = 1; i < dawn.Length; i++) dawn[i] = Made((Recipe)i); return paid;
         }
+        /// <summary>How many of it were made since the morning: what one can dream of.</summary>
+        public int Today(Recipe recipe) => Mathf.Max(0, Made(recipe) - dawn[(int)recipe]);
+        public bool AnyToday { get { for (var one = Recipe.Crystals; one <= GlassTable.Last; one++) if (Today(one) > 0) return true; return false; } }
+        public int Dreams { get { int n = 0; foreach (bool one in dreamt) if (one) n++; return n; } }
+        /// <summary>What lies under the pillow unless the player chooses: something not dreamt of yet, else the rarest thing of the day.</summary>
+        public Recipe Pillow
+        {
+            get { var best = Recipe.None; for (var one = Recipe.Crystals; one <= GlassTable.Last; one++) if (Today(one) > 0 && (best == Recipe.None || dreamt[(int)best] && !dreamt[(int)one] || dreamt[(int)best] == dreamt[(int)one] && Worth(one) > Worth(best))) best = one; return best; }
+        }
+        /// <summary>The first dream of a thing makes it better understood. True when it was the first.</summary>
+        public bool Dreamed(Recipe recipe) { if (recipe == Recipe.None || dreamt[(int)recipe]) return false; points[(int)recipe]++; return dreamt[(int)recipe] = true; }
+        /// <summary>Dishes with something ready in them, and ones where water still dries: the reason to set one up in the evening.</summary>
+        public int Ready { get { int n = 0; foreach (var s in stands) for (int p = 0; p < s.table.places.Length; p++) if (s.table.Ready(p) != Recipe.None) n++; return n; } }
+        public bool Drying { get { foreach (var s in stands) foreach (var p in s.table.places) if (p.vessel == Piece.Dish && p.mix.water > 1 && p.mix.salt + p.mix.copper + p.mix.ice > 1) return true; return false; } }
 
         // ------------------------------------------------------------ where tables stand
 

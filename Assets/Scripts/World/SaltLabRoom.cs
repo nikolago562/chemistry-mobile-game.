@@ -104,7 +104,11 @@ namespace ChemistryGame
         }
 
         /// <summary>Sleeping is always allowed and never required; the card says what the night does.</summary>
-        public void Bed() { if (!sleeping) CompletionCard.Show("დავიძინოთ დილამდე?", "დღე " + Lab.day + (ConnectedLab.Compact ? ". ღამით ალი ქრება, ჯამში კი წყალი ნელა შრება." : ". ღამით მაგიდები მუშაობას აგრძელებს."), "ძილი", () => StartCoroutine(Night()), "ჯერ არა", () => { }); }
+        public void Bed() { if (sleeping) return; if (ConnectedLab.Compact) BedWindow.Open(); else CompletionCard.Show("დავიძინოთ დილამდე?", "დღე " + Lab.day + ". ღამით მაგიდები მუშაობას აგრძელებს.", "ძილი", () => StartCoroutine(Night()), "ჯერ არა", () => { }); }
+
+        /// <summary>The compact game's night (Phase 9.6), with something under the pillow or nothing.</summary>
+        public void Sleep(GlassTable.Recipe pillow) { if (!sleeping) StartCoroutine(Asleep(pillow)); }
+        private IEnumerator Asleep(GlassTable.Recipe pillow) { sleeping = true; yield return BedWindow.Night(game, pillow); sleeping = false; }
 
         private IEnumerator Night()
         {
@@ -113,7 +117,7 @@ namespace ChemistryGame
             yield return ScreenFade.To(1);
             // The whole night and its save are one step: closing the app before it leaves the evening, after it the morning.
             int grams = Mathf.RoundToInt(Lab.Sleep()), coins = Lab.wing.Ship();
-            GameSaveManager.Instance.Data.chemCoins += coins; if (ConnectedLab.Compact) { int sold = GameSaveManager.Instance.Data.plain.Sleep(); coins += sold; GameSaveManager.Instance.Data.chemCoins += sold; }
+            GameSaveManager.Instance.Data.chemCoins += coins;
             GameSaveManager.Instance.Commit();
             game.HUD.Refresh();
             SchoolCalendar.Refresh();

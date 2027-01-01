@@ -1,9 +1,9 @@
 # Qimia Lab / ქიმიის ლაბორატორია — the game today, and where it goes next
 
-As of 1 January 2027, Phase 9.5; Part A as of commit `385a08e` (Phase 7.5). Checked against the code and `HANDOFF.md`; the game was not played for this document.
+As of 1 January 2027, Phase 9.6; Part A as of commit `385a08e` (Phase 7.5). Checked against the code and `HANDOFF.md`; the game was not played for this document.
 
 - **Part A** describes what is built for saves made before Phase 9.2. A **new game** no longer has the workshop: it plays in the compact lab of the [9.2 record](#phase-92-record-31-december-2026).
-- **Part B** is the new plan from the owner's play-through: one compact lab, plain tables and glassware, real recipes. Phases 9.1 (one table), 9.2 (a new game starts in the one compact lab), 9.3 (ten recipes, orders and the sale box), 9.4 (electricity, metals and the double table) and 9.5 (the school: atoms, flames, tasks, and a hall and yard with something to do) are built; the owner plays them after all changes.
+- **Part B** is the new plan from the owner's play-through: one compact lab, plain tables and glassware, real recipes. Phases 9.1 (one table), 9.2 (a new game starts in the one compact lab), 9.3 (ten recipes, orders and the sale box), 9.4 (electricity, metals and the double table), 9.5 (the school: atoms, flames, tasks, and a hall and yard with something to do) and 9.6 (a clock, changing light, night sales and dreams) are built; the owner plays them after all changes.
 - **Part C** is the earlier Chapter 8, with the records of phases 8.1 to 8.3.
 - [HANDOFF.md](../HANDOFF.md) keeps the full history: plans, phase records and checks. If its older chapters disagree with this file, this file is newer.
 - `README.md`, `GAMEPLAY_EXPANSION.md`, `Docs/progression-design.md` and `Docs/redesign/` describe the old school campaign, not this game.
@@ -393,6 +393,34 @@ Built. The owner plays after all changes.
 **Checks.** `RunAtoms`, `RunSchoolPlaces` and `RunTaught` (`Assets/Editor/SchoolChecks.cs`) play it on the real screen; `SchoolRulesOnly` checks the rules without Play mode: every molecule, each atom task from 60 muddles, 39 days of samples. `CheckQueue` now stops at the first failure.
 Passing with this code: these three and `RunShelf`, `RunNewStart`, `RunNewTables`, `RunInks`, `RunPigment`, `RunDouble`, `RunGlass` (600 random messes, now to sixteen recipes), `RunDevTests`, `RunCurrent`, `RunNewSchool`, and the older `RunWorkshopOpening`, `RunOneLab`, `RunMotion` and `RunCorner`. In the simulated quick game all recipes come after 34 minutes and everything is bought after 117; **coins still pile up after that**, and the school pays more on top.
 Pictures: `Docs/connected-lab/phase-9.5/`.
+
+**Not checked:** on a phone, with a person, and by a chemistry teacher.
+
+### Phase 9.6 record (1 January 2027)
+
+Built. The owner plays after all changes.
+
+**How to try it.** In the Editor press Play, then **DEV: ტესტი**. Three entries open a separate test game: **9.6: საღამო და ძილი** (evening in the lab), **9.6: ღამე და სიზმარი** (ready for bed, with things made today) and **9.6: ყველა სიზმარი** (every dream can be seen from the bed).
+
+- **Clock.** A small round clock with the sun, or the moon, moving over a hill, the hour and the day. It stands in the corner of every room and at the table. Tapping it offers to go to bed, also from the table.
+- **Light.** The colour of the room changes little by little from morning gold to dusk and night. A patch of sunlight crosses the floor, and at night there is moonlight. Rain makes both fainter.
+- **The day has a shape.** Orders are on the board in the morning. After dark nobody new comes; the pointer leads to the sale box if there is something to sell, and then to bed. A dish of salt water left out dries overnight, and the morning card says so.
+- **Before bed.** The player chooses which of today's things to put under the pillow. That decides the dream.
+- **Dreams.** Sixteen, one for each recipe. The bed floats with the cat on it, and the particles of that thing sleep around it. Touch or stroke them and they wake and do what they do: water leaves and salt cannot follow, green and violet balls form a cube, zinc goes into the water and copper takes its place. One short line ends it. Nobody has to touch anything: a dream ends by itself in 8 to 13 seconds, and a button wakes the player at once.
+- **Morning.** A card shows who came to the sale box in the night, what they took and what they paid, what has dried, and how many orders wait.
+- **What stays.** The first dream of each recipe gives one mastery point and lights a star on the garland over the bed. Dreams give no coins. A seen dream can be seen again from the bed window.
+- **Bedroom.** A moon rug, a moon lamp, the star garland, and the cat asleep on the bed at night.
+
+**Different from the proposal.** Nobody falls asleep at the table: the clock stops at 22:00 and waits, so nothing is ever cut short. If nothing was made that day there is no dream, only a quiet night.
+
+**Simplified.** Particles have faces, and their sizes and colours only tell them apart. Each dream shows a few of them, and the water around them is often left out. The violet and blue dye molecules are drawn as flowers. **A chemistry teacher should check** the sixteen dreams and their lines.
+
+**In the code.** `Dream` has the scenes and their rules, `DreamArt` the pictures, `DreamScreen` the dream, `BedWindow` the choice, the night and the morning card, `DayClock` the clock. `GlassLab` keeps what was made today and which dreams were seen; `LabAtmosphere` has the light.
+
+**Checks.** `RunNight` and `RunDreams` (`Assets/Editor/DreamChecks.cs`) play an evening, three nights and all sixteen dreams on the real screen. `DreamRulesOnly` runs every dream 24 times without Play mode: atoms and charge stay the same from the first moment to the last, each ends by itself, and nothing leaves the picture.
+Passing with this code: these two and `RunShelf`, `RunNewStart`, `RunAtoms`, `RunSchoolPlaces`, `RunNewTables`, `RunInks`, `RunPigment`, `RunDouble`, `RunTaught`, `RunGlass`, `RunDevTests`, `RunCurrent`, `RunNewSchool`, and the older `RunWorkshopOpening`, `RunOneLab`, `RunMotion` and `RunCorner`. They found one old mistake: a game that started over in the middle of a fade never showed its character card. That is fixed.
+
+Pictures: `Docs/connected-lab/phase-9.6/`.
 
 **Not checked:** on a phone, with a person, and by a chemistry teacher.
 

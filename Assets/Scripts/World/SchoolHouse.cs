@@ -43,6 +43,7 @@ namespace ChemistryGame
         /// <summary>What is useful now: at school the next thing there, and from home the school only when it is worth the walk.</summary>
         public static (Spot at, string text) Lead(int coins, bool inside, string room)
         {
+            if (LabAtmosphere.Night && Lab.Served > 0) return GlassRoom.Lead(coins);
             if (!inside && Work.Next(Lab, Day, room) is var near && near.at != Spot.None) return near;
             var home = GlassRoom.Lead(coins); if (home.at == Spot.Guest || !inside || Lab.guest > 0 && Work.seen) return home;
             var call = Work.Call(Lab, Day); return call.at != Spot.None ? call : home;

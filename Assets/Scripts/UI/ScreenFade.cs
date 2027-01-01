@@ -9,7 +9,9 @@ namespace ChemistryGame
     {
         private static Image fade, barTop, barBottom;
         public const float Seconds = 0.4f;
-        public static bool Busy { get; private set; }
+        /// <summary>The screen is dark or on its way. A scene that reloads in the middle of a fade takes the fade with it, and then nobody must wait for it any more.</summary>
+        public static bool Busy => busy && fade != null;
+        private static bool busy;
         /// <summary>The letterbox is on: the HUD steps aside.</summary>
         public static bool Cinema => barTop != null && barTop.gameObject.activeSelf;
 
@@ -46,7 +48,7 @@ namespace ChemistryGame
         public static IEnumerator To(float alpha)
         {
             Build();
-            Busy = true;
+            busy = true;
             fade.gameObject.SetActive(true);
             fade.transform.SetAsLastSibling();
             float from = fade.color.a;
@@ -57,7 +59,7 @@ namespace ChemistryGame
             }
             fade.color = new Color(0, 0, 0, alpha);
             fade.gameObject.SetActive(alpha > 0);
-            Busy = alpha > 0;
+            busy = alpha > 0;
         }
 
         /// <summary>Fade out, do <paramref name="between"/>, fade back in.</summary>

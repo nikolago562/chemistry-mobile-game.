@@ -39,6 +39,7 @@ namespace ChemistryGame
                 LaboratoryArt.Draw(room, "ლამპარი", new Vector2(x, Wall + 3), RoomArt.Sconce, -288);
                 LabAtmosphere.Instance?.AddGlow(room, new Vector2(x, Wall + 2.6f), new Color(1f, 0.8f, 0.5f), 3, false);
             }
+            if (ConnectedLab.Compact) Cozy();
             photos = LaboratoryArt.Draw(room, "მეგობრების ფოტოები", new Vector2(1, Wall + 2.4f), null, -286);
             for (int i = 0; i < charms.Length; i++) charms[i] = LaboratoryArt.Draw(room, "სამკაული", new Vector2(BedAt.x - 0.5f + 0.5f * i, Wall + 2.75f + i % 2 * 0.2f), null, -284); // in the window
             game.Personal.BuildEquipment();
@@ -46,6 +47,14 @@ namespace ChemistryGame
             Update();
         }
         private void OnDestroy() { if (Root != null && game != null && Root == game.Areas?.Room(Area)) Root = null; }
+
+        private SpriteRenderer garland, cat; private int lit = -1;
+        /// <summary>Phase 9.6: a rug, a moon for a lamp, a star over the bed for every dream, and the cat that comes up at night.</summary>
+        private void Cozy()
+        {
+            LaboratoryArt.Draw(Root, "ხალიჩა", new Vector2(0.6f, -0.6f), DreamArt.Rug, -299); Stand("ტუმბო", BedAt + new Vector2(1.55f, 0.9f), DreamArt.Bedside, new Vector2(0.9f, 0.4f)); LabAtmosphere.Instance?.AddGlow(Root, BedAt + new Vector2(1.55f, 2.3f), new Color(1f, 0.9f, 0.6f), 4, true);
+            garland = LaboratoryArt.Draw(Root, "სიზმრების ვარსკვლავები", new Vector2(1.55f, Wall + 2.5f), null, -286); cat = LaboratoryArt.Draw(Root, "კნუტი საწოლზე", BedAt + new Vector2(0.35f, 0.55f), Kitten.Picture(1, 3), -49 - Mathf.RoundToInt(BedAt.y * 10));
+        }
 
         /// <summary>The floor and walls the player chose.</summary>
         public void Paint() { floor.sprite = RoomArt.PersonalFloor(CozyLabArt.FloorStyle); wall.sprite = RoomArt.PersonalWall(CozyLabArt.WallStyle); }
@@ -61,6 +70,7 @@ namespace ChemistryGame
         {
             if (Root == null || !Root.gameObject.activeSelf && friends >= 0) return;
             for (int i = 0; i < charms.Length; i++) { int shape = Lab.makes.charms[i]; charms[i].sprite = shape == 0 ? null : ProductTable.HungCharm(shape - 1); }
+            if (garland != null) { var seen = GameSaveManager.Instance.Data.plain.dreamt; int now = 0; for (int i = 1; i < seen.Length; i++) if (seen[i]) now |= 1 << i - 1; if (now != lit) { lit = now; garland.sprite = DreamArt.Garland(now); } cat.enabled = LabAtmosphere.Night; }
             int all = 0; for (int i = 0; i < SaltFriends.Ids.Length; i++) if (Lab.friends.seen[i] == SaltFriends.Moments) all |= 1 << i;
             if (all != friends) { friends = all; photos.sprite = all == 0 ? null : ProductTable.PhotosSprite(all); }
         }

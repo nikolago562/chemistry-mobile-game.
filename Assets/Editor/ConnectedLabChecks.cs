@@ -262,7 +262,7 @@ public static partial class ConnectedLabChecks
         var pointer = new PointerEventData(EventSystem.current) { position = part.TransformPoint(part.rect.center) };
         var hits = new System.Collections.Generic.List<RaycastResult>();
         EventSystem.current.RaycastAll(pointer, hits);
-        Ensure(hits.Count > 0, "Something can be tapped at " + part.name);
+        Ensure(hits.Count > 0, $"Something can be tapped at '{part.name}', {pointer.position} of {Screen.width}x{Screen.height}");
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, pointer, ExecuteEvents.pointerClickHandler);
     }
 

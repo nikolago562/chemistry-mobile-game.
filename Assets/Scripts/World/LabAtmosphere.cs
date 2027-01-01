@@ -16,7 +16,25 @@ namespace ChemistryGame
         public static float Evening { get; private set; }
         /// <summary>Late evening (21:00–06:00): cool blue night instead of the amber dusk.</summary>
         public static bool Night => SchoolCalendar.Part == DayPart.Evening && (SchoolCalendar.Now.Hour >= 21 || SchoolCalendar.Now.Hour < 6);
-        private bool appliedNight;
+        private bool appliedNight; private float appliedHour = -1;
+        /// <summary>Phase 9.6: the light of each hour between 8 and 22: the grade over the world and the sky in the windows.</summary>
+        private static readonly (float Hour, Color Grade, Color Sky)[] Hours =
+        {
+            (8, new Color(1, 0.78f, 0.5f, 0.12f), new Color(1, 0.84f, 0.66f)), (10.5f, new Color(1, 0.9f, 0.7f, 0.05f), new Color(0.74f, 0.88f, 1)), (15.5f, new Color(1, 0.94f, 0.82f, 0.03f), new Color(0.62f, 0.82f, 1)),
+            (17.4f, new Color(1, 0.68f, 0.32f, 0.15f), new Color(1, 0.8f, 0.5f)), (18.8f, new Color(0.8f, 0.36f, 0.26f, 0.21f), new Color(0.97f, 0.55f, 0.42f)), (20, new Color(0.38f, 0.2f, 0.38f, 0.28f), new Color(0.5f, 0.32f, 0.52f)), (21, new Color(0.1f, 0.12f, 0.34f, 0.38f), new Color(0.08f, 0.09f, 0.24f)),
+        };
+        private static float HourNow => SchoolCalendar.Now.Hour + SchoolCalendar.Now.Minute / 60f;
+        private static (Color, Color) At(float hour)
+        {
+            if (hour < 6) hour = 21; int i = 1; while (i < Hours.Length - 1 && Hours[i].Hour < hour) i++; float k = Mathf.Clamp01(Mathf.InverseLerp(Hours[i - 1].Hour, Hours[i].Hour, hour)); return (Color.Lerp(Hours[i - 1].Grade, Hours[i].Grade, k), Color.Lerp(Hours[i - 1].Sky, Hours[i].Sky, k));
+        }
+        private readonly List<SpriteRenderer> suns = new List<SpriteRenderer>();
+        /// <summary>The window's light on the floor wanders with the sun, and by night the moon leaves a pale one.</summary>
+        private void Sunlight(float hour, bool rain)
+        {
+            suns.RemoveAll(s => s == null); bool moon = hour >= 20.5f || hour < 6; float turn = moon ? -0.4f : Mathf.InverseLerp(8, 19.5f, hour) * 2 - 1, low = Mathf.Abs(turn);
+            var c = moon ? new Color(0.66f, 0.76f, 1, 0.3f) : Color.Lerp(new Color(1, 0.97f, 0.8f, 0.42f), new Color(1, 0.86f, 0.55f, 0.6f), low * low); if (!moon) c.a *= 1 - Mathf.Clamp01((hour - 18.6f) / 1.2f); if (rain) c.a *= 0.2f; var art = DreamArt.SunPatch(Mathf.RoundToInt(turn * 3)); foreach (var s in suns) { s.sprite = art; s.color = c; }
+        }
 
         private sealed class Pane { public SpriteRenderer Sky; public Vector2 Size; public List<Transform> Drops = new List<Transform>(); public List<SpriteRenderer> Stars = new List<SpriteRenderer>(); }
         private sealed class Glow { public SpriteRenderer Art; public float Base; public bool EveningOnly; public float Phase; }
@@ -108,7 +126,7 @@ namespace ChemistryGame
                 int h = Mathf.RoundToInt(size.y * LabFixtures.PixelsPerUnit) + 4;
                 LaboratoryArt.Draw(parent, "ფანჯრის ჩარჩო", local, RoomArt.Window(w, h), order + 1);
             }
-            panes.Add(pane);
+            panes.Add(pane); if (frame && ConnectedLab.Compact) suns.Add(LaboratoryArt.Draw(parent, "შუქი იატაკზე", new Vector2(local.x, SchoolAreas.BackWall - 0.35f), null, -297));
             Apply(true);
         }
 
@@ -191,6 +209,7 @@ namespace ChemistryGame
         private void Update()
         {
             float t = Time.time;
+            if (ConnectedLab.Compact && Mathf.Abs(HourNow - appliedHour) > 0.06f) Apply(false);
             if (Time.unscaledTime > savedCheck)
             {
                 savedCheck = Time.unscaledTime + 5;
@@ -290,6 +309,11 @@ namespace ChemistryGame
             Color sky = part == DayPart.Morning ? new Color(1f, 0.86f, 0.66f) : part == DayPart.Afternoon ? new Color(0.62f, 0.82f, 1f)
                 : appliedNight ? new Color(0.08f, 0.09f, 0.24f) : new Color(0.96f, 0.56f, 0.42f);
             if (rain) sky = Color.Lerp(sky, new Color(0.5f, 0.56f, 0.64f), 0.6f);
+            if (ConnectedLab.Compact)
+            {
+                appliedHour = HourNow; (grade, sky) = At(appliedHour); Evening = appliedHour < 6 ? 1 : Mathf.SmoothStep(0, 1, (appliedHour - 16.8f) / 2.2f); Sunlight(appliedHour, rain);
+                if (rain) { grade = Color.Lerp(grade, Color.Lerp(new Color(0.3f, 0.36f, 0.48f, Mathf.Max(grade.a, 0.16f)), new Color(0.08f, 0.12f, 0.3f, grade.a + 0.06f), Evening), 0.45f); sky = Color.Lerp(sky, new Color(0.5f, 0.56f, 0.64f) * Mathf.Lerp(1, 0.4f, Evening), 0.6f); sky.a = 1; }
+            }
             gradeTarget = grade; skyTarget = sky; blending = true;
             if (immediate) Blend(1);
             AmbientAudio.Instance?.SetMood(part, rain);

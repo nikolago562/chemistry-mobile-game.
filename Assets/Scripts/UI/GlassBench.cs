@@ -87,7 +87,7 @@ namespace ChemistryGame
         {
             if (Current != null || stand < 0 || stand >= Lab.stands.Count) return; At = stand; GlassBench self = null;
             var scene = BenchScene.Open("ჩემი მაგიდა", () => self.Book());
-            self = scene.Window.gameObject.AddComponent<GlassBench>(); self.scene = scene; Current = self;
+            DayClock.Make(scene.Tools, 172); self = scene.Window.gameObject.AddComponent<GlassBench>(); self.scene = scene; Current = self;
             scene.Window.Closed += () => { if (Current == self) Current = null; GameSaveManager.Instance.Commit(); };
             self.Build(); self.Update(); if (!Table.seen) { Table.seen = true; self.Book(); }
         }

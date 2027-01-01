@@ -39,7 +39,7 @@ namespace ChemistryGame
             toastCard.gameObject.SetActive(false);
 
             // The HUD (05 §5.1): the journal top-left, coins and the lab key top-right, the goal banner top-centre.
-            JournalButton();
+            JournalButton(); if (ConnectedLab.Compact) DayClock.Hud(game, drawer);
 #if UNITY_EDITOR || CHEMLAB_DEV
             DevRestart();
 #endif
