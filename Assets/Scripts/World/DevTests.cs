@@ -16,6 +16,8 @@ namespace ChemistryGame
 
         public static readonly Test[] All =
         {
+            new Test { Compact = true, Name = "9.7: მორთე შენებურად", Room = GlassRoom.Area, At = () => GlassLab.StoreUse, Set = (data, shop) => { Learnt(data); Stocked(data); data.chemCoins = 3000; } },
+            new Test { Compact = true, Name = "9.7: მეორე ოთახი", Room = GlassRoom.Area, At = () => GlassRoom.TableUse, Set = (data, shop) => { Learnt(data); Stocked(data); Dressed(data); } },
             new Test { Compact = true, Name = "9.6: საღამო და ძილი", Room = GlassRoom.Area, At = () => GlassLab.GoodsUse, Set = (data, shop) => { Learnt(data); Stocked(data); data.plain.sold[2] = 3; Dreamy(data); data.saltLab.dayTime = SaltLab.DaySeconds * 0.72f; } },
             new Test { Compact = true, Name = "9.6: ღამე და სიზმარი", Room = Bedroom.Area, At = () => Bedroom.BedUse, Set = (data, shop) => { Learnt(data); Stocked(data); data.plain.sold[2] = 3; Dreamy(data); var lab = data.plain; foreach (int k in new[] { 1, 2, 3, 7 }) lab.ToBox((GlassTable.Recipe)k); data.saltLab.dayTime = SaltLab.DaySeconds * 0.94f; } },
             new Test { Compact = true, Name = "9.6: ყველა სიზმარი", Room = Bedroom.Area, At = () => Bedroom.BedUse, Set = (data, shop) => { Learnt(data); Dreamy(data); for (int i = 1; i < data.plain.dreamt.Length; i++) data.plain.dreamt[i] = true; } },
@@ -59,6 +61,13 @@ namespace ChemistryGame
             var lab = data.plain; for (int i = 1; i < lab.owned.Length; i++) lab.owned[i] = GlassTable.Stock((GlassTable.Piece)i); lab.bought = true; data.chemCoins = 200;
         }
         /// <summary>A few things made today, to dream of.</summary>
+        /// <summary>A lab that somebody has already made their own, with the second room and a burning flame on every table.</summary>
+        public static void Dressed(GameSaveData data)
+        {
+            var lab = data.plain; var look = lab.look; int coins = 9999; lab.BuyWing(ref coins); while (lab.stands.Count < 3 && lab.BuyTable(ref coins)) { } for (int i = 0; i < look.bought.Length; i++) look.bought[i] = ~0; data.chemCoins = 1500; look.seen = true;
+            foreach (var (kind, place, one) in new[] { (GlassLook.Kind.Wall, 0, 5), (GlassLook.Kind.Wall, 1, 7), (GlassLook.Kind.Floor, 0, 6), (GlassLook.Kind.Floor, 1, 1), (GlassLook.Kind.Wood, 0, 2), (GlassLook.Kind.Wood, 1, 3), (GlassLook.Kind.Wood, 2, 5), (GlassLook.Kind.Light, 0, 3), (GlassLook.Kind.Light, 1, 4), (GlassLook.Kind.Rug, 0, 1), (GlassLook.Kind.Rug, 1, 4), (GlassLook.Kind.Garland, 0, 1), (GlassLook.Kind.Garland, 1, 4), (GlassLook.Kind.Hang, 0, 3), (GlassLook.Kind.Hang, 1, 2), (GlassLook.Kind.Hang, 2, 4), (GlassLook.Kind.Hang, 3, 9), (GlassLook.Kind.Hang, 4, 7), (GlassLook.Kind.Stand, 0, 7), (GlassLook.Kind.Stand, 1, 2), (GlassLook.Kind.Stand, 2, 8), (GlassLook.Kind.Stand, 3, 5) }) look.Put(kind, place, one);
+            for (int i = 0; i < lab.stands.Count; i++) { var t = lab.stands[i].table; lab.owned[(int)GlassTable.Piece.Flask] = lab.owned[(int)GlassTable.Piece.Burner] = 3; t.Put(GlassTable.Piece.Flask, 1); t.Put(GlassTable.Piece.Burner, 1); t.Put(GlassTable.Piece.Beaker, 3); t.places[1].mix = new GlassMix(90, 6); if (t.places[1].burner) t.places[1].flame = 0.35f; }
+        }
         private static void Dreamy(GameSaveData data) { foreach (int k in new[] { 1, 2, 3, 5, 9, 12 }) data.plain.stands[0].table.made[k] = 1; }
         private static void Stocked(GameSaveData data) { for (int i = 1; i < data.plain.stock.Length; i++) data.plain.stock[i] = 2; }
         /// <summary>And every recipe open, with one star.</summary>

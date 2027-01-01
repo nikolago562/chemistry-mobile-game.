@@ -144,10 +144,19 @@ public static partial class ConnectedLabChecks
     /// <summary>Picks up whatever is really on top there, carries it over a part, holds it while asked, and lets go.</summary>
     private static IEnumerable<float> Carry(Vector2 from, RectTransform to, Func<bool> hold = null, float limit = 12)
     {
-        var pointer = new PointerEventData(EventSystem.current) { position = from, pressPosition = from }; var hits = new List<RaycastResult>(); EventSystem.current.RaycastAll(pointer, hits); Ensure(hits.Count > 0, "Something to pick up");
+        foreach (var w in Touchable(from)) yield return w;
+        var pointer = new PointerEventData(EventSystem.current) { position = from, pressPosition = from }; var hits = new List<RaycastResult>(); EventSystem.current.RaycastAll(pointer, hits); Ensure(hits.Count > 0, "Something to pick up at " + from + " of " + Screen.width + "x" + Screen.height + ", " + Drawing());
         var hand = ExecuteEvents.GetEventHandler<IBeginDragHandler>(hits[0].gameObject); Ensure(hand != null && hand.GetComponent<GlassHand>() != null, "A hand can take " + hits[0].gameObject.name); pointer.pointerPressRaycast = hits[0];
         ExecuteEvents.Execute(hand, pointer, ExecuteEvents.beginDragHandler); yield return 0.05f; pointer.position = Middle(to); ExecuteEvents.Execute(hand, pointer, ExecuteEvents.dragHandler); yield return 0.05f;
         float start = Time.time; while (hold != null && hold() && Time.time - start < limit) yield return 0.02f; ExecuteEvents.Execute(hand, pointer, ExecuteEvents.endDragHandler); yield return 0.05f;
+    }
+    /// <summary>How much of the screen Unity has drawn: what is not drawn yet has no depth, and no finger finds it.</summary>
+    private static string Drawing() { var all = LabUI.Root.GetComponentsInChildren<UnityEngine.UI.Graphic>(); return all.Count(g => g.depth >= 0) + " of " + all.Length + " parts drawn, frame " + Time.frameCount + " drawn " + Time.renderedFrameCount; }
+    /// <summary>Waits while nothing at all is under the finger, at most two seconds, and writes down why.</summary>
+    private static IEnumerable<float> Touchable(Vector2 at)
+    {
+        float from = Time.realtimeSinceStartup; int looks = 0; while (Time.realtimeSinceStartup - from < 2) { var hits = new List<RaycastResult>(); EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = at }, hits); if (hits.Count > 0) break; if (looks++ == 0) Note("  nothing under " + at + " of " + Screen.width + "x" + Screen.height + ": " + Drawing()); yield return 0.02f; }
+        if (looks > 0) Note("  touchable after " + looks + " more looks: " + Drawing());
     }
     /// <summary>A slider just put on the table can be touched once it has been drawn; two seconds is plenty.</summary>
     private static IEnumerable<float> Drawn(int at)

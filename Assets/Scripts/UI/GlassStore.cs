@@ -15,7 +15,7 @@ namespace ChemistryGame
         private static GameSaveData Data => GameSaveManager.Instance.Data;
         private static GlassLab Lab => Data.plain;
         public static readonly Piece[] Wares = { Piece.Jar, Piece.Dish, Piece.Filter, Piece.Beaker, Piece.Flask, Piece.Burner, Piece.Cooler };
-        public const string Table = "მეორე მაგიდა", Double = "ორმაგი მაგიდა", Metals = "დენი და ლითონები";
+        public const string Look = "მორთვა", Third = "მესამე მაგიდა", Table = "მეორე მაგიდა", Double = "ორმაგი მაგიდა", Metals = "დენი და ლითონები";
         private static readonly Piece[] Electric = { Piece.Clips, Piece.Lamp, Piece.Battery }; private static readonly Stuff[] Strips = { Stuff.Zinc, Stuff.Key };
         private static int PageOf(Piece piece) => Array.IndexOf(Electric, piece) >= 0 ? 2 : 0;
         private static int PageOf(Stuff stuff) => Array.IndexOf(Strips, stuff) >= 0 ? 2 : 1;
@@ -87,7 +87,7 @@ namespace ChemistryGame
                 Foot(); return;
             }
             foreach (var piece in Wares) Glass(piece, piece != Piece.Cooler || Lab.Rows > 1);
-            Card(Table, "ორი ცდა ერთად", GlassArt.Small, GlassLab.TablePrice, Lab.stands.Count - 1, GlassLab.MaxTables - 1, true, () =>
+            bool third = Lab.look.wing && Lab.stands.Count > 1; Card(third ? Third : Table, third ? "მეორე ოთახში დადგება" : "ორი ცდა ერთად", GlassArt.Small, Lab.NextPrice, Lab.stands.Count - 1, Lab.MaxTables - 1, true, () =>
             {
                 if (!Lab.BuyTable(ref Data.chemCoins)) { top.text = "ჯერ ადგილი გაათავისუფლე: მაგიდა გადადგი."; return; } Paid(); window.Close(); GlassBench.Shut(); GlassRoom.Instance?.Tables(); GlassMove.Open();
             }, false);
@@ -100,7 +100,7 @@ namespace ChemistryGame
                     int to = k; if (to == page) continue; string name = to == 0 ? First : to == 1 ? Other : to == 3 ? Upgrades : Metals; var turn = LabUI.Secondary(last.transform, name, () => { window.Close(); Open(Piece.None, null, to); }, 60); turn.name = name; LabUI.Size(turn.gameObject, 60, 0, 1);
                     if (to == Wanted()) turn.GetComponent<Image>().color = UiTokens.Gold;
                 }
-                if (GlassBench.Current == null && GlassRoom.Inside) { var move = LabUI.Secondary(last.transform, "მაგიდის გადადგმა", () => { window.Close(); GlassMove.Open(); }, 60); LabUI.Size(move.gameObject, 60, 0, 1); }
+                if (GlassBench.Current == null && GlassRoom.Inside) { var look = LabUI.Secondary(last.transform, Look, () => { window.Close(); GlassStyle.Open(); }, 60); look.name = Look; LabUI.Size(look.gameObject, 60, 0, 1); if (!Lab.look.seen && GlassRoom.Urge(Data.chemCoins)) look.GetComponent<Image>().color = UiTokens.Gold; var move = LabUI.Secondary(last.transform, "მაგიდის გადადგმა", () => { window.Close(); GlassMove.Open(); }, 60); LabUI.Size(move.gameObject, 60, 0, 1); }
             }
         }
         private static bool[] Makes() { var can = new bool[GlassTable.Recipes]; for (int i = 1; i < can.Length; i++) can[i] = Lab.CanMake((Recipe)i); return can; }

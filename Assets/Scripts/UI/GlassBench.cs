@@ -112,7 +112,7 @@ namespace ChemistryGame
         {
             scene.Stage.gameObject.AddComponent<RectMask2D>(); scene.Stage.GetComponent<Image>().color = new Color32(142, 88, 54, 255);
             board = (RectTransform)LabUI.Object(scene.Stage, "დაფა").transform; board.anchorMin = board.anchorMax = new Vector2(0.5f, 0.5f); board.sizeDelta = new Vector2(1000, High);
-            Phase = Hour; dusk = Phase; var middle = new Vector2(Two ? GlassArt.Second * S / 2 : 0, 0); back = Art("კუთხე", middle, GlassArt.Backdrop(Phase, Two)); over = Art("კუთხე სხვა საათზე", middle, GlassArt.Backdrop(Phase, Two)); over.color = Color.clear;
+            Phase = Hour; dusk = Phase; var middle = new Vector2(Two ? GlassArt.Second * S / 2 : 0, 0); back = Art("კუთხე", middle, Behind); over = Art("კუთხე სხვა საათზე", middle, Behind); over.color = Color.clear;
             mist = Box("ორთქლი მინაზე", WindowAt + new Vector2(0, 3), new Vector2(150, 144), new Color(0.94f, 0.98f, 1, 0));
             var pane = PadOf("მინის გაწმენდა", new Vector2(190, 190)); pane.anchoredPosition = WindowAt; pane.gameObject.AddComponent<ValveBench.Slide>().Moved = _ => { if (Table.fog <= 0.02f) return; Table.fog = Mathf.Max(0, Table.fog - 0.05f); Squeak(); };
             warmth = Box("ნათება", new Vector2(LampAt.x, 60) + middle, new Vector2(1300 + middle.x * 2, 640), new Color(1, 0.78f, 0.42f, 0.2f), DecorArt.Soft());
@@ -464,11 +464,13 @@ namespace ChemistryGame
             }
         }
 
+        /// <summary>The corner at this hour, with the wall and the wood the player chose.</summary>
+        private Sprite Behind => GlassArt.Backdrop(Phase, Two, Lab.look.Real(GlassLook.Kind.Wall, GlassRoom.RoomOf(At)), Lab.look.Real(GlassLook.Kind.Wood, At));
         private static int Hour => LabAtmosphere.Night ? 2 : SchoolCalendar.Part == DayPart.Evening ? 1 : 0;
         /// <summary>The corner's hour, the lamp and the light of the flames.</summary>
         private void Hours(float dt)
         {
-            if (Hour != Phase && over.color.a <= 0) { Phase = Hour; over.sprite = GlassArt.Backdrop(Phase, Two); over.color = new Color(1, 1, 1, 0.001f); }
+            if (Hour != Phase && over.color.a <= 0) { Phase = Hour; over.sprite = Behind; over.color = new Color(1, 1, 1, 0.001f); }
             if (over.color.a > 0) { float a = over.color.a + dt / 2; if (a >= 1) { back.sprite = over.sprite; a = 0; } over.color = new Color(1, 1, 1, a); }
             dusk = Mathf.MoveTowards(dusk, Phase, dt); lamp.sprite = GlassArt.Lamp(Phase > 0); if (lampTwo != null) { lampTwo.sprite = lamp.sprite; lampTwo.color = lamp.color; } var things = Color.Lerp(Color.white, new Color(0.7f, 0.66f, 0.82f), dusk / 2); cup.color = things; cat.color = Color.Lerp(Color.white, things, 0.6f);
             warmth.color = new Color(1, 0.8f, 0.48f, 0.2f + 0.09f * dusk); lamp.color = Color.Lerp(Color.white, new Color(0.9f, 0.84f, 0.86f), dusk / 2);

@@ -29,9 +29,9 @@ namespace ChemistryGame
         private void Build(LabWindow window)
         {
             Strip(window, 1, Bar); var low = Strip(window, 0, Low); words = LabUI.Text(low, "", UiTokens.Label, UiTokens.Ink); words.alignment = TextAlignmentOptions.Center; words.fontStyle = FontStyles.Bold; LabUI.Fill(words.rectTransform, 8); Say(true);
-            var view = Camera.main; var camera = view.GetComponent<ClassroomCamera>(); centre = new GameObject("გადადგმის ცენტრი").transform; var middle = Room.World(new Vector2(0, 0.7f)); centre.position = middle;
+            var view = Camera.main; var camera = view.GetComponent<ClassroomCamera>(); centre = new GameObject("გადადგმის ცენტრი").transform; var middle = Room.World(new Vector2(GlassRoom.Extra / 2, 0.7f)); centre.position = middle;
             camera.SetRoom(middle - Vector2.one * 80, middle + Vector2.one * 80, true); // the strips cover the edges, so the picture may leave the room
-            float half = Mathf.Max(5.1f * 720 / (720 - Bar - Low), (GlassLab.HalfWidth + 0.6f) / view.aspect); camera.Focus(centre, new Vector2(0, half * (Bar - Low) / 720), Mathf.Max(648f, 1152f / view.aspect) / (32f * half));
+            float half = Mathf.Max(5.1f * 720 / (720 - Bar - Low), (GlassLab.HalfWidth + GlassRoom.Extra / 2 + 0.6f) / view.aspect); camera.Focus(centre, new Vector2(0, half * (Bar - Low) / 720), Mathf.Max(648f, 1152f / view.aspect) / (32f * half));
             window.Closed += () =>
             {
                 if (held >= 0) Drop(); Current = null; Destroy(centre.gameObject); camera.Release(); Room.StepOut(); Physics2D.SyncTransforms(); LabGame.Instance.Areas.Limit(GlassRoom.Area); GameSaveManager.Instance.Commit();
@@ -52,7 +52,7 @@ namespace ChemistryGame
         }
         public void OnDrag(PointerEventData e)
         {
-            if (held < 0) return; var to = GlassLab.Snap(Finger(e) + grip); to = new Vector2(Mathf.Clamp(to.x, -4.5f, 4.5f), Mathf.Clamp(to.y, -2.5f, 2.5f)); if (to == at) return; at = to; bool good = Lab.Free(held, at); Room.Place(held, at, good); Say(good);
+            if (held < 0) return; var to = GlassLab.Snap(Finger(e) + grip); to = new Vector2(Mathf.Clamp(to.x, -4.5f, GlassRoom.Extra > 0 ? 12.5f : 4.5f), Mathf.Clamp(to.y, -2.5f, 2.5f)); if (to == at) return; at = to; bool good = Lab.Free(held, at); Room.Place(held, at, good); Say(good);
             if (!GameSaveManager.Instance.Data.effectsOff) AmbientAudio.Instance?.Ratchet(good ? 1 : 0.7f);
         }
         public void OnPointerUp(PointerEventData e) { if (held >= 0) Drop(); }

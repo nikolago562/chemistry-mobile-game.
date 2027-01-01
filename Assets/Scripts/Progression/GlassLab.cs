@@ -20,7 +20,10 @@ namespace ChemistryGame
         /// <summary>Someone who comes in and wants one thing the lab can make.</summary>
         public sealed class Order { public string Who, Ask, Why, Thanks; public Recipe Want; public int Pay; }
 
-        public const int MaxTables = 2, TablePrice = 60, WidePrice = 180, BigBonus = 5;
+        public const int TablePrice = 60, ThirdPrice = 140, WidePrice = 180, WingPrice = 320, BigBonus = 5;
+        /// <summary>A third table has its place in the second room.</summary>
+        public int MaxTables => look.wing ? 3 : 2;
+        public int NextPrice => stands.Count < 2 ? TablePrice : ThirdPrice;
         /// <summary>Seconds between two visitors.</summary>
         public const float Gap = 7;
         /// <summary>A table's footprint; its lower middle is where it "stands".</summary>
@@ -29,6 +32,9 @@ namespace ChemistryGame
         public static readonly Vector2 First = new Vector2(0, 0.5f), Entry = new Vector2(0, 3.2f), GuestAt = new Vector2(2.4f, 3), StoreUse = new Vector2(-2.9f, 3.4f), GoodsUse = new Vector2(5.1f, 3.3f);
         /// <summary>What stands in front of the back wall's aisle and never moves: the sofa, a plant and the cat's bed.</summary>
         public static readonly Rect[] Fixed = { new Rect(4.1f, -2.8f, 2.4f, 0.7f), new Rect(-6.8f, -2.8f, 0.8f, 0.5f), new Rect(-5.7f, -2.9f, 1.3f, 0.7f) };
+
+        /// <summary>The second room's corners, and where tables can stand there.</summary>
+        private static readonly Rect[] Beyond = { new Rect(8, -2.8f, 0.8f, 0.5f), new Rect(14.5f, -2.8f, 0.8f, 0.5f) }; private const float WingFrom = 7.9f, WingTo = 15.2f;
 
         public List<Stand> stands = new List<Stand>();
         /// <summary>By <see cref="Piece"/>, and by <see cref="Recipe"/>: made and not yet given, and given so far.</summary>
@@ -51,13 +57,15 @@ namespace ChemistryGame
         public int[] dawn = new int[GlassTable.Recipes]; public bool[] dreamt = new bool[GlassTable.Recipes];
         /// <summary>Phase 9.5: what is found out and done at school.</summary>
         public SchoolWork school = new SchoolWork();
+        /// <summary>Phase 9.7: walls, floors, things to hang, and the second room.</summary>
+        public GlassLook look = new GlassLook();
         public float wait;
 
         // ------------------------------------------------------------ the save
 
         public void Settle()
         {
-            (school ??= new SchoolWork()).Settle(); Array.Resize(ref dawn, GlassTable.Recipes); Array.Resize(ref dreamt, GlassTable.Recipes);
+            (look ??= new GlassLook()).Settle(); (school ??= new SchoolWork()).Settle(); Array.Resize(ref dawn, GlassTable.Recipes); Array.Resize(ref dreamt, GlassTable.Recipes);
             stands ??= new List<Stand>(); stands.RemoveAll(s => s == null); if (stands.Count > MaxTables) stands.RemoveRange(MaxTables, stands.Count - MaxTables);
             Array.Resize(ref owned, GlassTable.Pieces); Array.Resize(ref stock, GlassTable.Recipes); Array.Resize(ref sold, GlassTable.Recipes); Array.Resize(ref open, GlassTable.Recipes); Array.Resize(ref points, GlassTable.Recipes); Array.Resize(ref box, GlassTable.Recipes);
             Array.Resize(ref supplies, GlassTable.Stuffs); Array.Resize(ref grades, Upgrades); Array.Resize(ref jobs, Board); for (int i = 0; i < Board; i++) if (jobs[i] < 0 || jobs[i] > Jobs.Length) jobs[i] = 0; jobTurn = Mathf.Clamp(jobTurn, 0, Jobs.Length - 1);
@@ -65,7 +73,7 @@ namespace ChemistryGame
             if (stands.Count == 0) stands.Add(new Stand { x = First.x, y = First.y, table = new GlassTable { recipe = Recipe.PureWater, seen = true } });
             foreach (var piece in new[] { Piece.Flask, Piece.Beaker, Piece.Cooler, Piece.Burner }) owned[(int)piece] = Mathf.Max(1, owned[(int)piece]);
             foreach (var s in stands) { s.table ??= new GlassTable(); s.table.Settle(); s.table.lab = this; }
-            for (int i = 0; i < stands.Count; i++) if (!Free(i, new Vector2(stands[i].x, stands[i].y)) && Room(i) is Vector2 at) { stands[i].x = at.x; stands[i].y = at.y; }
+            Straighten();
             if (guest < 0 || guest > Orders.Length) guest = 0; turn = Mathf.Clamp(turn, 0, Orders.Length - 1); big = Mathf.Clamp(big, 0, stock[(int)Recipe.Crystals]);
         }
 
@@ -84,10 +92,13 @@ namespace ChemistryGame
             if (piece == Piece.None || owned[(int)piece] >= Most(piece) || coins < Price(piece)) return false;
             coins -= Price(piece); owned[(int)piece]++; bought = true; return true;
         }
+        /// <summary>A table that stands where it may not, or in somebody's way, goes to the first free place.</summary>
+        private void Straighten() { for (int i = 0; i < stands.Count; i++) if (!Free(i, new Vector2(stands[i].x, stands[i].y)) && Room(i) is Vector2 at) { stands[i].x = at.x; stands[i].y = at.y; } }
+        public bool BuyWing(ref int coins) { if (look.wing || coins < WingPrice) return false; coins -= WingPrice; look.wing = true; Straighten(); return true; }
         public bool BuyTable(ref int coins)
         {
-            if (stands.Count >= MaxTables || coins < TablePrice || !(Room(-1) is Vector2 at)) return false;
-            coins -= TablePrice; bought = true; stands.Add(new Stand { x = at.x, y = at.y, table = new GlassTable { lab = this } }); return true;
+            if (stands.Count >= MaxTables || coins < NextPrice || !(Room(-1) is Vector2 at)) return false;
+            coins -= NextPrice; bought = true; stands.Add(new Stand { x = at.x, y = at.y, table = new GlassTable { lab = this } }); return true;
         }
 
         /// <summary>The first plain table that has room for a second one beside it becomes a double one.</summary>
@@ -325,25 +336,26 @@ namespace ChemistryGame
         public bool Free(int index, Vector2 at) => Free(index, at, Span(index));
         private bool Free(int index, Vector2 at, float span)
         {
-            if (Mathf.Abs(at.x) + span / 2 > HalfWidth - 0.2f || at.y < Lowest - 0.01f || at.y > Highest + 0.01f) return false;
-            var feet = new List<Rect> { Foot(at, span) }; var fronts = new List<Vector2> { Front(at) }; foreach (var solid in Fixed) if (solid.Overlaps(feet[0])) return false;
+            bool beyond = look.wing && at.x - span / 2 > WingFrom && at.x + span / 2 < WingTo; if (!beyond && Mathf.Abs(at.x) + span / 2 > HalfWidth - 0.2f || at.y < Lowest - 0.01f || at.y > Highest + 0.01f) return false;
+            var feet = new List<Rect> { Foot(at, span) }; var fronts = new List<Vector2> { Front(at) }; foreach (var solid in Fixed) if (solid.Overlaps(feet[0])) return false; if (look.wing) { foreach (var solid in Beyond) if (solid.Overlaps(feet[0])) return false; feet.AddRange(Beyond); fronts.Add(new Vector2(8.3f, 0)); fronts.Add(new Vector2(11.5f, 3.2f)); }
             for (int i = 0; i < stands.Count; i++) { if (i == index) continue; var p = new Vector2(stands[i].x, stands[i].y); if (Foot(p, Span(i)).Overlaps(feet[0])) return false; feet.Add(Foot(p, Span(i))); fronts.Add(Front(p)); }
-            fronts.Add(StoreUse); fronts.Add(GuestAt); fronts.Add(GoodsUse); return Reach(feet, fronts);
+            fronts.Add(StoreUse); fronts.Add(GuestAt); fronts.Add(GoodsUse); return Reach(feet, fronts, look.wing);
         }
         /// <summary>The first free place for a table, from the back of the room.</summary>
         private Vector2? Room(int index) => Room(index, Span(index));
         private Vector2? Room(int index, float span)
         {
+            if (index < 0 && look.wing && stands.Count > 1) for (float y = First.y; y >= Lowest; y -= Grid) foreach (float x in new[] { 11.5f, 11, 12, 10.5f, 12.5f }) if (Free(index, new Vector2(x, y), span)) return new Vector2(x, y);
             if (Free(index, First, span)) return First;
             for (float y = Highest; y >= Lowest; y -= Grid) for (float x = 0; x <= HalfWidth; x += Grid) foreach (float side in new[] { x, -x }) if (Free(index, new Vector2(side, y), span)) return new Vector2(side, y);
             return null;
         }
         /// <summary>Walks the floor from the door in quarter steps, as wide as the player is.</summary>
-        private static bool Reach(List<Rect> feet, List<Vector2> wanted)
+        private static bool Reach(List<Rect> feet, List<Vector2> wanted, bool wing)
         {
-            const float cell = 0.25f; const int wide = 53, high = 27; var origin = new Vector2(-6.5f, -2.9f); var seen = new bool[wide, high]; var open = new Queue<(int, int)>();
+            const float cell = 0.25f; const int high = 27; int wide = wing ? 87 : 53; var origin = new Vector2(-6.5f, -2.9f); var seen = new bool[wide, high]; var open = new Queue<(int, int)>();
             (int, int) Cell(Vector2 p) => (Mathf.Clamp(Mathf.RoundToInt((p.x - origin.x) / cell), 0, wide - 1), Mathf.Clamp(Mathf.RoundToInt((p.y - origin.y) / cell), 0, high - 1));
-            bool Blocked(int x, int y) { var p = origin + new Vector2(x, y) * cell; bool In(Rect r) => p.x > r.xMin - 0.4f && p.x < r.xMax + 0.4f && p.y > r.yMin - 0.35f && p.y < r.yMax + 0.1f; return feet.Exists(In) || Array.Exists(Fixed, In); }
+            bool Blocked(int x, int y) { var p = origin + new Vector2(x, y) * cell; if (p.x > 6.6f && p.x < 7.9f && (p.y > 1.5f || p.y < -1.3f)) return true; bool In(Rect r) => p.x > r.xMin - 0.4f && p.x < r.xMax + 0.4f && p.y > r.yMin - 0.35f && p.y < r.yMax + 0.1f; return feet.Exists(In) || Array.Exists(Fixed, In); }
             void Go(int x, int y) { if (x < 0 || y < 0 || x >= wide || y >= high || seen[x, y] || Blocked(x, y)) return; seen[x, y] = true; open.Enqueue((x, y)); }
             var (sx, sy) = Cell(Entry); Go(sx, sy); while (open.Count > 0) { var (x, y) = open.Dequeue(); Go(x + 1, y); Go(x - 1, y); Go(x, y + 1); Go(x, y - 1); }
             return wanted.TrueForAll(p => { var (x, y) = Cell(p); return seen[x, y]; });

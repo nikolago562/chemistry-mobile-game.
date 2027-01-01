@@ -15,7 +15,7 @@ namespace ChemistryGame
         private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
         private static readonly Dictionary<string, Sprite> tiled = new Dictionary<string, Sprite>();
 
-        private static Sprite Tiled(string key, int w, int h, System.Action<Px> draw, Vector2 pivot, Vector4 border = default)
+        internal static Sprite Tiled(string key, int w, int h, System.Action<Px> draw, Vector2 pivot, Vector4 border = default)
         {
             if (tiled.TryGetValue(key, out var s) && s != null) return s;
             var px = new Px(w, h);
@@ -50,7 +50,7 @@ namespace ChemistryGame
             ? WoodFloor("personal-oak", C(213, 161, 110), C(169, 116, 77))
             : FloorTiles("personal-" + style.ID, style.Base, style.Line, 24);
 
-        private static Sprite WoodFloor(string key, Color32 wood, Color32 joint) =>
+        internal static Sprite WoodFloor(string key, Color32 wood, Color32 joint) =>
             Tiled("oak:" + key, 96, 72, p =>
             {
                 const int boardHeight = 12;
@@ -75,7 +75,7 @@ namespace ChemistryGame
                 }
             }, Center);
 
-        private static Sprite FloorTiles(string key, Color32 color, Color32 joint, int courses) =>
+        internal static Sprite FloorTiles(string key, Color32 color, Color32 joint, int courses) =>
             Tiled("floor:" + key, 48, 48, p =>
             {
                 for (int y = 0; y < 48; y++)

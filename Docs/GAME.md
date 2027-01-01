@@ -1,9 +1,9 @@
 # Qimia Lab / ქიმიის ლაბორატორია — the game today, and where it goes next
 
-As of 1 January 2027, Phase 9.6; Part A as of commit `385a08e` (Phase 7.5). Checked against the code and `HANDOFF.md`; the game was not played for this document.
+As of 1 January 2027, Phase 9.7; Part A as of commit `385a08e` (Phase 7.5). Checked against the code and `HANDOFF.md`; the game was not played for this document.
 
 - **Part A** describes what is built for saves made before Phase 9.2. A **new game** no longer has the workshop: it plays in the compact lab of the [9.2 record](#phase-92-record-31-december-2026).
-- **Part B** is the new plan from the owner's play-through: one compact lab, plain tables and glassware, real recipes. Phases 9.1 (one table), 9.2 (a new game starts in the one compact lab), 9.3 (ten recipes, orders and the sale box), 9.4 (electricity, metals and the double table), 9.5 (the school: atoms, flames, tasks, and a hall and yard with something to do) and 9.6 (a clock, changing light, night sales and dreams) are built; the owner plays them after all changes.
+- **Part B** is the new plan from the owner's play-through: one compact lab, plain tables and glassware, real recipes. Phases 9.1 (one table), 9.2 (a new game starts in the one compact lab), 9.3 (ten recipes, orders and the sale box), 9.4 (electricity, metals and the double table), 9.5 (the school: atoms, flames, tasks, and a hall and yard with something to do), 9.6 (a clock, changing light, night sales and dreams) and 9.7 (the player's own walls, floors, lights and things, and a second room) are built; the owner plays them after all changes.
 - **Part C** is the earlier Chapter 8, with the records of phases 8.1 to 8.3.
 - [HANDOFF.md](../HANDOFF.md) keeps the full history: plans, phase records and checks. If its older chapters disagree with this file, this file is newer.
 - `README.md`, `GAMEPLAY_EXPANSION.md`, `Docs/progression-design.md` and `Docs/redesign/` describe the old school campaign, not this game.
@@ -423,6 +423,31 @@ Passing with this code: these two and `RunShelf`, `RunNewStart`, `RunAtoms`, `Ru
 Pictures: `Docs/connected-lab/phase-9.6/`.
 
 **Not checked:** on a phone, with a person, and by a chemistry teacher.
+
+### Phase 9.7 record (1 January 2027)
+
+Built. The owner plays after all changes.
+
+**How to try it.** In the Editor press Play, then **DEV: ტესტი**. Two entries open a separate test game: **9.7: მორთე შენებურად** (the plain lab and 3000 coins) and **9.7: მეორე ოთახი** (a lab already decorated, with the second room and burners lit on the tables). In a normal game: **კატალოგი → მორთვა**.
+
+- **Changing the lab in the lab.** The room stays in view and a list stands beside it. The player touches what should be different (a wall, the floor, a table, a lamp, a corner), or picks it from the list, and sees it in the room at once. Trying on is free. Only **იყიდე** costs coins, and what was not bought is gone after leaving.
+- **What there is.** 8 walls, 7 floors, 6 kinds of table, 5 lights, 5 rugs, 5 garlands, 9 things to hang and 8 things for the corners. The wall clock shows the game's hour, and one garland is made of molecules. None of it changes how anything works.
+- **Bought once.** A wall, floor or wood that was bought can be used in both rooms and on every table. A picture or a telescope is one thing: put somewhere else, it moves.
+- **At the table too.** The blurred wall and the table top in the experiment view follow the choice.
+- **The second room.** 320 coins open a passage in the side wall. Behind it are a tiled stove with a fire, a place for a third table (140 coins), two more hooks and two corners, and a cabinet that shows each of the sixteen recipes the player has made; the others are only shadows.
+- **The room that was left goes dark.** Only the part the player is in is lit. In the other one the flames still burn, the glass has a faint shine, and the stove, the small lights and the glowing flask glow. Both are lit while a table is moved.
+- **Coins.** All the looks cost 4215 coins together, which gives coins a use after the glassware is bought.
+- **A single hint.** After five customers, when nothing more useful waits, the pointer once leads to the catalogue for this.
+
+**Simplified.** The double table does not fit in the second room, so it stays in the first. Tables can stand in 18 of the 96 places tried there; the rest would close somebody's way.
+
+**In the code.** `GlassLook` keeps what is owned and where it is, `LookArt` draws all of it, `GlassRoomLook` (a part of `GlassRoom`) puts it in the room and has the second room and the darkness, and `GlassStyle` is the screen. `GlassLab` has the wing, the third table and the way between the rooms. Old saves get the plain look.
+
+**Checks.** `RunStyle` is the new route; `StyleRulesOnly` checks its rules without Play mode. Passed with the final code: `RunStyle`, `RunNewTables`, `RunNewStart`, `RunDevTests`, `RunNight`, `RunShelf`, `RunDouble`, `RunGlass`, `RunTaught`, `RunDreams`, `RunAtoms`, `RunSchoolPlaces`, `RunInks` (twice), `RunPigment`, `RunCurrent`, `RunNewSchool`, `RunWorkshopOpening`, `RunOneLab`, `RunMotion` and `RunCorner`. `RunInks` had failed once before with nothing under the finger for a moment. The cause is not known; the check now waits up to two seconds and writes down what was drawn, and it has not happened again.
+
+Pictures: `Docs/connected-lab/phase-9.7/`.
+
+**Not checked:** on a phone, and with a person who has not seen it.
 
 ### Added to Phase 9.2 by the owner (31 December 2026)
 
