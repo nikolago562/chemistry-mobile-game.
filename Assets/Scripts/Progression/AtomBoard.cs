@@ -63,6 +63,22 @@ namespace ChemistryGame
             }
             return board;
         }
+        /// <summary>What lay on the table when the player left it, in the save: at which task, each atom with its place from the middle, and who holds whom with how many hands.</summary>
+        [Serializable]
+        public sealed class Left { public int step; public bool free; public int[] kinds = Array.Empty<int>(), bonds = Array.Empty<int>(); public Vector2[] at = Array.Empty<Vector2>(); }
+        public Left Pack(Vector2 middle) => new Left { kinds = Atoms.Select(a => (int)a.Kind).ToArray(), at = Atoms.Select(a => a.At - middle).ToArray(), bonds = Bonds.SelectMany(b => new[] { Atoms.IndexOf(b.A), Atoms.IndexOf(b.B), b.N }).ToArray() };
+        /// <summary>The same board again; null when nothing lay there or the save makes no sense.</summary>
+        public static AtomBoard Unpack(Left left, Vector2 middle)
+        {
+            if (left?.kinds == null || left.at == null || left.bonds == null || left.kinds.Length == 0 || left.kinds.Length != left.at.Length || left.bonds.Length % 3 != 0) return null;
+            var board = new AtomBoard(); for (int i = 0; i < left.kinds.Length; i++) { if (!Enum.IsDefined(typeof(Atom), left.kinds[i])) return null; board.Add((Atom)left.kinds[i], middle + left.at[i]); }
+            for (int i = 0; i < left.bonds.Length; i += 3)
+            {
+                int a = left.bonds[i], b = left.bonds[i + 1], n = left.bonds[i + 2]; if (a < 0 || b < 0 || a >= board.Atoms.Count || b >= board.Atoms.Count || n < 1 || !board.Join(board.Atoms[a], board.Atoms[b])) return null;
+                for (int k = 1; k < n; k++) if (!board.Tap(board.Bonds[^1])) return null;
+            }
+            return board;
+        }
         private static Dictionary<string, Mol> signs;
         public Mol Known(List<One> group)
         {

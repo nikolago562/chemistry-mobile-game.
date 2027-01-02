@@ -99,7 +99,7 @@ namespace ChemistryGame
             new (float, float, int)[0], new (float, float, int)[0],
             new[] { (-3.6f, -2.6f, 1), (3.6f, -2.6f, 1), (-6.3f, -2.6f, 1), (6.3f, -2.6f, 1), (-6.3f, 0.6f, 1), (6.3f, 0.6f, 1) },
             new[] { (-0.3f, 3.7f, 1), (4.4f, 3.7f, 1), (-1.2f, -2.6f, 1), (1.2f, -2.6f, 1) },
-            new[] { (-4.7f, 1.8f, 1), (-0.9f, 1.8f, 1), (2.9f, 1.8f, 1), (4.7f, 1.8f, 1) },
+            new[] { (-4.6f, 1.8f, 1), (-0.9f, 1.8f, 1), (2.9f, 1.8f, 1), (4.7f, 1.8f, 1) },
         };
         private static (float x, float y, int stage)[][] Spots => ConnectedLab.Active ? LabSpots : ZoneSpots;
         public static Zone ZoneOf(LabEquipment item)
@@ -335,10 +335,7 @@ namespace ChemistryGame
             if (!save.Data.ownedLabItems.Contains(id)) return false;
             if (!ValidSlot(id, column, row)) return false;
             var occupant = save.Data.labPlacements.FirstOrDefault(p => p.column == column && p.row == row && p.itemID != id);
-            var point = DecorOrigin + Spot(column, row);
-            var feet = game.player.GetComponent<Rigidbody2D>().position + game.player.GetComponent<BoxCollider2D>().offset;
-            if (AmongDecor && row != (int)Zone.Wall && Mathf.Abs(point.x - feet.x) < 1.9f && feet.y > point.y - 0.4f && feet.y < point.y + 1.8f)
-                return false;
+            if (OnPlayer(column, row)) return false;
             // Replacing: whatever already stands there swaps into the old cell, or goes back to storage.
             var previous = save.Data.labPlacements.FirstOrDefault(p => p.itemID == id);
             if (occupant != null)
@@ -349,6 +346,33 @@ namespace ChemistryGame
             save.Data.labPlacements.RemoveAll(p => p.itemID == id);
             save.Data.labPlacements.Add(new LabPlacement { itemID = id, column = column, row = row });
             save.Commit(); BuildEquipment(); return true;
+        }
+        /// <summary>The player stands where the thing would.</summary>
+        private bool OnPlayer(int column, int row)
+        {
+            var point = DecorOrigin + Spot(column, row);
+            var feet = game.player.GetComponent<Rigidbody2D>().position + game.player.GetComponent<BoxCollider2D>().offset;
+            return AmongDecor && row != (int)Zone.Wall && Mathf.Abs(point.x - feet.x) < 1.9f && feet.y > point.y - 0.4f && feet.y < point.y + 1.8f;
+        }
+        /// <summary>A thing that stands in the room only to be looked at: it is not owned, and never in the save. Null: nothing.</summary>
+        public LabPlacement Tried { get; private set; }
+        /// <summary>Shows a thing in its first free place; null takes it away again.</summary>
+        public void TryOn(string id)
+        {
+            if (id == null && Tried == null) return; Tried = null; var item = Catalog.FirstOrDefault(c => c.ID == id);
+            if (item != null)
+            {
+                int zone = (int)ZoneOf(item); var placed = GameSaveManager.Instance.Data.labPlacements;
+                for (int slot = 0; slot < Slots((Zone)zone) && Tried == null; slot++) if (!placed.Any(p => p.column == slot && p.row == zone) && !OnPlayer(slot, zone)) Tried = new LabPlacement { itemID = id, column = slot, row = zone };
+            }
+            BuildEquipment();
+        }
+        /// <summary>Moves what is owned to its next free place, round and round, or takes it out of storage. False when there is none.</summary>
+        public bool Shift(string id)
+        {
+            var placed = GameSaveManager.Instance.Data.labPlacements; var now = placed.Find(p => p.itemID == id); int zone = (int)ZoneOf(Catalog.First(c => c.ID == id)), all = Slots((Zone)zone);
+            for (int k = 0; k < all; k++) { int slot = ((now == null ? 0 : now.column + 1) + k) % all; if (!placed.Any(p => p.column == slot && p.row == zone) && Place(id, slot, zone)) return true; }
+            return false;
         }
         /// <summary>Puts an earned item in the first free slot of its zone, so the reward is already standing in the lab.</summary>
         public bool PlaceAnywhere(string id)
@@ -501,7 +525,8 @@ namespace ChemistryGame
             if (equipmentRoot != null) { equipmentRoot.gameObject.SetActive(false); Destroy(equipmentRoot.gameObject); }
             var home = Compact ? Bedroom.Root : Room; if (home == null) return; // the bedroom is built after this room, and asks for them itself
             equipmentRoot = new GameObject("შენი აღჭურვილობა").transform; equipmentRoot.SetParent(home, false);
-            foreach (var placement in GameSaveManager.Instance.Data.labPlacements)
+            IEnumerable<LabPlacement> all = GameSaveManager.Instance.Data.labPlacements; if (Tried != null) all = all.Append(Tried);
+            foreach (var placement in all)
             {
                 var item = Catalog.First(c => c.ID == placement.itemID);
                 if (item.Decor) { BuildDecor(item, placement); continue; }

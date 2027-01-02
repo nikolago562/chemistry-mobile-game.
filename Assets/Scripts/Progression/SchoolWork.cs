@@ -17,6 +17,8 @@ namespace ChemistryGame
     {
         public bool seen;
         public bool[] found = new bool[AtomBoard.Kinds], burnt = new bool[Salts.Length];
+        /// <summary>The atoms as they were left on the table.</summary>
+        public AtomBoard.Left left;
         /// <summary>How far each line of tasks is.</summary>
         public int[] steps = new int[3];
         /// <summary>The days on which each daily thing was last done.</summary>

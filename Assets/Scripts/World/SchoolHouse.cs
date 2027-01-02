@@ -114,7 +114,7 @@ namespace ChemistryGame
         private static int Order(float y) => -50 - Mathf.RoundToInt(y * 10);
         private static void Stand(Transform room, string name, Vector2 at, Sprite sprite, Vector2 foot) => SchoolAreas.Prop(room, name, at, sprite, foot);
         private static void Lamp(Transform room, Vector2 at) { LaboratoryArt.Draw(room, "ლამპარი", at, RoomArt.Sconce, -287); LabAtmosphere.Instance?.AddGlow(room, at + new Vector2(0, -0.5f), new Color(1, 0.8f, 0.5f), 3.4f, false); }
-        private void Thing(Transform room, Spot at, float wide, Func<string> text, Action act, Func<bool> can = null) => WorldInteractable.Create(room, Use(at), new Vector2(wide, 1.3f), 2.9f, text, () => { if (!flying) act(); }, can, Glow.Equipment, () => Pointer.Instance != null && Pointer.Instance.At == at).Tall = at == Spot.Quiz ? 2.9f : at == Spot.Flames ? 2.6f : 2;
+        private void Thing(Transform room, Spot at, float wide, Func<string> text, Action act, Func<bool> can = null) => WorldInteractable.Create(room, Use(at), new Vector2(wide, 1.3f), 2.9f, text, () => { if (!flying) act(); }, can, Glow.Equipment, () => Pointer.Instance != null && Pointer.Instance.At == at).Tall = at == Spot.Tasks ? 3.3f : at == Spot.Quiz ? 2.9f : at == Spot.Flames ? 2.6f : 2;
 
         /// <summary>The rooms as they are now.</summary>
         public void Show()

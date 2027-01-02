@@ -31,7 +31,7 @@ namespace ChemistryGame
             Stand("სარკე", MirrorAt, ProductTable.MirrorSprite, new Vector2(0.9f, 0.4f));
             WorldInteractable.Create(room, MirrorUse, new Vector2(1.5f, 1.4f), 2.9f, () => "[E] სარკე", () => game.Profile.OpenIdCard(null), null, Glow.Optional);
             Stand("ოთახის გეგმა", StandAt, DecorArt.PlanStand(), new Vector2(1, 0.4f));
-            WorldInteractable.Create(room, StandUse, new Vector2(1.5f, 1.4f), 2.6f, () => "[E] მორთვა", () => LabHome.Open("decor"), null, Glow.Optional);
+            WorldInteractable.Create(room, StandUse, new Vector2(1.5f, 1.4f), 2.6f, () => "[E] მორთვა", BedroomStyle.Open, null, Glow.Optional);
             LabAtmosphere.Instance?.AddWindow(room, new Vector2(BedAt.x, Wall + 2.3f), new Vector2(1.8f, 1.5f));
             LabAtmosphere.Instance?.AddGlow(room, BedAt + new Vector2(0, 1.4f), new Color(1f, 0.76f, 0.44f), 6, true);
             foreach (float x in new[] { -5, 5.05f })
@@ -56,8 +56,8 @@ namespace ChemistryGame
             garland = LaboratoryArt.Draw(Root, "სიზმრების ვარსკვლავები", new Vector2(1.55f, Wall + 2.5f), null, -286); cat = LaboratoryArt.Draw(Root, "კნუტი საწოლზე", BedAt + new Vector2(0.35f, 0.55f), Kitten.Picture(1, 3), -49 - Mathf.RoundToInt(BedAt.y * 10));
         }
 
-        /// <summary>The floor and walls the player chose.</summary>
-        public void Paint() { floor.sprite = RoomArt.PersonalFloor(CozyLabArt.FloorStyle); wall.sprite = RoomArt.PersonalWall(CozyLabArt.WallStyle); }
+        /// <summary>The floor and walls the player chose, or the ones that are tried on.</summary>
+        public void Paint(CozyLabArt.RoomStyle triedFloor = null, CozyLabArt.RoomStyle triedWall = null) { floor.sprite = RoomArt.PersonalFloor(triedFloor ?? CozyLabArt.FloorStyle); wall.sprite = RoomArt.PersonalWall(triedWall ?? CozyLabArt.WallStyle); }
 
         private void Stand(string name, Vector2 at, Sprite sprite, Vector2 foot)
         {

@@ -1,6 +1,6 @@
 # Qimia Lab / ქიმიის ლაბორატორია — the game today, and where it goes next
 
-As of 1 January 2027, Phase 9.8; Part A as of commit `385a08e` (Phase 7.5). Checked against the code and `HANDOFF.md`; the game was not played for this document.
+As of 2 January 2027, Phase 9.8 and the fixes after the first play-through (what is open: [next work](#next-work-open-on-2-january-2027)); Part A as of commit `385a08e` (Phase 7.5). Checked against the code and `HANDOFF.md`; the game was not played for this document.
 
 - **Part A** describes what is built for saves made before Phase 9.2. A **new game** no longer has the workshop: it plays in the compact lab of the [9.2 record](#phase-92-record-31-december-2026).
 - **Part B** is the new plan from the owner's play-through: one compact lab, plain tables and glassware, real recipes. Phases 9.1 (one table), 9.2 (a new game starts in the one compact lab), 9.3 (ten recipes, orders and the sale box), 9.4 (electricity, metals and the double table), 9.5 (the school: atoms, flames, tasks, and a hall and yard with something to do), 9.6 (a clock, changing light, night sales and dreams), 9.7 (the player's own walls, floors, lights and things, and a second room) and 9.8 (soap, bubbles, a bath bomb, coloured chalk and three small helpers) are built; the owner plays them after all changes.
@@ -198,6 +198,7 @@ Anything unsafe to copy at home says so in one short line.
 ### Coins
 - **Earned (owner)** by selling products and by orders. **Spent (owner)** on tables, equipment, better versions, room pieces and looks.
 - **Looks (owner)** have no function: table styles, walls with patterns, floors, lights, things to hang, room shape.
+- **The far goal (owner)** is a glass roof with a telescope for 2400 coins, offered when every recipe is open. Also only for looks and a quiet evening.
 
 ### Day and sleep
 Stardew Valley's day runs from 6:00 to 2:00 at 0.7 real seconds a minute, about 14 minutes. Ours is 12 minutes, from 8:00 to 22:00.
@@ -502,7 +503,21 @@ Five agents with different characters played the same version one after another:
 - **Friends** have three or four words of their own each, after the useful one.
 - **Small things.** The cat by the table can be petted. The display case shows what stands in it (it was drawn behind the case). Its window fits all 20 goods. A day without experiments brings back an old one as a dream. The loop can be washed while the flame still burns. The day stands still in a dream.
 
-Left as it is: decorating the bedroom still uses the old shop, without the workshop's preview; Elene's hair differs between portrait and figure; there is no single very expensive thing to save for.
+#### What the test players left open, built (2 January 2027)
+
+- **Inks.** The button "აღება" lay over the filter, so a finger met the button. It now stands above the filter, and the filter can be dragged away.
+- **Decorating the bedroom** works like "მორთვა" in the lab: a panel at the side (furniture, wall, floor), everything is seen in the room before it is paid for, and touching a thing or the wall picks it. Things can be moved, put away and put back for free. With no free place left nothing is sold. Bought walls are now clearly coloured (before, the tint was hardly visible), and the cards show the real wall and floor.
+- **The helper rests** for 14 seconds after a finished job: no words and no arrow. Not while the first steps are being learned.
+- **Atoms stay** on the table with their bonds, also after the game is closed.
+- **Elene** has the same curls in the room as in her portrait.
+- **The far goal (owner's choice): a glass roof and a telescope, 2400 coins.** When every recipe is open, the card under the clock shows it with the coins saved. It can be seen in the room before it is paid for. The roof shows the sky of the hour. In the evening and at night, without rain, the telescope finds seven sights (Moon, Jupiter, Saturn, Mars, Betelgeuse, the Orion nebula, Andromeda). It gives no coins and no tasks.
+- **Found while trying things by hand.** A tap on a wall or outside the room made the player shuffle about for up to 16 seconds; now they walk to the nearest floor and stop (under two seconds). The top of the task board counts as the board. The heart over the petted cat is at the cat. The goal card hides while decorating. The other things on the list (a tap in the joystick's area, a table with a person beside it, the top of the flame table, the red mark, a bottle carried past a glass) worked.
+
+**Checks.** All passed with the final code on 2 January 2027: the eight rule checks and 21 runs in Play mode. New: `SkyRulesOnly`, `RunSky`, `RunOwnRoom` and `RunKept` in `Assets/Editor/SkyChecks.cs`. Not tried on a phone.
+
+#### Next work (open on 2 January 2027)
+
+Nothing is left from the list of the test players. Next is the owner's own play; what they find sets the next plan, and they decide about old saves then. Still to be judged by people: whether 2400 coins is the right price, and whether 14 seconds of rest feels right.
 
 ### Added to Phase 9.2 by the owner (31 December 2026)
 

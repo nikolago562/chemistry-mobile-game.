@@ -20,7 +20,9 @@ namespace ChemistryGame
         /// <summary>Someone who comes in and wants one thing the lab can make.</summary>
         public sealed class Order { public string Who, Ask, Why, Thanks; public Recipe Want; public int Pay; }
 
-        public const int TablePrice = 60, ThirdPrice = 140, WidePrice = 180, WingPrice = 320, BigBonus = 5;
+        public const int TablePrice = 60, ThirdPrice = 140, WidePrice = 180, WingPrice = 320, BigBonus = 5, SkyPrice = 2400;
+        /// <summary>Where the big telescope stands, and from where it is used.</summary>
+        public static readonly Vector2 ScopeAt = new Vector2(3.05f, -2.85f); private static readonly Vector2 ScopeUse = new Vector2(2.2f, -2.65f); private static readonly Rect Scope = new Rect(2.75f, -2.85f, 0.6f, 0.3f);
         /// <summary>A third table has its place in the second room.</summary>
         public int MaxTables => look.wing ? 3 : 2;
         public int NextPrice => stands.Count < 2 ? TablePrice : ThirdPrice;
@@ -109,6 +111,8 @@ namespace ChemistryGame
         /// <summary>A table that stands where it may not, or in somebody's way, goes to the first free place.</summary>
         private void Straighten() { for (int i = 0; i < stands.Count; i++) if (!Free(i, new Vector2(stands[i].x, stands[i].y)) && Room(i) is Vector2 at) { stands[i].x = at.x; stands[i].y = at.y; } }
         public bool BuyWing(ref int coins) { if (look.wing || coins < WingPrice) return false; coins -= WingPrice; look.wing = true; Straighten(); return true; }
+        /// <summary>The far goal, for when nothing else is left to save for. It is only for looks.</summary>
+        public bool BuySky(ref int coins) { if (look.sky || coins < SkyPrice) return false; coins -= SkyPrice; look.sky = true; Straighten(); return true; }
         public bool BuyTable(ref int coins)
         {
             if (stands.Count >= MaxTables || coins < NextPrice || !(Room(-1) is Vector2 at)) return false;
@@ -409,6 +413,7 @@ namespace ChemistryGame
             bool beyond = look.wing && at.x - span / 2 > WingFrom && at.x + span / 2 < WingTo; if (!beyond && Mathf.Abs(at.x) + span / 2 > HalfWidth - 0.2f || at.y < Lowest - 0.01f || at.y > Highest + 0.01f) return false;
             var feet = new List<Rect> { Foot(at, span) }; var fronts = new List<Vector2> { Front(at) }; foreach (var solid in Fixed) if (solid.Overlaps(feet[0])) return false; if (look.wing) { foreach (var solid in Beyond) if (solid.Overlaps(feet[0])) return false; feet.AddRange(Beyond); fronts.Add(new Vector2(8.3f, 0)); fronts.Add(new Vector2(11.5f, 3.2f)); }
             for (int i = 0; i < stands.Count; i++) { if (i == index) continue; var p = new Vector2(stands[i].x, stands[i].y); if (Foot(p, Span(i)).Overlaps(feet[0])) return false; feet.Add(Foot(p, Span(i))); fronts.Add(Front(p)); }
+            if (look.sky) { if (Scope.Overlaps(feet[0])) return false; feet.Add(Scope); fronts.Add(ScopeUse); }
             fronts.Add(StoreUse); fronts.Add(GuestAt); fronts.Add(GoodsUse); return Reach(feet, fronts, look.wing);
         }
         /// <summary>The first free place for a table, from the back of the room.</summary>

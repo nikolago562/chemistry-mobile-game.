@@ -35,7 +35,7 @@ public static partial class ConnectedLabChecks
         foreach (var _ in Phone("bed-room")) yield return 0.1f; foreach (var _ in Phone("bed-room-16x9", 1280)) yield return 0.1f;
 
         // What stands there, and sleep.
-        foreach (var wait in Use(Bedroom.Area, Bedroom.StandUse)) yield return wait; yield return 0.4f; Ensure(CardButton("ფერები") != null, "Furniture and colours"); foreach (var _ in Phone("bed-decor")) yield return 0.1f; Under("aquarium"); LabUI.CloseTop(); yield return 0.4f;
+        foreach (var wait in Use(Bedroom.Area, Bedroom.StandUse)) yield return wait; yield return 0.4f; Ensure(BedroomStyle.Current != null, "Furniture and colours"); foreach (var _ in Phone("bed-decor")) yield return 0.1f; LabUI.CloseTop(); yield return 0.4f;
         foreach (var wait in Use(Bedroom.Area, Bedroom.MirrorUse)) yield return wait; yield return 0.4f; Ensure(Card().IsOpen, "The mirror"); LabUI.CloseTop(); yield return 0.4f;
         int day = Lab.day; Lab.dayTime = SaltLab.DaySeconds; SchoolCalendar.Refresh(); LabAtmosphere.Instance.Apply(true); yield return 0.3f; foreach (var _ in Phone("bed-night")) yield return 0.1f;
         foreach (var wait in Use(Bedroom.Area, Bedroom.BedUse)) yield return wait; yield return 0.3f; CardButton("ძილი").onClick.Invoke(); yield return 3.5f; Ensure(Lab.day == day + 1 && Bedroom.Inside, "A night in the new bed"); Note("slept");

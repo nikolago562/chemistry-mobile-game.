@@ -15,12 +15,12 @@ namespace ChemistryGame
         private static float lastCrowd = -10;
 
         /// <summary>Shows one bubble over a character, replacing any bubble it already has.</summary>
-        public static void Show(Transform who, EmoteKind kind, float delay = 0)
+        public static void Show(Transform who, EmoteKind kind, float delay = 0, float height = Height)
         {
             if (who == null || !who.gameObject.activeInHierarchy) return;
             var old = who.GetComponentInChildren<EmoteBubble>();
             if (old != null) Object.Destroy(old.gameObject);
-            var art = LaboratoryArt.Draw(who, "ემოცია", new Vector2(0, Height), Bubble(kind), 50);
+            var art = LaboratoryArt.Draw(who, "ემოცია", new Vector2(0, height), Bubble(kind), 50);
             art.transform.localScale = Vector3.zero;
             art.gameObject.AddComponent<EmoteBubble>().Delay = delay;
         }

@@ -157,8 +157,10 @@ namespace ChemistryGame
 
         public static Sprite PersonalWall(CozyLabArt.RoomStyle style)
         {
-            Color32 upper = Color32.Lerp(C(241, 217, 168), style.Base, 0.18f);
-            Color32 lower = Color32.Lerp(C(139, 161, 111), style.Shade, 0.34f);
+            // What was paid for has to be seen: only the first wall stays as pale as the school's.
+            bool free = style.Price == 0;
+            Color32 upper = Color32.Lerp(C(241, 217, 168), style.Base, free ? 0.18f : 0.5f);
+            Color32 lower = Color32.Lerp(C(139, 161, 111), style.Shade, free ? 0.34f : 0.85f);
             return PaintedWall("personal-" + style.ID, upper, lower);
         }
 

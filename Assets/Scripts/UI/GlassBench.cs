@@ -477,7 +477,7 @@ namespace ChemistryGame
             for (int k = 0; k < v.Wisps.Length; k++) { v.Wisps[k].enabled = open; if (!open) continue; float up = Juice.Calm ? k * 0.25f : (t * 0.45f + k * 0.25f) % 1; v.Wisps[k].rectTransform.anchoredPosition = new Vector2(x + (p.vessel == Piece.Dish ? (k - 1.5f) * 26 : (k % 2 * 2 - 1) * 5) + 6 * Mathf.Sin(t * 2 + k), foot + size.y + up * 84); v.Wisps[k].color = new Color(1, 1, 1, 0.9f * Mathf.Sin(up * Mathf.PI)); }
             if (any && !Juice.Calm && p.rage > 0.15f && !(carrying && from == i)) v.Art.rectTransform.anchoredPosition = new Vector2(x + Mathf.Sin(t * 60) * 4 * p.rage, foot + size.y / 2); else if (any) v.Art.rectTransform.anchoredPosition = new Vector2(x, foot + size.y / 2);
             v.Label.text = p.vessel == Piece.None ? "" : Named(i); bool ready = Table.Ready(i) != Recipe.None && !carrying && trial < 0; if (v.Take.gameObject.activeSelf != ready) { v.Take.gameObject.SetActive(ready); if (ready) { bool test = Trying(i); v.Take.GetComponentInChildren<TMP_Text>().text = test ? "სანთელზე ცდა" : "აღება"; ((RectTransform)v.Take.transform).sizeDelta = new Vector2(test ? 200 : 150, 60); Juice.Bounce(v.Take.transform); } }
-            if (ready) ((RectTransform)v.Take.transform).anchoredPosition = new Vector2(x, Mathf.Min(High / 2 - 36, (p.clips ? Top + 51 * S : foot + size.y) + 44));
+            if (ready) ((RectTransform)v.Take.transform).anchoredPosition = new Vector2(x, Mathf.Min(High / 2 - 36, (p.clips ? Top + 51 * S : p.filter ? Top + Height(Piece.Filter) : foot + size.y) + 44));
         }
 
         /// <summary>The name and the formula of what a vessel holds, always both.</summary>

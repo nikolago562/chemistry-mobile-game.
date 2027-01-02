@@ -301,7 +301,7 @@ namespace ChemistryGame
         {
             var def = Def(to);
             // The hallway's door signs hang high: headroom for the goal banner's band keeps them readable below it.
-            Camera.main.GetComponent<ClassroomCamera>().SetRoom(def.Origin + new Vector2(-def.HalfWidth - 1, def.Front - 0.3f), def.Origin + new Vector2(def.HalfWidth + 1 + (to == Workshop.Area ? WorkshopRoom.Extra : to == GlassRoom.Area && GlassRoom.Instance != null ? GlassRoom.Extra : 0), BackWall + 4.6f + (to != "hallway" && to != SaltRooms.Upstairs ? 0 : ConnectedLab.Active ? 0.6f : 2.4f)), true);
+            Camera.main.GetComponent<ClassroomCamera>().SetRoom(def.Origin + new Vector2(-def.HalfWidth - 1, def.Front - 0.3f), def.Origin + new Vector2(def.HalfWidth + 1 + (to == Workshop.Area ? WorkshopRoom.Extra : to == GlassRoom.Area && GlassRoom.Instance != null ? GlassRoom.Extra : 0), BackWall + 4.6f + (to == GlassRoom.Area ? GlassRoom.Above : 0) + (to != "hallway" && to != SaltRooms.Upstairs ? 0 : ConnectedLab.Active ? 0.6f : 2.4f)), true);
         }
 
         // ---------------- room kit ----------------

@@ -35,7 +35,7 @@ namespace ChemistryGame
 
         private void BuildLook()
         {
-            walls[0] = room.Find("კედელი").GetComponent<SpriteRenderer>(); floors[0] = room.Find("იატაკი").GetComponent<SpriteRenderer>(); Shared(0, 0, GlassLab.HalfWidth * 2); Side(); if (Look.wing) Wing(); Show();
+            walls[0] = room.Find("კედელი").GetComponent<SpriteRenderer>(); floors[0] = room.Find("იატაკი").GetComponent<SpriteRenderer>(); Shared(0, 0, GlassLab.HalfWidth * 2); Side(); if (Look.wing) Wing(); Show(); BuildSky();
         }
 
         /// <summary>What both rooms have.</summary>
@@ -114,7 +114,7 @@ namespace ChemistryGame
             for (int at = 0; at < 2; at++) { if (shade[at] == null) continue; dark[at] = Mathf.MoveTowards(dark[at], Look.wing && here < 2 && here != at ? 1 : 0, Inside ? dt * 2.2f : 1); shade[at].color = new Color(0.05f, 0.04f, 0.13f, dark[at] * 0.74f); sparks[at].color = new Color(1, 1, 1, dark[at] * 0.7f); }
             for (int i = 0; i < neon.Length; i++) if (neon[i] != null) neon[i].color = new Color(1, 1, 1, dark[GlassLook.RoomOf(Kind.Hang, i)] * 0.8f);
             for (int i = 0; i < views.Count && i < Lab.stands.Count; i++) Shine(views[i], dark[RoomOf(i)]);
-            if (fire == null) return; fire.sprite = LookArt.StoveFire(Juice.Calm ? 0 : (int)(Time.time * 6) % 3); fireGlow.color = new Color(1, 0.6f, 0.28f, 0.2f + 0.16f * LabAtmosphere.Evening + 0.12f * dark[1] + calm * 0.5f);
+            Skies(); if (fire == null) return; fire.sprite = LookArt.StoveFire(Juice.Calm ? 0 : (int)(Time.time * 6) % 3); fireGlow.color = new Color(1, 0.6f, 0.28f, 0.2f + 0.16f * LabAtmosphere.Evening + 0.12f * dark[1] + calm * 0.5f);
             for (int i = 1; i < made.Length; i++) made[i].color = Lab.Made((Recipe)i) > 0 ? Color.white : new Color(0.1f, 0.05f, 0.08f, 0.42f);
         }
         /// <summary>What is seen of a table in the dark: its flames, and a faint shine on the glass.</summary>

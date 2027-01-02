@@ -33,6 +33,7 @@ namespace ChemistryGame
         private static void Press()
         {
             var game = LabGame.Instance; if (ScreenFade.Busy || game.Dialogue.IsOpen || LabUI.AnyOpen || GlassMove.Current != null) return;
+            if (Far) { if (GlassRoom.Inside) GlassStyle.Open(roof: true); else game.HUD.Notify("შუშის სახურავი შენს ლაბორატორიას დაადგება."); return; }
             if (Lab.WishPrice == 0) { var (what, _, _) = Star(); if (what != Recipe.None) game.HUD.Notify(GlassGuide.Name(what) + ": " + GlassBench.Asks(what)); return; }
             if (GlassRoom.Inside) GlassStore.OpenWish(); else game.HUD.Notify("კატალოგი შენს ლაბორატორიაშია.");
         }
@@ -48,18 +49,24 @@ namespace ChemistryGame
             }
             return best;
         }
+        /// <summary>Every recipe is open and nothing is missing: what is left is the one big thing to save for.</summary>
+        private static bool Far => !Lab.look.sky && Lab.WishPrice == 0 && Star().what == Recipe.None;
         private static Recipe For(Piece piece, Stuff stuff) { for (var one = Recipe.Crystals; one <= GlassTable.Last; one++) if (Lab.Knows(one) && (piece != Piece.None ? Lab.Lacks(one).Contains(piece) : Lab.Short(one).Contains(stuff))) return one; return Recipe.None; }
 
         private void Update() { if (Time.unscaledTime < next) return; next = Time.unscaledTime + 0.3f; Show(); }
         private void Show()
         {
-            bool on = ConnectedLab.Compact && Data.profileCompleted && Lab.Served > 0 && GlassMove.Current == null; if (!on) { card.SetActive(false); return; }
+            bool on = ConnectedLab.Compact && Data.profileCompleted && Lab.Served > 0 && GlassMove.Current == null && GlassStyle.Current == null && BedroomStyle.Current == null; if (!on) { card.SetActive(false); return; }
             var piece = Lab.Wished(); var stuff = Lab.WishedStuff(); int p = GlassLab.Price(piece), s = GlassLab.Price(stuff); Sprite art; string text; float part; bool ready = false;
             if (p > 0 || s > 0)
             {
                 bool glass = p > 0 && (s == 0 || p <= s); int cost = glass ? Lab.Cost(piece, Data.chemCoins) : s; var opens = For(glass ? piece : Piece.None, stuff); ready = Data.chemCoins >= cost; art = glass ? GlassArt.Sprite(piece) : GlassArt.Bottle(stuff); part = cost == 0 ? 1 : Mathf.Clamp01((float)Data.chemCoins / cost);
                 int lacks = opens == Recipe.None ? 1 : Lab.Lacks(opens).Count + Lab.Short(opens).Count;
                 text = "<b>" + (glass ? GlassGuide.Name(piece) : GlassGuide.Name(stuff)) + "</b> " + Mathf.Min(Data.chemCoins, cost) + "/" + cost + "\n<size=84%>" + (ready ? "იყიდე! " : "") + GlassGuide.Name(opens) + (lacks > 1 ? ": კიდევ " + lacks + " რამ" : "") + "</size>";
+            }
+            else if (Far)
+            {
+                int cost = GlassLab.SkyPrice; ready = Data.chemCoins >= cost; art = SkyArt.Telescope; part = Mathf.Clamp01((float)Data.chemCoins / cost); text = "<b>შუშის სახურავი</b>\n<size=84%>" + (ready ? "უკვე გეყოფა!" : Data.chemCoins + "/" + cost + " ქიმქოინი") + "</size>";
             }
             else
             {

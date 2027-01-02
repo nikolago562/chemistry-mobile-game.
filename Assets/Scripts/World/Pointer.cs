@@ -28,7 +28,16 @@ namespace ChemistryGame
         private LabGame game;
         private Guide guide;
         private SpriteRenderer arrow;
-        private float quiet, next, height, spoken, silent;
+        private float quiet, next, height, spoken, silent, rest; private int deeds = -1;
+        /// <summary>After something is finished nobody asks for the next thing at once. Not at the start: there the next step is what one waits for.</summary>
+        private const float RestSeconds = 14;
+        public bool Resting => rest > 0;
+        /// <summary>Grows with everything the player finishes: a sale, an order, a purchase, a task at school.</summary>
+        private static int Deeds()
+        {
+            var lab = GameSaveManager.Instance.Data.plain; var work = lab.school; int n = lab.Served + lab.jobsDone + lab.Dreams + lab.look.Bought + lab.stands.Count + work.asked + work.flown + work.sampled + work.bunches + (lab.look.wing ? 1 : 0) + (lab.look.sky ? 1 : 0);
+            foreach (int one in lab.owned) n += one; foreach (int one in lab.grades) n += one; foreach (int one in work.steps) n += one; foreach (bool one in lab.supplies) if (one) n++; return n;
+        }
         private static SaltLab Lab => GameSaveManager.Instance.Data.saltLab;
 
         public void Initialize(LabGame lab)
@@ -47,6 +56,7 @@ namespace ChemistryGame
         {
             next = Time.unscaledTime + 0.25f;
             var (at, text) = SaltLead.Next(Lab, GameSaveManager.Instance.Data.chemCoins, game.Personal.Level, game.Personal.Inside || Bedroom.Inside || WorkshopRoom.Inside || MoleculeRoom.Inside || GlassRoom.Inside, game.Areas.Current);
+            if (ConnectedLab.Compact) { int now = Deeds(); if (deeds >= 0 && now > deeds && !Stays) rest = RestSeconds; deeds = now; }
             if (at != At || text != Text) { spoken = silent = 0; if (!ConnectedLab.Compact) quiet = 0; }
             At = at; Text = text;
             (Target, height) = Find(at);
@@ -57,7 +67,8 @@ namespace ChemistryGame
             if (Time.unscaledTime >= next) Look();
             bool busy = LabUI.AnyOpen || game.Dialogue.IsOpen || ScreenFade.Busy || Lab.LineStarted && Lab.Making && game.Personal.Inside && !Lab.workshop.PlanterLeads || FirstProject.Leading || WorkshopRoom.Inside || MoleculeRoom.Inside || !GameSaveManager.Instance.Data.profileCompleted;
             float dt = Time.unscaledDeltaTime; quiet = busy ? 0 : quiet + dt;
-            bool show = quiet > Patience;
+            if (!busy && rest > 0) rest -= dt;
+            bool show = quiet > Patience && rest <= 0;
             // The words stay long enough to be read, also when something came in between, and come again when nothing has happened for a while.
             if (busy && spoken < WordSeconds) spoken = Mathf.Min(spoken, WordSeconds - LeastSeconds);
             bool speak = show && !Routine && (Stays || spoken < WordSeconds);

@@ -79,6 +79,7 @@ namespace ChemistryGame
                 Focus.Tapped = walkFocus;
                 stuck = 0; detours = 0; detourUntil = 0;
                 route = Route(walkTo.Value);
+                if (walkFocus == null) Nearest(point);
             }
             if (manual != Vector2.zero || walkTo == null) { if (manual != Vector2.zero) StopWalk(); return manual; }
             if (walkFocus != null && walkFocus.IsFocused) { TouchControls.Press(); StopWalk(); return Vector2.zero; }
@@ -98,7 +99,8 @@ namespace ChemistryGame
             stuck = body.linearVelocity.sqrMagnitude < 0.5f ? stuck + Time.deltaTime : 0;
             if (stuck > 0.3f)
             {
-                if (detours >= 4) { StopWalk(); return Vector2.zero; }
+                // A tap on a wall ends at the wall: there is nowhere nearer to go.
+                if (walkFocus == null && route != null && route.Count == 1 && Vector2.Distance(route[0], body.position) < 0.7f || detours >= 4) { StopWalk(); return Vector2.zero; }
                 var side = new Vector2(-ahead.y, ahead.x);
                 // Take the side that is open; with both open, alternate so repeated blocks try the other way.
                 bool open = body.Cast(side, Solid, hits, 1.2f) == 0, otherOpen = body.Cast(-side, Solid, hits, 1.2f) == 0;
@@ -118,7 +120,12 @@ namespace ChemistryGame
             return !near.Contains(new Vector3(walkTo.Value.x, walkTo.Value.y, near.center.z));
         }
         /// <summary>Walks to a point along an A* route, like a tap on the floor (the HUD's lab key uses it).</summary>
-        public void WalkTo(Vector2 point) { walkFocus = null; walkTo = point; stuck = 0; detours = 0; detourUntil = 0; route = Route(point); }
+        public void WalkTo(Vector2 point) { walkFocus = null; walkTo = point; stuck = 0; detours = 0; detourUntil = 0; route = Route(point); Nearest(point); }
+        /// <summary>No way there, so it is outside the room or behind something: the last floor on the line to it is meant.</summary>
+        private void Nearest(Vector2 point)
+        {
+            for (float back = Mathf.Min(12, Vector2.Distance(point, body.position)) - 1; back > 0.5f && route == null; back--) { walkTo = body.position + (point - body.position).normalized * back; route = Route(walkTo.Value); }
+        }
 
         /// <summary>The A* corners (in body positions) from here to <paramref name="goal"/>, or null to walk straight.</summary>
         public List<Vector2> Route(Vector2 goal)

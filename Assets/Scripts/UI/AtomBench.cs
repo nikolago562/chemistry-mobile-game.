@@ -44,7 +44,7 @@ namespace ChemistryGame
         {
             if (Current != null) return Current; if (!Work.seen) { Work.seen = true; SchoolHouse.Kept(0); }
             var scene = BenchScene.Open("ატომების მაგიდა", null, "ეს მოდელია", "ნამდვილ ატომებს ხელები არ აქვთ: ერთმანეთს ელექტრონებით უკავშირდებიან. ყველა ატომი ძალიან, ძალიან პატარაა. ფერებიც მხოლოდ იმისთვის არის, რომ არ აგვერიოს.");
-            var bench = scene.Window.gameObject.AddComponent<AtomBench>(); bench.scene = scene; Current = bench; scene.Window.Closed += () => { if (Current == bench) Current = null; }; bench.Build(); bench.Turn(); bench.board.localScale = Vector3.zero; return bench;
+            var bench = scene.Window.gameObject.AddComponent<AtomBench>(); bench.scene = scene; Current = bench; scene.Window.Closed += () => { bench.Keep(); if (Current == bench) Current = null; }; bench.Build(); bench.Turn(true); bench.board.localScale = Vector3.zero; return bench;
         }
         public void Close() => scene.Window.Close();
 
@@ -71,13 +71,20 @@ namespace ChemistryGame
         // ------------------------------------------------------------ what to make
 
         /// <summary>The task of now, or free play when there is none or it was chosen.</summary>
-        private void Turn()
+        /// <param name="back">The player has just come to the table: what was left on it still lies there.</param>
+        private void Turn(bool back = false)
         {
-            task = Work.Now(SchoolWork.Line.Atoms); if (task == null || task.Goal == null) free = true; finish = -1; idle = 0; wish = Mol.None; held = picked = null;
-            Lay(!free && task.Given != null ? AtomBoard.Of(task.Given) : new AtomBoard()); Tray(); Aim(); Ui.Clear(scene.Tools);
+            task = Work.Now(SchoolWork.Line.Atoms); if (task == null || task.Goal == null) free = true; finish = -1; idle = 0; wish = Mol.None; held = picked = null; laid = Work.steps[0];
+            var left = back && Work.left != null && (Work.left.free || !free && Work.left.step == laid) ? AtomBoard.Unpack(Work.left, Room.center) : null; if (left != null) { free = Work.left.free; table = left; }
+            else Lay(!free && task.Given != null ? AtomBoard.Of(task.Given) : new AtomBoard());
+            Tray(); Aim(); Ui.Clear(scene.Tools);
             if (task?.Goal != null) scene.Tool(free ? "დავალება" : "თავისუფალი", () => { free = !free; Turn(); }, false); scene.Tool("ნაპოვნი " + Work.Finds + "/" + (AtomBoard.Kinds - 1), Album, false);
             if (free) { Say(task == null ? "შეაერთე, რაც გინდა!" : task.Goal == null ? task.Name + ": " + Work.Finds + " / " + task.Finds : "თავისუფალი ცდა", "მოლეკულა მზადაა, როცა ყველა ხელი დაკავებულია."); if (task != null && Work.Ready(SchoolWork.Line.Atoms, Lab) && task.Goal == null) finish = 0.6f; } else Say(task.Name, task.Ask);
+            if (left != null) Changed(); // it may have been finished in the moment of leaving
         }
+        private int laid;
+        /// <summary>What lies on the table stays for the next time, unless its task is done.</summary>
+        private void Keep() { Work.left = !free && laid != Work.steps[0] ? new AtomBoard.Left() : table.Pack(Room.center); Work.left.step = laid; Work.left.free = free; GameSaveManager.Instance.Commit(); }
         /// <summary>A new board: the pieces lie in the middle of the cloth.</summary>
         private void Lay(AtomBoard next)
         {

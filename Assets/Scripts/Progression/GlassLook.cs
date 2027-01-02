@@ -43,6 +43,8 @@ namespace ChemistryGame
         public int[] hung = new int[Hooks], stood = { 1, 1, 0, 0 };
         /// <summary>The second room is there; the player has been told that the lab can be changed.</summary>
         public bool wing, seen;
+        /// <summary>The far goal: the glass roof with the telescope is there, it was looked at in the list, and what was found in the sky, a bit for each.</summary>
+        public bool sky, skySeen; public int stars;
 
         [NonSerialized] private bool trying; [NonSerialized] private Kind tried; [NonSerialized] private int triedAt, triedOne;
         /// <summary>Grows with every change, so that who draws the room knows when to look again.</summary>

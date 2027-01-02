@@ -61,6 +61,7 @@ namespace ChemistryGame
             if (!Lab.sent && Lab.Served > 2 && Spare()) return (Spot.Goods, "ზედმეტი ნივთი გაქვს. თაროსთან ყუთში ჩადე: ღამით გაიყიდება!");
             if (order == null) for (var one = Recipe.Crystals; one <= GlassTable.Last; one++) if (Lab.Made(one) == 0 && Lab.Served > 0 && Lab.CanMake(one)) return (Spot.Workshop, "ახალი რეცეპტი მაგიდასთან გელოდება: " + GlassGuide.Name(one) + "!");
             if (!Lab.look.seen && Urge(coins)) return (Spot.Store, "ლაბორატორია შენებურად მორთე! კატალოგში „მორთვა“ აირჩიე.");
+            if (!Lab.look.sky && !Lab.look.skySeen && order == null && coins >= GlassLab.SkyPrice) return (Spot.Store, "შორეულ მიზანზეც გეყოფა! კატალოგში „მორთვა“ აირჩიე და შუშის სახურავი ნახე.");
             return (Spot.Workshop, order == null ? "მაგიდასთან მიდი და რამე გააკეთე!" : "მაგიდასთან მიდი: " + GlassGuide.Name(order.Want) + " გავაკეთოთ!");
         }
 
@@ -78,7 +79,7 @@ namespace ChemistryGame
             self.board = LaboratoryArt.Draw(room, "შეკვეთების დაფა", new Vector2(GoodsAt.x - 0.35f, wall + 1.75f), GlassArt.Notes(0), -288); self.Stand("გასაყიდი ყუთი", BoxAt, GlassArt.SaleBox, new Vector2(1, 0.35f));
             WorldInteractable.Create(room, GlassLab.GoodsUse, new Vector2(3, 1.3f), 2.9f, () => "[E] თარო და შეკვეთები", GlassShelf.Open, null, Glow.Equipment, () => Lead(Data.chemCoins).at == Spot.Goods);
             for (int i = 0; i < self.goods.Length; i++) { self.goods[i] = LaboratoryArt.Draw(room, "მზა ნივთი", GoodsAt + (i < 5 ? new Vector2(-0.94f + i * 0.47f, 1.06f) : new Vector2((i < 7 ? -0.56f : 0.52f) + (i % 2 == 1 ? -0.24f : 0.24f), 0.17f)), null, Order(GoodsAt.y) + 1); if (i >= 5) self.goods[i].transform.localScale = Vector3.one * 0.72f; }
-            LaboratoryArt.Draw(room, "კნუტის ლოგინი", new Vector2(-5.05f, -2.75f), Kitten.BedSprite(true), -290); self.cat = LaboratoryArt.Draw(room, "კნუტი", new Vector2(-5.05f, -2.6f), Kitten.Picture(1, 3), -289); var purr = self.cat.transform; WorldInteractable.Create(room, new Vector2(-5.05f, -2.7f), new Vector2(2.2f, 1.5f), 1.5f, () => "[E] მოფერება", () => { Emotes.Show(purr, EmoteKind.Heart); Juice.Sparkle(purr, 6); if (!Data.effectsOff) AmbientAudio.Instance?.Drop(1.5f); }, () => self.cat.enabled, Glow.Optional);
+            LaboratoryArt.Draw(room, "კნუტის ლოგინი", new Vector2(-5.05f, -2.75f), Kitten.BedSprite(true), -290); self.cat = LaboratoryArt.Draw(room, "კნუტი", new Vector2(-5.05f, -2.6f), Kitten.Picture(1, 3), -289); var purr = self.cat.transform; WorldInteractable.Create(room, new Vector2(-5.05f, -2.7f), new Vector2(2.2f, 1.5f), 1.5f, () => "[E] მოფერება", () => { Emotes.Show(purr, EmoteKind.Heart, 0, 1.1f); Juice.Sparkle(purr, 6); if (!Data.effectsOff) AmbientAudio.Instance?.Drop(1.5f); }, () => self.cat.enabled, Glow.Optional);
             LabAtmosphere.Instance?.AddWindow(room, new Vector2(-2.9f, wall + 2.4f), new Vector2(1.8f, 1.5f));
             self.Tables(); self.BuildLook(); self.Update();
         }
